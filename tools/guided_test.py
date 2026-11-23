@@ -35,6 +35,7 @@ QUIET = 'quiet'
 SEND_TIME = 'send_time'
 ASK = 'ask'
 SEND = 'send'
+TIMED = 'timed'
 
 RTC_LINE = re.compile(r'RTC (\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d) UTC')
 
@@ -45,7 +46,43 @@ RTC_LINE = re.compile(r'RTC (\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d) UTC')
 # kind SEND_TIME sends the host's UTC time to the watch, then waits for the pattern.
 # kind ASK asks the tester a yes/no question (a visual check) and logs the answer.
 # kind SEND sends the development command in the pattern field (e.g. 'X 40 22') and goes on.
+# kind TIMED asks for a movement for `timeout` seconds (a bell at the start and the end, a
+# countdown) and logs '<step N start: ...>' and '<step N end>'; it fails when the pattern appears.
 # Every 'RTC ... UTC' line, logged at the RTC's second tick, gets the RTC - host difference.
+
+def raiseSteps():
+    """The guided test 'raise' (raise-to-wake design, docs/hardware.md "QMI8658"): labelled
+    movements with the watch on the wrist; the watch logs its accelerometer ("a 1")."""
+    fail = r'Guru Meditation|abort\(\)|Accelerometer log off'
+    steps = [
+        (WAIT, 'The board is being reset.', r'wake source: power-on/reset', 20),
+        (ASK, 'Is the watch on the wrist you wear it on, as usual, with USB plugged in, and are you '
+         'sitting at the desk? (Each movement starts and ends with a bell; a countdown shows.)', '', 0),
+        (SEND, '', 'a 1', 0),
+        (WAIT, '', r'Accelerometer log on: ESP_OK', 5),
+    ]
+    steps.append((TIMED, 'Sit, the arm hanging by your side, relaxed and still.', fail, 10))
+    for _ in range(5):
+        steps.append((TIMED, 'Raise the wrist and look at the watch; hold it there.', fail, 4))
+        steps.append((TIMED, 'Lower the arm to your side again.', fail, 5))
+    steps.append((TIMED, 'Rest the forearm on the desk, the watch up, still.', fail, 10))
+    for _ in range(4):
+        steps.append((TIMED, 'From the desk: lift the wrist and look at the watch.', fail, 4))
+        steps.append((TIMED, 'Put the forearm back on the desk.', fail, 5))
+    steps.append((TIMED, 'Type on the keyboard and use the mouse as usual.', fail, 30))
+    steps.append((TIMED, 'Stand up and walk on the spot (or a few steps back and forth), arms swinging.', fail, 30))
+    for _ in range(3):
+        steps.append((TIMED, 'Walking: raise the wrist and look at the watch.', fail, 4))
+        steps.append((TIMED, 'Lower the arm and keep walking.', fail, 5))
+    steps.append((TIMED, 'Stand still, the arm by your side.', fail, 10))
+    steps.append((TIMED, 'Sit down. Drink from a cup or touch your face or hair (not a look), then rest.', fail, 20))
+    steps.append((TIMED, 'Turn the wrist palm up and palm down a few times, without looking.', fail, 15))
+    steps.append((TIMED, 'Take the watch off and put it on the desk, screen up.', fail, 10))
+    steps.append((SEND, '', 'a 0', 0))
+    steps.append((WAIT, 'Done, thank you.', r'Accelerometer log off', 5))
+    return steps
+
+
 TESTS = {
     # Off mode (docs/hardware.md, PWR key), build with configs/noaod: without the always-on
     # face the watch powers off when active mode ends. Software power-off returns every chip
@@ -294,11 +331,13 @@ TESTS = {
     ],
 }
 
+TESTS['raise'] = raiseSteps()
+
 NO_RESET_TESTS = {'battery', 'motionhand', 'mirror'}
 
 
 def printInstruction(kind, instruction):
-    if kind == ACT:
+    if kind in ( ACT, TIMED ):
         print(f'\n\a{ACT_STYLE}ACTION: {instruction}{RESET}')
     elif kind == QUIET:
         print(f'\n\a{ACT_STYLE}CHECK: {instruction}{RESET}')
@@ -394,6 +433,25 @@ def runSteps(reader, steps):
             mark = f'{GREEN}YES{RESET}' if passed else f'{RED}NO{RESET}'
             print(f'    [{index:2}] {mark}')
             results.append((index, instruction, passed))
+            continue
+        if kind == TIMED:
+            reader.emit(f'<step {index} start: {instruction}>')
+            failure = re.compile(pattern)
+            start = time.time()
+            failed = False
+            with reader.lock:
+                seen = len(reader.lines)
+            while time.time() - start < timeout and not failed:
+                print(f'\r    {timeout - int(time.time() - start):3d} s ', end='', flush=True)
+                with reader.lock:
+                    lines = reader.lines[seen:]
+                    seen = len(reader.lines)
+                failed = any(failure.search(line) for line in lines)
+                time.sleep(0.1)
+            reader.emit(f'<step {index} end>')
+            mark = f'{RED}FAILED{RESET}' if failed else f'{GREEN}OK{RESET}'
+            print(f'\r\a    [{index:2}] {mark}       ')
+            results.append((index, instruction, not failed))
             continue
         if kind == SEND:
             if reader.serial is not None:

@@ -531,7 +531,8 @@ resets the watch instead of only warning; development command "W" tests it). Rea
   page's parts), "B entry <flow> <intercourse>", "B newpin" (the new PIN's entry), "B pin <digits>", "B teen", "B legend",
   "B month <step>" on the cycle page, "R <s>" a test
   alarm, "K <n> <text>" defines an alarm, "Q" ends active mode as without the always-on face,
-  "H" makes the next PWR wake a phantom (it must go back to sleep), "W" starves the idle task
+  "a 1" / "a 0" prints the accelerometer every 20 ms in active mode ("ACC <ms> <x> <y> <z>", the sensor's
+axes in mg; the guided test "raise"), "H" makes the next PWR wake a phantom (it must go back to sleep), "W" starves the idle task
   (the task watchdog must reset the watch). "W <tile>" swipes to a tile (0 to 2), "W 3" and
   "W 4" scroll the launcher down and up; "n <mode>" sets the launcher rows' behaviour until the
   next reset, for comparisons (2 narrowing and dimming, the default; 1 narrowing only; 0 one width).

@@ -203,6 +203,9 @@ RTC_DATA_ATTR [[maybe_unused]] static bool s_hostPhantomKey = false;
 // Set by the host command "I <0|1>": the red night mode on whatever the Sun (1), or as set (0).
 [[maybe_unused]] static bool s_hostNightRed = false;
 static char s_hostLine[32];
+// "a 1": active mode prints the accelerometer's newest sample every 20 ms (the guided test
+// "raise", for the raise-to-wake design); "a 0" stops it.
+[[maybe_unused]] static bool s_accelLog = false;
 // The scene of the published screenshots, so that they stay the same and do not show the
 // watch's location: Istanbul on 2026-06-21 at 19:19 local time (UTC+3), the local Hijri method.
 // The settings are not changed, so that nothing of it reaches NVS.
@@ -464,6 +467,14 @@ static bool pollHostCommands()
             continue;
         }
 #endif
+        int accelLog = 0;
+        if ( sscanf( s_hostLine, "a %d", &accelLog ) == 1 ) {
+            s_accelLog = accelLog != 0;
+            s_motion.init( bsp_i2c_get_handle() );
+            const esp_err_t err = s_motion.setStreaming( s_accelLog );
+            ESP_LOGI( TAG, "Accelerometer log %s: %s", s_accelLog ? "on" : "off", esp_err_to_name( err ) );
+            continue;
+        }
         if ( s_hostLine[0] == 'Q' && s_hostLine[1] == '\0' ) {
             s_hostNoFace = true;
             s_hostEndActive = true;
@@ -1669,6 +1680,12 @@ static int runActiveMode()
         if ( pollHostCommands() || ( s_usbPower && s_settings.value( Settings::UsbStayOn ) != 0 ) ) {
             activeMs = 0;
         }
+#if CONFIG_WATCH_DEV_LOGGING
+        int16_t mg[3] = {};
+        if ( s_accelLog && s_motion.readLatest( mg ) == ESP_OK ) {
+            printf( "ACC %lld %d %d %d\n", esp_timer_get_time() / 1000, mg[0], mg[1], mg[2] );
+        }
+#endif
         vTaskDelay( pdMS_TO_TICKS( 20 ) );
         activeMs += 20;
         sinceUpdateMs += 20;
