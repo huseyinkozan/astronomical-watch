@@ -137,6 +137,15 @@ esp_err_t Motion::armWakeOnMotion( uint8_t thresholdMg )
     if ( err == ESP_OK ) {
         err = writeRegister( REG_CTRL9, 0x00 );
     }
+    // CmdDone clears after the acknowledgement; until then the handshake may hold INT1 HIGH.
+    for ( int i = 0; i < 100 && err == ESP_OK && done; ++i ) {
+        uint8_t status = 0;
+        err = readRegisters( REG_STATUSINT, &status, 1 );
+        done = ( status & 0x80 ) != 0;
+        if ( done ) {
+            esp_rom_delay_us( 1000 );
+        }
+    }
     if ( err == ESP_OK ) {
         err = writeRegister( REG_CTRL7, CTRL7_ACCEL_ON );
     }

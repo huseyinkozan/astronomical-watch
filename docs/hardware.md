@@ -161,8 +161,19 @@ Validated on this board [HW] (validator in `archive/wom-validator/`, tag `wom-va
   above but with CAL1_L = 2 mg, GPIO21 left out of the sleep isolation (no pull) and added to the
   PWR key's EXT1 mask (ANY_HIGH); 2 s after the sleep entry the ESP32 woke with cause EXT1
   (`causes=0x8`), INT1 high and STATUS1.WoM set, on a desk. After the STATUS1 read the watch slept
-  again with INT1 low. The wakes per threshold at rest are still to be read out (the first run's
-  stage ends fell on timer wakes, whose log lines the USB console loses).
+  again with INT1 low.
+- Wakes per threshold [HW, 2026-11-23, run 2, 5 min each, the owner's working desk with an arm
+  touching it now and then; a stage ends after 100 wakes]: 2 mg 100 wakes in about 1:45 min, 4 mg
+  100 in about 2:45, 8 mg 54, 16 mg 1, 32 mg 6, 64 mg 2; every wake had STATUS1.WoM set. From 16 mg
+  a desk in use wakes the CPU less than once a minute.
+- **INT1 can stay HIGH for minutes** [HW, same run]: before each sleep the validator reads STATUS1
+  for up to 1 s while INT1 is high, and sleeps 1 s without the GPIO21 wake when it stays high.
+  That happened 4, 45, 82, 0, 44 and 97 times in the six stages, so at 64 mg INT1 was high for more
+  than half of the 5 min, and the watch was blind to motion meanwhile. The datasheet says a STATUS1
+  read returns the line to its initial level [DS §12.4]; the counts look rather like a line that
+  toggles at each event and waits for the next one, when events are rare. In the first run the
+  CTRL9 handshake also left INT1 high at each arming (the acknowledgement now waits for CmdDone
+  to clear). Open question 10.
 
 Motion check (M6, `main/Motion.*`) [HW, 2026-11-12]:
 - One reading: CTRL1 = `0x40` (oscillator on, address auto-increment, little-endian, INT pins
@@ -1088,6 +1099,9 @@ with the bridge on are meaningless (the meter then carries only part of the curr
    (run U). Measure the capacity with a full discharge at a known load.
 9. Why does the touch controller raise no interrupt when LVGL is added with `buff_dma = true`
    and `sw_rotate = false` (Display section, M8)? Not needed while the BSP's flags are used.
+10. Why does QMI8658 INT1 stay HIGH for minutes in wake-on-motion after STATUS1 reads (section
+    QMI8658, run 2 of `configs/womwake`)? A focused test: log INT1 and STATUS1 every few ms while
+    awake, with and without motion; check the toggle semantics and CTRL8.bit7 (question 2).
 
 ## 6. Sources
 

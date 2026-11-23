@@ -2151,19 +2151,25 @@ static void womWaitForHost()
     if ( arm && s_motion.armWakeOnMotion( s_womThresholds[s_womStage] ) != ESP_OK ) {
         ++stage.armErrors;
     }
-    for ( int i = 0; i < 20 && gpio_get_level( s_imuIntGpio ) == 1; ++i ) {
+    // The earlier validator saw INT1 return LOW within a second (docs/hardware.md).
+    for ( int i = 0; i < 200 && gpio_get_level( s_imuIntGpio ) == 1; ++i ) {
         bool wom = false;
         s_motion.readWakeStatus( wom );
         vTaskDelay( pdMS_TO_TICKS( 5 ) );
     }
     uint64_t pins = 1ULL << s_imuIntGpio;
-    if ( gpio_get_level( s_imuIntGpio ) == 1 ) {
+    const bool high = gpio_get_level( s_imuIntGpio ) == 1;
+    if ( high ) {
         ++stage.highAtSleep;
         pins = 0;
     }
     // The first sleep is short: its wake puts the panel to deep standby, as the pending sleep does.
+    // With INT1 still HIGH a timer wake a second later tries again.
     const int64_t left = s_womStageStartUs + CONFIG_WATCH_WOM_WAKE_TEST_STAGE_MIN * 60000000LL - womNowUs();
-    const int64_t sleepUs = !s_womPanelOff ? 500000 : ( left > 1000 ? left : 1000 );
+    int64_t sleepUs = !s_womPanelOff ? 500000 : ( left > 1000 ? left : 1000 );
+    if ( high && sleepUs > 1000000 ) {
+        sleepUs = 1000000;
+    }
     Panel::holdPins();
     s_peripherals.holdSleepLines( true );
     s_deepSleep.enter( static_cast<uint64_t>( sleepUs ), pins );
