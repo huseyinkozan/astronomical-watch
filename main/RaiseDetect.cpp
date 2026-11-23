@@ -1,0 +1,111 @@
+#include "RaiseDetect.h"
+
+#include <cmath>
+#include <cstdlib>
+
+// The prototype's values (research/raise-to-wake-survey.md, the owner's left wrist).
+static const float s_lookTiltDeg = 30.0f;
+static const float s_outerDeg = 45.0f;
+static const int64_t s_armMs = 1500;
+static const int s_stillStepMg = 120;  // the largest change between two samples while still
+static const int s_stillNormMg = 250;  // |a| within 1 g +- this while still
+static const float s_degree = 3.14159265f / 180.0f;
+
+RaiseDetect::Params RaiseDetect::params( int sensitivity )
+{
+    // Provisional (the spec's table): to be checked with the right-wrist run.
+    static const Params s_params[3] = { { 48, 20, 300, 4 }, { 32, 25, 200, 2 }, { 24, 30, 150, 1 } };
+    return s_params[sensitivity >= 1 && sensitivity <= 3 ? sensitivity - 1 : 1];
+}
+
+int RaiseDetect::backoffSeconds( int failures, int sensitivity )
+{
+    static const int s_maxS = 60;
+    int seconds = failures > 0 ? params( sensitivity ).firstBackoffS : 0;
+    for ( int i = 1; i < failures && seconds < s_maxS; ++i ) {
+        seconds *= 2;
+    }
+    return seconds < s_maxS ? seconds : s_maxS;
+}
+
+bool RaiseDetect::backoffResets( int64_t lastWakeS, int64_t nowS )
+{
+    return nowS - lastWakeS >= 60;
+}
+
+void RaiseDetect::reset( int sensitivity, bool rightWrist, bool mirrored )
+{
+    m_params = params( sensitivity );
+    // Until the right-wrist run: the right wrist mirrors x, the turned picture turns x and y.
+    m_flipX = rightWrist != mirrored;
+    m_flipY = mirrored;
+    m_lastOutsideMs = -100000;
+    m_stillSinceMs = -1;
+    m_inside = false;
+    m_found = false;
+    m_hasPrevious = false;
+}
+
+bool RaiseDetect::add( int64_t ms, const int16_t mg[3] )
+{
+    const float x = m_flipX ? -mg[0] : mg[0];
+    const float y = m_flipY ? -mg[1] : mg[1];
+    const float z = mg[2];
+    m_last[0] = x;
+    m_last[1] = y;
+    m_last[2] = z;
+    const float norm = std::sqrt( x * x + y * y + z * z );
+    const float axisX = std::sin( s_lookTiltDeg * s_degree );
+    const float axisZ = -std::cos( s_lookTiltDeg * s_degree );
+    float cosine = norm > 0 ? ( x * axisX + z * axisZ ) / norm : 0;
+    cosine = cosine > 1 ? 1 : ( cosine < -1 ? -1 : cosine );
+    const float angle = std::acos( cosine ) / s_degree;
+    if ( angle > s_outerDeg ) {
+        m_lastOutsideMs = ms;
+    }
+    bool still = false;
+    if ( m_hasPrevious ) {
+        int step = 0;
+        for ( int i = 0; i < 3; ++i ) {
+            const int change = std::abs( mg[i] - m_previous[i] );
+            step = change > step ? change : step;
+        }
+        still = step < s_stillStepMg && std::fabs( norm - 1000.0f ) < s_stillNormMg;
+    }
+    for ( int i = 0; i < 3; ++i ) {
+        m_previous[i] = mg[i];
+    }
+    m_hasPrevious = true;
+
+    m_inside = angle < m_params.coneDeg;
+    bool found = false;
+    if ( m_inside && still ) {
+        m_stillSinceMs = m_stillSinceMs < 0 ? ms : m_stillSinceMs;
+        if ( !m_found && ms - m_stillSinceMs >= m_params.holdMs && m_stillSinceMs - m_lastOutsideMs <= s_armMs ) {
+            m_found = true;
+            found = true;
+        }
+    } else {
+        m_stillSinceMs = -1;
+    }
+    // Leaving the cone ends this look: the next raise may be found again.
+    if ( !m_inside ) {
+        m_found = false;
+    }
+    return found;
+}
+
+bool RaiseDetect::inside() const
+{
+    return m_inside;
+}
+
+void RaiseDetect::dial( int &x, int &y ) const
+{
+    // Gravity turned by the look tilt about y, so that the look axis points along -z.
+    const float tilt = s_lookTiltDeg * s_degree;
+    const float gx = m_last[0] * std::cos( tilt ) + m_last[2] * std::sin( tilt );
+    const float gz = -m_last[0] * std::sin( tilt ) + m_last[2] * std::cos( tilt );
+    x = static_cast<int>( std::lround( std::atan2( gx, -gz ) / s_degree * 10 ) );
+    y = static_cast<int>( std::lround( std::atan2( m_last[1], -gz ) / s_degree * 10 ) );
+}

@@ -1,0 +1,57 @@
+#pragma once
+
+#include <cstdint>
+
+// A raised wrist and a look at the watch, from the accelerometer alone
+// (docs/superpowers/specs/2026-11-23-raise-wake-design.md, "Raise to wake"; tested on recorded
+// movements, tests/RaiseDetectTest.cpp). The look axis is gravity in the sensor's axes while the
+// wearer looks: 30 degrees from screen-up (z = -1 g) toward +x on the left wrist. A look: inside
+// the sensitivity's cone around it and still for its hold time, after being outside 45 degrees
+// within the 1.5 s before (a raise, not a watch resting at the angle). Plain C++, no heap.
+class RaiseDetect
+{
+public:
+    struct Params
+    {
+        int womMg;          // the QMI8658's wake-on-motion threshold
+        int coneDeg;        // the look cone's half angle
+        int holdMs;         // still in the cone this long
+        int firstBackoffS;  // the first back-off after a window without a look
+    };
+
+    // 1 low, 2 medium, 3 high (Settings::RaiseWake); anything else: medium.
+    static Params params( int sensitivity );
+
+    // The time the motion wake stays off after `failures` windows in a row without a look: the
+    // sensitivity's first back-off, doubled after each further one, at most 60 s (0: none).
+    static int backoffSeconds( int failures, int sensitivity );
+    // A minute without any motion wake ends the back-off (a watch that stopped moving answers the
+    // next look at once).
+    static bool backoffResets( int64_t lastWakeS, int64_t nowS );
+
+    // `rightWrist` (Settings::Wrist) and `mirrored` (Settings::Mirror turned the picture: the
+    // sensor's x and y point the other way) choose the look axis; a new window starts.
+    void reset( int sensitivity, bool rightWrist, bool mirrored );
+
+    // One sample (mg, the sensor's axes) at `ms`; true once when a look is found.
+    bool add( int64_t ms, const int16_t mg[3] );
+
+    // The last sample is inside the cone (the test part's ring turns green).
+    bool inside() const;
+
+    // The last sample's attitude around the look axis, in tenths of a degree: x toward the
+    // wearer's face, y along the forearm (the test part's dot).
+    void dial( int &x, int &y ) const;
+
+private:
+    Params m_params = {};
+    bool m_flipX = false;
+    bool m_flipY = false;
+    int64_t m_lastOutsideMs = -100000;
+    int64_t m_stillSinceMs = -1;
+    bool m_inside = false;
+    bool m_found = false;
+    bool m_hasPrevious = false;
+    int16_t m_previous[3] = {};
+    float m_last[3] = { 0, 0, -1000 };
+};
