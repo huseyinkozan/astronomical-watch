@@ -210,7 +210,8 @@ static int s_hostLineLength = 0;
 
 // Development commands from the host: the guided test sends the UTC time as
 // "T YYYY-MM-DD HH:MM:SS", timed so that the RTC's next second matches the host's;
-// tools/screenshot.py sends "S <page>" for a screenshot of that page (Display::capture) and "A <page>" for one of
+// tools/screenshot.py sends "S <page>" for a screenshot of that page (Display::capture; "S <page> keep" as
+// shown, for a part's other views) and "A <page>" for one of
 // the always-on face of that face page (at 19:19); "P" switches the setup
 // portal on or off and "N" makes a new portal password (so that a published screenshot does not
 // show the one in use). "D" shows a fixed scene until the next reset (s_sceneInputs); "F <page>"
@@ -327,7 +328,7 @@ static bool pollHostCommands()
         }
         int page = 0;
         if ( sscanf( s_hostLine, "S %d", &page ) == 1 ) {
-            s_display.capture( page );
+            s_display.capture( page, strstr( s_hostLine, " keep" ) != nullptr );
             continue;
         }
         if ( s_hostLine[0] == 'P' && s_hostLine[1] == '\0' ) {

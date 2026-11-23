@@ -55,18 +55,20 @@ FACE_STYLES = 5
 ASK_ON_SHOW = {34}
 # The other views of a part, for the site's preview (--views): the presses ("B <button>" on the
 # opened page; several joined by ";") before each further picture, saved as <page>-<name>-2.png and so on, then the
-# presses that bring the part back to its first view. The torch's SOS views blink: left out; the
-# regatta start too, as the scene puts the countdown back at each picture; the scene's equipment
-# has two eyepieces.
+# presses that bring the part back to its first view. They are captured as shown ("S <page> keep"),
+# so that a keypad over the part stays. The torch's SOS views blink: left out; the scene's
+# equipment has two eyepieces.
 VIEWS = {
+    # The scene's regatta start (a tap on the countdown's title).
+    3: (['regatta'], ['regatta']),
     26: (['torch', 'torch'], ['torch', 'torch', 'torch']),
     # Dice again steps the count of dice: two, three; then the coin and the number.
     28: (['dice', 'dice', 'coin', 'number'], ['dice', 'dice']),
     # fn steps the keypad: functions, inverse functions.
     29: (['keys f', 'keys f'], ['keys f']),
-    # The keypads over a part (a value, the level's input) close when "S" opens the part again.
-    30: (['kind', 'kind'], ['kind']),
-    31: (['level', 'level'], ['level']),
+    # Then the keypad over a value (a distance) and over the level's input; C, C closes them.
+    30: (['kind', 'kind', 'kind;kind;unit 0;keys 42.195'], ['keys CC', 'kind', 'kind']),
+    31: (['level', 'level', 'input;keys 25'], ['keys CC', 'level']),
     32: (['mode', 'mode', 'mode', 'mode'], ['mode']),
     33: (['flip'], ['flip']),
     36: (['eyepiece'], ['eyepiece']),
@@ -122,9 +124,9 @@ class LineReader:
         return line.decode(errors='replace').strip()
 
 
-def capture(port, reader, page, timeout=30, verbose=False):
-    """Asks for one page (-1: the always-on face); returns (name, width, height, rows, missing
-    row count) or None."""
+def capture(port, reader, page, timeout=30, verbose=False, keep=False):
+    """Asks for one page (-1: the always-on face; `keep`: the screen as shown, not the part opened
+    again); returns (name, width, height, rows, missing row count) or None."""
     width = height = 0
     name = ''
     rows = None
@@ -136,7 +138,7 @@ def capture(port, reader, page, timeout=30, verbose=False):
     while time.time() - start < (timeout if rows is None else 60):
         # A command sent while the watch is still starting is lost: repeat it until it answers.
         if rows is None and time.time() - lastSent > 2:
-            port.write((f'S {page}' if page >= 0 else f'A {-page - 1}').encode() + b'\n')
+            port.write((f'S {page}' + (' keep' if keep else '') if page >= 0 else f'A {-page - 1}').encode() + b'\n')
             lastSent = time.time()
         line = reader.readline()
         parts = line.split()
@@ -264,7 +266,7 @@ def main():
                     port.write(f'B {button}\n'.encode())
                     time.sleep(0.3)
                 time.sleep(1.5)
-                result = capture(port, reader, target, verbose=args.verbose)
+                result = capture(port, reader, target, verbose=args.verbose, keep=True)
                 if result is None:
                     failures += 1
                     break

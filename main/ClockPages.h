@@ -160,6 +160,7 @@ private:
     Timers m_timers;
     int64_t m_utcSeconds = 0;
     bool m_scene = false;
+    bool m_sceneRegatta = false;  // the scene's countdown in the regatta start (a tap on its title)
     int m_offsetMinutes = 0;
     Rtc::DateTime m_local = {};
     // Unix milliseconds at esp_timer time m_baseUs (the RTC has whole seconds only).

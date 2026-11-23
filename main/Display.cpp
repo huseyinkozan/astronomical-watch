@@ -2087,14 +2087,16 @@ bool Display::pressClockButton( const char *name )
     return pressed;
 }
 
-void Display::capture( int page )
+void Display::capture( int page, bool asShown )
 {
     if ( m_pages == nullptr || page < 0 || page >= s_shotCount || !bsp_display_lock( 1000 ) ) {
         return;
     }
     ESP_LOGI( TAG, "Screenshot of page %d", page );
     const Shot &shot = s_shots[page];
-    if ( shot.page == FaceShot ) {
+    if ( asShown ) {
+        // Left as it is.
+    } else if ( shot.page == FaceShot ) {
         lv_tileview_set_tile_by_index( m_pages, FaceTile, 0, LV_ANIM_OFF );
     } else if ( shot.page == LauncherShot ) {
         // As scrolled (placeLauncher, "W 3", "W 4").

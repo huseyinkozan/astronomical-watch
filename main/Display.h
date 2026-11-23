@@ -248,7 +248,8 @@ public:
     // Development screenshot (tools/screenshot.py): shows shot `page` (Display.cpp, s_shots: a
     // tile, or a stacked page's part opened as from the launcher), redraws the whole screen
     // and writes each pixel row to the console as "SHOT <y> <x> <colour runs>". Counts as activity.
-    void capture( int page );
+    // `asShown`: the screen as it is (a keypad over the part stays), named as the page.
+    void capture( int page, bool asShown = false );
 #endif
 
 private:

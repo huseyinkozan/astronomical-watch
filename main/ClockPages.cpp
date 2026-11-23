@@ -756,10 +756,15 @@ void ClockPages::onStopwatchButton( lv_event_t *event )
 void ClockPages::onTimerButton( lv_event_t *event )
 {
     ClockPages *self = static_cast<ClockPages *>( lv_event_get_user_data( event ) );
+    lv_obj_t *box = static_cast<lv_obj_t *>( lv_event_get_current_target( event ) );
     if ( self->m_scene ) {
+        // The screenshots' other view: the scene's regatta start; the watch's own timer stays.
+        if ( box == lv_obj_get_parent( self->m_timerTitle ) ) {
+            self->m_sceneRegatta = !self->m_sceneRegatta;
+            self->setScene( true );
+        }
         return;
     }
-    lv_obj_t *box = static_cast<lv_obj_t *>( lv_event_get_current_target( event ) );
     const int64_t now = self->nowMs();
     static const int s_minutes[3] = { 1, 5, 10 };
     for ( int i = 0; i < 3; ++i ) {
@@ -917,14 +922,19 @@ void ClockPages::setScene( bool scene )
         m_alarmDue[i] = s_sceneDue[i];
     }
     showAlarms();
-    // The normal countdown, whatever mode the watch's own is in.
-    setText( m_timerTitle, Language::text( Language::Timer ) );
+    // The normal countdown or the regatta start, whatever mode the watch's own is in.
+    setText( m_timerTitle, Language::text( m_sceneRegatta ? Language::Regatta : Language::Timer ) );
     for ( int i = 0; i < 3; ++i ) {
-        lv_obj_set_hidden( lv_obj_get_parent( m_timerButtons[i] ), false );
+        lv_obj_set_hidden( lv_obj_get_parent( m_timerButtons[i] ), m_sceneRegatta );
     }
-    lv_obj_set_hidden( lv_obj_get_parent( m_timerButtons[5] ), true );
-    setText( m_timerTime, "07:42" );
-    snprintf( text, sizeof( text ), Language::text( Language::TimerEnds ), 10, 0, "19:27" );
+    lv_obj_set_hidden( lv_obj_get_parent( m_timerButtons[5] ), !m_sceneRegatta );
+    if ( m_sceneRegatta ) {
+        setText( m_timerTime, "03:12" );
+        snprintf( text, sizeof( text ), Language::text( Language::RegattaStart ), "19:22" );
+    } else {
+        setText( m_timerTime, "07:42" );
+        snprintf( text, sizeof( text ), Language::text( Language::TimerEnds ), 10, 0, "19:27" );
+    }
     setText( m_timerInfo, text );
     setText( m_timerButtons[4], Language::text( Language::Pause ) );
     lv_obj_set_style_text_color( m_timerButtons[4], s_amber, 0 );
