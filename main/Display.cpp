@@ -559,6 +559,7 @@ void Display::buildSettingsPage()
         }
         showSetting( i );
     }
+    m_raiseTest.build( settingsParts[1], m_tiles[AppTile], *m_settings, m_motion, m_picker, onRaiseChanged, this );
 
     // The Setup part: names left, values right, like the information pages.
     static const Language::Text s_setupNames[SetupInfoRows] = { Language::Place, Language::LatLon, Language::Zone,
@@ -868,6 +869,8 @@ void Display::freeApp()
             m_settingValues[i] = nullptr;
             m_settingControls[i] = nullptr;
         }
+        m_raiseTest.setShown( false );
+        m_raiseTest.forget();
         m_portalRow = nullptr;
         m_portalValue = nullptr;
         m_portalSwitch = nullptr;
@@ -1709,6 +1712,9 @@ void Display::updateBrightness()
     if ( m_appPage == ObservingPage ) {
         m_observing.setShown( app ? m_observing.stack().current() : -1 );
     }
+    if ( m_appPage == SettingsPage ) {
+        m_raiseTest.setShown( app && m_settingsPage.current() == SettingsMoreRows );
+    }
     const int torchLevel = torch ? m_tools.torchLevel() : 0;
     if ( code != m_joinCodeDimmed || torch != m_torchShown || torchLevel != m_torchLevel || m_idleDim != m_idleDimShown ) {
         m_joinCodeDimmed = code;
@@ -1825,6 +1831,7 @@ void Display::stop()
         m_tools.setLevelShown( false );
         m_tools.setMetronomeShown( false );
         m_observing.setShown( -1 );
+        m_raiseTest.setShown( false );
         m_cycle.lock();
         Ringer ringer;
         ringer.stopTool( true );
@@ -2141,6 +2148,8 @@ bool Display::pressClockButton( const char *name )
                 m_settingRows[row] != nullptr ) {
         lv_obj_send_event( m_settingRows[row], LV_EVENT_CLICKED, nullptr );
         pressed = true;
+    } else if ( m_appPage == SettingsPage && m_raiseTest.press( name ) ) {
+        pressed = true;
     } else if ( m_appPage == ToolsPage ) {
         pressed = m_tools.press( name );
     } else if ( m_appPage == ObservingPage ) {
@@ -2209,6 +2218,7 @@ void Display::onSettingClicked( lv_event_t *event )
         }
         display->m_settings->next( s_pageSettings[i].item );
         display->showSetting( i );
+        display->m_raiseTest.refresh();
         display->m_requests |= SaveSettings;
         ESP_LOGI( TAG, "Setting %d: %d", s_pageSettings[i].item, display->m_settings->value( s_pageSettings[i].item ) );
     }
@@ -2255,8 +2265,19 @@ void Display::onSettingChosen( void *user, int index )
     const Settings::Item item = s_pageSettings[row].item;
     display->m_settings->setValue( item, display->m_settings->choice( item, index ) );
     display->showSetting( row );
+    display->m_raiseTest.refresh();
     display->m_requests |= SaveSettings;
     ESP_LOGI( TAG, "Setting %d: %d", item, display->m_settings->value( item ) );
+}
+
+// The raise test chose a sensitivity: saved, and its settings row shows it.
+void Display::onRaiseChanged( void *user )
+{
+    Display *display = static_cast<Display *>( user );
+    for ( int i = 0; i < PageSettingCount; ++i ) {
+        display->showSetting( i );
+    }
+    display->m_requests |= SaveSettings;
 }
 
 void Display::showSetting( int row )

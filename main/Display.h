@@ -11,6 +11,7 @@
 #include "FacePage.h"
 #include "FaceTable.h"
 #include "ListPicker.h"
+#include "RaiseTestPart.h"
 #include "libs/qrcode/qrcodegen.h"
 #include "PageMarks.h"
 #include "PartOrder.h"
@@ -264,6 +265,7 @@ private:
     static void onSettingClicked( lv_event_t *event );
     static void onSettingChosen( void *user, int index );
     static void onPickerChanged( void *user );
+    static void onRaiseChanged( void *user );
     void openSettingList( int row );
     void settingText( Settings::Item item, int value, char *text, int size ) const;
     static void onGesture( lv_event_t *event );
@@ -434,6 +436,7 @@ private:
     lv_obj_t *m_settingValues[PageSettingCount] = {};
     lv_obj_t *m_settingControls[PageSettingCount] = {};
     ListPicker m_picker;
+    RaiseTestPart m_raiseTest;  // the settings page's second part
     int m_pickerRow = 0;  // the settings row whose list is open
     // Setup page.
     lv_obj_t *m_portalRow = nullptr;

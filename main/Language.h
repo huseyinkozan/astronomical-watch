@@ -544,6 +544,11 @@ public:
         AimPanelShort,
         BodyRow,         // the almanac's list of bodies
         CalcRow,         // the night photo's list of calculators
+        RaiseTestTitle,  // "Sensitivity: %s"
+        RaiseTestPrompt,
+        RaiseTestFound,  // "Found (%d)"
+        RaiseTestHint,
+        RaiseTestOff,
         TextCount
     };
 
