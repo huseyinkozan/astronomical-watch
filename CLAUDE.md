@@ -45,7 +45,7 @@ development builds `v0.0.1-3-gabc1234-dirty`. A new release is a new tag, pushed
 |---|---|
 | `main/` | Application component (`main.cpp` and project modules) |
 | `docs/hardware.md` | Hardware fact base: pins, power tree, register semantics, sources, unknowns |
-| `configs/` | Build variants added to `sdkconfig.defaults` with `-D SDKCONFIG_DEFAULTS="sdkconfig.defaults;configs/<name>"`: `release`, battery runs (`battery` and its add-ons), validators (`sound`, `sweep`) |
+| `configs/` | Build variants added to `sdkconfig.defaults` with `-D SDKCONFIG_DEFAULTS="sdkconfig.defaults;configs/<name>"`: `release`, battery runs (`battery` and its add-ons), validators (`sound`, `sweep`, `womwake`: the QMI8658's wake-on-motion through GPIO21) |
 | `tools/guided_test.py` | Guided hardware tests: prompts the tester and checks the serial log; logs go to `test-logs/` (ignored) |
 | `tools/screenshot.py` | Screenshots of the watch pages from the development build |
 | `tools/read_events.py` | Reads the watch's event log (stability on the wrist) |

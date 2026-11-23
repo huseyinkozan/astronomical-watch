@@ -18,7 +18,9 @@ public:
     // held low (GPIO45 low is also its strap default), the codec data output gets a pull-down,
     // the unused RTC inputs are isolated, and ESP-IDF isolates every other digital pad once
     // the deep-sleep hold is enabled.
-    void holdSleepLines();
+    // `keepImuInterrupt`: GPIO21 (QMI8658 INT1) stays an input for the EXT1 wake (the
+    // wake-on-motion validator) instead of being isolated.
+    void holdSleepLines( bool keepImuInterrupt = false );
 
     // Releases those holds (reset lines stay HIGH), so that the BSP can reset the panel and
     // wake the touch controller from its sleep.

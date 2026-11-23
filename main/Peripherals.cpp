@@ -339,7 +339,7 @@ static void checkI2cDevices( i2c_master_bus_handle_t bus )
               whoAmI, rtcOk ? "ok" : "FAIL", control2 );
 }
 
-static void holdIdlePads()
+static void holdIdlePads( [[maybe_unused]] bool keepImuInterrupt )
 {
     gpio_config_t config = {};
     config.mode = GPIO_MODE_OUTPUT;
@@ -360,7 +360,9 @@ static void holdIdlePads()
     }
     gpio_hold_en( s_audioInput );
     for ( int i = 0; i < 2; ++i ) {
-        rtc_gpio_isolate( s_idleRtcInputs[i] );
+        if ( !( keepImuInterrupt && s_idleRtcInputs[i] == GPIO_NUM_21 ) ) {
+            rtc_gpio_isolate( s_idleRtcInputs[i] );
+        }
     }
     gpio_deep_sleep_hold_en();
 }
@@ -443,7 +445,7 @@ uint8_t Peripherals::touchPowerMode( i2c_master_bus_handle_t bus )
     return readDeviceRegister( bus, TOUCH_ADDRESS, TOUCH_REG_POWER_MODE, mode ) == ESP_OK ? mode : 0xFF;
 }
 
-void Peripherals::holdSleepLines()
+void Peripherals::holdSleepLines( bool keepImuInterrupt )
 {
     // Applied on every sleep: a touch or panel reset pulse releases the hold.
     if ( !s_quiesceEnabled ) {
@@ -459,5 +461,5 @@ void Peripherals::holdSleepLines()
         gpio_config( &config );
         gpio_hold_en( lines[i] );
     }
-    holdIdlePads();
+    holdIdlePads( keepImuInterrupt );
 }

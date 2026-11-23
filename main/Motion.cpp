@@ -19,6 +19,11 @@ static const int s_timeoutMs = 50;
 static const uint8_t REG_CTRL1 = 0x02;
 static const uint8_t REG_CTRL2 = 0x03;
 static const uint8_t REG_CTRL7 = 0x08;
+static const uint8_t REG_CTRL9 = 0x0A;
+static const uint8_t REG_CAL1_L = 0x0B;
+static const uint8_t REG_CAL1_H = 0x0C;
+static const uint8_t REG_STATUSINT = 0x2D;
+static const uint8_t REG_STATUS1 = 0x2F;
 static const uint8_t REG_TIMESTAMP_L = 0x30;
 static const uint8_t REG_AX_L = 0x35;
 
@@ -93,6 +98,60 @@ esp_err_t Motion::powerDown()
     const esp_err_t accelOff = writeRegister( REG_CTRL7, 0x00 );
     const esp_err_t oscillatorOff = writeRegister( REG_CTRL1, CTRL1_ON | CTRL1_SENSOR_DISABLE );
     return accelOff != ESP_OK ? accelOff : oscillatorOff;
+}
+
+// The values validated on this board (docs/hardware.md, archive/wom-validator): CTRL1 0x48 (INT1
+// enabled), CTRL2 0x0D (low power 21 Hz), CAL1_H 0x08 (INT1, initial LOW, blanking 8 samples).
+esp_err_t Motion::armWakeOnMotion( uint8_t thresholdMg )
+{
+    esp_err_t err = writeRegister( REG_CTRL7, 0x00 );
+    if ( err == ESP_OK ) {
+        err = writeRegister( REG_CTRL1, 0x48 );
+    }
+    if ( err == ESP_OK ) {
+        esp_rom_delay_us( 15000 );
+        err = writeRegister( REG_CTRL2, 0x0D );
+    }
+    if ( err == ESP_OK ) {
+        err = writeRegister( REG_CAL1_L, thresholdMg );
+    }
+    if ( err == ESP_OK ) {
+        err = writeRegister( REG_CAL1_H, 0x08 );
+    }
+    if ( err == ESP_OK ) {
+        err = writeRegister( REG_CTRL9, 0x08 );
+    }
+    // The CTRL9 handshake (QMI8658A): CmdDone in STATUSINT bit7, acknowledged by CTRL9 = 0.
+    bool done = false;
+    for ( int i = 0; i < 100 && err == ESP_OK && !done; ++i ) {
+        uint8_t status = 0;
+        err = readRegisters( REG_STATUSINT, &status, 1 );
+        done = ( status & 0x80 ) != 0;
+        if ( !done ) {
+            esp_rom_delay_us( 1000 );
+        }
+    }
+    if ( err == ESP_OK && !done ) {
+        err = ESP_ERR_TIMEOUT;
+    }
+    if ( err == ESP_OK ) {
+        err = writeRegister( REG_CTRL9, 0x00 );
+    }
+    if ( err == ESP_OK ) {
+        err = writeRegister( REG_CTRL7, CTRL7_ACCEL_ON );
+    }
+    if ( err != ESP_OK ) {
+        powerDown();
+    }
+    return err;
+}
+
+esp_err_t Motion::readWakeStatus( bool &wom )
+{
+    uint8_t status = 0;
+    const esp_err_t err = readRegisters( REG_STATUS1, &status, 1 );
+    wom = err == ESP_OK && ( status & 0x04 ) != 0;
+    return err;
 }
 
 esp_err_t Motion::sample( Reading &reading )

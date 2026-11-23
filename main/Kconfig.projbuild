@@ -242,6 +242,23 @@ menu "Astronomical Watch"
             the always-on drain into the panel's fixed part and the part of the
             lit pixels.
 
+    config WATCH_WOM_WAKE_TEST
+        bool "Wake-on-motion validator"
+        default n
+        help
+            When active mode ends the watch shows no face: the QMI8658's
+            wake-on-motion (low power 21 Hz) drives INT1 (GPIO21), a second
+            EXT1 wake source beside the PWR key. The threshold steps through
+            2, 4, 8, 16, 32 and 64 mg; each wake is counted and acknowledged
+            and the watch sleeps again. A PWR wake prints the table
+            (docs/hardware.md, "QMI8658").
+
+    config WATCH_WOM_WAKE_TEST_STAGE_MIN
+        int "Wake-on-motion validator: minutes per threshold"
+        default 5
+        range 1 120
+        depends on WATCH_WOM_WAKE_TEST
+
     config WATCH_MOTION_LOG
         bool "Motion measurement log"
         default n

@@ -157,7 +157,12 @@ Validated on this board [HW] (validator in `archive/wom-validator/`, tag `wom-va
   Possible explanations from the datasheet (not yet tested): the toggle semantics above, or the CTRL9
   handshake on INT1 while CTRL8.bit7 = 0.
 - Before deep sleep, require INT1 stably low and use STATUS1.WoM to tell real events from this case.
-- Deep-sleep wake via GPIO21 (EXT1) is **not validated yet**.
+- Deep-sleep wake via GPIO21 (EXT1) **works** [HW, 2026-11-23, `configs/womwake`]: WoM armed as
+  above but with CAL1_L = 2 mg, GPIO21 left out of the sleep isolation (no pull) and added to the
+  PWR key's EXT1 mask (ANY_HIGH); 2 s after the sleep entry the ESP32 woke with cause EXT1
+  (`causes=0x8`), INT1 high and STATUS1.WoM set, on a desk. After the STATUS1 read the watch slept
+  again with INT1 low. The wakes per threshold at rest are still to be read out (the first run's
+  stage ends fell on timer wakes, whose log lines the USB console loses).
 
 Motion check (M6, `main/Motion.*`) [HW, 2026-11-12]:
 - One reading: CTRL1 = `0x40` (oscillator on, address auto-increment, little-endian, INT pins

@@ -1,0 +1,3 @@
+# Wake-on-motion validator (docs/hardware.md, "QMI8658"): the EXT1 wake through GPIO21 and the
+# wakes at rest per threshold. Active mode ends into the test instead of the always-on face.
+CONFIG_WATCH_WOM_WAKE_TEST=y

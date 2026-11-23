@@ -2,6 +2,8 @@
 #include <cstring>
 #include <cmath>
 #include <ctime>
+#include <cinttypes>
+#include <sys/time.h>
 
 #include "AlwaysOn.h"
 #include "Astronomy.h"
@@ -2089,6 +2091,161 @@ static bool phantomPowerKey()
     return !pressStart && gpio_get_level( s_powerKeyGpio ) == 0;
 }
 
+#if CONFIG_WATCH_WOM_WAKE_TEST
+// Wake-on-motion validator (docs/hardware.md, "QMI8658", the open EXT1 wake through GPIO21):
+// after active mode the QMI8658 watches for motion at low power and INT1 (GPIO21) wakes the ESP32
+// from deep sleep beside the PWR key. The threshold steps through stages of
+// CONFIG_WATCH_WOM_WAKE_TEST_STAGE_MIN minutes, the low ones inside the sensor's noise at rest;
+// each wake is counted and acknowledged, then the watch sleeps again. A PWR wake prints the table.
+static const gpio_num_t s_imuIntGpio = GPIO_NUM_21;
+static const uint8_t s_womThresholds[6] = { 2, 4, 8, 16, 32, 64 };
+static const int s_womStageCount = 6;
+// A threshold inside the noise would wake without a pause: the stage ends after this many.
+static const int s_womMaxWakes = 100;
+
+struct WomStage
+{
+    uint16_t wakes;        // EXT1 wakes by GPIO21
+    uint16_t events;       // of those, STATUS1 showing a WoM event
+    uint16_t highAtSleep;  // INT1 still HIGH at a sleep entry: slept without it
+    uint16_t armErrors;
+    uint32_t firstWakeS;   // seconds from the stage's start to its first wake, 0 none
+};
+
+RTC_DATA_ATTR static int s_womStage = -1;  // -1 not running, s_womStageCount: done
+RTC_DATA_ATTR static int64_t s_womStageStartUs;
+RTC_DATA_ATTR static bool s_womPanelOff;
+RTC_DATA_ATTR static WomStage s_womResults[6];
+
+static int64_t womNowUs()
+{
+    timeval now = {};
+    gettimeofday( &now, nullptr );
+    return static_cast<int64_t>( now.tv_sec ) * 1000000 + now.tv_usec;
+}
+
+static void womPrint()
+{
+    printf( "WOM threshold_mg wakes events high_at_sleep arm_errors first_wake_s\n" );
+    for ( int i = 0; i < s_womStageCount; ++i ) {
+        const WomStage &r = s_womResults[i];
+        printf( "WOM %u %u %u %u %u %" PRIu32 "\n", s_womThresholds[i], r.wakes, r.events, r.highAtSleep, r.armErrors,
+                r.firstWakeS );
+    }
+    fflush( stdout );
+}
+
+// Timer wakes do not wait for the USB host (DeepSleep::onBoot): the stage ends would be lost.
+static void womWaitForHost()
+{
+    for ( int elapsedMs = 0; elapsedMs < 1500 && !usb_serial_jtag_is_connected(); elapsedMs += 10 ) {
+        vTaskDelay( pdMS_TO_TICKS( 10 ) );
+    }
+    vTaskDelay( pdMS_TO_TICKS( 500 ) );
+}
+
+// INT1 must be LOW at the sleep entry (ANY_HIGH would wake at once): STATUS1 acknowledges an event.
+[[noreturn]] static void womSleep( bool arm )
+{
+    WomStage &stage = s_womResults[s_womStage];
+    if ( arm && s_motion.armWakeOnMotion( s_womThresholds[s_womStage] ) != ESP_OK ) {
+        ++stage.armErrors;
+    }
+    for ( int i = 0; i < 20 && gpio_get_level( s_imuIntGpio ) == 1; ++i ) {
+        bool wom = false;
+        s_motion.readWakeStatus( wom );
+        vTaskDelay( pdMS_TO_TICKS( 5 ) );
+    }
+    uint64_t pins = 1ULL << s_imuIntGpio;
+    if ( gpio_get_level( s_imuIntGpio ) == 1 ) {
+        ++stage.highAtSleep;
+        pins = 0;
+    }
+    // The first sleep is short: its wake puts the panel to deep standby, as the pending sleep does.
+    const int64_t left = s_womStageStartUs + CONFIG_WATCH_WOM_WAKE_TEST_STAGE_MIN * 60000000LL - womNowUs();
+    const int64_t sleepUs = !s_womPanelOff ? 500000 : ( left > 1000 ? left : 1000 );
+    Panel::holdPins();
+    s_peripherals.holdSleepLines( true );
+    s_deepSleep.enter( static_cast<uint64_t>( sleepUs ), pins );
+}
+
+// GPIO21 as a digital input again: the EXT1 wake leaves it an RTC pin.
+static void womReadablePin()
+{
+    rtc_gpio_deinit( s_imuIntGpio );
+    gpio_config_t config = {};
+    config.pin_bit_mask = 1ULL << s_imuIntGpio;
+    config.mode = GPIO_MODE_INPUT;
+    gpio_config( &config );
+}
+
+[[noreturn]] static void womStart( i2c_master_bus_handle_t bus )
+{
+    womReadablePin();
+    s_peripherals.sleepTouch( bus );
+    memset( s_womResults, 0, sizeof( s_womResults ) );
+    s_womStage = 0;
+    s_womStageStartUs = womNowUs();
+    s_womPanelOff = false;
+    s_motion.init( bus );
+    ESP_LOGI( TAG, "Wake-on-motion test: %d stages of %d min", s_womStageCount, CONFIG_WATCH_WOM_WAKE_TEST_STAGE_MIN );
+    womSleep( true );
+}
+
+// A GPIO21 or timer wake while the test runs: count, acknowledge, next stage when due, sleep.
+static void womTick( i2c_master_bus_handle_t bus, DeepSleep::Event wake, bool pmuReady )
+{
+    womReadablePin();
+    s_motion.init( bus );
+    if ( !s_womPanelOff ) {
+        Panel panel;
+        if ( panel.open() ) {
+            panel.sleep();
+        }
+        if ( pmuReady ) {
+            s_pmu.setPanelPower( false );
+        }
+        s_womPanelOff = true;
+    }
+    WomStage &stage = s_womResults[s_womStage];
+    const int64_t now = womNowUs();
+    if ( wake == DeepSleep::Event::WakeOther ) {
+        bool wom = false;
+        const bool high = gpio_get_level( s_imuIntGpio ) == 1;
+        s_motion.readWakeStatus( wom );
+        ++stage.wakes;
+        stage.events += wom ? 1 : 0;
+        if ( stage.firstWakeS == 0 ) {
+            stage.firstWakeS = static_cast<uint32_t>( ( now - s_womStageStartUs ) / 1000000 ) + 1;
+        }
+        ESP_LOGI( TAG, "WoM wake, stage %d (%u mg): INT1 %d, STATUS1 WoM %d, wakes %u", s_womStage,
+                  s_womThresholds[s_womStage], high, wom, stage.wakes );
+    }
+    const bool stageOver = now - s_womStageStartUs >= CONFIG_WATCH_WOM_WAKE_TEST_STAGE_MIN * 60000000LL ||
+                           stage.wakes >= s_womMaxWakes;
+    if ( !stageOver ) {
+        womSleep( false );
+    }
+    womWaitForHost();
+    ESP_LOGI( TAG, "WoM stage %d (%u mg) over: wakes %u, events %u, INT1 high at sleep %u, arm errors %u", s_womStage,
+              s_womThresholds[s_womStage], stage.wakes, stage.events, stage.highAtSleep, stage.armErrors );
+    ++s_womStage;
+    if ( s_womStage < s_womStageCount ) {
+        s_womStageStartUs = now;
+        womSleep( true );
+    }
+    // Done: the sensor powered down again (one reading does it), the PWR key wakes alone.
+    Motion::Reading reading = {};
+    s_motion.sample( reading );
+    ESP_LOGI( TAG, "Wake-on-motion test done" );
+    womPrint();
+    vTaskDelay( pdMS_TO_TICKS( 100 ) );
+    Panel::holdPins();
+    s_peripherals.holdSleepLines();
+    s_deepSleep.enter();
+}
+#endif
+
 extern "C" void app_main( void )
 {
 #if CONFIG_WATCH_SLEEP_ISOLATE_USB_PADS
@@ -2139,6 +2296,17 @@ extern "C" void app_main( void )
     }
 #endif
 
+#if CONFIG_WATCH_WOM_WAKE_TEST
+    if ( s_womStage >= 0 && s_womStage < s_womStageCount &&
+         ( wake == DeepSleep::Event::WakeOther || wake == DeepSleep::Event::WakeTimer ) ) {
+        womTick( bus, wake, pmuReady );
+    }
+    if ( s_womStage >= 0 && wake == DeepSleep::Event::WakePowerKey ) {
+        // The sensor stays at low power until active mode's first reading powers it down.
+        womPrint();
+        s_womStage = -1;
+    }
+#endif
     checkHandled();
     if ( wake == DeepSleep::Event::WakePowerKey && pmuReady && ( s_alwaysOn.isActive() || s_wakePurpose == WakePanelOff ||
                                                                  s_wakePurpose == WakeAlarm ) && phantomPowerKey() ) {
@@ -2325,7 +2493,9 @@ extern "C" void app_main( void )
     s_settings.save();
     logEvent( active, pmuReady );
 
-#if CONFIG_WATCH_BATTERY_LOG && !CONFIG_WATCH_BATTERY_LOG_AOD
+#if CONFIG_WATCH_WOM_WAKE_TEST
+    womStart( bus );
+#elif CONFIG_WATCH_BATTERY_LOG && !CONFIG_WATCH_BATTERY_LOG_AOD
     // Battery-log runs without the face sleep with their logging timer instead.
     powerOff( pmuReady, EventLog::AlwaysOnDisabled );
 #else
