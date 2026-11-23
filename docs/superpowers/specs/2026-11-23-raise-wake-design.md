@@ -31,6 +31,12 @@ gesture, tap-to-wake.
   30 degrees toward +x, cone 25 degrees, still 200 ms, outside 45 degrees within 1.5 s before)
   found every look made and gave one false detection in 4 min of varied movement.
 
+## Defaults
+
+For the least battery (the owner, 2026-11-23): Always-on off (a change from today's default on)
+and Raise off; the wearer turns either on. The look's display time is the existing display
+timeout (default 10 s). Saved settings keep their values.
+
 ## The settings page (mock E)
 
 One part of five rows (66 px, 8 px apart), in this order:
@@ -51,6 +57,9 @@ neither character). Turkish row names fit the width ("Bakınca" for Raise).
 
 The settings page's second part (SettingsMoreRows, its number kept for the saved orders) becomes
 the motion test part (mock G); the launcher names it "Raise test" / "Bakınca deneme".
+
+The rows made by `Display::createRow` (the settings, the setup part's two rows, the reset row)
+all become 66 px high; no other part uses the large rows.
 
 ## The list picker (mock F)
 
