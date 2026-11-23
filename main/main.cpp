@@ -1677,8 +1677,13 @@ static int runActiveMode()
             return 1;
         }
 #endif
-        if ( pollHostCommands() || ( s_usbPower && s_settings.value( Settings::UsbStayOn ) != 0 ) ) {
+        const bool stayOn = s_usbPower && s_settings.value( Settings::UsbStayOn ) != 0;
+        if ( pollHostCommands() || stayOn ) {
             activeMs = 0;
+        }
+        // USB keeps active mode on: dimmed after the display timeout without a touch (less burn-in).
+        if ( s_displayOn ) {
+            s_display.setIdleDim( stayOn && s_display.inactiveMs() >= timeoutMs );
         }
 #if CONFIG_WATCH_DEV_LOGGING
         int16_t mg[3] = {};

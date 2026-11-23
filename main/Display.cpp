@@ -1679,6 +1679,17 @@ void Display::onPageChanged( lv_event_t *event )
     display->updateBrightness();
 }
 
+void Display::setIdleDim( bool dim )
+{
+    if ( !m_started || dim == m_idleDim || !bsp_display_lock( s_lockTimeoutMs ) ) {
+        return;
+    }
+    m_idleDim = dim;
+    ESP_LOGI( TAG, "USB stay-on: %s", dim ? "dimmed" : "bright" );
+    updateBrightness();
+    bsp_display_unlock();
+}
+
 void Display::updateBrightness()
 {
     const bool app = m_appReady && activeTile() == AppTile;
@@ -1699,11 +1710,14 @@ void Display::updateBrightness()
         m_observing.setShown( app ? m_observing.stack().current() : -1 );
     }
     const int torchLevel = torch ? m_tools.torchLevel() : 0;
-    if ( code != m_joinCodeDimmed || torch != m_torchShown || torchLevel != m_torchLevel ) {
+    if ( code != m_joinCodeDimmed || torch != m_torchShown || torchLevel != m_torchLevel || m_idleDim != m_idleDimShown ) {
         m_joinCodeDimmed = code;
         m_torchShown = torch;
         m_torchLevel = torchLevel;
-        setBrightness( code ? s_joinCodeBrightness : ( torch ? torchLevel : m_settings->value( Settings::Brightness ) ) );
+        m_idleDimShown = m_idleDim;
+        const int idle = m_settings->value( m_night ? Settings::AodNightBrightness : Settings::AodDayBrightness );
+        const int normal = m_idleDim ? idle : m_settings->value( Settings::Brightness );
+        setBrightness( code ? s_joinCodeBrightness : ( torch ? torchLevel : normal ) );
         updateRed();
     }
 }

@@ -282,7 +282,10 @@ resets the watch instead of only warning; development command "W" tests it). Rea
   for 26 px takes 18 px); the alarms, the portal row and the cycle PIN are switches, the countdown
   and aiming titles selectors. Development commands: on the settings page "B open <row>",
   "B tap <row>"; "B list mode|eyepiece|calc|body|satellite|teen" on their pages (the old step
-  commands still step); on an open list "B pick <i>", "B cancel", "B scroll <px>".
+  commands still step); on an open list "B pick <i>", "B cancel", "B scroll <px>". On USB (the
+  portal's "screen stays on") active mode does not end; past the display timeout without a touch
+  the panel takes the always-on face's level of the moment, a touch brings it back
+  (`Display::setIdleDim`, less burn-in during development).
 - Settings are separate from UI code and persist across reboots, deep sleep and off mode (NVS,
   `main/Settings.*`); the Kconfig values are their defaults. A tap on a settings row saves at
   once (`Display::SaveSettings`): a restart before active mode ends would lose it otherwise. Test builds that need other values

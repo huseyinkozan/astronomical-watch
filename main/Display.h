@@ -140,6 +140,9 @@ public:
     // `night`: the Sun is down (the brightness control names the night level).
     // `red`: the red night mode (NightRed), on every part but the Wi-Fi QR code.
     void showCorners( const Corners::Gauge gauges[Corners::CornerCount], bool night, bool red );
+    // While USB keeps active mode on: past the display timeout without a touch the panel takes the
+    // always-on face's level of the moment (day or night), a touch brings it back (main.cpp).
+    void setIdleDim( bool dim );
 
     // The clock page's Hijri calendar: a month it asked for (ClockPages::takeHijriRequest), and
     // the month computed by the main task.
@@ -453,6 +456,8 @@ private:
     bool m_joinCodeDimmed = false;
     bool m_torchShown = false;
     int m_torchLevel = 0;   // the level set while the torch shows
+    bool m_idleDim = false;       // USB keeps active mode on and no touch for the display timeout
+    bool m_idleDimShown = false;  // the brightness set for it
     int m_toolLeft = -1;    // toolSecondsLeft()
     bool m_regattaRunning = false;
     // The red night mode: wanted (showCorners) and shown (not over the QR code or the torch);
