@@ -26,9 +26,10 @@ public:
     void addEvent( Event event );
 
     // Configures the wake sources (PWR key, and a timer when timerUs > 0) and enters deep
-    // sleep. Does not return. `extraPins`: more EXT1 pins that wake at a HIGH level (the
-    // wake-on-motion validator's QMI8658 INT1).
-    [[noreturn]] void enter( uint64_t timerUs = 0, uint64_t extraPins = 0 );
+    // sleep. Does not return. `ext0Gpio` (>= 0): an RTC pin that also wakes at `ext0Level` (the
+    // wake-on-motion validator's QMI8658 INT1, which toggles at each event: the level opposite
+    // to its present one).
+    [[noreturn]] void enter( uint64_t timerUs = 0, int ext0Gpio = -1, int ext0Level = 1 );
 
     // The ESP32's internal pull-up on the PWR key line, for a board whose pull-up resistor (R11)
     // is missing (docs/hardware.md). Applied at once and kept in RTC memory for the sleep entry

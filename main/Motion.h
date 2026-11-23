@@ -46,12 +46,18 @@ public:
     esp_err_t readLatest( int16_t mg[3] );
 
     // Wake-on-motion validator (CONFIG_WATCH_WOM_WAKE_TEST; docs/hardware.md, "QMI8658"): the
-    // accelerometer at low power (21 Hz, +-2 g), INT1 push-pull starting LOW, a change above
-    // `thresholdMg` (1-255) toggles INT1 (GPIO21). powerDown() through sample() or setStreaming()
-    // ends it.
+    // accelerometer at low power (21 Hz, +-2 g), INT1 push-pull starting LOW, each change above
+    // `thresholdMg` (1-255) between two samples toggles INT1 (GPIO21). powerDown() through
+    // sample() or setStreaming() ends it.
     esp_err_t armWakeOnMotion( uint8_t thresholdMg );
-    // Reads STATUS1, which acknowledges a WoM event (INT1 back to LOW); `wom` is its event bit.
+    // Reads STATUS1, which clears its WoM bit; `wom` is that bit. INT1 stays as it is: on this
+    // chip it only toggles at each event (docs/hardware.md), whatever the datasheet says.
     esp_err_t readWakeStatus( bool &wom );
+    // Validator trace (docs/hardware.md, open question 10): arms WoM as armWakeOnMotion() does,
+    // with the CTRL9 handshake on INT1 (CTRL8.bit7 = 0) or on STATUSINT only (1), printing INT1's
+    // level (`intGpio`) after each step; then watches INT1 for `seconds`, reading STATUS1 only
+    // after 3 s and at each rise, and counts the WoM events.
+    void traceWakeOnMotion( uint8_t thresholdMg, bool statusHandshake, int intGpio, int seconds );
 
     // Measurement build (CONFIG_WATCH_MOTION_LOG): one reading per call kept in RTC memory,
     // printed on a PWR wake. Used to choose the no-motion threshold (docs/hardware.md).

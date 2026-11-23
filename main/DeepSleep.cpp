@@ -190,7 +190,7 @@ void DeepSleep::setPowerKeyPullUp( bool on )
     }
 }
 
-void DeepSleep::enter( uint64_t timerUs, uint64_t extraPins )
+void DeepSleep::enter( uint64_t timerUs, int ext0Gpio, int ext0Level )
 {
     // ANY_HIGH would wake again at once while the key is still held.
     const bool keyReleased = waitForKeyRelease();
@@ -204,7 +204,7 @@ void DeepSleep::enter( uint64_t timerUs, uint64_t extraPins )
             rtc_gpio_pullup_dis( s_powerKeyGpio );
         }
         rtc_gpio_pulldown_dis( s_powerKeyGpio );
-        esp_sleep_enable_ext1_wakeup_io( ( 1ULL << s_powerKeyGpio ) | extraPins, ESP_EXT1_WAKEUP_ANY_HIGH );
+        esp_sleep_enable_ext1_wakeup_io( 1ULL << s_powerKeyGpio, ESP_EXT1_WAKEUP_ANY_HIGH );
         addEvent( Event::SleepPowerKey );
     } else {
         ++s_stats.fallbackSleeps;
@@ -219,6 +219,9 @@ void DeepSleep::enter( uint64_t timerUs, uint64_t extraPins )
 #endif
     if ( timerUs > 0 ) {
         esp_sleep_enable_timer_wakeup( timerUs );
+    }
+    if ( ext0Gpio >= 0 ) {
+        esp_sleep_enable_ext0_wakeup( static_cast<gpio_num_t>( ext0Gpio ), ext0Level );
     }
     s_stats.lastSleepTimerUs = timerUs;
 

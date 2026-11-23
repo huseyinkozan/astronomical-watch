@@ -173,7 +173,25 @@ Validated on this board [HW] (validator in `archive/wom-validator/`, tag `wom-va
   read returns the line to its initial level [DS §12.4]; the counts look rather like a line that
   toggles at each event and waits for the next one, when events are rare. In the first run the
   CTRL9 handshake also left INT1 high at each arming (the acknowledgement now waits for CmdDone
-  to clear). Open question 10.
+  to clear). Open question 10, answered below.
+- **INT1 in WoM mode only toggles; a STATUS1 read does not reset it** [HW, 2026-11-23, trace
+  "m 0 64 65" of `configs/womwake`, taps on the desk]: STATUS1 read `0x04` (WoM) and INT1 stayed
+  HIGH; with the ESP32's internal pull-down it still read 1, so the QMI8658 drives it. The line
+  changed only at the next event (e.g. 1 → 0 at 44059 ms, 0 → 1 at 44419 ms) and stayed LOW for 14 s
+  after the last tap. This contradicts DS §12.4 ("Reading STATUS1 … will reset the chosen interrupt
+  line … to the WoM Interrupt initial value") and explains the long HIGH phases at 32 and 64 mg:
+  with rare events the line waits HIGH for the next one. The CTRL9 handshake is not the cause: with
+  CTRL8.bit7 = 0, INT1 rose at CmdDone and fell when CmdDone cleared after the ACK (3 ms). A
+  STATUS1.WoM bit can also be set without a visible INT1 change (two events within one poll, or the
+  first samples after enabling).
+- Consequence: a level wake (EXT1, ANY_HIGH) on INT1 misses every other event. The wake has to be
+  armed on the level opposite to INT1's level at the sleep entry: EXT0 on GPIO21 (one pin, level
+  chosen per sleep), the PWR key staying on EXT1.
+- With that wake [HW, 2026-11-23, run 3, 2 min per threshold; the owner left the desk from 18:41,
+  no sound]: 2 mg and 4 mg 100 wakes each (about half of the sleeps with INT1 HIGH, all woken,
+  cause EXT0), 8 mg 31, 16 mg 3 (two before 18:41, one in the quiet part), **32 mg and 64 mg none**.
+  On a desk left alone the false wakes stop at 32 mg; run 2's wakes at 32 and 64 mg came from a desk
+  in use (an arm on it, perhaps a video's bass from the speakers).
 
 Motion check (M6, `main/Motion.*`) [HW, 2026-11-12]:
 - One reading: CTRL1 = `0x40` (oscillator on, address auto-increment, little-endian, INT pins
@@ -1099,9 +1117,8 @@ with the bridge on are meaningless (the meter then carries only part of the curr
    (run U). Measure the capacity with a full discharge at a known load.
 9. Why does the touch controller raise no interrupt when LVGL is added with `buff_dma = true`
    and `sw_rotate = false` (Display section, M8)? Not needed while the BSP's flags are used.
-10. Why does QMI8658 INT1 stay HIGH for minutes in wake-on-motion after STATUS1 reads (section
-    QMI8658, run 2 of `configs/womwake`)? A focused test: log INT1 and STATUS1 every few ms while
-    awake, with and without motion; check the toggle semantics and CTRL8.bit7 (question 2).
+10. Answered 2026-11-23 (section QMI8658): INT1 only toggles at each WoM event on this chip; a
+    STATUS1 read does not reset it.
 
 ## 6. Sources
 

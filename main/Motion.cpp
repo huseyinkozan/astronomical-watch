@@ -4,6 +4,9 @@
 #include <cstdlib>
 #include <sys/time.h>
 
+#include "driver/gpio.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "esp_attr.h"
 #include "esp_log.h"
 #include "esp_rom_sys.h"
@@ -19,6 +22,7 @@ static const int s_timeoutMs = 50;
 static const uint8_t REG_CTRL1 = 0x02;
 static const uint8_t REG_CTRL2 = 0x03;
 static const uint8_t REG_CTRL7 = 0x08;
+static const uint8_t REG_CTRL8 = 0x09;
 static const uint8_t REG_CTRL9 = 0x0A;
 static const uint8_t REG_CAL1_L = 0x0B;
 static const uint8_t REG_CAL1_H = 0x0C;
@@ -153,6 +157,82 @@ esp_err_t Motion::armWakeOnMotion( uint8_t thresholdMg )
         powerDown();
     }
     return err;
+}
+
+void Motion::traceWakeOnMotion( uint8_t thresholdMg, bool statusHandshake, int intGpio, int seconds )
+{
+    const gpio_num_t pin = static_cast<gpio_num_t>( intGpio );
+    const int64_t startUs = esp_timer_get_time();
+    auto level = [&]( const char *step ) {
+        uint8_t statusInt = 0;
+        readRegisters( REG_STATUSINT, &statusInt, 1 );
+        printf( "TRACE %6lld ms %-22s INT1 %d STATUSINT 0x%02X\n", ( esp_timer_get_time() - startUs ) / 1000, step,
+                gpio_get_level( pin ), statusInt );
+    };
+    writeRegister( REG_CTRL7, 0x00 );
+    writeRegister( REG_CTRL1, 0x48 );
+    esp_rom_delay_us( 15000 );
+    writeRegister( REG_CTRL8, statusHandshake ? 0x80 : 0x00 );
+    writeRegister( REG_CTRL2, 0x0D );
+    writeRegister( REG_CAL1_L, thresholdMg );
+    writeRegister( REG_CAL1_H, 0x08 );
+    level( "before CTRL9" );
+    writeRegister( REG_CTRL9, 0x08 );
+    uint8_t status = 0;
+    for ( int i = 0; i < 100 && ( status & 0x80 ) == 0; ++i ) {
+        esp_rom_delay_us( 1000 );
+        readRegisters( REG_STATUSINT, &status, 1 );
+    }
+    level( "CmdDone" );
+    writeRegister( REG_CTRL9, 0x00 );
+    level( "after ACK" );
+    for ( int i = 0; i < 100 && ( status & 0x80 ) != 0; ++i ) {
+        esp_rom_delay_us( 1000 );
+        readRegisters( REG_STATUSINT, &status, 1 );
+    }
+    level( "CmdDone cleared" );
+    writeRegister( REG_CTRL7, CTRL7_ACCEL_ON );
+    level( "accelerometer on" );
+    int last = gpio_get_level( pin );
+    bool readOnce = false;
+    int events = 0;
+    int rises = 0;
+    while ( esp_timer_get_time() - startUs < seconds * 1000000LL ) {
+        const int now = gpio_get_level( pin );
+        const int64_t ms = ( esp_timer_get_time() - startUs ) / 1000;
+        if ( now != last ) {
+            printf( "TRACE %6lld ms INT1 %d -> %d\n", ms, last, now );
+            last = now;
+            rises += now;
+        }
+        // After 3 s: STATUS1 once, then at each rise (as the sleep loop does).
+        if ( ( !readOnce && ms >= 3000 ) || ( readOnce && now == 1 ) ) {
+            uint8_t status1 = 0;
+            readRegisters( REG_STATUS1, &status1, 1 );
+            esp_rom_delay_us( 1000 );
+            const int after = gpio_get_level( pin );
+            if ( !readOnce || ( status1 & 0x04 ) || after != now ) {
+                printf( "TRACE %6lld ms STATUS1 0x%02X, INT1 %d -> %d\n", ms, status1, now, after );
+            }
+            events += ( status1 & 0x04 ) ? 1 : 0;
+            last = after;
+            readOnce = true;
+            if ( after == 1 ) {
+                // Still HIGH after the read: driven or floating? The internal pull-down tells.
+                gpio_pulldown_en( pin );
+                esp_rom_delay_us( 100 );
+                const int pulled = gpio_get_level( pin );
+                gpio_pulldown_dis( pin );
+                printf( "TRACE %6lld ms INT1 stays HIGH; with the pull-down %d\n", ms, pulled );
+                vTaskDelay( pdMS_TO_TICKS( 500 ) );
+            }
+        }
+        vTaskDelay( 1 );
+    }
+    printf( "TRACE done: %d mg, handshake on %s, %d s, rises %d, WoM events %d, INT1 %d\n", thresholdMg,
+            statusHandshake ? "STATUSINT" : "INT1", seconds, rises, events, gpio_get_level( pin ) );
+    writeRegister( REG_CTRL8, 0x00 );
+    powerDown();
 }
 
 esp_err_t Motion::readWakeStatus( bool &wom )

@@ -247,8 +247,9 @@ menu "Astronomical Watch"
         default n
         help
             When active mode ends the watch shows no face: the QMI8658's
-            wake-on-motion (low power 21 Hz) drives INT1 (GPIO21), a second
-            EXT1 wake source beside the PWR key. The threshold steps through
+            wake-on-motion (low power 21 Hz) toggles INT1 (GPIO21) at each
+            event, an EXT0 wake on the level opposite to the present one,
+            beside the PWR key's EXT1. The threshold steps through
             2, 4, 8, 16, 32 and 64 mg; each wake is counted and acknowledged
             and the watch sleeps again. A PWR wake prints the table
             (docs/hardware.md, "QMI8658").
