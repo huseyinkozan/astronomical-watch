@@ -254,7 +254,7 @@ Development command "I 1" forces it on, "I 0" back to the setting.
 Event log (`main/EventLog.*`, NVS): boots with their reset reason, the end of each active session
 (touches, touch controller state), the end of always-on and power-offs, with battery, smallest
 heap and stack margins. Written once at the event, never at every minute wake; the development
-mode setting (settings page) adds an always-on summary every 30 min. A crash leaves a core dump
+mode setting (in the portal) adds an always-on summary every 30 min. A crash leaves a core dump
 in its flash partition; so does a task that starves the idle task for 5 s (the task watchdog
 resets the watch instead of only warning; development command "W" tests it). Read both over USB: `python tools/read_events.py`, then
 `idf.py -p /dev/ttyACM0 coredump-info`.
@@ -269,6 +269,15 @@ resets the watch instead of only warning; development command "W" tests it). Rea
   passing; a new tolerance or known difference needs a reason in the test.
 - Hijri months start by local crescent visibility (Odeh's criterion at the watch's location) or
   by Diyanet's 1978 Istanbul rule (anywhere on land), chosen in the portal.
+- The watch's settings page keeps the settings changed during the day, five rows of 66 px
+  (`Display.cpp`, `s_pageSettings`): Screen (a list), Always-on and Night mode (switches), Raise (a
+  list) and Wrist (a two-part selector); Language, On USB, Auto-off, Development mode and the BOOT
+  counter are in the portal only (design: `docs/superpowers/specs/2026-11-23-raise-wake-design.md`).
+  A choice among named values opens `ListPicker` (the values as rows that scroll without a count
+  limit, the present one checked, Cancel; the back chevron and BOOT cancel too; the page swipes
+  stop while it shows); on/off and two-way choices are drawn by `main/Selection.*`. Always-on and
+  Raise are off by default (the least battery). Development commands on the settings page:
+  "B open <row>", "B tap <row>"; on an open list "B pick <i>", "B cancel", "B scroll <px>".
 - Settings are separate from UI code and persist across reboots, deep sleep and off mode (NVS,
   `main/Settings.*`); the Kconfig values are their defaults. A tap on a settings row saves at
   once (`Display::SaveSettings`): a restart before active mode ends would lose it otherwise. Test builds that need other values
@@ -300,7 +309,7 @@ resets the watch instead of only warning; development command "W" tests it). Rea
   Earth: the solar system on a logarithmic scale, the sky seen from the south, the day's rise and
   set, distances; `main/PlanetPages.*`, the day's rise and set computed in the main task on the
   page's request, 0.4 s; design: `docs/superpowers/specs/2026-11-19-planets-design.md`) and
-  settings (settings, more settings, what the portal set, setup portal, its QR code, factory
+  settings (settings, raise test, what the portal set, setup portal, its QR code, factory
   reset, battery, about, the last two shown before the reset; the setup part always shown; the reset, tapped twice within 3 s or confirmed on the
   portal's update tab, erases every NVS store but the event log, the portal's password and the
   RTC's rate correction, then restarts: `factoryReset` in `main.cpp`, `Settings::factoryReset`), tools (torch, calculator, unit converter, spirit level, counter, random,
@@ -424,7 +433,7 @@ resets the watch instead of only warning; development command "W" tests it). Rea
   then the clock page's first part). The BOOT key (GPIO0, polled in `runActiveMode`, never a
   wake source) steps back: opened page to launcher, launcher to face, on the face it closes the
   brightness control; on the tools page's counter it counts instead (`Settings::BootCounter`,
-  "BOOT counter" on the settings page and in the portal; the back chevron still goes back); it stops a ringing alarm like PWR; a press of 1 s or more is reserved (a
+  "BOOT counter" in the portal; the back chevron still goes back); it stops a ringing alarm like PWR; a press of 1 s or more is reserved (a
   log line). A back button does the same on the launcher and the opened page: a grey chevron at
   the left edge's middle between the left corner gauges, a 40 x 120 px tap zone that takes taps
   only (swipes from it still scroll the list, step the parts and the calendars, swipe the tiles). A vertical swipe steps the face page on the watch face and the part on

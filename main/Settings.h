@@ -80,11 +80,10 @@ public:
         CycleOrder,      // the cycle page's parts (PartOrder)
         CycleHidden,     // all hidden by default: the page stays out of the launcher until shown
         TideInterval,    // minutes from the Moon's transit to high water at the place (Tide); -1: off
+        RaiseWake,       // a raised wrist shows the time: 0 off, 1 low, 2 medium, 3 high sensitivity
+        Wrist,           // the wrist the watch is worn on: 0 left, 1 right (RaiseDetect)
         ItemCount
     };
-    // The items before this one are on the watch's settings page; FaceStyle is chosen by a
-    // vertical swipe on the face; all come from the setup portal too.
-    static const int PageItemCount = UtcOffset;
 
     // Reads the saved values. A missing value, or one that is not in the item's list, keeps the
     // default. Test builds (CONFIG_WATCH_TEST_SETTINGS) ignore the saved values.
@@ -100,6 +99,9 @@ public:
 
     // Steps the item to the next value of its list; after the last comes the first.
     void next( Item item );
+    // The values a list offers for `item` (its steps; 0 for a free value) and the value at `index`.
+    int choiceCount( Item item ) const;
+    int choice( Item item, int index ) const;
 
     // Sets a value from the setup portal; false (and no change) when it is not valid.
     bool setValue( Item item, int value );

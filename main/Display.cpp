@@ -10,6 +10,7 @@
 #include "Styles.h"
 #include "Fonts.h"
 #include "Panel.h"
+#include "Selection.h"
 #include "Language.h"
 #include "NightRed.h"
 #include "PartOrder.h"
@@ -47,16 +48,34 @@ static const int s_bufferLines = 40;
 // swipe responsive.
 static const int s_scrollLimitPx = 30;
 
-// Settings rows: 7.8 mm high and 26 mm wide, the largest that keeps four rows (and the setup
-// page) inside the corner gauges with a margin. No vertical scroll competes with the page swipe.
-static const int s_rowHeight = 96;
+// Settings rows: 66 px high and 26 mm wide; five keep inside the corner gauges with a margin
+// (mock E of docs/superpowers/specs/2026-11-23-raise-wake-design.md). No vertical scroll
+// competes with the page swipe.
+static const int s_rowHeight = 66;
 static const int s_rowWidth = 318;
-static const int s_rowGap = 12;
-static const Language::Text s_settingNames[Settings::PageItemCount] = {
-    Language::ScreenOff, Language::AlwaysOnRow, Language::DevMode, Language::AutoOff, Language::OnUsb,
-    Language::LanguageRow, Language::NightModeRow, Language::BootCounterRow };
-// Four rows fit on a part; the next ones go to the part below.
-static const int s_rowsPerPart = 4;
+static const int s_rowGap = 8;
+
+// The settings changed during the day (the rest are in the setup portal), and how each shows its
+// value: a value and a chevron opening a list, a switch, or a two-part selector.
+enum RowLook
+{
+    ValueList,
+    SwitchLook,
+    SelectorLook
+};
+struct PageSetting
+{
+    Settings::Item item;
+    Language::Text name;
+    RowLook look;
+};
+static const PageSetting s_pageSettings[Display::PageSettingCount] = {
+    { Settings::DisplayTimeout, Language::ScreenOff, ValueList },
+    { Settings::AlwaysOnFace, Language::AlwaysOnRow, SwitchLook },
+    { Settings::NightMode, Language::NightModeRow, SwitchLook },
+    { Settings::RaiseWake, Language::RaiseRow, ValueList },
+    { Settings::Wrist, Language::WristRow, SelectorLook },
+};
 
 // The tiles, left to right.
 enum Tile
@@ -514,24 +533,29 @@ void Display::buildSettingsPage()
     m_voltageLabel = createLabel( batteryPage, &jetbrains_mono_26, 20 );
     m_chargeLabel = createLabel( batteryPage, &jetbrains_mono_26, 70 );
     m_unpluggedLabel = createLabel( batteryPage, &jetbrains_mono_26, 120 );
-    for ( int i = 0; i < 2; ++i ) {
-        lv_obj_set_flex_flow( settingsParts[i], LV_FLEX_FLOW_COLUMN );
-        // The rows of the second part start where those of the first do: a single row in the
-        // middle looked like a pop-up.
-        lv_obj_set_flex_align( settingsParts[i], i == 0 ? LV_FLEX_ALIGN_CENTER : LV_FLEX_ALIGN_START,
-                               LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER );
-        if ( i == 1 ) {
-            const int rows = s_rowsPerPart * s_rowHeight + ( s_rowsPerPart - 1 ) * s_rowGap;
-            lv_obj_set_style_pad_top( settingsParts[i],
-                                      StackPage::HeaderPad + ( Panel::HEIGHT - StackPage::HeaderPad - rows ) / 2, 0 );
-        }
-        lv_obj_set_style_pad_hor( settingsParts[i], 16, 0 );
-        lv_obj_set_style_pad_row( settingsParts[i], s_rowGap, 0 );
-    }
-    for ( int i = 0; i < Settings::PageItemCount; ++i ) {
-        lv_obj_t *part = settingsParts[i < s_rowsPerPart ? 0 : 1];
-        m_settingValues[i] = createRow( part, Language::text( s_settingNames[i] ), onSettingClicked );
+    lv_obj_t *rowsPart = settingsParts[0];
+    lv_obj_set_flex_flow( rowsPart, LV_FLEX_FLOW_COLUMN );
+    lv_obj_set_flex_align( rowsPart, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER );
+    lv_obj_set_style_pad_hor( rowsPart, 16, 0 );
+    lv_obj_set_style_pad_row( rowsPart, s_rowGap, 0 );
+    for ( int i = 0; i < PageSettingCount; ++i ) {
+        const PageSetting &setting = s_pageSettings[i];
+        m_settingValues[i] = createRow( rowsPart, Language::text( setting.name ), onSettingClicked );
         m_settingRows[i] = lv_obj_get_parent( m_settingValues[i] );
+        m_settingControls[i] = nullptr;
+        if ( setting.look == SwitchLook ) {
+            m_settingControls[i] = Selection::createSwitch( m_settingRows[i], false );
+        } else if ( setting.look == SelectorLook ) {
+            m_settingControls[i] = Selection::createSelector( m_settingRows[i], Language::text( Language::WristLeft ),
+                                                              Language::text( Language::WristRight ), 0 );
+        } else {
+            lv_obj_align( Selection::createChevron( m_settingRows[i] ), LV_ALIGN_RIGHT_MID, 0, 0 );
+            lv_obj_align( m_settingValues[i], LV_ALIGN_RIGHT_MID, -22, 0 );
+        }
+        if ( m_settingControls[i] != nullptr ) {
+            lv_obj_align( m_settingControls[i], LV_ALIGN_RIGHT_MID, 0, 0 );
+            lv_obj_set_hidden( m_settingValues[i], true );
+        }
         showSetting( i );
     }
 
@@ -599,7 +623,10 @@ void Display::back()
 void Display::goBack()
 {
     const int tile = activeTile();
-    if ( m_adjusting ) {
+    if ( m_picker.isOpen() ) {
+        m_picker.close();
+        updatePageSwipe();
+    } else if ( m_adjusting ) {
         endAdjust();
     } else if ( tile == AppTile ) {
         lv_tileview_set_tile_by_index( m_pages, LauncherTile, 0, LV_ANIM_ON );
@@ -811,6 +838,8 @@ void Display::freeApp()
     if ( page < 0 ) {
         return;
     }
+    // The list lives on the app tile, cleaned below.
+    m_picker.close();
     m_appReady = false;
     m_appPage = -1;
     if ( page == ClockPage ) {
@@ -832,9 +861,10 @@ void Display::freeApp()
         m_voltageLabel = nullptr;
         m_chargeLabel = nullptr;
         m_unpluggedLabel = nullptr;
-        for ( int i = 0; i < Settings::PageItemCount; ++i ) {
+        for ( int i = 0; i < PageSettingCount; ++i ) {
             m_settingRows[i] = nullptr;
             m_settingValues[i] = nullptr;
+            m_settingControls[i] = nullptr;
         }
         m_portalRow = nullptr;
         m_portalValue = nullptr;
@@ -1697,7 +1727,7 @@ void Display::updatePageSwipe()
     const bool sideways = ( m_appPage == ClockPage && m_clock.swipesSideways() ) ||
                           ( m_appPage == ObservingPage && m_observing.swipesSideways() ) ||
                           ( m_appPage == CyclePage && m_cycle.swipesSideways() );
-    lv_obj_set_scrollable( m_pages, !( app && sideways ) );
+    lv_obj_set_scrollable( m_pages, !( app && sideways ) && !m_picker.isOpen() );
 }
 
 void Display::onPagesScrolled( lv_event_t *event )
@@ -1718,7 +1748,7 @@ void Display::refreshSettings()
     applyOrders();
     fillLauncher();
     showFacePage( 0 );
-    for ( int i = 0; i < Settings::PageItemCount; ++i ) {
+    for ( int i = 0; i < PageSettingCount; ++i ) {
         showSetting( i );
     }
     setBrightness( m_settings->value( Settings::Brightness ) );
@@ -2074,7 +2104,20 @@ bool Display::pressClockButton( const char *name )
         return false;
     }
     bool pressed = false;
-    if ( m_appPage == ToolsPage ) {
+    int row = 0;
+    if ( m_picker.isOpen() ) {
+        // "pick <i>", "cancel", "scroll <px>": the open list first.
+        pressed = m_picker.press( name );
+        updatePageSwipe();
+    } else if ( m_appPage == SettingsPage && sscanf( name, "open %d", &row ) == 1 && row >= 0 &&
+                row < PageSettingCount && s_pageSettings[row].look == ValueList ) {
+        openSettingList( row );
+        pressed = true;
+    } else if ( m_appPage == SettingsPage && sscanf( name, "tap %d", &row ) == 1 && row >= 0 && row < PageSettingCount &&
+                m_settingRows[row] != nullptr ) {
+        lv_obj_send_event( m_settingRows[row], LV_EVENT_CLICKED, nullptr );
+        pressed = true;
+    } else if ( m_appPage == ToolsPage ) {
         pressed = m_tools.press( name );
     } else if ( m_appPage == ObservingPage ) {
         pressed = m_observing.press( name );
@@ -2132,45 +2175,84 @@ void Display::onSettingClicked( lv_event_t *event )
 {
     Display *display = static_cast<Display *>( lv_event_get_user_data( event ) );
     lv_obj_t *row = static_cast<lv_obj_t *>( lv_event_get_current_target( event ) );
-    for ( int i = 0; i < Settings::PageItemCount; ++i ) {
+    for ( int i = 0; i < PageSettingCount; ++i ) {
         if ( display->m_settingRows[i] != row ) {
             continue;
         }
-        const Settings::Item item = static_cast<Settings::Item>( i );
-        display->m_settings->next( item );
+        if ( s_pageSettings[i].look == ValueList ) {
+            display->openSettingList( i );
+            return;
+        }
+        display->m_settings->next( s_pageSettings[i].item );
         display->showSetting( i );
         display->m_requests |= SaveSettings;
-        ESP_LOGI( TAG, "Setting %d: %s", i, lv_label_get_text( display->m_settingValues[i] ) );
-        if ( item == Settings::Language ) {
-            display->m_requests |= Restart;
-        }
+        ESP_LOGI( TAG, "Setting %d: %d", s_pageSettings[i].item, display->m_settings->value( s_pageSettings[i].item ) );
     }
 }
 
-void Display::showSetting( int item )
+// The text a value shows in its row and in its list.
+void Display::settingText( Settings::Item item, int value, char *text, int size ) const
 {
-    const int value = m_settings->value( static_cast<Settings::Item>( item ) );
-    lv_obj_t *label = m_settingValues[item];
-    if ( label == nullptr ) {
+    static const Language::Text s_raise[4] = { Language::Off, Language::RaiseLow, Language::RaiseMedium,
+                                                Language::RaiseHigh };
+    if ( item == Settings::DisplayTimeout ) {
+        snprintf( text, size, Language::text( Language::Seconds ), value );
+    } else if ( item == Settings::RaiseWake ) {
+        snprintf( text, size, "%s", Language::text( s_raise[value >= 0 && value < 4 ? value : 0] ) );
+    } else {
+        snprintf( text, size, "%d", value );
+    }
+}
+
+void Display::openSettingList( int row )
+{
+    const Settings::Item item = s_pageSettings[row].item;
+    const int count = m_settings->choiceCount( item );
+    char texts[ListPicker::MaxValues][ListPicker::MaxText] = {};
+    const char *values[ListPicker::MaxValues] = {};
+    int current = -1;
+    for ( int i = 0; i < count && i < ListPicker::MaxValues; ++i ) {
+        const int value = m_settings->choice( item, i );
+        settingText( item, value, texts[i], ListPicker::MaxText );
+        values[i] = texts[i];
+        if ( value == m_settings->value( item ) ) {
+            current = i;
+        }
+    }
+    m_pickerRow = row;
+    m_picker.open( m_tiles[AppTile], Language::text( s_pageSettings[row].name ), values, count, current, onSettingChosen,
+                   this );
+    addBackButton( m_picker.overlay(), ( Panel::HEIGHT - s_backHeight ) / 2 );
+    updatePageSwipe();
+}
+
+void Display::onSettingChosen( void *user, int index )
+{
+    Display *display = static_cast<Display *>( user );
+    const int row = display->m_pickerRow;
+    const Settings::Item item = s_pageSettings[row].item;
+    display->m_settings->setValue( item, display->m_settings->choice( item, index ) );
+    display->showSetting( row );
+    display->m_requests |= SaveSettings;
+    display->updatePageSwipe();
+    ESP_LOGI( TAG, "Setting %d: %d", item, display->m_settings->value( item ) );
+}
+
+void Display::showSetting( int row )
+{
+    if ( row < 0 || row >= PageSettingCount || m_settingValues[row] == nullptr ) {
         return;
     }
-    if ( item == Settings::DisplayTimeout ) {
-        lv_label_set_text_fmt( label, Language::text( Language::Seconds ), value );
-    } else if ( item == Settings::AlwaysOnFace || item == Settings::DevMode ) {
-        lv_label_set_text( label, Language::text( value != 0 ? Language::On : Language::Off ) );
-    } else if ( item == Settings::UsbStayOn ) {
-        lv_label_set_text( label, Language::text( value != 0 ? Language::StayOn : Language::TimeoutValue ) );
-    } else if ( item == Settings::NightMode ) {
-        lv_label_set_text( label, Language::text( value != 0 ? Language::AutoValue : Language::Off ) );
-    } else if ( item == Settings::BootCounter ) {
-        lv_label_set_text( label, value != 0 ? "+1" : Language::text( Language::BootBack ) );
-    } else if ( item == Settings::Language ) {
-        // Each language by its own name.
-        lv_label_set_text( label, value == Language::Turkish ? "Türkçe" : "English" );
-    } else if ( value == 0 ) {
-        lv_label_set_text( label, Language::text( Language::Never ) );
+    const Settings::Item item = s_pageSettings[row].item;
+    const int value = m_settings->value( item );
+    if ( s_pageSettings[row].look == SwitchLook ) {
+        Selection::setSwitch( m_settingControls[row], value != 0 );
+    } else if ( s_pageSettings[row].look == SelectorLook ) {
+        Selection::setSelector( m_settingControls[row], value );
     } else {
-        lv_label_set_text_fmt( label, Language::text( Language::Minutes ), value );
+        char text[ListPicker::MaxText];
+        settingText( item, value, text, sizeof( text ) );
+        lv_label_set_text( m_settingValues[row], text );
     }
 }
 

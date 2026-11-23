@@ -3,3 +3,5 @@
 CONFIG_WATCH_MOTION_CHECK_MIN=1
 CONFIG_WATCH_MOTION_OFF_MIN=3
 CONFIG_WATCH_TEST_SETTINGS=y
+# These runs need the always-on face (its default is off since 2026-11-23).
+CONFIG_WATCH_ALWAYS_ON=y

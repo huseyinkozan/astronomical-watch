@@ -35,7 +35,9 @@ g++ -std=c++17 -O2 -Wall -Wextra -I main tests/CycleTest.cpp main/Cycle.cpp main
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/HayizTest.cpp main/Hayiz.cpp main/CycleLog.cpp -o build-host/hayiz_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/TideTest.cpp main/Tide.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp -o build-host/tide_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/PlanetsTest.cpp main/Planets.cpp main/Astronomy.cpp -o build-host/planets_test
+g++ -std=c++17 -O2 -Wall -Wextra -I main tests/ListPickerTest.cpp main/ListPickerRules.cpp -o build-host/list_picker_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tools/make_corner_table.cpp main/Corners.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp -o build-host/make_corner_table
+build-host/list_picker_test
 build-host/cycle_log_test
 build-host/cycle_test
 build-host/hayiz_test

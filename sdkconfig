@@ -988,7 +988,7 @@ CONFIG_WATCH_SETUP_PORTAL_TIMEOUT_S=120
 # default:
 CONFIG_WATCH_DISPLAY_TIMEOUT_S=10
 # default:
-CONFIG_WATCH_ALWAYS_ON=y
+# CONFIG_WATCH_ALWAYS_ON is not set
 # default:
 CONFIG_WATCH_DISPLAY_BRIGHTNESS=50
 # default:
@@ -1009,6 +1009,8 @@ CONFIG_WATCH_QUIESCE=y
 # CONFIG_WATCH_SOUND_TEST is not set
 # default:
 # CONFIG_WATCH_BATTERY_LOG is not set
+# default:
+# CONFIG_WATCH_WOM_WAKE_TEST is not set
 # default:
 # CONFIG_WATCH_MOTION_LOG is not set
 # end of Astronomical Watch

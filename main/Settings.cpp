@@ -119,6 +119,8 @@ static const ItemInfo s_items[Settings::ItemCount] = {
     { "cycle_hidden", 0x7F, 0, {}, 0, 255 },
     // Off until the portal sets the place's lunitidal interval (up to half a lunar day).
     { "tide_min", -1, 0, {}, -1, 745 },
+    { "raise_wake", 0, 4, { 0, 1, 2, 3 }, 0, 0 },
+    { "wrist", 0, 2, { 0, 1 }, 0, 0 },
 };
 
 static int indexOf( const ItemInfo &info, int value )
@@ -242,6 +244,17 @@ void Settings::next( Item item )
     // A test-build value outside the list steps to the first value.
     const int index = indexOf( info, m_values[item] ) + 1;
     m_values[item] = info.values[index < info.count ? index : 0];
+}
+
+int Settings::choiceCount( Item item ) const
+{
+    return s_items[item].count;
+}
+
+int Settings::choice( Item item, int index ) const
+{
+    const ItemInfo &info = s_items[item];
+    return index >= 0 && index < info.count ? info.values[index] : m_values[item];
 }
 
 bool Settings::setValue( Item item, int value )

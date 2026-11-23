@@ -10,6 +10,7 @@
 #include "FaceConfig.h"
 #include "FacePage.h"
 #include "FaceTable.h"
+#include "ListPicker.h"
 #include "libs/qrcode/qrcodegen.h"
 #include "PageMarks.h"
 #include "PartOrder.h"
@@ -34,6 +35,10 @@
 class Display
 {
 public:
+    // The settings on the watch's settings page (Display.cpp, s_pageSettings); the rest are in
+    // the setup portal.
+    static const int PageSettingCount = 5;
+
     // The parts of the information page, by their numbers in the saved order (Settings::InfoOrder
     // puts the tide after the Moon). The battery and the about parts moved to the settings page
     // for the tide (2026-11-23: a page holds at most eight parts).
@@ -254,6 +259,9 @@ public:
 
 private:
     static void onSettingClicked( lv_event_t *event );
+    static void onSettingChosen( void *user, int index );
+    void openSettingList( int row );
+    void settingText( Settings::Item item, int value, char *text, int size ) const;
     static void onGesture( lv_event_t *event );
     static void onPageChanged( lv_event_t *event );
     static void onPagesScrolled( lv_event_t *event );
@@ -416,9 +424,13 @@ private:
     lv_obj_t *m_voltageLabel = nullptr;
     lv_obj_t *m_chargeLabel = nullptr;
     lv_obj_t *m_unpluggedLabel = nullptr;
-    // Settings page: one row per Settings::Item on the page.
-    lv_obj_t *m_settingRows[Settings::PageItemCount] = {};
-    lv_obj_t *m_settingValues[Settings::PageItemCount] = {};
+    // Settings page: one row per setting on the page (s_pageSettings), its value label (shown for
+    // a list) and its switch or selector.
+    lv_obj_t *m_settingRows[PageSettingCount] = {};
+    lv_obj_t *m_settingValues[PageSettingCount] = {};
+    lv_obj_t *m_settingControls[PageSettingCount] = {};
+    ListPicker m_picker;
+    int m_pickerRow = 0;  // the settings row whose list is open
     // Setup page.
     lv_obj_t *m_portalRow = nullptr;
     lv_obj_t *m_portalValue = nullptr;

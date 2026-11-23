@@ -218,7 +218,7 @@ static const char *s_texts[][2] = {
     { "Solar system", "Güneş sistemi" },
     { "Sky", "Gökyüzü" },
     { "Settings", "Ayarlar" },
-    { "More settings", "Diğer ayarlar" },
+    { "Raise test", "Bakınca deneme" },
     { "Portal values", "Kurulum bilgisi" },
     { "Wi-Fi setup", "Wi-Fi kurulum" },
     { "Wi-Fi QR code", "Wi-Fi QR kodu" },
@@ -522,6 +522,14 @@ static const char *s_texts[][2] = {
     { "approximate: Moon only", "yaklaşık: yalnız Ay" },
     { "Interval not set:", "Gecikme girilmedi:" },
     { "set it in the portal", "portalda girin" },
+    { "Cancel", "İptal" },
+    { "Raise", "Bakınca" },
+    { "Low", "Düşük" },
+    { "Medium", "Orta" },
+    { "High", "Yüksek" },
+    { "Wrist", "Bilek" },
+    { "Left", "Sol" },
+    { "Right", "Sağ" },
 };
 // One pair per text: a missing one would shift every text after it.
 static_assert( sizeof( s_texts ) / sizeof( s_texts[0] ) == Language::TextCount, "a text pair per Language::Text" );

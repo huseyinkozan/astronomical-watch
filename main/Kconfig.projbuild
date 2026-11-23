@@ -50,9 +50,10 @@ menu "Astronomical Watch"
 
     config WATCH_ALWAYS_ON
         bool "Always-on face after active mode"
-        default y
+        default n
         help
-            Without it the watch powers off when active mode ends.
+            The setting's default. Without it the watch powers off when active
+            mode ends (the least battery: the owner's default of 2026-11-23).
 
     config WATCH_DISPLAY_BRIGHTNESS
         int "Display brightness (%)"

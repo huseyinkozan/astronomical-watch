@@ -61,6 +61,8 @@ ASK_ON_SHOW = {34}
 VIEWS = {
     # The scene's regatta start (a tap on the countdown's title).
     3: (['regatta'], ['regatta']),
+    # The settings' lists: the screen timeout, then the raise sensitivity.
+    14: (['open 0', 'cancel;open 3'], ['cancel']),
     26: (['torch', 'torch'], ['torch', 'torch', 'torch']),
     # Dice again steps the count of dice: two, three; then the coin and the number.
     28: (['dice', 'dice', 'coin', 'number'], ['dice', 'dice']),

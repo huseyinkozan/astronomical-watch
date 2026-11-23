@@ -22,7 +22,7 @@ import threading
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main', 'portal')
 PORT = 8765
 STATE = {
-    'timeout': 10, 'alwaysOn': 1, 'brightness': 77, 'autoOff': 30, 'face': 0, 'offset': 180,
+    'timeout': 10, 'alwaysOn': 0, 'brightness': 77, 'autoOff': 30, 'face': 0, 'offset': 180,
     'lat': 41.0082, 'lon': 28.9784, 'hijri': 0, 'aodDay': 25, 'aodNight': 2,
     'devMode': 0, 'usbStayOn': 1, 'nightMode': 1, 'isha': 17, 'language': 0, 'clockOrder': 0, 'clockHidden': 0, 'infoOrder': 0 | 1 << 3 | 2 << 6 | 3 << 9 | 6 << 12 | 4 << 15 | 5 << 18,
     'infoHidden': 1 << 6, 'settingsOrder': 0 | 1 << 3 | 2 << 6 | 3 << 9 | 4 << 12 | 6 << 15 | 7 << 18 | 5 << 21, 'settingsHidden': 0, 'mirror': 0, 'planetsOrder': 0, 'planetsHidden': 0,
@@ -31,7 +31,7 @@ STATE = {
     'bootCounter': 1,
     'scopeFocal': 1000, 'scopeAperture': 125, 'ep1Focal': 250, 'ep1Field': 52, 'ep2Focal': 100, 'ep2Field': 52,
     'ep3Focal': 0, 'ep3Field': 52, 'ep4Focal': 0, 'ep4Field': 52, 'camFocal': 24, 'camFNumber': 28, 'camSensor': 1,
-    'baseShutter': 7, 'ndStops': 10, 'trailMinutes': 60, 'trailInterval': 30, 'satLon': 420, 'tideInterval': -1,
+    'baseShutter': 7, 'ndStops': 10, 'trailMinutes': 60, 'trailInterval': 30, 'satLon': 420, 'tideInterval': -1, 'raiseWake': 0, 'wrist': 0,
     'version': 'preview', 'battery': 80, 'usb': 0, 'updateMin': 30, 'coreDump': 0,
     'zone': 'Europe/Istanbul', 'place': 'Istanbul',
     'cities': [['London', 'Europe/London'], ['New York', 'America/New_York']],

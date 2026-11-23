@@ -531,6 +531,14 @@ public:
         TideApprox,
         TideNotSet,
         TideSetInPortal,
+        Cancel,          // the list picker's button
+        RaiseRow,        // settings: raise to wake
+        RaiseLow,
+        RaiseMedium,
+        RaiseHigh,
+        WristRow,
+        WristLeft,
+        WristRight,
         TextCount
     };
 
