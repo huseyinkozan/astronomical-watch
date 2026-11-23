@@ -67,7 +67,7 @@ im, d = base('Ayar')
 top, height, gap = 52, 66, 8
 value_row(d, top, height, 'Ekran', '10 sn')
 switch_row(d, top + (height + gap), height, 'Bekleme', True)
-value_row(d, top + 2 * (height + gap), height, 'Gece modu', 'Oto')
+switch_row(d, top + 2 * (height + gap), height, 'Gece modu', True)
 value_row(d, top + 3 * (height + gap), height, 'Bakınca', 'Kapalı')
 segment_row(d, top + 4 * (height + gap), height, 'Bilek', ['Sol', 'Sağ'], 0)
 im.save(os.path.join(HERE, 'E-settings.png'))
