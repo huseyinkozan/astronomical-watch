@@ -12,6 +12,7 @@
 #include "Fonts.h"
 #include "Hayiz.h"
 #include "Language.h"
+#include "Selection.h"
 #include "Panel.h"
 #include "esp_timer.h"
 
@@ -598,8 +599,9 @@ void CyclePages::drawSettings( lv_layer_t *layer, const lv_area_t &area ) const
         lv_color_t colour = white();
         switch ( r ) {
         case 0:
+            // A switch: the PIN on or off (the tap still opens the PIN entry).
             name = Language::text( Language::CyclePinRow );
-            shown = Language::text( m_log->pinHash != 0 ? Language::On : Language::Off );
+            Selection::drawSwitch( layer, Panel::WIDTH - 60 - Selection::SwitchWidth, y + 12, m_log->pinHash != 0 );
             break;
         case 1:
             name = Language::text( Language::CyclePinRow );

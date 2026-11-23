@@ -539,6 +539,9 @@ public:
         WristRow,
         WristLeft,
         WristRight,
+        TimerShort,      // the countdown's selector beside "Regatta"
+        AimDishShort,    // the aiming part's selector
+        AimPanelShort,
         TextCount
     };
 

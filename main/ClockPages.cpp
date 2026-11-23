@@ -8,6 +8,7 @@
 #include "Styles.h"
 #include "Fonts.h"
 #include "Language.h"
+#include "Selection.h"
 #include "Panel.h"
 #include "Regatta.h"
 #include "Ringer.h"
@@ -126,7 +127,11 @@ void ClockPages::build( lv_obj_t *tile )
     lv_obj_t *timer = m_stack.part( TimerPart );
     // The title is a button: a tap switches between the countdown and the regatta start.
     m_timerTitle = button( timer, 105, 30, 305, 70, "", onTimerButton, this );
-    lv_obj_set_style_text_color( m_timerTitle, s_grey, 0 );
+    m_timerMode = Selection::createSelector( lv_obj_get_parent( m_timerTitle ), Language::text( Language::TimerShort ),
+                                             Language::text( Language::Regatta ), 0, &jetbrains_mono_18, 30 );
+    lv_obj_center( m_timerMode );
+    // The selector draws its own frame: the button keeps only its tap area.
+    lv_obj_set_style_border_width( lv_obj_get_parent( m_timerTitle ), 0, 0 );
     m_timerTime = label( timer, &jetbrains_mono_light_90, lv_color_white(), LV_ALIGN_TOP_MID, 0, 72, "" );
     m_timerInfo = label( timer, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, 0, 182, "" );
     static const char *s_add[3] = { "+1", "+5", "+10" };
@@ -137,7 +142,7 @@ void ClockPages::build( lv_obj_t *tile )
     m_timerButtons[4] = button( timer, 210, 318, s_right, 398, "", onTimerButton, this );
     m_timerButtons[5] = button( timer, s_left, 224, s_right, 292, Language::text( Language::Sync ), onTimerButton, this );
     // Until the first tick: the mode's title and buttons.
-    setText( m_timerTitle, Language::text( m_timers.regatta() ? Language::Regatta : Language::Timer ) );
+    Selection::setSelector( m_timerMode, m_timers.regatta() ? 1 : 0 );
     for ( int i = 0; i < 3; ++i ) {
         lv_obj_set_hidden( lv_obj_get_parent( m_timerButtons[i] ), m_timers.regatta() );
     }
@@ -182,6 +187,9 @@ void ClockPages::build( lv_obj_t *tile )
         m_alarmNames[i] = label( alarms, &jetbrains_mono_26, lv_color_white(), LV_ALIGN_TOP_LEFT, s_left, y, "" );
         m_alarmNext[i] = label( alarms, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_LEFT, s_left, y + 28, "" );
         m_alarmStates[i] = label( alarms, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_RIGHT, s_right - Panel::WIDTH, y + 28, "" );
+        m_alarmSwitches[i] = Selection::createSwitch( alarms, false );
+        lv_obj_set_pos( m_alarmSwitches[i], s_right - Selection::SwitchWidth, y + 14 );
+        lv_obj_set_hidden( m_alarmSwitches[i], true );
     }
     lv_obj_t *note = label( alarms, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, 364,
                             Language::text( Language::AlarmBatteryNote ) );
@@ -693,7 +701,7 @@ void ClockPages::showCountdown( int64_t now )
         snprintf( text, sizeof( text ), Language::text( Language::TimerPaused ), timer.durationS / 60, timer.durationS % 60 );
     }
     setText( m_timerInfo, text );
-    setText( m_timerTitle, Language::text( regatta ? Language::Regatta : Language::Timer ) );
+    Selection::setSelector( m_timerMode, regatta ? 1 : 0 );
     for ( int i = 0; i < 3; ++i ) {
         lv_obj_set_hidden( lv_obj_get_parent( m_timerButtons[i] ), regatta );
     }
@@ -923,7 +931,7 @@ void ClockPages::setScene( bool scene )
     }
     showAlarms();
     // The normal countdown or the regatta start, whatever mode the watch's own is in.
-    setText( m_timerTitle, Language::text( m_sceneRegatta ? Language::Regatta : Language::Timer ) );
+    Selection::setSelector( m_timerMode, m_sceneRegatta ? 1 : 0 );
     for ( int i = 0; i < 3; ++i ) {
         lv_obj_set_hidden( lv_obj_get_parent( m_timerButtons[i] ), m_sceneRegatta );
     }
@@ -1000,6 +1008,7 @@ void ClockPages::showAlarms()
     for ( int i = 0; i < Alarms::MaxAlarms; ++i ) {
         const bool used = i < m_alarms.count;
         lv_obj_set_hidden( m_alarmRows[i], !used );
+        lv_obj_set_hidden( m_alarmSwitches[i], !used );
         if ( !used ) {
             setText( m_alarmNames[i], "" );
             setText( m_alarmNext[i], "" );
@@ -1044,7 +1053,6 @@ void ClockPages::showAlarms()
             snprintf( next, sizeof( next ), "--:--" );
         }
         setText( m_alarmNext[i], next );
-        setText( m_alarmStates[i], Language::text( alarm.on ? Language::AlarmOn : Language::AlarmOff ) );
-        lv_obj_set_style_text_color( m_alarmStates[i], alarm.on ? lv_color_hex( 0xFFB040 ) : s_dim, 0 );
+        Selection::setSwitch( m_alarmSwitches[i], alarm.on );
     }
 }

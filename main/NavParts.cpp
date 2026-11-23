@@ -6,7 +6,9 @@
 
 #include "Aiming.h"
 #include "Almanac.h"
+#include "Fonts.h"
 #include "Language.h"
+#include "Selection.h"
 #include "Magnetic.h"
 #include "Styles.h"
 #include "esp_attr.h"
@@ -98,6 +100,10 @@ void NavParts::build( lv_obj_t *almanac, lv_obj_t *aiming, Settings &settings )
     m_aimingTable.build( aiming, layout( false ) );
     m_bodyTap = tapArea( almanac, s_tapTop, 380, onTapEvent, this );
     m_modeTap = tapArea( aiming, s_tapTop, s_titleTapHeight, onTapEvent, this );
+    // The title is a selector: Dish | Panel (a tap takes the other one).
+    m_modeSelector = Selection::createSelector( m_modeTap, Language::text( Language::AimDishShort ),
+                                                Language::text( Language::AimPanelShort ), 0, &jetbrains_mono_18, 30 );
+    lv_obj_center( m_modeSelector );
     m_satelliteTap = tapArea( aiming, s_tapTop + s_titleTapHeight, s_satelliteTapHeight, onTapEvent, this );
     m_aimingMinute = -1;
     m_aimingSatellite = -999;
@@ -111,6 +117,7 @@ void NavParts::forget()
     m_aimingTable.forget();
     m_bodyTap = nullptr;
     m_modeTap = nullptr;
+    m_modeSelector = nullptr;
     m_satelliteTap = nullptr;
     m_settings = nullptr;
     m_shown = -1;
@@ -282,7 +289,8 @@ void NavParts::showAiming()
     TableText &table = m_aimingTable.text();
     s_aimMode = s_aimMode < 0 || s_aimMode >= AimModeCount ? DishMode : s_aimMode;
     const bool dish = s_aimMode == DishMode;
-    table.setLine( 0, Language::text( dish ? Language::AimDish : Language::AimPanel ) );
+    table.setLine( 0, "" );
+    Selection::setSelector( m_modeSelector, dish ? 0 : 1 );
     table.setColours( 0, TableText::Grey, TableText::Grey );
     table.setColours( 1, Styles::Amber, Styles::Amber );
     table.setLine( s_hintRow, Language::text( Language::AimHint ) );

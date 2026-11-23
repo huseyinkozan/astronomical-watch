@@ -868,6 +868,7 @@ void Display::freeApp()
         }
         m_portalRow = nullptr;
         m_portalValue = nullptr;
+        m_portalSwitch = nullptr;
         m_passwordRow = nullptr;
         m_networkLabel = nullptr;
         m_passwordLabel = nullptr;
@@ -1160,6 +1161,9 @@ void Display::buildSetupPage( lv_obj_t *page )
     lv_obj_set_scrollbar_mode( page, LV_SCROLLBAR_MODE_OFF );
     m_portalValue = createRow( page, Language::text( Language::WifiSetup ), onSetupClicked );
     m_portalRow = lv_obj_get_parent( m_portalValue );
+    lv_obj_set_hidden( m_portalValue, true );
+    m_portalSwitch = Selection::createSwitch( m_portalRow, false );
+    lv_obj_align( m_portalSwitch, LV_ALIGN_RIGHT_MID, 0, 0 );
 
     lv_obj_t *info = lv_obj_create( page );
     lv_obj_set_size( info, lv_pct( 100 ), LV_SIZE_CONTENT );
@@ -1322,7 +1326,7 @@ void Display::applySetup()
         return;
     }
     const Setup &setup = m_setup;
-    lv_label_set_text( m_portalValue, Language::text( setup.running ? Language::On : Language::Off ) );
+    Selection::setSwitch( m_portalSwitch, setup.running );
     lv_label_set_text( m_networkLabel, setup.ssid );
     lv_label_set_text( m_passwordLabel, setup.password );
     // The standard Wi-Fi QR text; the network name and the digits of the password need no

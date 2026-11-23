@@ -530,6 +530,9 @@ static const char *s_texts[][2] = {
     { "Wrist", "Bilek" },
     { "Left", "Sol" },
     { "Right", "Sağ" },
+    { "Timer", "Sayım" },
+    { "Dish", "Çanak" },
+    { "Panel", "Panel" },
 };
 // One pair per text: a missing one would shift every text after it.
 static_assert( sizeof( s_texts ) / sizeof( s_texts[0] ) == Language::TextCount, "a text pair per Language::Text" );

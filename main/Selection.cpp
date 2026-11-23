@@ -4,10 +4,7 @@
 
 #include "Fonts.h"
 
-static const int s_switchWidth = 60;
-static const int s_switchHeight = 32;
 static const int s_selectorHalf = 62;
-static const int s_selectorHeight = 36;
 
 static lv_obj_t *plainObject( lv_obj_t *parent, int width, int height )
 {
@@ -19,21 +16,17 @@ static lv_obj_t *plainObject( lv_obj_t *parent, int width, int height )
     return object;
 }
 
-static void onDrawSwitch( lv_event_t *event )
+void Selection::drawSwitch( lv_layer_t *layer, int x, int y, bool on )
 {
-    lv_obj_t *sw = static_cast<lv_obj_t *>( lv_event_get_current_target( event ) );
-    lv_layer_t *layer = lv_event_get_layer( event );
-    const bool on = reinterpret_cast<intptr_t>( lv_obj_get_user_data( sw ) ) != 0;
-    lv_area_t area;
-    lv_obj_get_coords( sw, &area );
+    const lv_area_t area = { x, y, x + SwitchWidth - 1, y + SwitchHeight - 1 };
     lv_draw_rect_dsc_t pill;
     lv_draw_rect_dsc_init( &pill );
     pill.radius = LV_RADIUS_CIRCLE;
     pill.bg_color = lv_color_hex( on ? 0x3CD25A : 0x3C3C3C );
     lv_draw_rect( layer, &pill, &area );
-    const int knob = s_switchHeight - 8;
-    const int x = on ? area.x2 - 4 - knob : area.x1 + 4;
-    const lv_area_t knobArea = { x, area.y1 + 4, x + knob - 1, area.y1 + 4 + knob - 1 };
+    const int knob = SwitchHeight - 8;
+    const int knobX = on ? area.x2 - 4 - knob + 1 : area.x1 + 4;
+    const lv_area_t knobArea = { knobX, y + 4, knobX + knob - 1, y + 4 + knob - 1 };
     lv_draw_rect_dsc_t dot;
     lv_draw_rect_dsc_init( &dot );
     dot.radius = LV_RADIUS_CIRCLE;
@@ -41,9 +34,18 @@ static void onDrawSwitch( lv_event_t *event )
     lv_draw_rect( layer, &dot, &knobArea );
 }
 
+static void onDrawSwitch( lv_event_t *event )
+{
+    lv_obj_t *sw = static_cast<lv_obj_t *>( lv_event_get_current_target( event ) );
+    lv_area_t area;
+    lv_obj_get_coords( sw, &area );
+    Selection::drawSwitch( lv_event_get_layer( event ), area.x1, area.y1,
+                           reinterpret_cast<intptr_t>( lv_obj_get_user_data( sw ) ) != 0 );
+}
+
 lv_obj_t *Selection::createSwitch( lv_obj_t *parent, bool on )
 {
-    lv_obj_t *sw = plainObject( parent, s_switchWidth, s_switchHeight );
+    lv_obj_t *sw = plainObject( parent, SwitchWidth, SwitchHeight );
     lv_obj_add_event_cb( sw, onDrawSwitch, LV_EVENT_DRAW_MAIN, nullptr );
     setSwitch( sw, on );
     return sw;
@@ -55,11 +57,13 @@ void Selection::setSwitch( lv_obj_t *sw, bool on )
     lv_obj_invalidate( sw );
 }
 
-lv_obj_t *Selection::createSelector( lv_obj_t *parent, const char *left, const char *right, int chosen )
+lv_obj_t *Selection::createSelector( lv_obj_t *parent, const char *left, const char *right, int chosen,
+                                    const lv_font_t *font, int height )
 {
+    font = font != nullptr ? font : &jetbrains_mono_26;
     // Each half as wide as the longer text needs ("Right" is wider than "Sağ"): the font is
     // monospaced, so characters (not UTF-8 bytes) times one glyph's width.
-    const int glyph = lv_font_get_glyph_width( &jetbrains_mono_26, 'M', 0 );
+    const int glyph = lv_font_get_glyph_width( font, 'M', 0 );
     int half = s_selectorHalf;
     const char *texts[2] = { left, right };
     for ( int i = 0; i < 2; ++i ) {
@@ -70,18 +74,18 @@ lv_obj_t *Selection::createSelector( lv_obj_t *parent, const char *left, const c
         const int width = characters * glyph + 6;
         half = width > half ? width : half;
     }
-    lv_obj_t *selector = plainObject( parent, 2 * half, s_selectorHeight );
+    lv_obj_t *selector = plainObject( parent, 2 * half, height );
     lv_obj_set_style_radius( selector, 10, 0 );
     lv_obj_set_style_border_width( selector, 2, 0 );
     lv_obj_set_style_border_color( selector, lv_color_hex( 0xA0A0A0 ), 0 );
     for ( int i = 0; i < 2; ++i ) {
         lv_obj_t *part = lv_label_create( selector );
-        lv_obj_set_size( part, half, s_selectorHeight );
+        lv_obj_set_size( part, half, height );
         lv_obj_set_pos( part, i * half, 0 );
         lv_obj_set_style_radius( part, 10, 0 );
         lv_obj_set_style_text_align( part, LV_TEXT_ALIGN_CENTER, 0 );
-        lv_obj_set_style_text_font( part, &jetbrains_mono_26, 0 );
-        lv_obj_set_style_pad_top( part, ( s_selectorHeight - jetbrains_mono_26.line_height ) / 2, 0 );
+        lv_obj_set_style_text_font( part, font, 0 );
+        lv_obj_set_style_pad_top( part, ( height - font->line_height ) / 2, 0 );
         lv_label_set_text_static( part, texts[i] );
         lv_obj_set_clickable( part, false );
     }

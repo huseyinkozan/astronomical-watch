@@ -53,6 +53,7 @@ private:
     TablePart m_aimingTable;
     lv_obj_t *m_bodyTap = nullptr;
     lv_obj_t *m_modeTap = nullptr;
+    lv_obj_t *m_modeSelector = nullptr;  // Dish | Panel, in the title's tap area
     lv_obj_t *m_satelliteTap = nullptr;
     int m_shown = -1;
     int64_t m_now = 0;

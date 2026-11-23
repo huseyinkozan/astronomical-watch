@@ -434,6 +434,7 @@ private:
     // Setup page.
     lv_obj_t *m_portalRow = nullptr;
     lv_obj_t *m_portalValue = nullptr;
+    lv_obj_t *m_portalSwitch = nullptr;  // the portal on or off
     lv_obj_t *m_resetValue = nullptr;  // "Again?" after the first tap
     int64_t m_resetArmedUs = 0;        // the first tap, 0: none
     lv_obj_t *m_passwordRow = nullptr;

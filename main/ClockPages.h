@@ -191,6 +191,7 @@ private:
     // +1, +5, +10, Reset, Start / Pause, Sync (regatta mode, in place of the three first).
     lv_obj_t *m_timerButtons[6] = {};
     lv_obj_t *m_timerTitle = nullptr;  // a button: a tap switches the regatta mode
+    lv_obj_t *m_timerMode = nullptr;   // its selector: Timer | Regatta
     int64_t m_regattaLastMs = -1;      // the time left at the last serviceRegatta(), -1: none
 
     // Day counters.
@@ -203,6 +204,7 @@ private:
     lv_obj_t *m_alarmNames[Alarms::MaxAlarms] = {};
     lv_obj_t *m_alarmNext[Alarms::MaxAlarms] = {};
     lv_obj_t *m_alarmStates[Alarms::MaxAlarms] = {};
+    lv_obj_t *m_alarmSwitches[Alarms::MaxAlarms] = {};  // on or off, at the row's right
     lv_obj_t *m_alarmRows[Alarms::MaxAlarms] = {};
     lv_obj_t *m_alarmHint = nullptr;
     AlarmStore::List m_alarms = {};
