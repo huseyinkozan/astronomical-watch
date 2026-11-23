@@ -450,6 +450,7 @@ bool Display::start( Settings &settings, bool red, bool resume )
     lv_obj_add_event_cb( m_faceTile, onFaceClicked, LV_EVENT_CLICKED, this );
     m_clock.loadTimers();
     lv_obj_add_event_cb( m_tiles[AppTile], onAppPartChanged, LV_EVENT_VALUE_CHANGED, this );
+    m_picker.setListener( onPickerChanged, this );
     buildLauncher();
 
     m_face.build( facePage );
@@ -625,7 +626,6 @@ void Display::goBack()
     const int tile = activeTile();
     if ( m_picker.isOpen() ) {
         m_picker.close();
-        updatePageSwipe();
     } else if ( m_adjusting ) {
         endAdjust();
     } else if ( tile == AppTile ) {
@@ -777,11 +777,13 @@ void Display::ensureApp()
         m_tools.build( m_tiles[AppTile], m_pages, *m_settings, m_motion, m_card, onTorchLevel, this );
         applyOrders();
     } else if ( page == ObservingPage ) {
+        m_observing.setPicker( &m_picker, m_tiles[AppTile] );
         m_observing.build( m_tiles[AppTile], *m_settings, m_motion );
         m_observing.show( m_skyNow, m_skyObserver, m_skyOffsetMinutes, m_skyLocated );
         applyOrders();
     } else if ( page == CyclePage && m_cycleLog != nullptr ) {
         m_cycle.setHayizShown( ( m_settings->value( Settings::CycleHidden ) & ( 1 << CyclePages::HayizPart ) ) == 0 );
+        m_cycle.setPicker( &m_picker, m_tiles[AppTile] );
         m_cycle.build( m_tiles[AppTile], *m_cycleLog, onCycleChanged, this );
         m_cycle.update( m_localTime.year > 0 ? Dates::dayNumber( m_localTime.year, m_localTime.month, m_localTime.day ) : 0,
                         m_timeValid, m_red );
@@ -1725,6 +1727,11 @@ void Display::onAppPartChanged( lv_event_t *event )
     display->updateBrightness();
 }
 
+void Display::onPickerChanged( void *user )
+{
+    static_cast<Display *>( user )->updatePageSwipe();
+}
+
 void Display::updatePageSwipe()
 {
     const bool app = m_appReady && activeTile() == AppTile;
@@ -2112,7 +2119,6 @@ bool Display::pressClockButton( const char *name )
     if ( m_picker.isOpen() ) {
         // "pick <i>", "cancel", "scroll <px>": the open list first.
         pressed = m_picker.press( name );
-        updatePageSwipe();
     } else if ( m_appPage == SettingsPage && sscanf( name, "open %d", &row ) == 1 && row >= 0 &&
                 row < PageSettingCount && s_pageSettings[row].look == ValueList ) {
         openSettingList( row );
@@ -2226,8 +2232,6 @@ void Display::openSettingList( int row )
     m_pickerRow = row;
     m_picker.open( m_tiles[AppTile], Language::text( s_pageSettings[row].name ), values, count, current, onSettingChosen,
                    this );
-    addBackButton( m_picker.overlay(), ( Panel::HEIGHT - s_backHeight ) / 2 );
-    updatePageSwipe();
 }
 
 void Display::onSettingChosen( void *user, int index )
@@ -2238,7 +2242,6 @@ void Display::onSettingChosen( void *user, int index )
     display->m_settings->setValue( item, display->m_settings->choice( item, index ) );
     display->showSetting( row );
     display->m_requests |= SaveSettings;
-    display->updatePageSwipe();
     ESP_LOGI( TAG, "Setting %d: %d", item, display->m_settings->value( item ) );
 }
 

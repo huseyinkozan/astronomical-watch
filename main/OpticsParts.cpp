@@ -139,7 +139,69 @@ void OpticsParts::onTap( lv_event_t *event )
         return;
     }
     const lv_obj_t *target = static_cast<lv_obj_t *>( lv_event_get_current_target( event ) );
-    self->press( target == self->m_eyepieceTap ? "eyepiece" : "calc" );
+    if ( self->m_picker == nullptr ) {
+        self->press( target == self->m_eyepieceTap ? "eyepiece" : "calc" );
+    } else {
+        self->openList( target == self->m_eyepieceTap );
+    }
+}
+
+void OpticsParts::setPicker( ListPicker *picker, lv_obj_t *tile )
+{
+    m_picker = picker;
+    m_pickerTile = tile;
+}
+
+// The eyepieces set (each with its magnification) or the photo's calculators, from a list.
+void OpticsParts::openList( bool eyepieces )
+{
+    static const Language::Text s_titles[CalculatorCount] = { Language::PhotoSharp, Language::PhotoNd,
+                                                              Language::PhotoTrails };
+    char texts[ListPicker::MaxValues][ListPicker::MaxText] = {};
+    const char *values[ListPicker::MaxValues] = {};
+    int count = 0;
+    int current = -1;
+    if ( eyepieces ) {
+        const int focal = m_settings->value( Settings::ScopeFocal );
+        for ( int i = 0; i < 4; ++i ) {
+            const int eyepieceTenths = m_settings->value( s_eyepieceFocals[i] );
+            if ( eyepieceTenths <= 0 ) {
+                continue;
+            }
+            char length[16];
+            tenths( eyepieceTenths, length, sizeof( length ) );
+            const long magnification = std::lround( Optics::magnification( focal, eyepieceTenths / 10.0 ) );
+            snprintf( texts[count], ListPicker::MaxText, "%s mm  %ld×", length, magnification );
+            values[count] = texts[count];
+            current = i == s_eyepiece ? count : current;
+            m_eyepieceIndex[count++] = i;
+        }
+        if ( count == 0 ) {
+            return;
+        }
+    } else {
+        count = CalculatorCount;
+        current = s_calculator;
+        for ( int i = 0; i < count; ++i ) {
+            values[i] = Language::text( s_titles[i] );
+        }
+    }
+    m_picker->open( m_pickerTile, Language::text( eyepieces ? Language::PartEyepiece : Language::CalcRow ), values, count,
+                    current, eyepieces ? onEyepieceChosen : onCalculatorChosen, this );
+}
+
+void OpticsParts::onEyepieceChosen( void *user, int index )
+{
+    OpticsParts *self = static_cast<OpticsParts *>( user );
+    s_eyepiece = self->m_eyepieceIndex[index];
+    self->showEyepiece();
+}
+
+void OpticsParts::onCalculatorChosen( void *user, int index )
+{
+    OpticsParts *self = static_cast<OpticsParts *>( user );
+    s_calculator = index;
+    self->showPhoto();
 }
 
 void OpticsParts::showEyepiece()
@@ -268,7 +330,9 @@ bool OpticsParts::press( const char *name )
     if ( m_settings == nullptr ) {
         return false;
     }
-    if ( strcmp( name, "eyepiece" ) == 0 ) {
+    if ( m_picker != nullptr && ( strcmp( name, "list eyepiece" ) == 0 || strcmp( name, "list calc" ) == 0 ) ) {
+        openList( name[5] == 'e' );
+    } else if ( strcmp( name, "eyepiece" ) == 0 ) {
         s_eyepiece = ( s_eyepiece + 1 ) % 4;
         showEyepiece();
     } else if ( strcmp( name, "calc" ) == 0 ) {

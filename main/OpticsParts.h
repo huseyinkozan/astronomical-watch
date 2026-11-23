@@ -2,6 +2,7 @@
 
 #include "Settings.h"
 #include "TablePart.h"
+#include "ListPicker.h"
 #include "lvgl.h"
 
 // Two parts of the observing page (ObservingPages): the eyepiece calculator and the night photo
@@ -25,9 +26,17 @@ public:
 
     // Development (host command "B <name>"): eyepiece (the next one), calc (the next calculator).
     bool press( const char *name );
+    // The list picker shared by the pages (Display), opened over `tile`: the eyepiece, the calculator.
+    void setPicker( ListPicker *picker, lv_obj_t *tile );
 
 private:
     static void onTap( lv_event_t *event );
+    void openList( bool eyepieces );
+    static void onEyepieceChosen( void *user, int index );
+    static void onCalculatorChosen( void *user, int index );
+    ListPicker *m_picker = nullptr;
+    lv_obj_t *m_pickerTile = nullptr;
+    int m_eyepieceIndex[4] = {};  // the list's rows: the eyepieces set
     void showEyepiece();
     void showPhoto();
 

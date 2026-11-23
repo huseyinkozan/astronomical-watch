@@ -11,6 +11,20 @@
 #include "Styles.h"
 
 // Mock F: rows of 52 px, 7 px apart, between the name (to y 44) and Cancel (from y 404).
+// A list with a text wider than this (font 26) takes the 18 px font ("Yıldız izi olmadan", a
+// satellite with its longitude); the check's room on the left moves the present value's text right.
+static const int s_textRoom = 220;
+static const int s_checkShift = 14;
+
+// The fonts are monospaced: characters (not UTF-8 bytes) times one glyph's width.
+static bool fits( const char *text )
+{
+    int characters = 0;
+    for ( const char *c = text; *c != '\0'; ++c ) {
+        characters += ( static_cast<unsigned char>( *c ) & 0xC0 ) != 0x80 ? 1 : 0;
+    }
+    return characters * lv_font_get_glyph_width( &jetbrains_mono_26, 'M', 0 ) <= s_textRoom;
+}
 static const int s_listTop = 44;
 static const int s_listHeight = 354;
 static const int s_rowHeight = 52;
@@ -19,6 +33,16 @@ static const int s_rowWidth = 306;
 static const int s_cancelTop = 406;
 static const int s_cancelWidth = 170;
 static const int s_cancelHeight = 50;
+
+// The back chevron's tap zone, as the pages' (Display::addBackButton): the left edge's middle.
+static const int s_backWidth = 40;
+static const int s_backHeight = 120;
+
+void ListPicker::setListener( Changed changed, void *user )
+{
+    m_changed = changed;
+    m_changedUser = user;
+}
 
 void ListPicker::open( lv_obj_t *parent, const char *title, const char *const *values, int count, int current,
                        Chosen chosen, void *user )
@@ -54,8 +78,13 @@ void ListPicker::open( lv_obj_t *parent, const char *title, const char *const *v
     lv_obj_set_scroll_chain( m_list, false );
     lv_obj_set_gesture_bubble( m_list, false );
     lv_obj_add_event_cb( m_list, onScrolled, LV_EVENT_SCROLL, this );
+    // One size for the whole list: the 18 px font when a value does not fit at 26 px.
+    bool allFit = true;
     for ( int i = 0; i < m_count; ++i ) {
         snprintf( m_texts[i], MaxText, "%s", values[i] );
+        allFit = allFit && fits( m_texts[i] );
+    }
+    for ( int i = 0; i < m_count; ++i ) {
         lv_obj_t *row = lv_button_create( m_list );
         Styles::row( row );
         lv_obj_set_size( row, s_rowWidth, s_rowHeight );
@@ -73,9 +102,10 @@ void ListPicker::open( lv_obj_t *parent, const char *title, const char *const *v
             lv_obj_add_event_cb( check, onDrawCheck, LV_EVENT_DRAW_MAIN, nullptr );
         }
         lv_obj_t *label = lv_label_create( row );
-        Styles::text( label, &jetbrains_mono_26, lv_color_white() );
+        Styles::text( label, allFit ? &jetbrains_mono_26 : &jetbrains_mono_18, lv_color_white() );
         lv_label_set_text_static( label, m_texts[i] );
-        lv_obj_center( label );
+        // Clear of the present value's check at the left.
+        lv_obj_align( label, LV_ALIGN_CENTER, i == current ? s_checkShift : 0, 0 );
         lv_obj_set_user_data( row, reinterpret_cast<void *>( static_cast<intptr_t>( i ) ) );
         lv_obj_add_event_cb( row, onRow, LV_EVENT_CLICKED, this );
         m_rows[i] = row;
@@ -92,17 +122,30 @@ void ListPicker::open( lv_obj_t *parent, const char *title, const char *const *v
     lv_obj_center( cancelText );
     lv_obj_add_event_cb( cancel, onCancel, LV_EVENT_CLICKED, this );
 
+    lv_obj_t *back = lv_obj_create( m_overlay );
+    lv_obj_remove_style_all( back );
+    lv_obj_set_size( back, s_backWidth, s_backHeight );
+    lv_obj_set_pos( back, 0, ( Panel::HEIGHT - s_backHeight ) / 2 );
+    lv_obj_set_scrollable( back, false );
+    lv_obj_set_press_lock( back, false );
+    lv_obj_add_event_cb( back, onDrawBack, LV_EVENT_DRAW_MAIN, nullptr );
+    lv_obj_add_event_cb( back, onCancel, LV_EVENT_CLICKED, this );
+
     m_marks.buildScroll( m_overlay );
     const int visibleRows = s_listHeight / s_rowPitch;
     lv_obj_update_layout( m_list );
     lv_obj_scroll_to_y( m_list, ListPickerRules::firstVisible( current, m_count, visibleRows ) * s_rowPitch,
                         LV_ANIM_OFF );
     showMarks();
+    if ( m_changed != nullptr ) {
+        m_changed( m_changedUser );
+    }
 }
 
 void ListPicker::close()
 {
-    if ( m_overlay != nullptr ) {
+    const bool wasOpen = m_overlay != nullptr;
+    if ( wasOpen ) {
         m_marks.forget();
         lv_obj_delete( m_overlay );
     }
@@ -111,6 +154,9 @@ void ListPicker::close()
     m_count = 0;
     for ( int i = 0; i < MaxValues; ++i ) {
         m_rows[i] = nullptr;
+    }
+    if ( wasOpen && m_changed != nullptr ) {
+        m_changed( m_changedUser );
     }
 }
 
@@ -162,6 +208,28 @@ void ListPicker::onCancel( lv_event_t *event )
 void ListPicker::onScrolled( lv_event_t *event )
 {
     static_cast<ListPicker *>( lv_event_get_user_data( event ) )->showMarks();
+}
+
+// As the pages' back chevron (Display::onDrawBack): grey, lighter while pressed.
+void ListPicker::onDrawBack( lv_event_t *event )
+{
+    lv_obj_t *button = static_cast<lv_obj_t *>( lv_event_get_current_target( event ) );
+    lv_area_t area;
+    lv_obj_get_coords( button, &area );
+    const int cy = ( area.y1 + area.y2 + 1 ) / 2;
+    lv_draw_line_dsc_t line;
+    lv_draw_line_dsc_init( &line );
+    line.color = lv_color_hex( lv_obj_has_state( button, LV_STATE_PRESSED ) ? 0xD0D0D0 : 0x808080 );
+    line.width = 4;
+    line.round_start = 1;
+    line.round_end = 1;
+    line.p1.x = area.x1 + 18;
+    line.p1.y = cy - 14;
+    line.p2.x = area.x1 + 8;
+    line.p2.y = cy;
+    lv_draw_line( lv_event_get_layer( event ), &line );
+    line.p1.y = cy + 14;
+    lv_draw_line( lv_event_get_layer( event ), &line );
 }
 
 // A check of two green lines: the watch font has no such character.

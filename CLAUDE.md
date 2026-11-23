@@ -276,8 +276,13 @@ resets the watch instead of only warning; development command "W" tests it). Rea
   A choice among named values opens `ListPicker` (the values as rows that scroll without a count
   limit, the present one checked, Cancel; the back chevron and BOOT cancel too; the page swipes
   stop while it shows); on/off and two-way choices are drawn by `main/Selection.*`. Always-on and
-  Raise are off by default (the least battery). Development commands on the settings page:
-  "B open <row>", "B tap <row>"; on an open list "B pick <i>", "B cancel", "B scroll <px>".
+  Raise are off by default (the least battery). The same list chooses the astrolabe's mode, the
+  eyepiece, the photo calculator, the almanac's body, the dish's satellite and the cycle page's
+  adolescent mode (one `ListPicker` in `Display`, handed to the pages; a list with a text too wide
+  for 26 px takes 18 px); the alarms, the portal row and the cycle PIN are switches, the countdown
+  and aiming titles selectors. Development commands: on the settings page "B open <row>",
+  "B tap <row>"; "B list mode|eyepiece|calc|body|satellite|teen" on their pages (the old step
+  commands still step); on an open list "B pick <i>", "B cancel", "B scroll <px>".
 - Settings are separate from UI code and persist across reboots, deep sleep and off mode (NVS,
   `main/Settings.*`); the Kconfig values are their defaults. A tap on a settings row saves at
   once (`Display::SaveSettings`): a restart before active mode ends would lose it otherwise. Test builds that need other values

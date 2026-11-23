@@ -260,6 +260,7 @@ public:
 private:
     static void onSettingClicked( lv_event_t *event );
     static void onSettingChosen( void *user, int index );
+    static void onPickerChanged( void *user );
     void openSettingList( int row );
     void settingText( Settings::Item item, int value, char *text, int size ) const;
     static void onGesture( lv_event_t *event );

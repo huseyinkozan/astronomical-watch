@@ -7,6 +7,7 @@
 #include "CycleLog.h"
 #include "Keypad.h"
 #include "StackPage.h"
+#include "ListPicker.h"
 #include "lvgl.h"
 
 // The cycle page (docs/superpowers/specs/2026-11-22-cycle-page-design.md): menstrual cycle
@@ -62,8 +63,14 @@ public:
     // types and confirms a PIN; "teen" steps the adolescent mode; "legend"; "month <step>";
     // "open-entry", "open-pin" and "close" for the overlays' pictures.
     bool press( const char *name );
+    // The list picker shared by the pages (Display): the adolescent mode opens a list over `tile`.
+    void setPicker( ListPicker *picker, lv_obj_t *tile );
 
 private:
+    void openTeenList();
+    static void onTeenChosen( void *user, int index );
+    ListPicker *m_picker = nullptr;
+    lv_obj_t *m_pickerTile = nullptr;
     enum Overlay
     {
         NoOverlay,

@@ -164,7 +164,56 @@ void NavParts::onTapEvent( lv_event_t *event )
         return;
     }
     const lv_obj_t *target = static_cast<lv_obj_t *>( lv_event_get_current_target( event ) );
-    self->press( target == self->m_bodyTap ? "body" : ( target == self->m_modeTap ? "aim" : "satellite" ) );
+    if ( target == self->m_modeTap || self->m_picker == nullptr ) {
+        self->press( target == self->m_bodyTap ? "body" : ( target == self->m_modeTap ? "aim" : "satellite" ) );
+    } else {
+        self->openList( target != self->m_bodyTap );
+    }
+}
+
+void NavParts::setPicker( ListPicker *picker, lv_obj_t *tile )
+{
+    m_picker = picker;
+    m_pickerTile = tile;
+}
+
+// The almanac's body or the dish's satellite from a list (the development commands still step).
+void NavParts::openList( bool satellites )
+{
+    char texts[ListPicker::MaxValues][ListPicker::MaxText] = {};
+    const char *values[ListPicker::MaxValues] = {};
+    int count = 0;
+    int current = 0;
+    if ( satellites ) {
+        count = satelliteCount();
+        current = ( s_satellite % count + count ) % count;
+        for ( int i = 0; i < count && i < ListPicker::MaxValues; ++i ) {
+            satelliteAt( i, texts[i], ListPicker::MaxText );
+            values[i] = texts[i];
+        }
+    } else {
+        count = Almanac::BodyCount;
+        current = s_body;
+        for ( int i = 0; i < count; ++i ) {
+            values[i] = Language::text( s_bodyNames[i] );
+        }
+    }
+    m_picker->open( m_pickerTile, Language::text( satellites ? Language::AimSatellite : Language::BodyRow ), values, count,
+                    current, satellites ? onSatelliteChosen : onBodyChosen, this );
+}
+
+void NavParts::onBodyChosen( void *user, int index )
+{
+    NavParts *self = static_cast<NavParts *>( user );
+    s_body = index;
+    self->showAlmanac();
+}
+
+void NavParts::onSatelliteChosen( void *user, int index )
+{
+    NavParts *self = static_cast<NavParts *>( user );
+    s_satellite = index;
+    self->showAiming();
 }
 
 int64_t NavParts::localMidnight() const
@@ -267,9 +316,14 @@ int NavParts::satelliteCount() const
 
 double NavParts::satellite( char *name, size_t size ) const
 {
+    const int count = satelliteCount();
+    return satelliteAt( ( s_satellite % count + count ) % count, name, size );
+}
+
+double NavParts::satelliteAt( int index, char *name, size_t size ) const
+{
     const int own = m_settings->value( Settings::SatelliteLongitude );
     const int count = satelliteCount();
-    const int index = ( s_satellite % count + count ) % count;
     const bool custom = count > s_satelliteCount && index == 0;
     const int preset = count > s_satelliteCount ? index - 1 : index;
     const int tenths = custom ? own : s_satellites[preset].longitude;
@@ -371,7 +425,9 @@ bool NavParts::press( const char *name )
     if ( m_settings == nullptr ) {
         return false;
     }
-    if ( strcmp( name, "body" ) == 0 ) {
+    if ( m_picker != nullptr && ( strcmp( name, "list body" ) == 0 || strcmp( name, "list satellite" ) == 0 ) ) {
+        openList( name[5] == 's' );
+    } else if ( strcmp( name, "body" ) == 0 ) {
         s_body = ( s_body + 1 ) % Almanac::BodyCount;
         showAlmanac();
     } else if ( strcmp( name, "aim" ) == 0 ) {

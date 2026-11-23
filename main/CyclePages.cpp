@@ -422,6 +422,8 @@ void CyclePages::tapPart( int part, const lv_point_t &point )
             openInput( m_log->pinHash == 0 ? NewPin : OldPinOff );
         } else if ( row == 1 && m_log->pinHash != 0 ) {
             openInput( OldPinChange );
+        } else if ( row == 2 && m_picker != nullptr ) {
+            openTeenList();
         } else if ( row == 2 ) {
             m_log->teenMode = static_cast<uint8_t>( ( m_log->teenMode + 1 ) % 3 );
             save();
@@ -677,10 +679,36 @@ void CyclePages::submitInput()
 
 // ---- Development ----
 
+void CyclePages::setPicker( ListPicker *picker, lv_obj_t *tile )
+{
+    m_picker = picker;
+    m_pickerTile = tile;
+}
+
+// Off, on, auto (CycleLog::TeenMode's order).
+void CyclePages::openTeenList()
+{
+    const char *values[3] = { Language::text( Language::Off ), Language::text( Language::On ),
+                              Language::text( Language::CycleTeenAuto ) };
+    m_picker->open( m_pickerTile, Language::text( Language::CycleTeenRow ), values, 3, m_log->teenMode, onTeenChosen,
+                    this );
+}
+
+void CyclePages::onTeenChosen( void *user, int index )
+{
+    CyclePages *self = static_cast<CyclePages *>( user );
+    self->m_log->teenMode = static_cast<uint8_t>( index );
+    self->save();
+}
+
 bool CyclePages::press( const char *name )
 {
     if ( m_tile == nullptr ) {
         return false;
+    }
+    if ( strcmp( name, "list teen" ) == 0 && m_picker != nullptr ) {
+        openTeenList();
+        return true;
     }
     int flow = 0;
     int together = 0;

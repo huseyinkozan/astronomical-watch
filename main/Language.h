@@ -542,6 +542,8 @@ public:
         TimerShort,      // the countdown's selector beside "Regatta"
         AimDishShort,    // the aiming part's selector
         AimPanelShort,
+        BodyRow,         // the almanac's list of bodies
+        CalcRow,         // the night photo's list of calculators
         TextCount
     };
 

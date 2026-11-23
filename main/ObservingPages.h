@@ -87,6 +87,9 @@ public:
     // time), now, hold (holds or releases the alidade's angle); flip, scroll <px> (SkyParts),
     // eyepiece, calc (OpticsParts), body, aim, satellite (NavParts).
     bool press( const char *name );
+    // The list picker shared by the pages (Display): the astrolabe's mode, the eyepiece, the photo
+    // calculator, the almanac's body and the dish's satellite open lists over `tile`.
+    void setPicker( ListPicker *picker, lv_obj_t *tile );
 
 private:
     static void onTick( lv_timer_t *timer );
@@ -97,6 +100,10 @@ private:
     static void onDrawSundial( lv_event_t *event );
     static void onDrawAnalemma( lv_event_t *event );
     void stepMode();
+    void setMode( int mode );
+    static void onModeChosen( void *user, int index );
+    ListPicker *m_picker = nullptr;
+    lv_obj_t *m_pickerTile = nullptr;
     void updateSensor();
     void readTilt();
     // The plate's lines for the latitude, the year's analemma (into m_points).

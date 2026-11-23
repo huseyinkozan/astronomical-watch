@@ -338,7 +338,7 @@ static const char *s_texts[][2] = {
     { "True field", "Gerçek alan" },
     { "Limit mag.", "Sınır kadir" },
     { "Resolution", "Ayırma" },
-    { "Tap: next eyepiece", "Dokun: sonraki mercek" },
+    { "Tap: the eyepieces", "Dokun: mercekler" },
     { "No star trails", "Yıldız izi olmadan" },
     { "ND filter", "ND filtre" },
     { "Star trails", "Yıldız izi" },
@@ -350,7 +350,7 @@ static const char *s_texts[][2] = {
     { "%d min every %d s", "%d dk, %d sn arayla" },
     { "Frames", "Kare" },
     { "Trail arc", "İz yayı" },
-    { "Tap title: next", "Başlık: sonraki hesap" },
+    { "Tap the title: list", "Başlığa dokun: liste" },
     { "%dm %02ds", "%ddk %02dsn" },
     { "%dh %02dm", "%dsa %02ddk" },
     // Observing page: nautical almanac and aiming (NavParts).
@@ -364,7 +364,7 @@ static const char *s_texts[][2] = {
     { "Noon", "Öğle" },
     { "Noon alt.", "Öğle yük." },
     { "Mer. pass", "Meridyen" },
-    { "Tap: next body", "Dokun: sonraki cisim" },
+    { "Tap: the bodies", "Dokun: gök cisimleri" },
     { "S", "G" },
     { "Satellite dish", "Uydu çanağı" },
     { "Solar panel", "Güneş paneli" },
@@ -533,6 +533,8 @@ static const char *s_texts[][2] = {
     { "Timer", "Sayım" },
     { "Dish", "Çanak" },
     { "Panel", "Panel" },
+    { "Body", "Gök cismi" },
+    { "Calculator", "Hesap" },
 };
 // One pair per text: a missing one would shift every text after it.
 static_assert( sizeof( s_texts ) / sizeof( s_texts[0] ) == Language::TextCount, "a text pair per Language::Text" );

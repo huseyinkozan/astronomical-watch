@@ -5,6 +5,7 @@
 #include "Astronomy.h"
 #include "Settings.h"
 #include "TablePart.h"
+#include "ListPicker.h"
 #include "lvgl.h"
 
 // Two parts of the observing page (ObservingPages): the nautical almanac and aiming, hidden by
@@ -34,6 +35,8 @@ public:
 
     // Development (host command "B <name>"): body (the next one), aim (dish or panel), satellite.
     bool press( const char *name );
+    // The list picker shared by the pages (Display), opened over `tile`: the body and the satellite.
+    void setPicker( ListPicker *picker, lv_obj_t *tile );
 
 private:
     static void onTapEvent( lv_event_t *event );
@@ -44,6 +47,13 @@ private:
     int satelliteCount() const;
     // The satellite of the choice (east positive), its name ("Türksat 42.0° E") into `name`.
     double satellite( char *name, size_t size ) const;
+    // The satellite at `index` of the list (the portal's own longitude first when not a preset).
+    double satelliteAt( int index, char *name, size_t size ) const;
+    void openList( bool satellites );
+    static void onBodyChosen( void *user, int index );
+    static void onSatelliteChosen( void *user, int index );
+    ListPicker *m_picker = nullptr;
+    lv_obj_t *m_pickerTile = nullptr;
     // Local "12:59:41" or "12:59" of a Unix time.
     void localTime( int64_t time, bool seconds, char *text, size_t size ) const;
     int64_t localMidnight() const;

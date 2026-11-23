@@ -303,7 +303,12 @@ void ObservingPages::show( int64_t now, const Astronomy::Observer &observer, int
 
 void ObservingPages::stepMode()
 {
-    s_mode = ( s_mode + 1 ) % ModeCount;
+    setMode( ( s_mode + 1 ) % ModeCount );
+}
+
+void ObservingPages::setMode( int mode )
+{
+    s_mode = mode;
     m_held = false;
     m_dragMinutes = 0;
     showMode();
@@ -318,7 +323,16 @@ void ObservingPages::onEvent( lv_event_t *event )
     ObservingPages *self = static_cast<ObservingPages *>( lv_event_get_user_data( event ) );
     lv_obj_t *target = static_cast<lv_obj_t *>( lv_event_get_current_target( event ) );
     if ( target == self->m_mode ) {
-        self->stepMode();
+        if ( self->m_picker == nullptr ) {
+            self->stepMode();
+            return;
+        }
+        const char *values[ModeCount] = {};
+        for ( int i = 0; i < ModeCount; ++i ) {
+            values[i] = Language::text( s_modeNames[i] );
+        }
+        self->m_picker->open( self->m_pickerTile, Language::text( Language::PartAstrolabe ), values, ModeCount, s_mode,
+                              onModeChosen, self );
         return;
     }
     if ( target != self->m_area ) {
@@ -850,6 +864,19 @@ void ObservingPages::onDrawAnalemma( lv_event_t *event )
 
 // ---- Development ----
 
+void ObservingPages::setPicker( ListPicker *picker, lv_obj_t *tile )
+{
+    m_picker = picker;
+    m_pickerTile = tile;
+    m_optics.setPicker( picker, tile );
+    m_nav.setPicker( picker, tile );
+}
+
+void ObservingPages::onModeChosen( void *user, int index )
+{
+    static_cast<ObservingPages *>( user )->setMode( index );
+}
+
 bool ObservingPages::press( const char *name )
 {
     if ( m_mode == nullptr ) {
@@ -858,7 +885,9 @@ bool ObservingPages::press( const char *name )
     if ( m_sky.press( name ) || m_optics.press( name ) || m_nav.press( name ) ) {
         return true;
     }
-    if ( strcmp( name, "mode" ) == 0 ) {
+    if ( strcmp( name, "list mode" ) == 0 ) {
+        lv_obj_send_event( m_mode, LV_EVENT_CLICKED, nullptr );
+    } else if ( strcmp( name, "mode" ) == 0 ) {
         stepMode();
     } else if ( strncmp( name, "drag ", 5 ) == 0 ) {
         m_dragMinutes = atoi( name + 5 );
