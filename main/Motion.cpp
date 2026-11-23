@@ -123,32 +123,7 @@ esp_err_t Motion::armWakeOnMotion( uint8_t thresholdMg )
         err = writeRegister( REG_CAL1_H, 0x08 );
     }
     if ( err == ESP_OK ) {
-        err = writeRegister( REG_CTRL9, 0x08 );
-    }
-    // The CTRL9 handshake (QMI8658A): CmdDone in STATUSINT bit7, acknowledged by CTRL9 = 0.
-    bool done = false;
-    for ( int i = 0; i < 100 && err == ESP_OK && !done; ++i ) {
-        uint8_t status = 0;
-        err = readRegisters( REG_STATUSINT, &status, 1 );
-        done = ( status & 0x80 ) != 0;
-        if ( !done ) {
-            esp_rom_delay_us( 1000 );
-        }
-    }
-    if ( err == ESP_OK && !done ) {
-        err = ESP_ERR_TIMEOUT;
-    }
-    if ( err == ESP_OK ) {
-        err = writeRegister( REG_CTRL9, 0x00 );
-    }
-    // CmdDone clears after the acknowledgement; until then the handshake may hold INT1 HIGH.
-    for ( int i = 0; i < 100 && err == ESP_OK && done; ++i ) {
-        uint8_t status = 0;
-        err = readRegisters( REG_STATUSINT, &status, 1 );
-        done = ( status & 0x80 ) != 0;
-        if ( done ) {
-            esp_rom_delay_us( 1000 );
-        }
+        err = ctrl9Command( 0x08 );
     }
     if ( err == ESP_OK ) {
         err = writeRegister( REG_CTRL7, CTRL7_ACCEL_ON );
@@ -193,6 +168,10 @@ void Motion::traceWakeOnMotion( uint8_t thresholdMg, bool statusHandshake, int i
     level( "CmdDone cleared" );
     writeRegister( REG_CTRL7, CTRL7_ACCEL_ON );
     level( "accelerometer on" );
+    if ( seconds == 0 ) {
+        printf( "TRACE left in WoM\n" );
+        return;
+    }
     int last = gpio_get_level( pin );
     bool readOnce = false;
     int events = 0;
@@ -231,8 +210,54 @@ void Motion::traceWakeOnMotion( uint8_t thresholdMg, bool statusHandshake, int i
     }
     printf( "TRACE done: %d mg, handshake on %s, %d s, rises %d, WoM events %d, INT1 %d\n", thresholdMg,
             statusHandshake ? "STATUSINT" : "INT1", seconds, rises, events, gpio_get_level( pin ) );
-    writeRegister( REG_CTRL8, 0x00 );
-    powerDown();
+    endWakeOnMotion();
+}
+
+esp_err_t Motion::ctrl9Command( uint8_t command )
+{
+    esp_err_t err = writeRegister( REG_CTRL9, command );
+    bool done = false;
+    for ( int i = 0; i < 100 && err == ESP_OK && !done; ++i ) {
+        uint8_t status = 0;
+        err = readRegisters( REG_STATUSINT, &status, 1 );
+        done = ( status & 0x80 ) != 0;
+        if ( !done ) {
+            esp_rom_delay_us( 1000 );
+        }
+    }
+    if ( err == ESP_OK && !done ) {
+        err = ESP_ERR_TIMEOUT;
+    }
+    if ( err == ESP_OK ) {
+        err = writeRegister( REG_CTRL9, 0x00 );
+    }
+    for ( int i = 0; i < 100 && err == ESP_OK && done; ++i ) {
+        uint8_t status = 0;
+        err = readRegisters( REG_STATUSINT, &status, 1 );
+        done = ( status & 0x80 ) != 0;
+        if ( done ) {
+            esp_rom_delay_us( 1000 );
+        }
+    }
+    return err;
+}
+
+esp_err_t Motion::endWakeOnMotion()
+{
+    esp_err_t err = writeRegister( REG_CTRL7, 0x00 );
+    // The oscillator on for the CTRL9 command (after a power-down), INT pins high-Z.
+    if ( err == ESP_OK ) {
+        err = writeRegister( REG_CTRL1, CTRL1_ON );
+    }
+    if ( err == ESP_OK ) {
+        esp_rom_delay_us( 15000 );
+        err = writeRegister( REG_CAL1_L, 0x00 );
+    }
+    if ( err == ESP_OK ) {
+        err = ctrl9Command( 0x08 );
+    }
+    const esp_err_t downErr = powerDown();
+    return err != ESP_OK ? err : downErr;
 }
 
 esp_err_t Motion::readWakeStatus( bool &wom )

@@ -192,6 +192,18 @@ Validated on this board [HW] (validator in `archive/wom-validator/`, tag `wom-va
   cause EXT0), 8 mg 31, 16 mg 3 (two before 18:41, one in the quiet part), **32 mg and 64 mg none**.
   On a desk left alone the false wakes stop at 32 mg; run 2's wakes at 32 and 64 mg came from a desk
   in use (an arm on it, perhaps a video's bass from the speakers).
+- **WoM outlives ESP32 resets and stops the data output** [HW, 2026-11-23]: the QMI8658 keeps its
+  registers while the ESP32 resets (its supply stays on), so a WoM left set by the validator froze
+  every later accelerometer reading (the first run of the guided test "raise": 12006 identical
+  samples) until the chip left WoM. Leaving it as DS §12.6 says works: CTRL7 = 0, CTRL1 = `0x40`
+  (the oscillator on for the command, 15 ms), CAL1_L = 0, the CTRL9 WoM command, then power-down
+  (`Motion::endWakeOnMotion`). The watch now does that once after each reset (not after a
+  deep-sleep wake), and the validator at its end and at a PWR wake. Checked: WoM left armed gave
+  one distinct value in 78 samples; after flashing (a reset) 44 distinct values in 79.
+- A soft reset (RESET `0x60` = `0xB0`, the result register `0x4D` read `0x80`) is not a substitute:
+  at the chip's next power-up CTRL1 went back to its default `0x20` (no address auto-increment),
+  although `0x40` had just been written, so the first stream read one register three times
+  (x = y = z, varying); the second power-up was fine. Not used.
 
 Motion check (M6, `main/Motion.*`) [HW, 2026-11-12]:
 - One reading: CTRL1 = `0x40` (oscillator on, address auto-increment, little-endian, INT pins

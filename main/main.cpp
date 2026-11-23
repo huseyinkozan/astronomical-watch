@@ -2261,9 +2261,8 @@ static void womTick( i2c_master_bus_handle_t bus, DeepSleep::Event wake, bool pm
         s_womStageStartUs = now;
         womSleep( true );
     }
-    // Done: the sensor powered down again (one reading does it), the PWR key wakes alone.
-    Motion::Reading reading = {};
-    s_motion.sample( reading );
+    // Done: the sensor out of WoM and powered down, the PWR key wakes alone.
+    s_motion.endWakeOnMotion();
     ESP_LOGI( TAG, "Wake-on-motion test done" );
     womPrint();
     vTaskDelay( pdMS_TO_TICKS( 100 ) );
@@ -2329,8 +2328,9 @@ extern "C" void app_main( void )
         womTick( bus, wake, pmuReady );
     }
     if ( s_womStage >= 0 && wake == DeepSleep::Event::WakePowerKey ) {
-        // The sensor stays at low power until active mode's first reading powers it down.
         womPrint();
+        s_motion.init( bus );
+        s_motion.endWakeOnMotion();
         s_womStage = -1;
     }
 #endif
@@ -2377,6 +2377,12 @@ extern "C" void app_main( void )
     }
 
     s_peripherals.quiesceOnce( bus, s_pmu );
+    // The QMI8658 keeps a wake-on-motion (validator builds) through ESP32 resets and then gives
+    // no data: ended once after each reset (docs/hardware.md).
+    if ( esp_reset_reason() != ESP_RST_DEEPSLEEP && s_motion.init( bus ) == ESP_OK ) {
+        const esp_err_t womErr = s_motion.endWakeOnMotion();
+        ESP_LOGI( TAG, "IMU wake-on-motion ended: %s", esp_err_to_name( womErr ) );
+    }
     s_settings.load();
     s_deepSleep.setPowerKeyPullUp( s_settings.value( Settings::PowerKeyPullUp ) != 0 );
     Language::set( s_settings.value( Settings::Language ) );

@@ -50,13 +50,19 @@ public:
     // `thresholdMg` (1-255) between two samples toggles INT1 (GPIO21). powerDown() through
     // sample() or setStreaming() ends it.
     esp_err_t armWakeOnMotion( uint8_t thresholdMg );
+    // Ends wake-on-motion as datasheet section 12.6 says (sensors off, threshold 0, the WoM
+    // command again), then power-down: in WoM mode the chip generates no data, and it keeps the
+    // mode through ESP32 resets. A soft reset would do it too, but the chip then restores
+    // CTRL1's default (no address auto-increment) at its next power-up (docs/hardware.md).
+    esp_err_t endWakeOnMotion();
     // Reads STATUS1, which clears its WoM bit; `wom` is that bit. INT1 stays as it is: on this
     // chip it only toggles at each event (docs/hardware.md), whatever the datasheet says.
     esp_err_t readWakeStatus( bool &wom );
     // Validator trace (docs/hardware.md, open question 10): arms WoM as armWakeOnMotion() does,
     // with the CTRL9 handshake on INT1 (CTRL8.bit7 = 0) or on STATUSINT only (1), printing INT1's
     // level (`intGpio`) after each step; then watches INT1 for `seconds`, reading STATUS1 only
-    // after 3 s and at each rise, and counts the WoM events.
+    // after 3 s and at each rise, and counts the WoM events. `seconds` 0: armed and left so, to
+    // check endWakeOnMotion() at the next reset.
     void traceWakeOnMotion( uint8_t thresholdMg, bool statusHandshake, int intGpio, int seconds );
 
     // Measurement build (CONFIG_WATCH_MOTION_LOG): one reading per call kept in RTC memory,
@@ -65,6 +71,9 @@ public:
     void printLog();
 
 private:
+    // The CTRL9 protocol (QMI8658A): the command, CmdDone in STATUSINT bit7, the ACK, CmdDone
+    // cleared (the handshake may hold INT1 HIGH until then).
+    esp_err_t ctrl9Command( uint8_t command );
     esp_err_t readRegisters( uint8_t reg, uint8_t *values, int count );
     esp_err_t writeRegister( uint8_t reg, uint8_t value );
     esp_err_t readUntilSamples( int samples, Reading &reading );
