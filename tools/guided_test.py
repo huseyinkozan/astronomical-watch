@@ -50,6 +50,34 @@ RTC_LINE = re.compile(r'RTC (\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d) UTC')
 # countdown) and logs '<step N start: ...>' and '<step N end>'; it fails when the pattern appears.
 # Every 'RTC ... UTC' line, logged at the RTC's second tick, gets the RTC - host difference.
 
+# The owner's language for the instructions of the test 'raise', shown under the English ones.
+TURKISH = {
+    'The board is being reset.': 'Saat yeniden başlatılıyor.',
+    'Is the watch on the wrist you wear it on, as usual, with USB plugged in, and are you sitting at the '
+    'desk? (Each movement starts and ends with a bell; a countdown shows.)':
+        'Saat her zaman taktığın bileğinde, her zamanki gibi takılı mı, USB kablosu bağlı mı ve masada '
+        'oturuyor musun? (Her hareket bir zille başlar ve bir zille biter; geri sayım görünür.)',
+    'Sit, the arm hanging by your side, relaxed and still.': 'Otur, kolun yanında serbestçe sarksın, kıpırdatma.',
+    'Raise the wrist and look at the watch; hold it there.': 'Bileğini kaldır ve saate bak; öyle tut.',
+    'Lower the arm to your side again.': 'Kolunu yeniden yanına indir.',
+    'Rest the forearm on the desk, the watch up, still.': 'Ön kolunu masaya koy, saat yukarı baksın, kıpırdatma.',
+    'From the desk: lift the wrist and look at the watch.': 'Masadan bileğini kaldır ve saate bak.',
+    'Put the forearm back on the desk.': 'Ön kolunu yeniden masaya koy.',
+    'Type on the keyboard and use the mouse as usual.': 'Her zamanki gibi klavyede yaz ve fareyi kullan.',
+    'Stand up and walk on the spot (or a few steps back and forth), arms swinging.':
+        'Ayağa kalk ve yerinde (ya da birkaç adım gidip gelerek) yürü, kolların sallansın.',
+    'Walking: raise the wrist and look at the watch.': 'Yürürken bileğini kaldır ve saate bak.',
+    'Lower the arm and keep walking.': 'Kolunu indir ve yürümeye devam et.',
+    'Stand still, the arm by your side.': 'Kıpırdamadan ayakta dur, kolun yanında.',
+    'Sit down. Drink from a cup or touch your face or hair (not a look), then rest.':
+        'Otur. Bardaktan iç ya da yüzüne veya saçına dokun (saate bakma), sonra dinlen.',
+    'Turn the wrist palm up and palm down a few times, without looking.':
+        'Saate bakmadan bileğini birkaç kez avuç yukarı, avuç aşağı çevir.',
+    'Take the watch off and put it on the desk, screen up.': 'Saati çıkar ve ekranı yukarı bakacak şekilde masaya koy.',
+    'Done, thank you.': 'Bitti, teşekkürler.',
+}
+
+
 def raiseSteps():
     """The guided test 'raise' (raise-to-wake design, docs/hardware.md "QMI8658"): labelled
     movements with the watch on the wrist; the watch logs its accelerometer ("a 1")."""
@@ -337,14 +365,25 @@ NO_RESET_TESTS = {'battery', 'motionhand', 'mirror'}
 
 
 def printInstruction(kind, instruction):
+    turkish = TURKISH.get(instruction)
     if kind in ( ACT, TIMED ):
         print(f'\n\a{ACT_STYLE}ACTION: {instruction}{RESET}')
+        style = ACT_STYLE
+        label = 'YAP'
     elif kind == QUIET:
         print(f'\n\a{ACT_STYLE}CHECK: {instruction}{RESET}')
+        style = ACT_STYLE
+        label = 'KONTROL'
     elif kind == ASK:
         print(f'\n\a{ACT_STYLE}QUESTION: {instruction}{RESET}')
+        style = ACT_STYLE
+        label = 'SORU (e/h: y/n)'
     else:
         print(f'\n{WAIT_STYLE}WAIT - do not touch: {instruction}{RESET}')
+        style = WAIT_STYLE
+        label = 'BEKLE - dokunma'
+    if turkish:
+        print(f'{style}{label}: {turkish}{RESET}')
 
 
 class SerialReader(threading.Thread):
@@ -428,7 +467,8 @@ def runSteps(reader, steps):
             printInstruction(kind, instruction)
         if kind == ASK:
             answer = input('    y/n: ').strip().lower()
-            passed = answer.startswith('y')
+            # 'e' (evet) counts as yes too.
+            passed = answer.startswith('y') or answer.startswith('e')
             reader.emit(f'<answer: {answer or "-"}: {instruction}>')
             mark = f'{GREEN}YES{RESET}' if passed else f'{RED}NO{RESET}'
             print(f'    [{index:2}] {mark}')
@@ -510,7 +550,7 @@ def main():
     logPath = os.path.join('test-logs', f'{args.test}-{datetime.datetime.now():%Y%m%d-%H%M%S}.log')
     print(f'Test {args.test}: {ACT_STYLE}ACTION{RESET} = do it now (bell), '
           f'{WAIT_STYLE}WAIT{RESET} = do not touch.')
-    input('Press Enter when you are ready to start...')
+    input('Press Enter when you are ready to start... (Hazır olunca Enter\'a bas.)')
     with open(logPath, 'w') as logFile:
         reader = SerialReader(args.port, logFile)
         reader.resetRequested = not args.no_reset and args.test not in NO_RESET_TESTS
