@@ -105,7 +105,7 @@ def raiseSteps():
     steps.append((TIMED, 'Stand still, the arm by your side.', fail, 10))
     steps.append((TIMED, 'Sit down. Drink from a cup or touch your face or hair (not a look), then rest.', fail, 20))
     steps.append((TIMED, 'Turn the wrist palm up and palm down a few times, without looking.', fail, 15))
-    steps.append((TIMED, 'Take the watch off and put it on the desk, screen up.', fail, 10))
+    steps.append((TIMED, 'Take the watch off and put it on the desk, screen up.', fail, 30))
     steps.append((SEND, '', 'a 0', 0))
     steps.append((WAIT, 'Done, thank you.', r'Accelerometer log off', 5))
     return steps
