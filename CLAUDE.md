@@ -288,8 +288,8 @@ resets the watch instead of only warning; development command "W" tests it). Rea
   (`Display::setIdleDim`, less burn-in during development). The settings page's second part is
   the raise test (`main/RaiseTestPart.*`, mock G): while it shows, the accelerometer streams and
   `RaiseDetect` (host-tested on recorded wrist movements, `tests/raise_left.csv` from
-  `tools/make_raise_reference.py`) runs with the chosen sensitivity and wrist (Settings::Mirror 3,
-  the watch worn turned, turns the axes); a dial shows the attitude against the look cone, its
+  `tools/make_raise_reference.py`) runs with the chosen sensitivity (the same look axis on both
+  wrists, `tests/raise_right.csv`; Settings::Mirror 3, the watch worn turned, turns the axes); a dial shows the attitude against the look cone, its
   title opens the sensitivity's list ("B sens").
 - Settings are separate from UI code and persist across reboots, deep sleep and off mode (NVS,
   `main/Settings.*`); the Kconfig values are their defaults. A tap on a settings row saves at

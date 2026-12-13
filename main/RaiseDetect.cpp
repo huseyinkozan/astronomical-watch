@@ -3,7 +3,8 @@
 #include <cmath>
 #include <cstdlib>
 
-// The prototype's values (research/raise-to-wake-survey.md, the owner's left wrist).
+// The prototype's values (research/raise-to-wake-survey.md, the owner's left wrist; the
+// right one gave the same axis).
 static const float s_lookTiltDeg = 30.0f;
 static const float s_outerDeg = 45.0f;
 static const int64_t s_armMs = 1500;
@@ -13,7 +14,7 @@ static const float s_degree = 3.14159265f / 180.0f;
 
 RaiseDetect::Params RaiseDetect::params( int sensitivity )
 {
-    // Provisional (the spec's table): to be checked with the right-wrist run.
+    // The spec's table; medium checked on recordings of both wrists.
     static const Params s_params[3] = { { 48, 20, 300, 4 }, { 32, 25, 200, 2 }, { 24, 30, 150, 1 } };
     return s_params[sensitivity >= 1 && sensitivity <= 3 ? sensitivity - 1 : 1];
 }
@@ -33,12 +34,10 @@ bool RaiseDetect::backoffResets( int64_t lastWakeS, int64_t nowS )
     return nowS - lastWakeS >= 60;
 }
 
-void RaiseDetect::reset( int sensitivity, bool rightWrist, bool mirrored )
+void RaiseDetect::reset( int sensitivity, bool turned )
 {
     m_params = params( sensitivity );
-    // Until the right-wrist run: the right wrist mirrors x, the turned picture turns x and y.
-    m_flipX = rightWrist != mirrored;
-    m_flipY = mirrored;
+    m_turned = turned;
     m_lastOutsideMs = -100000;
     m_stillSinceMs = -1;
     m_inside = false;
@@ -48,8 +47,8 @@ void RaiseDetect::reset( int sensitivity, bool rightWrist, bool mirrored )
 
 bool RaiseDetect::add( int64_t ms, const int16_t mg[3] )
 {
-    const float x = m_flipX ? -mg[0] : mg[0];
-    const float y = m_flipY ? -mg[1] : mg[1];
+    const float x = m_turned ? -mg[0] : mg[0];
+    const float y = m_turned ? -mg[1] : mg[1];
     const float z = mg[2];
     m_last[0] = x;
     m_last[1] = y;

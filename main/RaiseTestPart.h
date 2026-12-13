@@ -8,7 +8,7 @@
 
 // The settings page's raise test (docs/superpowers/specs/2026-11-23-raise-wake-design.md, mock
 // G): while it shows, the accelerometer streams and the raise detector runs with the chosen
-// sensitivity and wrist; a dial shows the watch's attitude against the look cone, a line says
+// sensitivity; a dial shows the watch's attitude against the look cone, a line says
 // "raise your wrist" or how many looks were found. The title button opens the sensitivity's list.
 class RaiseTestPart
 {

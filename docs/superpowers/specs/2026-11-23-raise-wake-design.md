@@ -119,10 +119,12 @@ limit within 1.5 s". Sensitivity sets (provisional, to be checked with the right
 | Medium | 32 mg | 25 degrees | 200 ms | 2 s |
 | High | 24 mg | 30 degrees | 150 ms | 1 s |
 
-The axis for the right wrist and with Settings::Mirror (the picture turned 180 degrees, which
-turns x and y over) comes from a measurement: the guided test `raise` with the watch on the
-right wrist (the owner's dominant hand), and once with Mirror on. Until then the code takes the
-right wrist as x mirrored, Mirror as x and y turned, and the test part shows whether it works.
+Measured on 2026-12-13 (the guided test `raise` on the right wrist, `tests/raise_right.csv`): the
+right wrist has the same look axis as the left, 2-9 degrees from it in every look, because the
+watch is read upright on both; only y (along the forearm) changes its sign, and the detector does
+not depend on it. So the detector takes no wrist. With Settings::Mirror 3 (the picture turned 180
+degrees, the watch worn the other way round) x and y change their signs: computed from the
+recordings, not measured (the owner's choice).
 
 The motion test part (mock G): while it shows the accelerometer streams (as the spirit level) and
 runs the same detector with the chosen sensitivity and wrist: the dial shows screen-up at the

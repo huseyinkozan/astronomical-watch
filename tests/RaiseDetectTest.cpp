@@ -1,6 +1,7 @@
 // Host test of main/RaiseDetect.cpp (docs/superpowers/specs/2026-11-23-raise-wake-design.md,
-// "Raise to wake") on recorded wrist movements: tests/raise_left.csv, the guided test "raise"
-// with the watch on the owner's left wrist (tools/make_raise_reference.py).
+// "Raise to wake") on recorded wrist movements: tests/raise_left.csv and tests/raise_right.csv, the
+// guided test "raise" with the watch on the owner's left and right wrist
+// (tools/make_raise_reference.py).
 // Build and run: sh tests/run_host_tests.sh
 
 #include <cstdio>
@@ -85,10 +86,10 @@ static std::vector<Run> runs( const std::vector<Sample> &samples )
 }
 
 // The detections' sample indices with the given arrangement.
-static std::vector<size_t> detect( const std::vector<Sample> &samples, int sensitivity, bool right, bool mirrored )
+static std::vector<size_t> detect( const std::vector<Sample> &samples, int sensitivity, bool turned )
 {
     RaiseDetect detector;
-    detector.reset( sensitivity, right, mirrored );
+    detector.reset( sensitivity, turned );
     std::vector<size_t> found;
     for ( size_t i = 0; i < samples.size(); ++i ) {
         if ( detector.add( samples[i].ms, samples[i].mg ) ) {
@@ -106,9 +107,9 @@ struct Score
     long long slowest; // the longest time from a look prompt's start to its detection (ms)
 };
 
-static Score score( const std::vector<Sample> &samples, int sensitivity, bool right, bool mirrored )
+static Score score( const std::vector<Sample> &samples, int sensitivity, bool turned )
 {
-    const std::vector<size_t> found = detect( samples, sensitivity, right, mirrored );
+    const std::vector<size_t> found = detect( samples, sensitivity, turned );
     Score s = {};
     const std::vector<Run> all = runs( samples );
     for ( size_t r = 0; r < all.size(); ++r ) {
@@ -134,40 +135,52 @@ static Score score( const std::vector<Sample> &samples, int sensitivity, bool ri
     return s;
 }
 
-// The right wrist as the spec assumes until the owner's run (Task 7 of the plan): x mirrored.
-static std::vector<Sample> mirroredX( std::vector<Sample> samples )
+// The same movements with the watch worn the other way round (Settings::Mirror 3): the sensor's x
+// and y point the other way.
+static std::vector<Sample> turnedRound( std::vector<Sample> samples )
 {
     for ( size_t i = 0; i < samples.size(); ++i ) {
         samples[i].mg[0] = static_cast<int16_t>( -samples[i].mg[0] );
+        samples[i].mg[1] = static_cast<int16_t>( -samples[i].mg[1] );
     }
     return samples;
 }
 
+// Medium sensitivity on one recording.
+static void checkRecording( const char *name, const std::vector<Sample> &samples, int lookSteps )
+{
+    const Score medium = score( samples, 2, false );
+    printf( "RaiseDetect %s: %d/%d looks, %d false, slowest %lld ms\n", name, medium.looksFound, medium.lookSteps,
+            medium.falseFound, medium.slowest );
+    check( "the look prompts recorded", medium.lookSteps, lookSteps );
+    check( "every look found", medium.looksFound, medium.lookSteps );
+    check( "at most one false detection", medium.falseFound <= 1, 1 );
+    check( "found within 3 s of the prompt", medium.slowest <= 3000, 1 );
+    // Worn the other way round the setting matters: right with it, (almost) nothing without it.
+    check( "turned round: every look found", score( turnedRound( samples ), 2, true ).looksFound, medium.lookSteps );
+    check( "turned round without the setting misses", score( turnedRound( samples ), 2, false ).looksFound <= 2, 1 );
+    // A lower sensitivity never finds more false looks than a higher one.
+    check( "low not more false than high",
+           score( samples, 1, false ).falseFound <= score( samples, 3, false ).falseFound, 1 );
+}
+
 int main( int argc, char **argv )
 {
-    if ( argc < 2 ) {
-        printf( "usage: raise_detect_test tests/raise_left.csv\n" );
+    if ( argc < 3 ) {
+        printf( "usage: raise_detect_test tests/raise_left.csv tests/raise_right.csv\n" );
         return 1;
     }
     const std::vector<Sample> left = load( argv[1] );
+    const std::vector<Sample> right = load( argv[2] );
 
     check( "params medium", RaiseDetect::params( 2 ).womMg, 32 );
     check( "params low cone", RaiseDetect::params( 1 ).coneDeg, 20 );
     check( "params high hold", RaiseDetect::params( 3 ).holdMs, 150 );
 
-    const Score medium = score( left, 2, false, false );
-    check( "left: the look prompts recorded", medium.lookSteps, 11 );
-    check( "left: every look found", medium.looksFound, medium.lookSteps );
-    check( "left: at most one false detection", medium.falseFound <= 1, 1 );
-    check( "left: found within 3 s of the prompt", medium.slowest <= 3000, 1 );
-
-    // The wrong wrist setting finds (almost) nothing: the setting matters.
-    check( "wrong wrist misses", score( left, 2, true, false ).looksFound <= 2, 1 );
-    // A right wrist as assumed (x mirrored) behaves as the left one.
-    check( "right wrist (assumed)", score( mirroredX( left ), 2, true, false ).looksFound, medium.lookSteps );
-    // A lower sensitivity never finds more false looks than a higher one.
-    check( "low not more false than high",
-           score( left, 1, false, false ).falseFound <= score( left, 3, false, false ).falseFound, 1 );
+    // Gravity's share toward the top edge is the same on both wrists, as the watch is read upright
+    // on either: one look axis serves both, without a setting for the wrist.
+    checkRecording( "left wrist", left, 11 );
+    checkRecording( "right wrist", right, 12 );
 
     // The back-off after windows without a look (the owner's choice: start small, double, cap).
     check( "noFailure", RaiseDetect::backoffSeconds( 0, 2 ), 0 );
@@ -180,7 +193,6 @@ int main( int argc, char **argv )
     check( "backoffResetsAfterQuietMinute", RaiseDetect::backoffResets( 1000, 1060 ), 1 );
     check( "notBeforeAMinute", RaiseDetect::backoffResets( 1000, 1059 ), 0 );
 
-    printf( "RaiseDetect: %d checks, %d failures (medium: %d/%d looks, %d false, slowest %lld ms)\n", checks, failures,
-            medium.looksFound, medium.lookSteps, medium.falseFound, medium.slowest );
+    printf( "RaiseDetect: %d checks, %d failures\n", checks, failures );
     return failures == 0 ? 0 : 1;
 }

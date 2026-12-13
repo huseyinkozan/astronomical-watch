@@ -39,7 +39,7 @@ g++ -std=c++17 -O2 -Wall -Wextra -I main tests/ListPickerTest.cpp main/ListPicke
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/RaiseDetectTest.cpp main/RaiseDetect.cpp -o build-host/raise_detect_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tools/make_corner_table.cpp main/Corners.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp -o build-host/make_corner_table
 build-host/list_picker_test
-build-host/raise_detect_test tests/raise_left.csv
+build-host/raise_detect_test tests/raise_left.csv tests/raise_right.csv
 build-host/cycle_log_test
 build-host/cycle_test
 build-host/hayiz_test

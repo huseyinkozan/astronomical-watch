@@ -94,8 +94,7 @@ void RaiseTestPart::setShown( bool shown )
     if ( shown ) {
         // The value 3 turns the picture (the watch worn the other way round); 1 and 2 mirror it
         // for a look through a mirror and leave the sensor's axes as they are.
-        m_detect.reset( level( *m_settings ), m_settings->value( Settings::Wrist ) != 0,
-                        m_settings->value( Settings::Mirror ) == 3 );
+        m_detect.reset( level( *m_settings ), m_settings->value( Settings::Mirror ) == 3 );
         m_found = 0;
         m_sampled = false;
         lv_timer_resume( m_timer );
@@ -111,8 +110,7 @@ void RaiseTestPart::refresh()
         return;
     }
     if ( m_shown ) {
-        m_detect.reset( level( *m_settings ), m_settings->value( Settings::Wrist ) != 0,
-                        m_settings->value( Settings::Mirror ) == 3 );
+        m_detect.reset( level( *m_settings ), m_settings->value( Settings::Mirror ) == 3 );
         m_found = 0;
     }
     showTexts();

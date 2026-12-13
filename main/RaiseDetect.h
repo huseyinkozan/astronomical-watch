@@ -5,7 +5,8 @@
 // A raised wrist and a look at the watch, from the accelerometer alone
 // (docs/superpowers/specs/2026-11-23-raise-wake-design.md, "Raise to wake"; tested on recorded
 // movements, tests/RaiseDetectTest.cpp). The look axis is gravity in the sensor's axes while the
-// wearer looks: 30 degrees from screen-up (z = -1 g) toward +x on the left wrist. A look: inside
+// wearer looks: 30 degrees from screen-up (z = -1 g) toward +x, the top edge, on either wrist (the
+// watch is read upright on both; only y, along the forearm, changes its sign). A look: inside
 // the sensitivity's cone around it and still for its hold time, after being outside 45 degrees
 // within the 1.5 s before (a raise, not a watch resting at the angle). Plain C++, no heap.
 class RaiseDetect
@@ -29,9 +30,9 @@ public:
     // next look at once).
     static bool backoffResets( int64_t lastWakeS, int64_t nowS );
 
-    // `rightWrist` (Settings::Wrist) and `mirrored` (Settings::Mirror turned the picture: the
-    // sensor's x and y point the other way) choose the look axis; a new window starts.
-    void reset( int sensitivity, bool rightWrist, bool mirrored );
+    // `turned`: the watch is worn the other way round (Settings::Mirror 3), the sensor's x and y
+    // point the other way. A new window starts.
+    void reset( int sensitivity, bool turned );
 
     // One sample (mg, the sensor's axes) at `ms`; true once when a look is found.
     bool add( int64_t ms, const int16_t mg[3] );
@@ -45,8 +46,7 @@ public:
 
 private:
     Params m_params = {};
-    bool m_flipX = false;
-    bool m_flipY = false;
+    bool m_turned = false;
     int64_t m_lastOutsideMs = -100000;
     int64_t m_stillSinceMs = -1;
     bool m_inside = false;
