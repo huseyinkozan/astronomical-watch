@@ -664,7 +664,10 @@ the watch's language; put back the one it had):
 `python tools/screenshot.py --out docs/screenshots/<en|tr> --send P --after P --after N` (all
 pages, every face page and its always-on face; the watch's saved face pages and corner gauges
 are what it shows, so the defaults; the setup portal on for its page, then off
-with a new password, so that the published one is not in use), then
+with a new password, so that the published one is not in use; the portal stops 2 min after it
+started, before its pages are reached, and "P" then starts it again and "N" does nothing while it
+runs: capture pages 17 and 19 on their own right after "P", and look at each picture, the
+emergency card's above all, before the commit), then
 `tools/.venv/bin/python tools/make_gifs.py --dir docs/screenshots/<en|tr>` and the portal
 pictures `tools/portal_preview.py --shot docs/screenshots/<en|tr>/<portal|portal-faces|update>.png
 --language <0|1> [--page /#faces | /update]`, their empty lower part cut off. Each language has its page of them

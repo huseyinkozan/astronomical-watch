@@ -533,6 +533,12 @@ static bool pollHostCommands()
             continue;
         }
         if ( s_hostLine[0] == 'D' && s_hostLine[1] == '\0' ) {
+            // Held for all of it: a setter that misses the busy display's lock (100 ms) does nothing,
+            // and a picture then showed the owner's own emergency card.
+            if ( !bsp_display_lock( 5000 ) ) {
+                ESP_LOGE( TAG, "Display busy: no fixed scene" );
+                continue;
+            }
             s_scene = true;
             CycleStore::holdSaves();
             sceneCycleLog();
@@ -559,6 +565,7 @@ static bool pollHostCommands()
                 "Istanbul", "41.01N 28.98E", "Istanbul", "UTC+3", Language::text( Language::None ),
                 Language::text( Language::Crescent ), sceneDate };
             s_display.showSetupInfo( sceneSetup );
+            bsp_display_unlock();
             // tools/screenshot.py waits for this line: without the scene the pictures would show
             // the real time and location.
             ESP_LOGI( TAG, "Fixed scene on" );
