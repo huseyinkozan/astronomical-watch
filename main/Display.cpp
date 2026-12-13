@@ -342,6 +342,9 @@ static lv_display_t *startLvgl( lv_indev_t *&touch )
     // The port's 7 KB left 56 bytes while the face pages were swiped (v0.0.3 crashed): all
     // drawing runs on this stack.
     portConfig.task_stack = 9 * 1024;
+    // Away from the main task's core: a part that redraws 25 times a second (raise test) slowed the
+    // new day's sky computation there so much that the task watchdog reset the watch at midnight.
+    portConfig.task_affinity = 1;
     if ( lvgl_port_init( &portConfig ) != ESP_OK ) {
         return nullptr;
     }
