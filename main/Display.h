@@ -38,7 +38,7 @@ class Display
 public:
     // The settings on the watch's settings page (Display.cpp, s_pageSettings); the rest are in
     // the setup portal.
-    static const int PageSettingCount = 5;
+    static const int PageSettingCount = 4;
 
     // The parts of the information page, by their numbers in the saved order (Settings::InfoOrder
     // puts the tide after the Moon). The battery and the about parts moved to the settings page

@@ -20,6 +20,8 @@
 - Screens are checked on the board with `tools/screenshot.py` (the fixed scene; no personal data in a published picture) before each commit that changes what the watch shows; `docs/screenshots/{en,tr}` refreshed before a push.
 - Flash only the 3C:DC watch; no serial logger while flashing; push only with the owner's approval.
 
+**Changed on 2026-12-13:** Task 7's right-wrist run showed the same look axis on both wrists, so `Settings::Wrist` (Task 3) and `RaiseDetect`'s `rightWrist` (Task 8) are gone; the Mirror run was skipped and is computed from the recordings. Task 11's meter readings (step 4) wait until the owner has the meter set up.
+
 ## Review Focus
 
 1. Dark mode (Always-on off, Raise on) must still power off after Auto-off minutes without motion and at the battery limit, as off mode would: Task 11, step "board checks".

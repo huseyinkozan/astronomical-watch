@@ -213,8 +213,6 @@
   <small data-tr="Bekleme ekranı açıksa bakınca parlaklaşır, kapalıysa karanlıktan görünür; ön yüz sayfaları PWR ile açılır. Hassasiyet yükseldikçe bakış daha kolay algılanır, boşa uyanma ve pil tüketimi artar. Saatte Ayar sayfasının deneme bölümünde denenebilir.">With the always-on face on, a look brightens it; with it off, a look shows it out of the dark;
   the face pages open with PWR. A higher sensitivity finds a look more easily and wakes, and uses
   the battery, more often for nothing. Try it on the settings page's raise test.</small>
-  <label for="wrist" data-tr="Saatin takıldığı bilek">Wrist the watch is worn on</label>
-  <select id="wrist"></select>
   <label for="autoOff" data-tr="Hareketsiz kalınca kapanma">Switch off without motion after</label>
   <select id="autoOff"></select>
 </fieldset>
@@ -385,7 +383,6 @@ function fillLists() {
   fill($('bootCounter'), [[1, t('Counts (+1)', 'Sayar (+1)')], [0, t('Goes back', 'Geri gider')]], keep('bootCounter'));
   fill($('nightMode'), [[1, t('Auto', 'Oto')], [0, off]], keep('nightMode'));
   fill($('raiseWake'), [[0, off], [1, t('Low', 'Düşük')], [2, t('Medium', 'Orta')], [3, t('High', 'Yüksek')]], keep('raiseWake'));
-  fill($('wrist'), [[0, t('Left', 'Sol')], [1, t('Right', 'Sağ')]], keep('wrist'));
   fill($('isha'), [[17, t('17° (Turkey)', '17° (Türkiye)')], [16, '16°']], keep('isha'));
   // Optics::Sensors and Optics::shutterSeconds.
   fill($('camSensor'), [[0, t('Full frame (5.9 µm pixels)', 'Tam kare (5,9 µm piksel)')], [1, t('APS-C 1.5× (3.9 µm)', 'APS-C 1,5× (3,9 µm)')],
@@ -1103,7 +1100,7 @@ setInterval(() => { $('now').textContent = t('This device: ', 'Bu cihaz: ') + ne
 fetch('/api/state').then((r) => r.json()).then((s) => {
   if (s.language !== undefined) setLanguage(s.language);
   $('version').textContent = s.version || '?';
-  for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'mirror', 'bootCounter', 'raiseWake', 'wrist']) if (s[id] !== undefined) $(id).value = String(s[id]);
+  for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'mirror', 'bootCounter', 'raiseWake']) if (s[id] !== undefined) $(id).value = String(s[id]);
   setEquipment(s);
   setOrders(s);
   if (s.faceItems) faceLimits = s.faceItems;
@@ -1208,7 +1205,7 @@ $('save').addEventListener('click', async () => {
   try {
     await saveCard();
     const fields = new URLSearchParams();
-    for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'offset', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'language', 'mirror', 'bootCounter', 'raiseWake', 'wrist']) fields.set(id, $(id).value);
+    for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'offset', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'language', 'mirror', 'bootCounter', 'raiseWake']) fields.set(id, $(id).value);
     equipmentFields(fields);
     // The own zone's clock changes, unless the offset was set by hand.
     const home = zoneValid(homeZone) ? zoneInfo(homeZone) : null;

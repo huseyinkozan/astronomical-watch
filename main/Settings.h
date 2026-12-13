@@ -81,7 +81,6 @@ public:
         CycleHidden,     // all hidden by default: the page stays out of the launcher until shown
         TideInterval,    // minutes from the Moon's transit to high water at the place (Tide); -1: off
         RaiseWake,       // a raised wrist shows the time: 0 off, 1 low, 2 medium, 3 high sensitivity
-        Wrist,           // the wrist the watch is worn on: 0 left, 1 right (RaiseDetect)
         ItemCount
     };
 

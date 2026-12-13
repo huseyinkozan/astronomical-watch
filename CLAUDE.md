@@ -269,9 +269,9 @@ resets the watch instead of only warning; development command "W" tests it). Rea
   passing; a new tolerance or known difference needs a reason in the test.
 - Hijri months start by local crescent visibility (Odeh's criterion at the watch's location) or
   by Diyanet's 1978 Istanbul rule (anywhere on land), chosen in the portal.
-- The watch's settings page keeps the settings changed during the day, five rows of 66 px
-  (`Display.cpp`, `s_pageSettings`): Screen (a list), Always-on and Night mode (switches), Raise (a
-  list) and Wrist (a two-part selector); Language, On USB, Auto-off, Development mode and the BOOT
+- The watch's settings page keeps the settings changed during the day, four rows of 66 px
+  (`Display.cpp`, `s_pageSettings`): Screen (a list), Always-on and Night mode (switches) and Raise
+  (a list); Language, On USB, Auto-off, Development mode and the BOOT
   counter are in the portal only (design: `docs/superpowers/specs/2026-11-23-raise-wake-design.md`).
   A choice among named values opens `ListPicker` (the values as rows that scroll without a count
   limit, the present one checked, Cancel; the back chevron and BOOT cancel too; the page swipes
@@ -289,8 +289,8 @@ resets the watch instead of only warning; development command "W" tests it). Rea
   the raise test (`main/RaiseTestPart.*`, mock G): while it shows, the accelerometer streams and
   `RaiseDetect` (host-tested on recorded wrist movements, `tests/raise_left.csv` from
   `tools/make_raise_reference.py`) runs with the chosen sensitivity (the same look axis on both
-  wrists, `tests/raise_right.csv`; Settings::Mirror 3, the watch worn turned, turns the axes); a dial shows the attitude against the look cone, its
-  title opens the sensitivity's list ("B sens").
+  wrists, `tests/raise_right.csv`; Settings::Mirror 3, the watch worn turned, turns the axes); a dial shows
+  the attitude against the look cone, its title opens the sensitivity's list ("B sens").
 - Settings are separate from UI code and persist across reboots, deep sleep and off mode (NVS,
   `main/Settings.*`); the Kconfig values are their defaults. A tap on a settings row saves at
   once (`Display::SaveSettings`): a restart before active mode ends would lose it otherwise. Test builds that need other values

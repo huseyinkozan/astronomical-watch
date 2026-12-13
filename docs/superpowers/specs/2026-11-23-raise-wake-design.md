@@ -39,7 +39,8 @@ timeout (default 10 s). Saved settings keep their values.
 
 ## The settings page (mock E)
 
-One part of five rows (66 px, 8 px apart), in this order:
+One part of four rows (66 px, 8 px apart), in this order (mock E has a fifth, Wrist, removed on
+2026-12-13: both wrists have the same look axis):
 
 | Row | Values | Look |
 |---|---|---|
@@ -47,7 +48,6 @@ One part of five rows (66 px, 8 px apart), in this order:
 | Always-on (AlwaysOnFace) | off, on | a switch (green, knob right: on) |
 | Night mode (NightMode) | off, auto | a switch (on: auto) |
 | Raise (RaiseWake, new) | Off, Low, Medium, High | value and a chevron: list |
-| Wrist (Wrist, new) | Left, Right | a two-part selector; a tap takes the other side |
 
 Language, On USB, Auto-off, Development mode and the BOOT counter leave the watch and stay in the
 portal. The rows are listed explicitly (an array of `Settings::Item`), no longer "the items before
@@ -81,8 +81,7 @@ their tap.
 
 ## Raise to wake
 
-Settings: `RaiseWake` 0 off (default), 1 low, 2 medium, 3 high; `Wrist` 0 left (default), 1
-right. Both on the watch and in the portal (a "Motion" box with Auto-off).
+Settings: `RaiseWake` 0 off (default), 1 low, 2 medium, 3 high, on the watch and in the portal (a "Motion" box with Auto-off).
 
 What a look shows depends on the existing Always-on setting (the owner, 2026-11-23); active mode
 (the face pages) starts only with PWR, as today:
@@ -127,7 +126,7 @@ degrees, the watch worn the other way round) x and y change their signs: compute
 recordings, not measured (the owner's choice).
 
 The motion test part (mock G): while it shows the accelerometer streams (as the spirit level) and
-runs the same detector with the chosen sensitivity and wrist: the dial shows screen-up at the
+runs the same detector with the chosen sensitivity: the dial shows screen-up at the
 centre, the cone as a ring (green while a look is found), the outer limit dashed and the present
 attitude as a dot; under it "Raise your wrist, look" or "Found (n)". Its title button names the
 sensitivity and opens the list picker for it (saved at once).
@@ -145,7 +144,7 @@ back. The red night mode and the torch keep their own rules.
 ## Switches and two-part selectors elsewhere (the owner's review of the scan, 2026-11-23)
 
 One drawing helper for both, used by: the settings rows Always-on and Night mode (its two values
-Off and Auto: on = Auto) as switches and Wrist as a selector; each alarm's on/off on the clock
+Off and Auto: on = Auto) as switches; each alarm's on/off on the clock
 page's Alarms part, the setup portal's on/off on the setup part and the cycle settings' PIN row
 (its tap still opens the PIN entry) as switches; the countdown's Timer/Regatta title and the aiming
 part's Dish/Panel title as selectors. The polar reticle's flip and the calculator's DEG/RAD keep

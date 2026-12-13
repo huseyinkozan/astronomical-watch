@@ -48,7 +48,7 @@ static const int s_bufferLines = 40;
 // swipe responsive.
 static const int s_scrollLimitPx = 30;
 
-// Settings rows: 66 px high and 26 mm wide; five keep inside the corner gauges with a margin
+// Settings rows: 66 px high and 26 mm wide; they keep inside the corner gauges with a margin
 // (mock E of docs/superpowers/specs/2026-11-23-raise-wake-design.md). No vertical scroll
 // competes with the page swipe.
 static const int s_rowHeight = 66;
@@ -56,12 +56,11 @@ static const int s_rowWidth = 318;
 static const int s_rowGap = 8;
 
 // The settings changed during the day (the rest are in the setup portal), and how each shows its
-// value: a value and a chevron opening a list, a switch, or a two-part selector.
+// value: a value and a chevron opening a list, or a switch.
 enum RowLook
 {
     ValueList,
-    SwitchLook,
-    SelectorLook
+    SwitchLook
 };
 struct PageSetting
 {
@@ -74,7 +73,6 @@ static const PageSetting s_pageSettings[Display::PageSettingCount] = {
     { Settings::AlwaysOnFace, Language::AlwaysOnRow, SwitchLook },
     { Settings::NightMode, Language::NightModeRow, SwitchLook },
     { Settings::RaiseWake, Language::RaiseRow, ValueList },
-    { Settings::Wrist, Language::WristRow, SelectorLook },
 };
 
 // The tiles, left to right.
@@ -549,9 +547,6 @@ void Display::buildSettingsPage()
         m_settingControls[i] = nullptr;
         if ( setting.look == SwitchLook ) {
             m_settingControls[i] = Selection::createSwitch( m_settingRows[i], false );
-        } else if ( setting.look == SelectorLook ) {
-            m_settingControls[i] = Selection::createSelector( m_settingRows[i], Language::text( Language::WristLeft ),
-                                                              Language::text( Language::WristRight ), 0 );
         } else {
             lv_obj_align( Selection::createChevron( m_settingRows[i] ), LV_ALIGN_RIGHT_MID, 0, 0 );
             lv_obj_align( m_settingValues[i], LV_ALIGN_RIGHT_MID, -22, 0 );
@@ -2292,8 +2287,6 @@ void Display::showSetting( int row )
     const int value = m_settings->value( item );
     if ( s_pageSettings[row].look == SwitchLook ) {
         Selection::setSwitch( m_settingControls[row], value != 0 );
-    } else if ( s_pageSettings[row].look == SelectorLook ) {
-        Selection::setSelector( m_settingControls[row], value );
     } else {
         char text[ListPicker::MaxText];
         settingText( item, value, text, sizeof( text ) );
