@@ -85,7 +85,7 @@ const pages = [
     ['38-almanac', 'Nautical almanac', 'Seyir almanağı'], ['32-astrolabe', 'Astrolabe', 'Usturlap'], ['39-aiming', 'Aiming', 'Çanak ve panel']] },
   { name: ['Planets', 'Gezegen'], parts: [['20-orbits', 'Solar system', 'Güneş sistemi'], ['21-sky', 'Sky', 'Gökyüzü'],
     ['22-rise-set', 'Rise and set', 'Doğuş ve batış'], ['23-distance', 'Distance', 'Uzaklık']] },
-  { name: ['Settings', 'Ayarlar'], parts: [['14-settings', 'Settings', 'Ayarlar'], ['15-settings-2', 'More settings', 'Diğer ayarlar'],
+  { name: ['Settings', 'Ayarlar'], parts: [['14-settings', 'Settings', 'Ayarlar'], ['15-settings-2', 'Raise test', 'Bakınca deneme', 'v0.0.11'],
     ['16-setup-info', 'Portal values', 'Kurulum bilgisi'], ['17-setup', 'Wi-Fi setup', 'Wi-Fi kurulum'],
     ['19-setup-code', 'Wi-Fi QR code', 'Wi-Fi QR kodu'], ['13-battery', 'Battery', 'Pil'], ['18-about', 'About', 'Hakkında'],
     ['42-reset', 'Factory reset', 'Fabrika ayarları']] },

@@ -1418,7 +1418,13 @@ void Display::showCorners( const Corners::Gauge gauges[Corners::CornerCount], bo
         return;
     }
     m_corners.show( gauges );
+    const bool nightChanged = night != m_night;
     m_night = night;
+    if ( nightChanged && m_idleDim ) {
+        // The dimmed level is the always-on face's of the moment.
+        m_idleDimShown = false;
+        updateBrightness();
+    }
     m_redWanted = red;
     updateRed();
     bsp_display_unlock();
@@ -1780,12 +1786,14 @@ void Display::refreshSettings()
     for ( int i = 0; i < PageSettingCount; ++i ) {
         showSetting( i );
     }
+    m_raiseTest.refresh();
     setBrightness( m_settings->value( Settings::Brightness ) );
     applyMirror( m_settings->value( Settings::Mirror ) );
     lv_obj_invalidate( lv_screen_active() );
-    // A save from the portal while the code or the torch shows keeps its level.
+    // A save from the portal while the code, the torch or the USB dimming shows keeps its level.
     m_joinCodeDimmed = false;
     m_torchShown = false;
+    m_idleDimShown = false;
     updateBrightness();
     bsp_display_unlock();
 }

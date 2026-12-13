@@ -70,8 +70,10 @@ const notes = {
   '22-rise-set': ['Each planet\'s rise and set today.', 'Her gezegenin bugünkü doğuşu ve batışı.'],
   '23-distance': ['Each planet\'s distance in astronomical units and the time its light takes to reach us.', 'Her gezegenin astronomik birim olarak uzaklığı ve ışığının bize ulaşma süresi.'],
 
-  '14-settings': ['The display timeout, the always-on face and the other settings: one tap steps a value.', 'Ekran zaman aşımı, bekleme yüzü ve diğer ayarlar: bir dokunuş değeri bir adım değiştirir.'],
-  '15-settings-2': ['The rest of the settings, stepped the same way.', 'Ayarların geri kalanı, aynı şekilde.'],
+  '14-settings': ['The settings changed during the day: the screen timeout and Raise (a look at the raised wrist shows the time) open a list, the always-on face and the red night mode are switches. The others are in the setup portal.',
+                  'Gün içinde değişen ayarlar: ekran süresi ve Bakınca (bileği kaldırıp bakınca saat görünür) bir liste açar, bekleme yüzü ve kırmızı gece modu birer anahtardır. Diğerleri kurulum portalındadır.'],
+  '15-settings-2': ['Try Raise here: the dot follows the watch; inside the circle and still, a look is found. A tap on the title chooses the sensitivity.',
+                    'Bakınca ayarını burada deneyin: nokta saati izler; dairenin içinde durunca bakış algılanır. Başlığa dokunmak hassasiyeti seçer.'],
   '16-setup-info': ['What the setup portal set last.', 'Kurulum portalının en son ayarladıkları.'],
   '17-setup': ['Starts the setup portal: the watch\'s own Wi-Fi network with the password shown; a phone or a computer then opens the setup page by itself.',
                'Kurulum portalını başlatır: gösterilen şifreyle saatin kendi Wi-Fi ağı; telefon ya da bilgisayar kurulum sayfasını kendisi açar.'],

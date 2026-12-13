@@ -31,7 +31,9 @@ Try it in the browser and install it from there: **https://huseyinkozan.gitlab.i
 - Alarms at a clock time or a sky event or prayer time; they beep through the speaker
 - Gauges in the screen corners: the battery, day or night, the Moon, the display timeout, the
   next prayer and more; a Wi-Fi icon to the setup page and the emergency card's blood type on the face
-- A dim always-on face between uses; switches itself off when not moved or at 10 % battery
+- A dim always-on face between uses (off by default); switches itself off when not moved or at
+  10 % battery
+- Raise to wake (off by default): a look at the raised wrist shows the time
 - A red night mode from dusk to dawn, so that the eyes stay used to the dark
 - Setup page over the watch's own Wi-Fi: time, location, faces, alarms, settings, software
   updates, a factory reset
