@@ -333,21 +333,27 @@ void Motion::restart( int offMinutes )
     s_stillChecks = 0;
 }
 
-bool Motion::stillTooLong()
+// System time starts at power-on and keeps running in deep sleep.
+static uint32_t systemSeconds()
 {
-    if ( s_offMinutes <= 0 ) {
-        return false;
-    }
-    // System time starts at power-on and keeps running in deep sleep.
     timeval now = {};
     gettimeofday( &now, nullptr );
-    const uint32_t seconds = static_cast<uint32_t>( now.tv_sec );
+    return static_cast<uint32_t>( now.tv_sec );
+}
+
+bool Motion::checkDue() const
+{
     // 30 s early still counts: the minute wakes do not land on exact seconds.
     const uint32_t intervalS = CONFIG_WATCH_MOTION_CHECK_MIN * 60 - 30;
-    if ( s_hasReference && seconds - s_lastCheckSeconds < intervalS ) {
+    return s_offMinutes > 0 && !( s_hasReference && systemSeconds() - s_lastCheckSeconds < intervalS );
+}
+
+bool Motion::stillTooLong()
+{
+    if ( !checkDue() ) {
         return false;
     }
-    s_lastCheckSeconds = seconds;
+    s_lastCheckSeconds = systemSeconds();
 
     Reading reading = {};
     const esp_err_t err = sample( reading );

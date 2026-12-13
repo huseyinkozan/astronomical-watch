@@ -205,6 +205,19 @@ Validated on this board [HW] (validator in `archive/wom-validator/`, tag `wom-va
   although `0x40` had just been written, so the first stream read one register three times
   (x = y = z, varying); the second power-up was fine. Not used.
 
+Raise to wake in the product (`main/RaiseWake.*`) [HW, 2026-12-13]:
+- WoM at 32 mg (medium) with the EXT0 wake above, the panel in deep standby (dark mode) or showing
+  the always-on face: motion wakes came, a window without a look slept again after about 1.6 s of
+  app time, the minute wakes went on (about 270 ms of app time), and dark mode on the desk had no
+  wake in 2.5 min. The owner tried looks on the wrist (no count taken) and found it working well.
+- The boot hides the raise: simulated on the three recordings of the guided test "raise" (21 Hz WoM
+  samples, the detector starting 350 ms after the event, no back-off), 7 of 11, 6 of 12 and 8 of 12
+  looks were found when the detector had to see the arm outside the cone itself, and 11 of 11, 11
+  of 12 and 12 of 12 with the motion wake counted as the movement. With the back-off of 2 to 60 s:
+  9 in each, the ESP32 awake 13 to 16 % of that time of nearly constant movement; with 0.5 to 4 s
+  10, 11 and 11, awake 26 to 27 %.
+- Open: the currents (dark mode between wakes, always-on with Raise on against off), by the meter.
+
 Motion check (M6, `main/Motion.*`) [HW, 2026-11-12]:
 - One reading: CTRL1 = `0x40` (oscillator on, address auto-increment, little-endian, INT pins
   high-Z), 15 ms for the system turn-on time t0, CTRL2 = `0x06` (±2 g, 112 Hz from the internal

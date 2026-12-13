@@ -16,10 +16,11 @@ public:
         PowerKeyPressed,
         SleepPowerKey,
         SleepFallbackTimer,
+        WakeMotion,  // the QMI8658's INT1 (EXT0)
     };
 
     // Classifies the wake cause, updates and logs the statistics and the recent events.
-    // Returns the wake event (PowerOn, WakePowerKey, WakeTimer or WakeOther).
+    // Returns the wake event (PowerOn, WakePowerKey, WakeTimer, WakeMotion or WakeOther).
     Event onBoot();
 
     // Events are kept in RTC memory, so they survive a lost log line.
@@ -27,7 +28,7 @@ public:
 
     // Configures the wake sources (PWR key, and a timer when timerUs > 0) and enters deep
     // sleep. Does not return. `ext0Gpio` (>= 0): an RTC pin that also wakes at `ext0Level` (the
-    // wake-on-motion validator's QMI8658 INT1, which toggles at each event: the level opposite
+    // QMI8658's INT1, which toggles at each event: the level opposite
     // to its present one).
     [[noreturn]] void enter( uint64_t timerUs = 0, int ext0Gpio = -1, int ext0Level = 1 );
 

@@ -31,6 +31,7 @@
 #include "Motion.h"
 #include "Panel.h"
 #include "Peripherals.h"
+#include "RaiseWake.h"
 #if CONFIG_WATCH_SETUP_PORTAL
 #include "Portal.h"
 #endif
@@ -83,6 +84,7 @@ static bool s_portalUsed = false;
 static AlwaysOn s_alwaysOn;
 static BatteryLog s_batteryLog;
 static Motion s_motion;
+static RaiseWake s_raise;
 #if CONFIG_WATCH_WOM_WAKE_TEST
 static const gpio_num_t s_imuIntGpio = GPIO_NUM_21;  // QMI8658 INT1
 #endif
@@ -134,6 +136,14 @@ enum WakePurpose : uint8_t
     WakeAlarm      // the pending sleep: an alarm, or the hourly battery check
 };
 RTC_DATA_ATTR static uint8_t s_wakePurpose;
+// Raise to wake (RaiseWake). The dark mode (Settings::AlwaysOnFace off, RaiseWake on) is always-on
+// with the face kept off the screen until a look. Times are the system time (systemUs).
+RTC_DATA_ATTR static bool s_darkMode;
+RTC_DATA_ATTR static bool s_screenOn;       // the panel is on: the face, or active mode's last image
+RTC_DATA_ATTR static int64_t s_lookEndUs;   // the face is shown for a look until then, 0: no look
+RTC_DATA_ATTR static int64_t s_nextTickUs;  // the face's next minute, or the dark mode's next check
+RTC_DATA_ATTR static int s_lookSeconds;     // Settings::DisplayTimeout and Settings::Brightness,
+RTC_DATA_ATTR static int s_lookBrightness;  // copied when active mode ends
 // The stopwatch or the countdown runs (the hourglass icon), from the clock page each second.
 static bool s_timerRunning = false;
 #if CONFIG_WATCH_SETUP_PORTAL
@@ -167,6 +177,21 @@ static const int s_statusEveryMinutes = 30;
 static const int s_pmuPowerOffMillivolts = 3000;
 // A touch reported as pressed without a break for this long ends active mode (runActiveMode).
 static const uint32_t s_touchStuckMs = 60000;
+
+// Runs from power-on through deep sleep (never set: the clock is the PCF85063's).
+static int64_t systemUs()
+{
+    timeval now = {};
+    gettimeofday( &now, nullptr );
+    return static_cast<int64_t>( now.tv_sec ) * 1000000 + now.tv_usec;
+}
+
+// The raise counts of an event log entry about always-on.
+static void addRaiseCounts( EventLog::Entry &entry )
+{
+    entry.raiseWakes = static_cast<uint16_t>( s_raise.wakes() );
+    entry.raiseLooks = static_cast<uint16_t>( s_raise.looks() );
+}
 
 static void logPowerKeyIrq()
 {
@@ -1766,6 +1791,7 @@ static void sleepNow()
 // failed power-off also ends in deep sleep.
 static void powerOff( [[maybe_unused]] bool pmuReady, [[maybe_unused]] EventLog::PowerOffReason reason )
 {
+    s_raise.disarm( s_motion );
 #if !CONFIG_WATCH_BATTERY_LOG
     EventLog::Entry entry = {};
     entry.type = EventLog::PowerOff;
@@ -1773,6 +1799,7 @@ static void powerOff( [[maybe_unused]] bool pmuReady, [[maybe_unused]] EventLog:
     if ( s_alwaysOn.isActive() ) {
         entry.duration = static_cast<uint16_t>( s_alwaysOn.minutes() );
         entry.longestWakeMs = static_cast<uint16_t>( s_deepSleep.longestTimerWakeMs() );
+        addRaiseCounts( entry );
     }
     logEvent( entry, pmuReady );
     if ( pmuReady ) {
@@ -1831,6 +1858,7 @@ static int64_t nextDue()
 static void enterPendingSleep( i2c_master_bus_handle_t bus )
 {
     s_alwaysOn.end();
+    s_raise.disarm( s_motion );
     s_peripherals.sleepTouch( bus );
     s_wakePurpose = WakePanelOff;
     ESP_LOGI( TAG, "Alarm pending: sleeping without the face" );
@@ -1877,10 +1905,79 @@ static void pendingTick( i2c_master_bus_handle_t bus, bool pmuReady )
     s_deepSleep.enter( static_cast<uint64_t>( seconds ) * 1000000 );
 }
 
-// Always-on timer wake: redraw the face and sleep until the next minute; nothing else starts.
-// A battery-log build with the face also records the battery here when a sample is due.
-static void alwaysOnTick( i2c_master_bus_handle_t bus, bool pmuReady )
+// Always-on: sleeps until the next tick, the end of a look or of the motion wake's rest, or a
+// motion. Motion does not wake while the face shows for a look.
+[[noreturn]] static void sleepAlwaysOn()
 {
+    const int64_t nowUs = systemUs();
+    const int64_t untilUs = s_lookEndUs != 0 && s_lookEndUs < s_nextTickUs ? s_lookEndUs : s_nextTickUs;
+    uint64_t sleepUs = untilUs - nowUs > 1000 ? static_cast<uint64_t>( untilUs - nowUs ) : 1000;
+    const int level = s_lookEndUs == 0 ? s_raise.prepareSleep( s_motion, sleepUs ) : -1;
+    Panel::holdPins();
+    s_peripherals.holdSleepLines( level >= 0 );
+    s_deepSleep.enter( sleepUs, level >= 0 ? RaiseWake::IntGpio : -1, level );
+}
+
+// Dark mode: the panel to deep standby, as the pending sleep does.
+static void darkenScreen( bool pmuReady )
+{
+    if ( !s_screenOn ) {
+        return;
+    }
+    Panel panel;
+    if ( panel.open() ) {
+        panel.sleep();
+    }
+    if ( pmuReady ) {
+        s_pmu.setPanelPower( false );
+    }
+    s_alwaysOn.panelSlept();
+    s_screenOn = false;
+}
+
+// Dark mode: the panel's power and its reset line, held through the sleep, for a look's face.
+static void lightScreen( bool pmuReady )
+{
+    if ( s_screenOn ) {
+        return;
+    }
+    if ( pmuReady ) {
+        s_pmu.setPanelPower( true );
+    }
+    s_peripherals.releaseSleepLines();
+    s_screenOn = true;
+}
+
+// Always-on timer or motion wake: redraw the face and sleep until the next minute; nothing else
+// starts. In the dark mode the face shows only for a look. Returns when active mode must start.
+// A battery-log build with the face also records the battery here when a sample is due.
+static void alwaysOnTick( i2c_master_bus_handle_t bus, bool pmuReady, bool motionWake )
+{
+    // Without the device the readings fail, which the motion check counts as no motion.
+    s_motion.init( bus );
+    bool look = false;
+    if ( motionWake ) {
+        const RaiseWake::Result result = s_raise.window( s_motion, s_powerKeyGpio );
+        if ( result == RaiseWake::KeyPressed ) {
+            return;
+        }
+        look = result == RaiseWake::Look;
+        if ( !look ) {
+            sleepAlwaysOn();
+        }
+        s_lookEndUs = systemUs() + s_lookSeconds * 1000000LL;
+    } else {
+        // A wake a little early counts, so that no sleep of a few ms follows.
+        const int64_t nowUs = systemUs() + 50 * 1000;
+        if ( s_lookEndUs != 0 && nowUs >= s_lookEndUs ) {
+            s_lookEndUs = 0;
+        } else if ( nowUs < s_nextTickUs ) {
+            // Only the motion wake's rest is over.
+            sleepAlwaysOn();
+        }
+    }
+    const bool dark = s_darkMode && s_lookEndUs == 0;
+
     Rtc::DateTime time = {};
     bool oscillatorStopped = false;
     const bool timeRead = s_rtc.init( bus ) == ESP_OK && s_rtc.read( time, oscillatorStopped ) == ESP_OK;
@@ -1913,15 +2010,24 @@ static void alwaysOnTick( i2c_master_bus_handle_t bus, bool pmuReady )
         return;
     }
     const int offsetMinutes = Zones::offsetAt( s_alwaysOnZone, unixTime( time ) );
-    // Without the device the readings fail, which the motion check counts as no motion. Before
-    // the face, so that its timeout gauge shows the time left after this check.
-    s_motion.init( bus );
+    // Before the face, so that its timeout gauge shows the time left after this check.
 #if CONFIG_WATCH_MOTION_LOG
     s_motion.recordLog();
 #endif
-    const bool stillLong = s_motion.stillTooLong();
-    uint64_t sleepUs = s_alwaysOn.update( Rtc::addMinutes( time, offsetMinutes ), unixTime( time ), timeRead,
-                                          !oscillatorStopped, batteryPercent, charging, s_motion.offShareLeft() );
+    if ( s_motion.checkDue() ) {
+        s_raise.disarm( s_motion );
+    }
+    // A look is a motion, whatever the check's two readings say.
+    const bool stillLong = s_motion.stillTooLong() && !look;
+    uint64_t sleepUs = CONFIG_WATCH_MOTION_CHECK_MIN * 60ULL * 1000000;
+    if ( dark ) {
+        darkenScreen( pmuReady );
+    } else {
+        lightScreen( pmuReady );
+        sleepUs = s_alwaysOn.update( Rtc::addMinutes( time, offsetMinutes ), unixTime( time ), timeRead,
+                                     !oscillatorStopped, batteryPercent, charging, s_motion.offShareLeft(),
+                                     s_lookEndUs != 0 ? s_lookBrightness : 0 );
+    }
     const bool still = sleepUs != 0 && stillLong;
     if ( pmuReady ) {
         s_batteryLog.recordIfDue( s_pmu );
@@ -1941,22 +2047,25 @@ static void alwaysOnTick( i2c_master_bus_handle_t bus, bool pmuReady )
             sleepUs = dueUs;
         }
     }
-    if ( s_alwaysOnDevMode && s_alwaysOn.minutes() % s_statusEveryMinutes == 0 ) {
+    if ( s_alwaysOnDevMode && !s_darkMode && s_lookEndUs == 0 && s_alwaysOn.minutes() % s_statusEveryMinutes == 0 ) {
         EventLog::Entry entry = {};
         entry.type = EventLog::AlwaysOnStatus;
         entry.duration = static_cast<uint16_t>( s_alwaysOn.minutes() );
         entry.longestWakeMs = static_cast<uint16_t>( s_deepSleep.longestTimerWakeMs() );
+        addRaiseCounts( entry );
         logEvent( entry, pmuReady );
     }
-    s_peripherals.holdSleepLines();
-    s_deepSleep.enter( sleepUs );
+    s_nextTickUs = systemUs() + static_cast<int64_t>( sleepUs );
+    sleepAlwaysOn();
 }
 
 // End of active mode: the always-on face follows. Its first drawing is done by a timer wake
 // half a second later, the same path as every minute.
 [[maybe_unused]] static void enterAlwaysOn( i2c_master_bus_handle_t bus, bool pmuReady )
 {
-    if ( !s_displayOn || s_settings.value( Settings::AlwaysOnFace ) == 0 || s_hostNoFace ) {
+    const int raise = s_settings.value( Settings::RaiseWake );
+    const bool faceOff = s_settings.value( Settings::AlwaysOnFace ) == 0;
+    if ( !s_displayOn || ( faceOff && raise == 0 ) || s_hostNoFace ) {
         if ( alarmPending() ) {
             enterPendingSleep( bus );
         }
@@ -1982,6 +2091,13 @@ static void alwaysOnTick( i2c_master_bus_handle_t bus, bool pmuReady )
     s_alwaysOnDevMode = s_settings.value( Settings::DevMode ) != 0;
     s_motion.restart( s_settings.value( Settings::AutoOff ) );
     s_alwaysOnZone = homeZone();
+    s_raise.begin( raise, s_settings.value( Settings::Mirror ) == 3 );
+    s_darkMode = faceOff;
+    s_screenOn = true;
+    s_lookEndUs = 0;
+    s_nextTickUs = 0;
+    s_lookSeconds = s_settings.value( Settings::DisplayTimeout );
+    s_lookBrightness = s_settings.value( Settings::Brightness );
     Panel::holdPins();
     s_peripherals.holdSleepLines();
     s_deepSleep.enter( 500 * 1000 );
@@ -2156,13 +2272,6 @@ RTC_DATA_ATTR static int64_t s_womStageStartUs;
 RTC_DATA_ATTR static bool s_womPanelOff;
 RTC_DATA_ATTR static WomStage s_womResults[6];
 
-static int64_t womNowUs()
-{
-    timeval now = {};
-    gettimeofday( &now, nullptr );
-    return static_cast<int64_t>( now.tv_sec ) * 1000000 + now.tv_usec;
-}
-
 static void womPrint()
 {
     printf( "WOM threshold_mg wakes events sleeps_int1_high arm_errors first_wake_s\n" );
@@ -2194,7 +2303,7 @@ static void womWaitForHost()
     const int level = gpio_get_level( s_imuIntGpio );
     stage.highAtSleep += level;
     // The first sleep is short: its wake puts the panel to deep standby, as the pending sleep does.
-    const int64_t left = s_womStageStartUs + CONFIG_WATCH_WOM_WAKE_TEST_STAGE_MIN * 60000000LL - womNowUs();
+    const int64_t left = s_womStageStartUs + CONFIG_WATCH_WOM_WAKE_TEST_STAGE_MIN * 60000000LL - systemUs();
     const int64_t sleepUs = !s_womPanelOff ? 500000 : ( left > 1000 ? left : 1000 );
     Panel::holdPins();
     s_peripherals.holdSleepLines( true );
@@ -2217,7 +2326,7 @@ static void womReadablePin()
     s_peripherals.sleepTouch( bus );
     memset( s_womResults, 0, sizeof( s_womResults ) );
     s_womStage = 0;
-    s_womStageStartUs = womNowUs();
+    s_womStageStartUs = systemUs();
     s_womPanelOff = false;
     s_motion.init( bus );
     ESP_LOGI( TAG, "Wake-on-motion test: %d stages of %d min", s_womStageCount, CONFIG_WATCH_WOM_WAKE_TEST_STAGE_MIN );
@@ -2240,8 +2349,8 @@ static void womTick( i2c_master_bus_handle_t bus, DeepSleep::Event wake, bool pm
         s_womPanelOff = true;
     }
     WomStage &stage = s_womResults[s_womStage];
-    const int64_t now = womNowUs();
-    if ( wake == DeepSleep::Event::WakeOther ) {
+    const int64_t now = systemUs();
+    if ( wake == DeepSleep::Event::WakeMotion ) {
         bool wom = false;
         const int high = gpio_get_level( s_imuIntGpio );
         s_motion.readWakeStatus( wom );
@@ -2285,7 +2394,7 @@ extern "C" void app_main( void )
 #endif
     [[maybe_unused]] const DeepSleep::Event wake = s_deepSleep.onBoot();
 #if CONFIG_WATCH_DEV_LOGGING
-    if ( wake != DeepSleep::Event::WakeTimer ) {
+    if ( wake != DeepSleep::Event::WakeTimer && wake != DeepSleep::Event::WakeMotion ) {
         logPadLevels();
     }
 #endif
@@ -2329,7 +2438,7 @@ extern "C" void app_main( void )
 
 #if CONFIG_WATCH_WOM_WAKE_TEST
     if ( s_womStage >= 0 && s_womStage < s_womStageCount &&
-         ( wake == DeepSleep::Event::WakeOther || wake == DeepSleep::Event::WakeTimer ) ) {
+         ( wake == DeepSleep::Event::WakeMotion || wake == DeepSleep::Event::WakeTimer ) ) {
         womTick( bus, wake, pmuReady );
     }
     if ( s_womStage >= 0 && wake == DeepSleep::Event::WakePowerKey ) {
@@ -2346,14 +2455,17 @@ extern "C" void app_main( void )
         // is due, and active mode then rings it).
         ESP_LOGW( TAG, "PWR wake without a press: back to sleep" );
         if ( s_alwaysOn.isActive() ) {
-            alwaysOnTick( bus, pmuReady );
+            alwaysOnTick( bus, pmuReady, false );
         } else {
             pendingTick( bus, pmuReady );
         }
     }
+    if ( wake == DeepSleep::Event::WakeMotion && s_alwaysOn.isActive() ) {
+        alwaysOnTick( bus, pmuReady, true );
+    }
     if ( wake == DeepSleep::Event::WakeTimer ) {
         if ( s_alwaysOn.isActive() ) {
-            alwaysOnTick( bus, pmuReady );
+            alwaysOnTick( bus, pmuReady, false );
         } else if ( s_wakePurpose == WakePanelOff || s_wakePurpose == WakeAlarm ) {
             pendingTick( bus, pmuReady );
         }
@@ -2382,11 +2494,13 @@ extern "C" void app_main( void )
     }
 
     s_peripherals.quiesceOnce( bus, s_pmu );
-    // The QMI8658 keeps a wake-on-motion (validator builds) through ESP32 resets and then gives
+    // The QMI8658 keeps a wake-on-motion through ESP32 resets and then gives
     // no data: ended once after each reset (docs/hardware.md).
     if ( esp_reset_reason() != ESP_RST_DEEPSLEEP && s_motion.init( bus ) == ESP_OK ) {
         const esp_err_t womErr = s_motion.endWakeOnMotion();
         ESP_LOGI( TAG, "IMU wake-on-motion ended: %s", esp_err_to_name( womErr ) );
+    } else if ( s_motion.init( bus ) == ESP_OK ) {
+        s_raise.disarm( s_motion );
     }
     s_settings.load();
     s_deepSleep.setPowerKeyPullUp( s_settings.value( Settings::PowerKeyPullUp ) != 0 );
@@ -2420,6 +2534,7 @@ extern "C" void app_main( void )
         entry.type = EventLog::AlwaysOnEnd;
         entry.code = wake == DeepSleep::Event::WakeTimer ? 2 : 1;
         entry.duration = static_cast<uint16_t>( alwaysOnMinutes );
+        addRaiseCounts( entry );
         entry.longestWakeMs = static_cast<uint16_t>( s_deepSleep.longestTimerWakeMs() );
         logEvent( entry, pmuReady );
     }

@@ -62,6 +62,9 @@ def words(fields):
         parts.append(f'{fields["duration"]} s')
     if kind in (3, 4, 5) and fields['duration'] != '0':
         parts.append(f'always-on {fields["duration"]} min, longest wake {fields["longest"]}')
+    if fields.get('raise', '0/0') != '0/0':
+        wakes, looks = fields['raise'].split('/')
+        parts.append(f'motion wakes {wakes}, looks {looks}')
     names = [name for bit, name in FLAGS if flags & bit]
     parts.append(f'battery {fields["battery"]}')
     parts.append(f'heap min {fields["heapmin"]}, stack free main {fields["mainstack"]} LVGL {fields["lvglstack"]}')

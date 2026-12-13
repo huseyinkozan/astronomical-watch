@@ -102,6 +102,7 @@ reading and arms WoM again. An EXT0 wake:
 1. stream the accelerometer (about 56 Hz) for up to 1.5 s and feed the detector;
 2. a look: the face is drawn (dark mode) or brightened (always-on), held for the display timeout,
    then dark or dim again (a timer wake);
+   the motion wake counts as the movement before the look (the boot would hide it);
 3. no look: the screen is left as it is, WoM stays armed, and the next sleep leaves EXT0 out for a
    back-off: 2 s after the first failed window, doubling after each further one, at most 60 s;
    a look, a PWR press or a minute without any WoM wake resets it. The minute timer of

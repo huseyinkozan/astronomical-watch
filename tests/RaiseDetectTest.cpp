@@ -146,6 +146,60 @@ static std::vector<Sample> turnedRound( std::vector<Sample> samples )
     return samples;
 }
 
+// The look prompts found as the sleeping watch sees them (RaiseWake): asleep until a change above
+// the wake-on-motion threshold between two samples 47 ms apart (21 Hz), the detector starting
+// 350 ms later (the boot) for 1.5 s; no back-off, 4 s of face after a look. `movement`: the motion
+// wake counts as the movement before the look.
+static int looksFromSleep( const std::vector<Sample> &samples, bool movement )
+{
+    const int womMg = RaiseDetect::params( 2 ).womMg;
+    std::vector<size_t> found;
+    size_t i = 0;
+    while ( i < samples.size() ) {
+        size_t reference = i;
+        bool moved = false;
+        for ( ; i < samples.size() && !moved; ++i ) {
+            if ( samples[i].ms - samples[reference].ms < 47 ) {
+                continue;
+            }
+            for ( int a = 0; a < 3; ++a ) {
+                moved = moved || abs( samples[i].mg[a] - samples[reference].mg[a] ) > womMg;
+            }
+            reference = i;
+        }
+        if ( i >= samples.size() ) {
+            break;
+        }
+        const long long start = samples[i].ms + 350;
+        RaiseDetect detector;
+        detector.reset( 2, false );
+        if ( movement ) {
+            detector.movedAt( start );
+        }
+        bool look = false;
+        for ( ; i < samples.size() && samples[i].ms < start + 1500 && !look; ++i ) {
+            look = samples[i].ms >= start && detector.add( samples[i].ms, samples[i].mg );
+        }
+        if ( look && i < samples.size() ) {
+            found.push_back( i );
+            const long long dark = samples[i].ms + 4000;
+            while ( i < samples.size() && samples[i].ms < dark ) {
+                ++i;
+            }
+        }
+    }
+    int looks = 0;
+    const std::vector<Run> all = runs( samples );
+    for ( size_t r = 0; r < all.size(); ++r ) {
+        bool inRun = false;
+        for ( size_t f = 0; f < found.size(); ++f ) {
+            inRun = inRun || ( found[f] >= all[r].first && found[f] <= all[r].last );
+        }
+        looks += all[r].step == 'l' && all[r].moving && inRun ? 1 : 0;
+    }
+    return looks;
+}
+
 // Medium sensitivity on one recording.
 static void checkRecording( const char *name, const std::vector<Sample> &samples, int lookSteps )
 {
@@ -156,6 +210,9 @@ static void checkRecording( const char *name, const std::vector<Sample> &samples
     check( "every look found", medium.looksFound, medium.lookSteps );
     check( "at most one false detection", medium.falseFound <= 1, 1 );
     check( "found within 3 s of the prompt", medium.slowest <= 3000, 1 );
+    check( "from sleep: every look found", looksFromSleep( samples, true ), medium.lookSteps );
+    // Without the wake as the movement, a raise that ended while the watch started is missed.
+    check( "from sleep: the motion wake counts", looksFromSleep( samples, false ) < medium.lookSteps, 1 );
     // Worn the other way round the setting matters: right with it, (almost) nothing without it.
     check( "turned round: every look found", score( turnedRound( samples ), 2, true ).looksFound, medium.lookSteps );
     check( "turned round without the setting misses", score( turnedRound( samples ), 2, false ).looksFound <= 2, 1 );

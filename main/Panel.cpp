@@ -111,6 +111,12 @@ bool Panel::open()
     return createPanel( BufferPixels * 2, false, m_io, m_panel );
 }
 
+bool Panel::openFromStandby()
+{
+    releasePins();
+    return createPanel( BufferPixels * 2, true, m_io, m_panel );
+}
+
 bool Panel::openForLvgl( int maxTransferBytes, esp_lcd_panel_io_handle_t &io, esp_lcd_panel_handle_t &panel )
 {
     return createPanel( maxTransferBytes, true, io, panel );

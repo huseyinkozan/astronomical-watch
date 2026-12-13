@@ -19,6 +19,10 @@ public:
     // commands, so the image stays and only changed areas need drawing.
     bool open();
 
+    // After sleep(): opens the panel with a reset and the init commands, dark; its memory must be
+    // drawn again.
+    bool openFromStandby();
+
     // Active mode (Display): opens the QSPI bus for transfers up to `maxTransferBytes`, resets the
     // panel and initialises it as the BSP does, but leaves the brightness at 0 (the BSP ends with
     // full brightness, which flashed the old image before LVGL's first frame).

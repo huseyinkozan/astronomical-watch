@@ -103,6 +103,16 @@ development builds `v0.0.1-3-gabc1234-dirty`. A new release is a new tag, pushed
     is in deep sleep; a timer wake once per minute updates it. At wide intervals (default every
     10 min) the accelerometer is sampled once; when the watch has not moved for a while (default
     30 min) it powers off. Shift the face by a few pixels each minute against AMOLED burn-in.
+  - **Always-on with Raise** (`main/RaiseWake.*`, `alwaysOnTick` in `main.cpp`; off by default):
+    after a motion wake the accelerometer streams for up to 1.5 s into `RaiseDetect`; a look
+    brightens the always-on face to active mode's level for the display timeout. With the always-on
+    face off this is the **dark mode**: the panel in deep standby and ALDO2 off, the face only for a
+    look, the motion and battery checks every 10 min; it powers off as always-on does. The motion
+    wake itself counts as the raise (`RaiseDetect::movedAt`): the ESP32 takes about 0.35 s to start
+    and would miss the movement. Without a look the motion wake rests for 2 s (by sensitivity),
+    doubled after each further one, at most 60 s. A wake-on-motion must end (`RaiseWake::disarm`)
+    before any other accelerometer reading: the chip gives no data meanwhile. Not low-power by
+    evidence yet: the meter readings are open. The event log counts motion wakes and looks.
   - **Off**: the ESP32 powers the AXP2101 off (REG10 bit0). Every rail except RTCLDO is off
     (about 40 µA; the PCF85063 keeps time on VCC-RTC) and ESP32 RTC memory is lost, so settings
     live in NVS. The AXP2101 watches the PWR key and powers the watch on into active mode.
@@ -135,10 +145,11 @@ development builds `v0.0.1-3-gabc1234-dirty`. A new release is a new tag, pushed
   low-power without evidence from the board (see "Power evaluation").
 - Deep-sleep wake sources: the PWR key (GPIO10, active high, EXT1), the minute timer in
   always-on and the alarm timer while an alarm is pending. In off mode the AXP2101 itself powers
-  the watch on from the PWR key. Motion does not wake the watch: the QMI8658 is powered down
-  between motion checks (and in active mode except while the spirit level or the alidade shows)
-  and its INT1 is not used. Touch (GPIO38) and the RTC interrupt (GPIO39)
-  cannot wake from deep sleep. A board whose PWR line lacks its pull-up resistor (R11) is found
+  the watch on from the PWR key. With Raise on (Settings::RaiseWake), the QMI8658's
+  wake-on-motion wakes it too in always-on (INT1 on GPIO21, EXT0, at the level opposite to the
+  present one: INT1 only toggles); otherwise the QMI8658 is powered down between motion checks (and
+  in active mode except while the spirit level, the alidade or the raise test shows). Touch (GPIO38)
+  and the RTC interrupt (GPIO39) cannot wake from deep sleep. A board whose PWR line lacks its pull-up resistor (R11) is found
   by the AXP2101's key flags in active mode and gets the internal pull-up from then on
   (docs/hardware.md). A PWR wake from always-on or the alarm sleep that the AXP2101 did not
   latch as a press (REG49 bit1) while the key is up is a pulse on GPIO10 alone: the watch goes
@@ -152,6 +163,7 @@ Intended runtime flow: wake → initialise only what is needed → read time fro
 by wake source:
 - PWR key: active mode → update astronomy data when required → render → handle touch → after the
   timeout draw the always-on face and dim the panel.
+- Motion (Raise on): look for a raised wrist; show or brighten the always-on face, else sleep on.
 - Minute timer: update the always-on face; when due, check motion and power off if the watch
   has not moved.
 - Alarm timer: re-read the time; when an alarm is due, ring and show it, otherwise sleep the

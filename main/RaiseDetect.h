@@ -34,6 +34,10 @@ public:
     // point the other way. A new window starts.
     void reset( int sensitivity, bool turned );
 
+    // The watch moved until `ms`, as a motion wake tells: the raise may end before the detector's
+    // first sample (the ESP32 takes about 0.35 s to start).
+    void movedAt( int64_t ms );
+
     // One sample (mg, the sensor's axes) at `ms`; true once when a look is found.
     bool add( int64_t ms, const int16_t mg[3] );
 

@@ -32,6 +32,8 @@ public:
     // it with the one before. True once `offMinutes` have passed without a change above the
     // no-motion threshold; always false, without a reading, when it is 0.
     bool stillTooLong();
+    // The next stillTooLong() takes a reading (a wake-on-motion must end before it).
+    bool checkDue() const;
 
     // Always-on: the share of the time until stillTooLong() powers the watch off, if it stays
     // still, in thousandths (for the timeout gauge); -1 when it never does (the setting 0).
@@ -45,8 +47,7 @@ public:
     // The newest sample, x y z in mg (the sensor's axes, docs/hardware.md).
     esp_err_t readLatest( int16_t mg[3] );
 
-    // Wake-on-motion validator (CONFIG_WATCH_WOM_WAKE_TEST; docs/hardware.md, "QMI8658"): the
-    // accelerometer at low power (21 Hz, +-2 g), INT1 push-pull starting LOW, each change above
+    // Wake-on-motion (RaiseWake; docs/hardware.md, "QMI8658"): the accelerometer at low power (21 Hz, +-2 g), INT1 push-pull starting LOW, each change above
     // `thresholdMg` (1-255) between two samples toggles INT1 (GPIO21). powerDown() through
     // sample() or setStreaming() ends it.
     esp_err_t armWakeOnMotion( uint8_t thresholdMg );

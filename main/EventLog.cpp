@@ -99,11 +99,11 @@ void EventLog::write( int utcOffsetMinutes, LineWriter writer, void *user )
             }
             snprintf( line, sizeof( line ),
                       "EVENT %s type=%u code=%u flags=0x%02X battery=%u%%/%umV duration=%u touches=%u "
-                      "touch=0x%02X/0x%02X heapmin=%uK mainstack=%u lvglstack=%u wakes=%u longest=%ums pmu=0x%02X/0x%02X\n",
+                      "touch=0x%02X/0x%02X heapmin=%uK mainstack=%u lvglstack=%u wakes=%u longest=%ums pmu=0x%02X/0x%02X raise=%u/%u\n",
                       when, entry.type, entry.code, entry.flags, entry.batteryPercent, entry.batteryMillivolts,
                       entry.duration, entry.touches, entry.touchModeStart, entry.touchModeEnd, entry.heapMinimumKb,
                       entry.mainStackFree, entry.lvglStackFree, entry.wakes, entry.longestWakeMs, entry.pmuPowerOn,
-                      entry.pmuPowerOff );
+                      entry.pmuPowerOff, entry.raiseWakes, entry.raiseLooks );
             writer( line, user );
         }
         nvs_close( handle );

@@ -67,6 +67,7 @@ static const char *eventName( DeepSleep::Event event )
     case DeepSleep::Event::WakeOther:          return "wake: other";
     case DeepSleep::Event::PowerKeyPressed:    return "PWR key pressed";
     case DeepSleep::Event::SleepPowerKey:      return "sleep (wake on PWR key)";
+    case DeepSleep::Event::WakeMotion:         return "wake: motion";
     case DeepSleep::Event::SleepFallbackTimer: return "sleep (60 s timer, key held)";
     }
     return "?";
@@ -115,6 +116,9 @@ DeepSleep::Event DeepSleep::onBoot()
         } else {
             ++s_stats.otherWakes;
         }
+    } else if ( causes & ( 1UL << ESP_SLEEP_WAKEUP_EXT0 ) ) {
+        wakeEvent = Event::WakeMotion;
+        ++s_stats.otherWakes;
     } else if ( causes & ( 1UL << ESP_SLEEP_WAKEUP_TIMER ) ) {
         wakeEvent = Event::WakeTimer;
         ++s_stats.timerWakes;
@@ -131,16 +135,16 @@ DeepSleep::Event DeepSleep::onBoot()
     ++s_stats.bootCount;
     s_currentWake = wakeEvent;
 
-    // Timer wakes are short measurement wakes: no waiting for USB and no event dump.
-    const bool timerWake = wakeEvent == Event::WakeTimer;
+    // Timer and motion wakes are short: no waiting for USB and no event dump.
+    const bool shortWake = wakeEvent == Event::WakeTimer || wakeEvent == Event::WakeMotion;
 #if CONFIG_WATCH_DEV_LOGGING
-    if ( !timerWake ) {
+    if ( !shortWake ) {
         waitForUsbHost();
     }
 #endif
     ESP_LOGI( TAG, "Boot #%" PRIu32 ", wake source: %s (causes=0x%" PRIx32 ")", s_stats.bootCount,
               eventName( wakeEvent ), causes );
-    if ( !timerWake ) {
+    if ( !shortWake ) {
         ESP_LOGI( TAG, "Wakes: power-on %" PRIu32 ", PWR %" PRIu32 ", timer %" PRIu32 ", other %" PRIu32
                   ", fallback sleeps %" PRIu32,
                   s_stats.powerOnWakes, s_stats.powerKeyWakes, s_stats.timerWakes, s_stats.otherWakes,
@@ -240,7 +244,7 @@ void DeepSleep::enter( uint64_t timerUs, int ext0Gpio, int ext0Level )
     ESP_LOGI( TAG, "Entering deep sleep after %" PRIu32 " ms (wake: %s)", s_stats.lastAwakeMs,
               keyReleased ? "PWR key" : "60 s timer, key still high" );
 #if CONFIG_WATCH_DEV_LOGGING
-    if ( s_currentWake != Event::WakeTimer || s_activeSession ) {
+    if ( ( s_currentWake != Event::WakeTimer && s_currentWake != Event::WakeMotion ) || s_activeSession ) {
         flushConsole();
     }
 #endif

@@ -67,6 +67,8 @@ RTC_DATA_ATTR static bool s_active;
 RTC_DATA_ATTR static bool s_screenCleared;
 RTC_DATA_ATTR static int s_failedMinutes;
 RTC_DATA_ATTR static int s_minutes;
+RTC_DATA_ATTR static int s_lastMinute;  // minute of the day counted last in s_minutes
+RTC_DATA_ATTR static bool s_panelAsleep;
 RTC_DATA_ATTR static AlwaysOn::Look s_look;
 // The rectangle drawn last, cleared with the next drawing.
 RTC_DATA_ATTR static int s_drawnX;
@@ -947,18 +949,32 @@ void AlwaysOn::capture( const Look &look, int page, bool timeSet )
 }
 #endif
 
-void AlwaysOn::begin( const Look &look )
+// The next update() draws the whole face again.
+static void forgetDrawing()
 {
-    s_active = true;
     s_screenCleared = false;
-    s_failedMinutes = 0;
-    s_minutes = 0;
-    s_look = look;
     s_drawnWidth = 0;
     s_drawnHeight = 0;
     for ( int i = 0; i < Corners::CornerCount; ++i ) {
         s_drawnGauges[i][2] = -1;
     }
+}
+
+void AlwaysOn::begin( const Look &look )
+{
+    s_active = true;
+    s_panelAsleep = false;
+    s_failedMinutes = 0;
+    s_minutes = 0;
+    s_lastMinute = -1;
+    s_look = look;
+    forgetDrawing();
+}
+
+void AlwaysOn::panelSlept()
+{
+    s_panelAsleep = true;
+    forgetDrawing();
 }
 
 void AlwaysOn::end()
@@ -977,7 +993,7 @@ int AlwaysOn::minutes() const
 }
 
 uint64_t AlwaysOn::update( const Rtc::DateTime &time, int64_t utcNow, bool timeRead, bool timeSet, int batteryPercent,
-                           bool charging, int offLeft )
+                           bool charging, int offLeft, int lookBrightness )
 {
     // A failed or corrupt read must not turn into a long sleep: try again in a minute.
     if ( !timeRead || time.hour > 23 || time.minute > 59 || time.second > 59 || !dateValid( time ) ) {
@@ -1003,10 +1019,11 @@ uint64_t AlwaysOn::update( const Rtc::DateTime &time, int64_t utcNow, bool timeR
     const int minuteOfDay = shown.hour * 60 + shown.minute;
 
     Panel panel;
-    if ( !panel.open() ) {
+    if ( !( s_panelAsleep ? panel.openFromStandby() : panel.open() ) ) {
         s_active = false;
         return 0;
     }
+    s_panelAsleep = false;
     // A new local day (always-on past midnight): the slots' events of today and tomorrow, without
     // the sky day.
     if ( s_look.skyValid ) {
@@ -1021,7 +1038,8 @@ uint64_t AlwaysOn::update( const Rtc::DateTime &time, int64_t utcNow, bool timeR
     const int64_t shownLocal = static_cast<int64_t>( shownDay ) * 86400 + shown.hour * 3600 + shown.minute * 60;
     computeGauges( look, shownUtc, static_cast<int>( ( shownLocal - shownUtc ) / 60 ), batteryPercent, charging, offLeft, gauges );
     // The day level from sunrise to sunset, else the night level (whatever the corners show).
-    const int brightness = Corners::night( look.corners, shownUtc ) ? look.nightBrightness : look.dayBrightness;
+    const int faceBrightness = Corners::night( look.corners, shownUtc ) ? look.nightBrightness : look.dayBrightness;
+    const int brightness = lookBrightness > 0 ? lookBrightness : faceBrightness;
     s_drawRed = look.nightMode == NightForced ||
                 ( look.nightMode != 0 && look.skyValid && Corners::dark( look.corners, shownUtc ) );
     if ( s_drawRed != s_drawnRed ) {
@@ -1038,6 +1056,9 @@ uint64_t AlwaysOn::update( const Rtc::DateTime &time, int64_t utcNow, bool timeR
         }
         panel.clear();
         s_screenCleared = true;
+    } else if ( lookBrightness > 0 ) {
+        // Before the drawing, so that a look is answered at once.
+        panel.setBrightness( brightness );
     }
 
     const Face &face = layout( look, shown, shownUtc, batteryPercent, timeSet );
@@ -1090,7 +1111,9 @@ uint64_t AlwaysOn::update( const Rtc::DateTime &time, int64_t utcNow, bool timeR
             s_drawnGauges[i][k] = drawn[k];
         }
     }
-    ++s_minutes;
+    // A look draws the minute again.
+    s_minutes += minuteOfDay != s_lastMinute ? 1 : 0;
+    s_lastMinute = minuteOfDay;
     // The brightness command is sent after the drawing has finished.
     panel.setBrightness( brightness );
     Panel::holdPins();

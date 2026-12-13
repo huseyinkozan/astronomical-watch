@@ -146,8 +146,12 @@ public:
     // set (its oscillator stopped, as after the battery was unplugged): the face shows "--:--".
     // `batteryPercent` < 0: unknown; `charging` draws the battery gauge's part above its value white.
     // `offLeft`: the timeout gauge's share left until the power-off without motion (Corners::Context).
+    // `lookBrightness` > 0: the panel's brightness in percent after a raised wrist (RaiseWake).
     uint64_t update( const Rtc::DateTime &time, int64_t utcNow, bool timeRead, bool timeSet, int batteryPercent,
-                     bool charging, int offLeft );
+                     bool charging, int offLeft, int lookBrightness = 0 );
+
+    // The panel went to deep standby (Panel::sleep): the next update() starts it and draws all.
+    void panelSlept();
 
 #if CONFIG_WATCH_AOD_CYCLE_MIN > 0
     // Battery run V: 0 when the face is shown `seconds` after power-on, -1 for the blank face.

@@ -45,6 +45,11 @@ void RaiseDetect::reset( int sensitivity, bool turned )
     m_hasPrevious = false;
 }
 
+void RaiseDetect::movedAt( int64_t ms )
+{
+    m_lastOutsideMs = ms;
+}
+
 bool RaiseDetect::add( int64_t ms, const int16_t mg[3] )
 {
     const float x = m_turned ? -mg[0] : mg[0];
