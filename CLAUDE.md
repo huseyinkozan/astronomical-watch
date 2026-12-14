@@ -616,6 +616,16 @@ Work incrementally. After each significant milestone: build, flash, verify on th
 existing functions still work, update the docs, then commit with a message that states what was
 verified. Never assume hardware behaviour without testing it on the device.
 
+When a task is finished, leave the project ready for a new session, so that the owner can start one
+at any time without losing anything:
+
+- The work is committed, or the owner is told what is not and why.
+- Decisions, measurements and changed rules are in the documents, not only in the conversation.
+- Open items and the next step are in the assistant's memory: short, finished items removed. Nothing
+  needed later stays only in the session's scratchpad.
+- The state of the watch is noted when it matters (the build it runs, settings changed for a test).
+- The last message says that a new session can start, and with which step.
+
 Tests that need the tester to act (press keys, move the watch) are written as a step list in
 `tools/guided_test.py` and run by the user in a terminal (`python tools/guided_test.py <test>`),
 then the saved log is analysed. Wake/sleep logging relies on `CONFIG_WATCH_DEV_LOGGING`; disable it
