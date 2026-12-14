@@ -1,0 +1,113 @@
+# Launcher, Stacked Pages and Settings
+
+Navigation and the clock, information, planets and settings pages. The other pages: `docs/page-tools.md`,
+`docs/page-observing.md`, `docs/page-cycle.md`.
+
+## Settings page and lists
+
+The watch's settings page keeps the settings changed during the day, four rows of 66 px (`Display.cpp`,
+`s_pageSettings`): Screen (a list), Always-on and Night mode (switches) and Raise (a list); Language, On USB,
+Auto-off, Development mode and the BOOT counter are in the portal only (design:
+`docs/superpowers/specs/2026-11-23-raise-wake-design.md`). A choice among named values opens `ListPicker` (the
+values as rows that scroll without a count limit, the present one checked, Cancel; the back chevron and BOOT
+cancel too; the page swipes stop while it shows); on/off and two-way choices are drawn by `main/Selection.*`.
+Always-on and Raise are off by default (the least battery). The same list chooses the astrolabe's mode, the
+eyepiece, the photo calculator, the almanac's body, the dish's satellite and the cycle page's adolescent mode
+(one `ListPicker` in `Display`, handed to the pages; a list with a text too wide for 26 px takes 18 px); the
+alarms, the portal row and the cycle PIN are switches, the countdown and aiming titles selectors. Development
+commands: on the settings page "B open <row>", "B tap <row>"; "B list mode|eyepiece|calc|body|satellite|teen"
+on their pages (the old step commands still step); on an open list "B pick <i>", "B cancel", "B scroll <px>".
+On USB (the portal's "screen stays on") active mode does not end; past the display timeout without a touch the
+panel takes the always-on face's level of the moment, a touch brings it back (`Display::setIdleDim`, less
+burn-in during development).
+
+## Raise test
+
+The settings page's second part is the raise test (`main/RaiseTestPart.*`, mock G): while it shows, the
+accelerometer streams and `RaiseDetect` (host-tested on recorded wrist movements, `tests/raise_left.csv` from
+`tools/make_raise_reference.py`) runs with the chosen sensitivity (the same look axis on both wrists,
+`tests/raise_right.csv`; Settings::Mirror 3, the watch worn turned, turns the axes); a dial shows the attitude
+against the look cone, its title opens the sensitivity's list ("B sens").
+
+## Settings storage
+
+Settings are separate from UI code and persist across reboots, deep sleep and off mode (NVS,
+`main/Settings.*`); the Kconfig values are their defaults. A tap on a settings row saves at once
+(`Display::SaveSettings`): a restart before active mode ends would lose it otherwise. Test builds that need
+other values set `CONFIG_WATCH_TEST_SETTINGS`, which ignores the saved settings.
+
+## Touch, tiles and launcher
+
+Touch input: rows of 7.8 x 26 mm inside the corner gauges, one tap steps a value; no vertical scrolling inside
+the pages but the launcher's list; sliding off a row cancels the tap. Three tiles side by side
+(`main/Display.*`): the watch face, the launcher and the page last opened from it (a trial, 2026-11-21). A
+wake starts at the face; a swipe shows the launcher, a second one the opened page. A PWR wake within 60 s
+after active mode ended (RTC memory kept: always-on or the alarm sleep; `s_resumeSeconds` in `main.cpp`) shows
+the tile and part shown then. The launcher shows "Pages" at the top like the stacked pages, under it a list
+that scrolls with momentum: each stacked page's name in grey, then its parts as rows (68 px high, six fit, one
+width, a faint 1 px outline), the pages and their parts in the portal's order (`Settings::PagesOrder` and the
+part orders) without the hidden parts; a tap opens that part on the third tile and slides there. Off screen,
+the list is scrolled so that the last opened part's row is the second from the top, its outline brighter; a
+mark at the right edge, like the part marks, shows the scroll position. Near the corners the rows on screen
+narrow, centred, and the page names move in, so that they stay a few pixels clear of the gauges, dimming as
+they do (at the top as they slide under the page name, their own hidden top edge deciding; colours, not LVGL
+opacity; `Display::narrowLauncherRows`, in the list's scroll event; the owner's choice of 2026-11-21).
+
+## Stacked pages
+
+The stacked pages: clock (world clock, stopwatch, countdown, Gregorian and Hijri calendars, day counters,
+alarms; `main/ClockPages.*`), information (sun, twilight, prayer times, moon, tide, compass, time; the tide
+after the Moon and hidden by default; the battery and about parts moved to the settings page for it,
+2026-11-23: a page holds at most eight parts, `PartOrder`'s 3-bit fields; the Info order and mask and the
+settings order have new NVS keys for the new layout; the Sun part shows the time to sunset or sunrise and,
+while the Sun is up, a turnaround time, now plus half the daylight left, `Sky::turnaround`; the Time part's
+UTC row names its date when it is not the local one), planets (the seven planets and the Earth: the solar
+system on a logarithmic scale, the sky seen from the south, the day's rise and set, distances;
+`main/PlanetPages.*`, the day's rise and set computed in the main task on the page's request, 0.4 s; design:
+`docs/superpowers/specs/2026-11-19-planets-design.md`) and settings (settings, raise test, what the portal
+set, setup portal, its QR code, factory reset, battery, about, the last two shown before the reset; the setup
+part always shown; the reset, tapped twice within 3 s or confirmed on the portal's update tab, erases every
+NVS store but the event log, the portal's password and the RTC's rate correction, then restarts:
+`factoryReset` in `main.cpp`, `Settings::factoryReset`),
+tools, observing and the cycle page (their own files).
+
+The `Page` numbers are kept in the saved launcher order, so new pages come last in the enum; the default order
+puts tools and observing after information.
+
+## Going back, swipes and page header
+
+The page and part last opened stay in RTC memory over the always-on wakes (lost at power-off: then the clock
+page's first part). The BOOT key (GPIO0, polled in `runActiveMode`, never a wake source) steps back: opened
+page to launcher, launcher to face, on the face it closes the brightness control; on the tools page's counter
+it counts instead (`Settings::BootCounter`, "BOOT counter" in the portal; the back chevron still goes back);
+it stops a ringing alarm like PWR; a press of 1 s or more is reserved (a log line). A back button does the
+same on the launcher and the opened page: a grey chevron at the left edge's middle between the left corner
+gauges, a 40 x 120 px tap zone that takes taps only (swipes from it still scroll the list, step the parts and
+the calendars, swipe the tiles). A vertical swipe steps the face page on the watch face and the part on the
+stacked pages (`main/StackPage.*`); the pages keep `LV_EVENT_GESTURE` and do not scroll, and the new page or
+part slides in. The stacked pages show their name at the top between the upper corner gauges, over a line
+bending up to them; their parts start `StackPage::HeaderPad` lower.
+
+## Calendars
+
+On a calendar a sideways swipe steps the month, so the page swipe stops there ("<" ">" at the bottom say so;
+BOOT still goes back); a tap chooses a day, marked on both calendars until the next wake (the Hijri month of a
+day chosen on the Gregorian one is computed then). The Hijri calendar marks Diyanet's religious days with a
+green dot (`main/HolyDays.*`, host-tested against Diyanet's 2026 calendar: the kandils on their evenings,
+Regaip the Thursday before Rajab's first Friday, Ramadan's first day, both bayrams, the Hijri new year,
+Ashura) and names the next one with the days left; below it the Ramadan count in Shaban and Ramadan, else the
+method. main.cpp searches the next one with the watch's Hijri method once a day when the calendar asks for a
+month (up to `HolyDays::MaxMonths` months; RTC memory).
+
+## Regatta start
+
+The countdown's title is a button: a tap switches to the regatta start (`main/Regatta.*`, host-tested): 5:00,
+Sync rounds the time left to the nearest minute, short 1000 Hz beeps at the alarm's lowest level at 4:00, 1:00
+and the start (`Ringer::signal`), serviced every 20 ms in active mode (`ClockPages::serviceRegatta`), which
+stays on until the start (PWR still ends it, and the signals with it); no alarm rings for it.
+
+## Position marks
+
+Marks along the right edge, in line with the corner gauges, show the position (`main/PageMarks.*`; on the face
+only for a moment after a step); marks along the bottom edge show the tile while the tiles are swiped
+sideways.

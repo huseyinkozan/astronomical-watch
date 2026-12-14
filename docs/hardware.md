@@ -306,7 +306,7 @@ Validated on this board [HW] (guided test `rtc`, 2026-10-31):
   (write 1 to clear). PWRON short press = REG49 bit3 [DS].
 - Battery %: REGA4. VBAT: REG34[5:0] + REG35. ADC channel enable: REG30. Software power-off: REG10 bit0.
 - The 14-bit ADC measures only VBAT, VBUS, VSYS, TS and die temperature; **there is no battery
-  current measurement** [DS §6.10]. On-board power data is therefore indirect (see CLAUDE.md).
+  current measurement** [DS §6.10]. On-board power data is therefore indirect (see docs/power.md).
 - Quiescent current ≈ 40 µA [DS Table 5-5], specified only with no VBUS, the BATFET disabled and
   only RTCLDO on, i.e. the off state. The current with DCDC1 and an LDO on is not given.
 - Sleep mode (REG26 bit0) only records REG80/90/91 and restores them on wakeup; the datasheet

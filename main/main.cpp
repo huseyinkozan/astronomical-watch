@@ -1793,7 +1793,7 @@ static void sleepNow()
     s_deepSleep.enter();
 }
 
-// Display-off state (CLAUDE.md, off mode): the AXP2101 cuts every rail except RTCLDO and the PWR
+// Display-off state (docs/power.md, off mode): the AXP2101 cuts every rail except RTCLDO and the PWR
 // key powers the watch on again. Battery-log builds keep deep sleep for their timer wake, and a
 // failed power-off also ends in deep sleep.
 static void powerOff( [[maybe_unused]] bool pmuReady, [[maybe_unused]] EventLog::PowerOffReason reason )

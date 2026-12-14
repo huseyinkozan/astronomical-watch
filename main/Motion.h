@@ -5,7 +5,7 @@
 #include "driver/i2c_master.h"
 #include "esp_err.h"
 
-// QMI8658A accelerometer, sampled once at wide intervals (CLAUDE.md, always-on mode): it is
+// QMI8658A accelerometer, sampled once at wide intervals (docs/power.md): it is
 // switched on, a few samples are averaged and it is powered down again (about 6 uA).
 // Register meanings: QMI8658A datasheet Rev A; board notes in docs/hardware.md.
 class Motion

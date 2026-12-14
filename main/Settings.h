@@ -1,6 +1,6 @@
 #pragma once
 
-// User settings (CLAUDE.md): kept in NVS, so they survive deep sleep and off mode. A setting on
+// User settings (docs/pages.md): kept in NVS, so they survive deep sleep and off mode. A setting on
 // the watch's page has a short list of values, stepped with one tap per value; the setup portal
 // sets every setting.
 // The Kconfig values are the defaults.

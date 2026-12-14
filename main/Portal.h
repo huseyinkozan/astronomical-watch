@@ -13,7 +13,7 @@
 #include "esp_netif.h"
 #include "freertos/FreeRTOS.h"
 
-// Setup portal (CLAUDE.md, M9): a WPA2 soft AP with a captive portal. A phone or computer that
+// Setup portal (docs/portal.md): a WPA2 soft AP with a captive portal. A phone or computer that
 // joins it opens the setup page by itself (the DNS server answers every name with the watch's
 // address); the page sends the browser's UTC time, the UTC offset, the location and the
 // settings. The HTTP handlers run in the server's task; the main task applies what arrived.

@@ -1,0 +1,36 @@
+# Development: Logs, Commands and the Site
+
+## Event log and crashes
+
+Event log (`main/EventLog.*`, NVS): boots with their reset reason, the end of each active session (touches,
+touch controller state), the end of always-on and power-offs, with battery, smallest heap and stack margins.
+Written once at the event, never at every minute wake; the development mode setting (in the portal) adds an
+always-on summary every 30 min. A crash leaves a core dump in its flash partition; so does a task that starves
+the idle task for 5 s (the task watchdog resets the watch instead of only warning; development command "W"
+tests it). Read both over USB: `python tools/read_events.py`, then `idf.py -p /dev/ttyACM0 coredump-info`.
+
+## Development commands
+
+Development commands: "B <name>" presses a button of the opened page (clock page: `ClockPages::press`, with
+"regatta" and "sync" for the countdown's mode; tools page: count, undo, target, reset, roll, dice, coin,
+number, torch, "keys <keys>" as `Calculator::keyForChar`, kind, "unit <n>", level, hold, input, beat, bar,
+cpr, "tempo <bpm>"; observing page: mode, "drag <min>", now, hold, flip, "scroll <px>", eyepiece, calc, body,
+aim, satellite), "Y <item> <value>" sets a setting by its number (as the portal; "Y 61 0" shows the cycle
+page's parts), "B entry <flow> <intercourse>", "B newpin" (the new PIN's entry), "B pin <digits>", "B teen",
+"B legend", "B month <step>" on the cycle page, "R <s>" a test alarm, "K <n> <text>" defines an alarm, "Q"
+ends active mode as without the always-on face, "a 1" / "a 0" prints the accelerometer every 20 ms in active
+mode ("ACC <ms> <x> <y> <z>", the sensor's axes in mg; the guided test "raise"), "H" makes the next PWR wake a
+phantom (it must go back to sleep), "W" starves the idle task (the task watchdog must reset the watch). "W
+<tile>" swipes to a tile (0 to 2), "W 3" and "W 4" scroll the launcher down and up; "n <mode>" sets the
+launcher rows' behaviour until the next reset, for comparisons (2 narrowing and dimming, the default; 1
+narrowing only; 0 one width).
+
+## The project's site
+
+`site/` and `tools/make_site.sh` (GitHub and GitLab Pages, `.github/workflows/pages.yml`, `.gitlab-ci.yml`): the
+preview of the watch from the screenshots (their extra views from `tools/screenshot.py --views`), the setup
+portal's pictures, the browser installer (ESP Web Tools, served from `site/vendor/`) with the latest release's
+full image; `make_site.sh` assembles `public/` (ignored); `tools/make_social_image.sh` makes `site/social.png`.
+The site loads nothing from other hosts but the latest version's number (GitLab's, GitHub's on github.io). It is
+built from master, so a feature, part or face item newer than the latest release carries the version it comes with
+(`since`, e.g. `'v0.0.11'`): the site marks it "in the next version" until that release is out.

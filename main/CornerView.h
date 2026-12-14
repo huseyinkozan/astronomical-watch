@@ -15,7 +15,7 @@
 // were swiped (docs/hardware.md). Instead paint() writes the ring's pixels into each band LVGL
 // has rendered, before it goes to the panel, their colours computed from the ring's table in
 // flash (CornerTable.h) and the gauge's value. The content keeps clear of the ring (the visible
-// area, CLAUDE.md), so nothing is under it. Called with the display lock held (paint() from the
+// area, docs/display.md), so nothing is under it. Called with the display lock held (paint() from the
 // LVGL task, which holds it).
 class CornerView
 {

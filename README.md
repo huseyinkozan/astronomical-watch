@@ -74,7 +74,7 @@ Details: [docs/hardware.md](docs/hardware.md).
 
 ## Build
 
-ESP-IDF v6.1, C++17, LVGL. Release and test builds: [CLAUDE.md](CLAUDE.md).
+ESP-IDF v6.1, C++17, LVGL. Release build: [CLAUDE.md](CLAUDE.md); battery test builds: [docs/power.md](docs/power.md).
 
 ```bash
 source ~/.espressif/v6.1/esp-idf/export.sh

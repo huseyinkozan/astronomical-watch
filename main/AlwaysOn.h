@@ -11,7 +11,7 @@
 #include "Rtc.h"
 #include "sdkconfig.h"
 
-// Always-on face (CLAUDE.md, always-on mode): the face page shown when active mode ended, drawn
+// Always-on face (docs/face.md, docs/power.md): the face page shown when active mode ended, drawn
 // with one bit per colour: its clock and the slots marked "also on always-on" (FaceConfig), with
 // the corner gauges (Corners), at the day or night brightness. A timer wake once a minute redraws
 // the face; between wakes the ESP32 deep-sleeps and the panel shows the image from its own

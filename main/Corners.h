@@ -5,7 +5,7 @@
 #include "Sky.h"
 #include "Tide.h"
 
-// The four corner gauges (CLAUDE.md, touch input and layout): quarter circles along the screen's
+// The four corner gauges (docs/face.md): quarter circles along the screen's
 // rounded corners, on every active page and on the always-on face.
 // - top left: the day from sunrise to sunset, or the night from sunset to sunrise;
 // - top right: the battery;

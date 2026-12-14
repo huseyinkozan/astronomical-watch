@@ -1,6 +1,6 @@
 #pragma once
 
-// When the battery is too low to keep the always-on face (CLAUDE.md, power management): at or
+// When the battery is too low to keep the always-on face (docs/power.md): at or
 // below 10 % the watch powers off, so that the cell still runs the RTC for days. Plain C++ for
 // the host tests (tests/BatteryLimitTest.cpp).
 class BatteryLimit

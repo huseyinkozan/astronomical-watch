@@ -3,7 +3,7 @@
 #include <cstdint>
 
 // Deep-sleep entry, wake-source classification and wake statistics kept in RTC memory.
-// Statistics stand in for current measurement (see CLAUDE.md, power evaluation).
+// Statistics stand in for current measurement (see docs/power.md, power evaluation).
 class DeepSleep
 {
 public:
