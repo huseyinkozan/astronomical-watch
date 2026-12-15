@@ -120,14 +120,49 @@ def main():
     else:
         print('The watch did not answer within 2 min.')
         return 1
+    raise_lines = read_raise(port)
     os.makedirs('test-logs', exist_ok=True)
     path = os.path.join('test-logs', f'events-{datetime.datetime.now():%Y%m%d-%H%M%S}.log')
     with open(path, 'w') as log:
-        for line in lines:
+        for line in lines + raise_lines:
             log.write(line + '\n')
     show(lines)
+    show_raise(raise_lines, datetime.datetime.now())
     print(f'{len(lines)} entries. Raw log: {path}')
     return 0
+
+
+def read_raise(port):
+    """The last motion windows of Raise (RaiseWake::printWindows); none from older firmware."""
+    lines = []
+    try:
+        port.write(b'\nr\n')
+        end = time.time() + 3
+        while time.time() < end:
+            line = port.readline().decode(errors='replace').strip()
+            if line.startswith('RAISE '):
+                lines.append(line)
+            if line == 'RAISE END':
+                break
+    except (serial.SerialException, OSError):
+        pass
+    return lines
+
+
+def show_raise(lines, now):
+    """One line per motion window: when, the first sample after the wake, the smallest angle to the
+    look axis, the longest time still in the cone, held too late after the raise, the result and
+    the rest that followed (motion cannot wake meanwhile)."""
+    if not lines:
+        return
+    print()
+    print(lines[0])
+    for line in lines[1:-1]:
+        fields = dict(item.split('=', 1) for item in line.split()[1:])
+        at = now - datetime.timedelta(seconds=int(fields['ago']))
+        print(f"{at:%Y-%m-%d %H:%M:%S}  motion window: {fields['result']:4}; first sample {fields['first']} ms, "
+              f"{fields['samples']} samples; nearest {fields['angle']} deg, still in the cone {fields['still']} ms"
+              f"{', held too late' if fields['late'] == '1' else ''}; rest {fields['rest']} s")
 
 
 def show(lines):

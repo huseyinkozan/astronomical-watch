@@ -250,6 +250,28 @@ int main( int argc, char **argv )
     check( "backoffResetsAfterQuietMinute", RaiseDetect::backoffResets( 1000, 1060 ), 1 );
     check( "notBeforeAMinute", RaiseDetect::backoffResets( 1000, 1059 ), 0 );
 
+    // The window's record for the debug log: a watch held still at the look angle with no raise
+    // before it is no look, but shows how close it came.
+    RaiseDetect held;
+    held.reset( 2, false );
+    const int16_t atLook[3] = { 500, 0, -866 };
+    bool heldFound = false;
+    for ( int ms = 2000; ms <= 3000; ms += 20 ) {
+        heldFound = held.add( ms, atLook ) || heldFound;
+    }
+    check( "held without a raise: no look", heldFound, 0 );
+    check( "held: smallest angle", held.minAngle(), 0 );
+    check( "held: still in the cone", held.longestStillMs(), 980 );
+    check( "held: too late after a raise", held.heldLate(), 1 );
+    RaiseDetect away;
+    away.reset( 2, false );
+    const int16_t flat[3] = { 0, 0, -1000 };
+    away.add( 0, flat );
+    away.add( 20, flat );
+    check( "flat: angle from the look axis", away.minAngle(), 30 );
+    check( "flat: never in the cone", away.longestStillMs(), 0 );
+    check( "flat: not held", away.heldLate(), 0 );
+
     printf( "RaiseDetect: %d checks, %d failures\n", checks, failures );
     return failures == 0 ? 0 : 1;
 }

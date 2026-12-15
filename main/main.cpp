@@ -255,7 +255,8 @@ static int s_hostLineLength = 0;
 // control; "X <hex> <gap>" sets the panel's MADCTL and column gap (guided test "mirror"); "V <altitude>
 // <azimuth> <sun altitude>" puts the galactic centre and the Sun there for the face; "Z" draws the
 // faces as without a valid time ("--:--"), again "Z" with it. Only
-// "E" (the event log, read by tools/read_events.py) also works without CONFIG_WATCH_DEV_LOGGING.
+// "E" (the event log, read by tools/read_events.py) and "r" (the last Raise windows, RaiseWake::printWindows)
+// also work without CONFIG_WATCH_DEV_LOGGING.
 #if CONFIG_WATCH_DEV_LOGGING
 // The scene's cycle (the published pictures, never the owner's): six cycles of 26 to 31 days,
 // the current one started 11 days before the scene's day, intercourse on its days 10 and 11; in
@@ -315,6 +316,10 @@ static bool pollHostCommands()
         }
         if ( s_hostLine[0] == 'E' && s_hostLine[1] == '\0' ) {
             EventLog::print( s_settings.value( Settings::UtcOffset ) );
+            continue;
+        }
+        if ( s_hostLine[0] == 'r' && s_hostLine[1] == '\0' ) {
+            RaiseWake::printWindows();
             continue;
         }
 #if CONFIG_WATCH_DEV_LOGGING

@@ -43,6 +43,9 @@ void RaiseDetect::reset( int sensitivity, bool turned )
     m_inside = false;
     m_found = false;
     m_hasPrevious = false;
+    m_minAngle = 180;
+    m_longestStillMs = 0;
+    m_heldLate = false;
 }
 
 void RaiseDetect::movedAt( int64_t ms )
@@ -67,6 +70,8 @@ bool RaiseDetect::add( int64_t ms, const int16_t mg[3] )
     if ( angle > s_outerDeg ) {
         m_lastOutsideMs = ms;
     }
+    const int wholeAngle = static_cast<int>( std::lround( angle ) );
+    m_minAngle = wholeAngle < m_minAngle ? wholeAngle : m_minAngle;
     bool still = false;
     if ( m_hasPrevious ) {
         int step = 0;
@@ -85,10 +90,14 @@ bool RaiseDetect::add( int64_t ms, const int16_t mg[3] )
     bool found = false;
     if ( m_inside && still ) {
         m_stillSinceMs = m_stillSinceMs < 0 ? ms : m_stillSinceMs;
-        if ( !m_found && ms - m_stillSinceMs >= m_params.holdMs && m_stillSinceMs - m_lastOutsideMs <= s_armMs ) {
+        const int stillMs = static_cast<int>( ms - m_stillSinceMs );
+        m_longestStillMs = stillMs > m_longestStillMs ? stillMs : m_longestStillMs;
+        const bool held = ms - m_stillSinceMs >= m_params.holdMs;
+        if ( !m_found && held && m_stillSinceMs - m_lastOutsideMs <= s_armMs ) {
             m_found = true;
             found = true;
         }
+        m_heldLate = m_heldLate || ( held && !m_found );
     } else {
         m_stillSinceMs = -1;
     }
@@ -112,4 +121,19 @@ void RaiseDetect::dial( int &x, int &y ) const
     const float gz = -m_last[0] * std::sin( tilt ) + m_last[2] * std::cos( tilt );
     x = static_cast<int>( std::lround( std::atan2( gx, -gz ) / s_degree * 10 ) );
     y = static_cast<int>( std::lround( std::atan2( m_last[1], -gz ) / s_degree * 10 ) );
+}
+
+int RaiseDetect::minAngle() const
+{
+    return m_minAngle;
+}
+
+int RaiseDetect::longestStillMs() const
+{
+    return m_longestStillMs;
+}
+
+bool RaiseDetect::heldLate() const
+{
+    return m_heldLate;
 }

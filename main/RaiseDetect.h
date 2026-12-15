@@ -48,6 +48,13 @@ public:
     // wearer's face, y along the forearm (the test part's dot).
     void dial( int &x, int &y ) const;
 
+    // Since reset(), for the debug log of the motion windows (RaiseWake): the smallest angle to
+    // the look axis in degrees, the longest time still in the cone, and whether the hold time was
+    // reached too long after the last movement (a raise before the window, or none).
+    int minAngle() const;
+    int longestStillMs() const;
+    bool heldLate() const;
+
 private:
     Params m_params = {};
     bool m_turned = false;
@@ -58,4 +65,7 @@ private:
     bool m_hasPrevious = false;
     int16_t m_previous[3] = {};
     float m_last[3] = { 0, 0, -1000 };
+    int m_minAngle = 180;
+    int m_longestStillMs = 0;
+    bool m_heldLate = false;
 };

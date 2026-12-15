@@ -1,5 +1,6 @@
 #include "RaiseWake.h"
 
+#include <cstdio>
 #include <sys/time.h>
 
 #include "RaiseDetect.h"
@@ -25,6 +26,23 @@ RTC_DATA_ATTR static int64_t s_restUntilUs;
 RTC_DATA_ATTR static int64_t s_lastWakeUs;
 RTC_DATA_ATTR static int s_wakes;
 RTC_DATA_ATTR static int s_looks;
+
+// One motion window for the debug log (printWindows); a ring of the last ones.
+struct Window
+{
+    int32_t atS;        // system time at the end
+    uint16_t firstMs;   // the first sample, from the wake
+    uint8_t samples;
+    uint8_t result;     // RaiseWake::Result
+    uint8_t minAngle;   // RaiseDetect::minAngle
+    uint8_t heldLate;   // RaiseDetect::heldLate
+    uint8_t restS;      // the rest that followed (0 after a look)
+    uint8_t failures;
+    uint16_t stillMs;   // RaiseDetect::longestStillMs
+};
+static const int s_windowCount = 64;
+RTC_DATA_ATTR static Window s_windows[s_windowCount];
+RTC_DATA_ATTR static int s_windowNext;
 
 static int64_t systemUs()
 {
@@ -79,6 +97,7 @@ RaiseWake::Result RaiseWake::window( Motion &motion, int keyGpio )
     detect.reset( s_sensitivity, s_turned );
     Result result = NoLook;
     bool first = true;
+    Window record = {};
     const int64_t startUs = esp_timer_get_time();
     while ( result == NoLook && esp_timer_get_time() - startUs < s_windowUs ) {
         vTaskDelay( pdMS_TO_TICKS( s_sampleMs ) );
@@ -93,8 +112,10 @@ RaiseWake::Result RaiseWake::window( Motion &motion, int keyGpio )
         const int64_t ms = esp_timer_get_time() / 1000;
         if ( first ) {
             detect.movedAt( ms );
+            record.firstMs = static_cast<uint16_t>( ms );
             first = false;
         }
+        record.samples = static_cast<uint8_t>( record.samples < 255 ? record.samples + 1 : 255 );
         if ( detect.add( ms, mg ) ) {
             result = Look;
         }
@@ -109,6 +130,15 @@ RaiseWake::Result RaiseWake::window( Motion &motion, int keyGpio )
         s_restUntilUs = 0;
         s_looks += result == Look ? 1 : 0;
     }
+    record.atS = static_cast<int32_t>( systemUs() / 1000000 );
+    record.result = static_cast<uint8_t>( result );
+    record.minAngle = static_cast<uint8_t>( detect.minAngle() );
+    record.heldLate = detect.heldLate() ? 1 : 0;
+    record.stillMs = static_cast<uint16_t>( detect.longestStillMs() );
+    record.failures = static_cast<uint8_t>( s_failures < 255 ? s_failures : 255 );
+    record.restS = static_cast<uint8_t>( result == NoLook ? RaiseDetect::backoffSeconds( s_failures, s_sensitivity ) : 0 );
+    s_windows[s_windowNext] = record;
+    s_windowNext = ( s_windowNext + 1 ) % s_windowCount;
     ESP_LOGI( TAG, "Motion wake %d: %s after %d ms, failures %d", s_wakes,
               result == Look ? "look" : ( result == KeyPressed ? "PWR key" : "no look" ),
               static_cast<int>( ( esp_timer_get_time() - startUs ) / 1000 ), s_failures );
@@ -160,4 +190,21 @@ int RaiseWake::wakes() const
 int RaiseWake::looks() const
 {
     return s_looks;
+}
+
+void RaiseWake::printWindows()
+{
+    static const char *s_results[3] = { "none", "look", "key" };
+    const int32_t nowS = static_cast<int32_t>( systemUs() / 1000000 );
+    printf( "RAISE BEGIN sensitivity=%d wakes=%d looks=%d\n", s_sensitivity, s_wakes, s_looks );
+    for ( int i = 0; i < s_windowCount; ++i ) {
+        const Window &w = s_windows[( s_windowNext + i ) % s_windowCount];
+        if ( w.atS == 0 ) {
+            continue;
+        }
+        printf( "RAISE ago=%ld first=%u samples=%u angle=%u still=%u late=%u result=%s failures=%u rest=%u\n",
+                static_cast<long>( nowS - w.atS ), w.firstMs, w.samples, w.minAngle, w.stillMs, w.heldLate,
+                s_results[w.result < 3 ? w.result : 0], w.failures, w.restS );
+    }
+    printf( "RAISE END\n" );
 }

@@ -37,4 +37,8 @@ public:
     // Motion wakes and looks since begin(), for the event log.
     int wakes() const;
     int looks() const;
+
+    // The last motion windows, kept in RTC memory until a power-off, for debugging Raise: printed
+    // over USB ("r", tools/read_events.py) as "RAISE ..." lines.
+    static void printWindows();
 };
