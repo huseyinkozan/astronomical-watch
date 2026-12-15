@@ -205,6 +205,22 @@ Validated on this board [HW] (validator in `archive/wom-validator/`, tag `wom-va
   although `0x40` had just been written, so the first stream read one register three times
   (x = y = z, varying); the second power-up was fine. Not used.
 
+No-Motion engine (DS §9; trace "q", `Motion::traceNoMotion`, development build) [HW, 2026-12-15, on the desk]:
+- Configured as DS §9.4 says (sensors off, CAL registers, two CTRL9 `0x0E` commands with CAL4_H 1 and 2,
+  MOTION_MODE_CTRL `0xF0`: No-Motion on X, Y and Z with AND logic), CTRL8 `0xC4` (handshake on STATUSINT,
+  motion events on INT1, No-Motion on), CTRL1 `0x48`, then CTRL7.aEN. SensorLib does the same [REF].
+- **It works in low-power mode (CTRL2 `0x0D`, 21 Hz)**: the DS does not say so; the data registers update too.
+- **INT1 pulses, it is not a level**: while the watch is still INT1 goes HIGH for about 14 ms at every sample
+  (period about 44 ms, "synced to the DRDY"); STATUS1 bit6 stays set meanwhile (reading it does not clear
+  it). The first pulse came 0.37 s after the start with a window of 6 samples, 0.64 s with 12.
+- Threshold byte: the DS gives 1/32 g per step (unsigned, 5 fraction bits); SensorLib writes
+  round(mg / 31.25) << 3, i.e. eight times the DS value [REF]. On the desk (sample-to-sample noise about
+  5-8 mg) byte `0x01` gave steady No-Motion and `0x00` none, which fits the DS (31 mg) better than
+  SensorLib (4 mg). Confirming it with movement: guided test `nomotion` (open).
+- Open: a deep-sleep EXT0 wake on these 14 ms pulses; the pulses while worn, raised, walking (guided
+  test `nomotion`); current at 21 Hz with the engine (DS: low-power accel 21 Hz about 42 µA, engine not
+  stated).
+
 Raise to wake in the product (`main/RaiseWake.*`) [HW, 2026-12-13]:
 - WoM at 32 mg (medium) with the EXT0 wake above, the panel in deep standby (dark mode) or showing
   the always-on face: motion wakes came, a window without a look slept again after about 1.6 s of

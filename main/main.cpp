@@ -496,7 +496,23 @@ static bool pollHostCommands()
             s_motion.traceWakeOnMotion( static_cast<uint8_t>( traceMg ), traceStatus != 0, s_imuIntGpio, traceSeconds );
             continue;
         }
+
 #endif
+        // "q <ctrl2 hex> <threshold byte hex> <window> <s>": the No-Motion engine's trace.
+        unsigned nomoCtrl2 = 0;
+        unsigned nomoThreshold = 0;
+        int nomoWindow = 0;
+        int nomoSeconds = 0;
+        if ( sscanf( s_hostLine, "q %x %x %d %d", &nomoCtrl2, &nomoThreshold, &nomoWindow, &nomoSeconds ) == 4 ) {
+            gpio_config_t config = {};
+            config.pin_bit_mask = 1ULL << RaiseWake::IntGpio;
+            config.mode = GPIO_MODE_INPUT;
+            gpio_config( &config );
+            s_motion.init( bsp_i2c_get_handle() );
+            s_motion.traceNoMotion( static_cast<uint8_t>( nomoCtrl2 ), static_cast<uint8_t>( nomoThreshold ),
+                                    static_cast<uint8_t>( nomoWindow ), RaiseWake::IntGpio, nomoSeconds );
+            continue;
+        }
         int accelLog = 0;
         if ( sscanf( s_hostLine, "a %d", &accelLog ) == 1 ) {
             s_accelLog = accelLog != 0;

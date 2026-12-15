@@ -65,6 +65,12 @@ public:
     // after 3 s and at each rise, and counts the WoM events. `seconds` 0: armed and left so, to
     // check endWakeOnMotion() at the next reset.
     void traceWakeOnMotion( uint8_t thresholdMg, bool statusHandshake, int intGpio, int seconds );
+    // Validator trace of the No-Motion engine (DS section 9; docs/hardware.md, "QMI8658"): only
+    // No-Motion on all three axes with AND logic, routed to INT1, the accelerometer at `ctrl2`
+    // (0x0D low power 21 Hz, 0x07 normal 56 Hz), the raw threshold byte `threshold` for each
+    // axis and `window` samples. For `seconds` prints every 100 ms INT1's rises (sampled every
+    // 2 ms), STATUS1 and a reading. Ends in power-down.
+    void traceNoMotion( uint8_t ctrl2, uint8_t threshold, uint8_t window, int intGpio, int seconds );
 
     // Measurement build (CONFIG_WATCH_MOTION_LOG): one reading per call kept in RTC memory,
     // printed on a PWR wake. Used to choose the no-motion threshold (docs/hardware.md).

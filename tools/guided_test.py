@@ -75,6 +75,11 @@ TURKISH = {
         'Saate bakmadan bileğini birkaç kez avuç yukarı, avuç aşağı çevir.',
     'Take the watch off and put it on the desk, screen up.': 'Saati çıkar ve ekranı yukarı bakacak şekilde masaya koy.',
     'Done, thank you.': 'Bitti, teşekkürler.',
+    'Is the watch on the wrist you wear it on, with USB plugged in? (Each movement starts and ends with a '
+    'bell; a countdown shows.)':
+        'Saat her zaman taktığın bileğinde mi, USB kablosu bağlı mı? (Her hareket bir zille başlar ve bir '
+        'zille biter; geri sayım görünür.)',
+    'Turn the wrist slowly, without looking.': 'Saate bakmadan bileğini yavaşça çevir.',
 }
 
 
@@ -360,6 +365,42 @@ TESTS = {
 }
 
 TESTS['raise'] = raiseSteps()
+
+
+def noMotionSteps():
+    """The guided test 'nomotion' (docs/hardware.md, "QMI8658", No-Motion engine): the trace "q"
+    runs while the tester follows labelled movements; afterwards INT1's pulses (the engine saw the
+    watch still) are compared with the steps. Development build."""
+    fail = r'Guru Meditation|abort\(\)'
+    moves = [(TIMED, 'Sit, the arm hanging by your side, relaxed and still.', fail, 8)]
+    for _ in range(3):
+        moves.append((TIMED, 'Raise the wrist and look at the watch; hold it there.', fail, 4))
+        moves.append((TIMED, 'Lower the arm to your side again.', fail, 5))
+    moves.append((TIMED, 'Turn the wrist slowly, without looking.', fail, 10))
+    moves.append((TIMED, 'Stand up and walk on the spot (or a few steps back and forth), arms swinging.', fail, 20))
+    for _ in range(3):
+        moves.append((TIMED, 'Walking: raise the wrist and look at the watch.', fail, 4))
+        moves.append((TIMED, 'Lower the arm and keep walking.', fail, 5))
+    moves.append((TIMED, 'Stand still, the arm by your side.', fail, 8))
+    moves.append((TIMED, 'Rest the forearm on the desk, the watch up, still.', fail, 8))
+    for _ in range(2):
+        moves.append((TIMED, 'From the desk: lift the wrist and look at the watch.', fail, 4))
+        moves.append((TIMED, 'Put the forearm back on the desk.', fail, 5))
+    seconds = sum(step[3] for step in moves) + 10
+    steps = [
+        (WAIT, 'The board is being reset.', r'wake source: power-on/reset', 20),
+        (ASK, 'Is the watch on the wrist you wear it on, with USB plugged in? (Each movement starts and ends '
+         'with a bell; a countdown shows.)', '', 0),
+        # Low power 21 Hz, 2/32 g (62.5 mg by the datasheet), 6 samples (about 0.3 s).
+        (SEND, '', f'q 0d 02 6 {seconds}', 0),
+        (WAIT, '', r'NOMO start: .*ESP_OK', 5),
+    ]
+    steps += moves
+    steps.append((WAIT, 'Done, thank you.', r'NOMO done', 30))
+    return steps
+
+
+TESTS['nomotion'] = noMotionSteps()
 
 NO_RESET_TESTS = {'battery', 'motionhand', 'mirror'}
 

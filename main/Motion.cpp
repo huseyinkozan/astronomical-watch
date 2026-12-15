@@ -26,6 +26,12 @@ static const uint8_t REG_CTRL8 = 0x09;
 static const uint8_t REG_CTRL9 = 0x0A;
 static const uint8_t REG_CAL1_L = 0x0B;
 static const uint8_t REG_CAL1_H = 0x0C;
+static const uint8_t REG_CAL2_L = 0x0D;
+static const uint8_t REG_CAL2_H = 0x0E;
+static const uint8_t REG_CAL3_L = 0x0F;
+static const uint8_t REG_CAL3_H = 0x10;
+static const uint8_t REG_CAL4_L = 0x11;
+static const uint8_t REG_CAL4_H = 0x12;
 static const uint8_t REG_STATUSINT = 0x2D;
 static const uint8_t REG_STATUS1 = 0x2F;
 static const uint8_t REG_TIMESTAMP_L = 0x30;
@@ -211,6 +217,69 @@ void Motion::traceWakeOnMotion( uint8_t thresholdMg, bool statusHandshake, int i
     printf( "TRACE done: %d mg, handshake on %s, %d s, rises %d, WoM events %d, INT1 %d\n", thresholdMg,
             statusHandshake ? "STATUSINT" : "INT1", seconds, rises, events, gpio_get_level( pin ) );
     endWakeOnMotion();
+}
+
+void Motion::traceNoMotion( uint8_t ctrl2, uint8_t threshold, uint8_t window, int intGpio, int seconds )
+{
+    const gpio_num_t pin = static_cast<gpio_num_t>( intGpio );
+    const int64_t startUs = esp_timer_get_time();
+    // DS 9.4: configured with the sensors off; two CTRL9 0x0E commands, CAL4_H telling which set.
+    esp_err_t err = writeRegister( REG_CTRL7, 0x00 );
+    err = err == ESP_OK ? writeRegister( REG_CTRL1, 0x48 ) : err;  // address auto-increment, INT1 on
+    esp_rom_delay_us( 15000 );
+    // Handshake on STATUSINT (bit7), motion events on INT1 (bit6); the engine enabled below.
+    err = err == ESP_OK ? writeRegister( REG_CTRL8, 0xC0 ) : err;
+    err = err == ESP_OK ? writeRegister( REG_CTRL2, ctrl2 ) : err;
+    // First set: Any-Motion thresholds unused (0), No-Motion X/Y/Z, MOTION_MODE_CTRL = No-Motion
+    // with AND logic on X, Y and Z (0xF0).
+    err = err == ESP_OK ? writeRegister( REG_CAL1_L, 0 ) : err;
+    err = err == ESP_OK ? writeRegister( REG_CAL1_H, 0 ) : err;
+    err = err == ESP_OK ? writeRegister( REG_CAL2_L, 0 ) : err;
+    err = err == ESP_OK ? writeRegister( REG_CAL2_H, threshold ) : err;
+    err = err == ESP_OK ? writeRegister( REG_CAL3_L, threshold ) : err;
+    err = err == ESP_OK ? writeRegister( REG_CAL3_H, threshold ) : err;
+    err = err == ESP_OK ? writeRegister( REG_CAL4_L, 0xF0 ) : err;
+    err = err == ESP_OK ? writeRegister( REG_CAL4_H, 0x01 ) : err;
+    err = err == ESP_OK ? ctrl9Command( 0x0E ) : err;
+    // Second set: Any-Motion window, No-Motion window, Significant-Motion windows unused.
+    err = err == ESP_OK ? writeRegister( REG_CAL1_L, 1 ) : err;
+    err = err == ESP_OK ? writeRegister( REG_CAL1_H, window ) : err;
+    err = err == ESP_OK ? writeRegister( REG_CAL2_L, 0 ) : err;
+    err = err == ESP_OK ? writeRegister( REG_CAL2_H, 0 ) : err;
+    err = err == ESP_OK ? writeRegister( REG_CAL3_L, 0 ) : err;
+    err = err == ESP_OK ? writeRegister( REG_CAL3_H, 0 ) : err;
+    err = err == ESP_OK ? writeRegister( REG_CAL4_H, 0x02 ) : err;
+    err = err == ESP_OK ? ctrl9Command( 0x0E ) : err;
+    err = err == ESP_OK ? writeRegister( REG_CTRL8, 0xC4 ) : err;
+    err = err == ESP_OK ? writeRegister( REG_CTRL7, CTRL7_ACCEL_ON ) : err;
+    printf( "NOMO start: CTRL2 0x%02X, threshold 0x%02X, window %u, %d s: %s\n", ctrl2, threshold, window, seconds,
+            esp_err_to_name( err ) );
+    int highMs = 0;
+    while ( err == ESP_OK && esp_timer_get_time() - startUs < seconds * 1000000LL ) {
+        const int64_t ms = ( esp_timer_get_time() - startUs ) / 1000;
+        uint8_t status1 = 0;
+        readRegisters( REG_STATUS1, &status1, 1 );
+        uint8_t raw[6] = {};
+        readRegisters( REG_AX_L, raw, 6 );
+        // INT1 every 2 ms for 100 ms: its rises (the engine pulses it at each still sample).
+        int rises = 0;
+        int last = gpio_get_level( pin );
+        for ( int k = 0; k < 50; ++k ) {
+            const int level = gpio_get_level( pin );
+            rises += level == 1 && last == 0 ? 1 : 0;
+            highMs += level ? 2 : 0;
+            last = level;
+            esp_rom_delay_us( 2000 );
+        }
+        const int x = static_cast<int16_t>( raw[0] | raw[1] << 8 ) * 1000 / s_lsbPerG;
+        const int y = static_cast<int16_t>( raw[2] | raw[3] << 8 ) * 1000 / s_lsbPerG;
+        const int z = static_cast<int16_t>( raw[4] | raw[5] << 8 ) * 1000 / s_lsbPerG;
+        printf( "NOMO %6lld ms rises %d STATUS1 0x%02X mg %d %d %d\n", ms, rises, status1, x, y, z );
+        vTaskDelay( 1 );
+    }
+    printf( "NOMO done: INT1 high %d ms of %d s\n", highMs, seconds );
+    writeRegister( REG_CTRL8, 0x00 );
+    powerDown();
 }
 
 esp_err_t Motion::ctrl9Command( uint8_t command )
