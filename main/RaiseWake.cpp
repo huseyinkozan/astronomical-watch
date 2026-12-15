@@ -40,7 +40,7 @@ struct Window
     uint8_t failures;
     uint16_t stillMs;   // RaiseDetect::longestStillMs
 };
-static const int s_windowCount = 64;
+static const int s_windowCount = 160;
 RTC_DATA_ATTR static Window s_windows[s_windowCount];
 RTC_DATA_ATTR static int s_windowNext;
 

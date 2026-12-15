@@ -31,7 +31,7 @@ measured. The measurements themselves are in `docs/hardware.md`.
     look the motion wake rests for 2 s (by sensitivity), doubled after each further one, at most 60 s. A
     wake-on-motion must end (`RaiseWake::disarm`) before any other accelerometer reading: the chip gives no
     data meanwhile. Not low-power by evidence yet: the meter readings are open. The event log counts motion
-    wakes and looks; the last 64 motion windows stay in RTC memory until a power-off (`RaiseWake::printWindows`,
+    wakes and looks; the last 160 motion windows (about 2-3 h of wear) stay in RTC memory until a power-off (`RaiseWake::printWindows`,
     read by `tools/read_events.py`): the first sample after the wake, the nearest angle to the look axis, the
     longest time still in the cone, a hold found too late after the raise, the result and the rest that followed.
   - **Off**: the ESP32 powers the AXP2101 off (REG10 bit0). Every rail except RTCLDO is off (about 40 µA; the
