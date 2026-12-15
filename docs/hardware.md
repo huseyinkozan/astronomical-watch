@@ -210,6 +210,13 @@ Raise to wake in the product (`main/RaiseWake.*`) [HW, 2026-12-13]:
   the always-on face: motion wakes came, a window without a look slept again after about 1.6 s of
   app time, the minute wakes went on (about 270 ms of app time), and dark mode on the desk had no
   wake in 2.5 min. The owner tried looks on the wrist (no count taken) and found it working well.
+- **On the wrist the back-off makes Raise blind** [HW, 2026-12-15, `test-logs/events-20261215-141726.log`,
+  release build, medium, the owner at a desk about 2 h]: 160 windows, 1 look. 143 of them began within
+  about 1 s of their rest's end (window ends 2-3 s apart beyond the rest), so at 32 mg the worn watch moves
+  enough at almost any moment and the rest stays at 60 s: motion is noticed only in about 1.6 s of every
+  62 s. All nine PWR presses after a raise (the owner looked, saw no change, pressed) fell into a rest.
+  The detector itself was not the limit: the windows came at random attitudes (nearest angle mostly
+  30-110 degrees), not during looks.
 - The boot hides the raise: simulated on the three recordings of the guided test "raise" (21 Hz WoM
   samples, the detector starting 350 ms after the event, no back-off), 7 of 11, 6 of 12 and 8 of 12
   looks were found when the detector had to see the arm outside the cone itself, and 11 of 11, 11
