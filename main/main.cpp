@@ -2472,6 +2472,9 @@ extern "C" void app_main( void )
             pendingTick( bus, pmuReady );
         }
     }
+    if ( wake == DeepSleep::Event::WakePowerKey && s_alwaysOn.isActive() && s_raise.isOn() ) {
+        RaiseWake::markPowerKey( s_lookEndUs != 0 );
+    }
     if ( wake == DeepSleep::Event::WakeMotion && s_alwaysOn.isActive() ) {
         alwaysOnTick( bus, pmuReady, true );
     }

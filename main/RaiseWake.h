@@ -41,4 +41,7 @@ public:
     // The last motion windows, kept in RTC memory until a power-off, for debugging Raise: printed
     // over USB ("r", tools/read_events.py) as "RAISE ..." lines.
     static void printWindows();
+    // A PWR wake from always-on, in the same log: the owner presses PWR at each look, so that a
+    // miss shows (`lit`: the face was brightened by a look then).
+    static void markPowerKey( bool lit );
 };

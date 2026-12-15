@@ -160,6 +160,10 @@ def show_raise(lines, now):
     for line in lines[1:-1]:
         fields = dict(item.split('=', 1) for item in line.split()[1:])
         at = now - datetime.timedelta(seconds=int(fields['ago']))
+        if fields['result'].startswith('pwr'):
+            lit = 'lit by a look' if fields['result'] == 'pwr-lit' else 'NOT lit'
+            print(f"{at:%Y-%m-%d %H:%M:%S}  PWR press, the face {lit}; back-off failures {fields['failures']}")
+            continue
         print(f"{at:%Y-%m-%d %H:%M:%S}  motion window: {fields['result']:4}; first sample {fields['first']} ms, "
               f"{fields['samples']} samples; nearest {fields['angle']} deg, still in the cone {fields['still']} ms"
               f"{', held too late' if fields['late'] == '1' else ''}; rest {fields['rest']} s")

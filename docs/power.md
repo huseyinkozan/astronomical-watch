@@ -34,6 +34,9 @@ measured. The measurements themselves are in `docs/hardware.md`.
     wakes and looks; the last 160 motion windows (about 2-3 h of wear) stay in RTC memory until a power-off (`RaiseWake::printWindows`,
     read by `tools/read_events.py`): the first sample after the wake, the nearest angle to the look axis, the
     longest time still in the cone, a hold found too late after the raise, the result and the rest that followed.
+    Each PWR wake from always-on with Raise adds a mark there, with whether a look had lit the face: the owner
+    presses PWR at each look, so that misses show (BOOT cannot wake: EXT1 has one level for all its pins on the
+    S3, and EXT0 is INT1's).
   - **Off**: the ESP32 powers the AXP2101 off (REG10 bit0). Every rail except RTCLDO is off (about 40 µA; the
     PCF85063 keeps time on VCC-RTC) and ESP32 RTC memory is lost, so settings live in NVS. The AXP2101 watches
     the PWR key and powers the watch on into active mode. The press must last at least 512 ms (REG27 ONLEVEL,

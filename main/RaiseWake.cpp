@@ -192,9 +192,19 @@ int RaiseWake::looks() const
     return s_looks;
 }
 
+void RaiseWake::markPowerKey( bool lit )
+{
+    Window record = {};
+    record.atS = static_cast<int32_t>( systemUs() / 1000000 );
+    record.result = lit ? 4 : 3;
+    record.failures = static_cast<uint8_t>( s_failures < 255 ? s_failures : 255 );
+    s_windows[s_windowNext] = record;
+    s_windowNext = ( s_windowNext + 1 ) % s_windowCount;
+}
+
 void RaiseWake::printWindows()
 {
-    static const char *s_results[3] = { "none", "look", "key" };
+    static const char *s_results[5] = { "none", "look", "key", "pwr-dark", "pwr-lit" };
     const int32_t nowS = static_cast<int32_t>( systemUs() / 1000000 );
     printf( "RAISE BEGIN sensitivity=%d wakes=%d looks=%d\n", s_sensitivity, s_wakes, s_looks );
     for ( int i = 0; i < s_windowCount; ++i ) {
@@ -204,7 +214,7 @@ void RaiseWake::printWindows()
         }
         printf( "RAISE ago=%ld first=%u samples=%u angle=%u still=%u late=%u result=%s failures=%u rest=%u\n",
                 static_cast<long>( nowS - w.atS ), w.firstMs, w.samples, w.minAngle, w.stillMs, w.heldLate,
-                s_results[w.result < 3 ? w.result : 0], w.failures, w.restS );
+                s_results[w.result < 5 ? w.result : 0], w.failures, w.restS );
     }
     printf( "RAISE END\n" );
 }
