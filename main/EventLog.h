@@ -72,7 +72,7 @@ public:
         uint16_t longestWakeMs;  // always-on: the longest timer wake
         uint8_t pmuPowerOn;      // Boot: AXP2101 REG20, what powered it on (bit0 PWR key, bit2 VBUS)
         uint8_t pmuPowerOff;     // Boot: AXP2101 REG21, why it last powered off (bit1 software)
-        uint16_t raiseWakes;     // always-on with Raise on: motion wakes (RaiseWake)
+        uint16_t raiseWakes;     // always-on with Raise on: motion and still wakes (RaiseWake)
         uint16_t raiseLooks;     // and the looks found in them
     };
 

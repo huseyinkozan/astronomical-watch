@@ -29,15 +29,17 @@ measured. The measurements themselves are in `docs/hardware.md`.
     it when the wrist has been still for about 0.29 s; one reading inside the sensitivity's cone (20/25/30
     degrees around `RaiseDetect`'s look axis) is a look, which brightens the always-on face to active mode's
     level for the display timeout; otherwise wake-on-motion again. The still phase never stays armed at rest:
-    a still watch would wake every 0.3 s (docs/hardware.md). No back-off. With the always-on face off this is
+    a still watch would wake every 0.3 s (docs/hardware.md). No back-off. A still wake counts only with STATUS1
+    bit6 (the engine's still flag), and a No-Motion engine that cannot be armed falls back to wake-on-motion. With the always-on face off this is
     the **dark mode**: the panel in deep standby and ALDO2 off, the face only for a look, the motion and battery
     checks every 10 min; it powers off as always-on does. Only one engine is armed at a time, and it must end
     (`RaiseWake::disarm`) before any other accelerometer reading. Not low-power by evidence yet: the meter
-    readings are open. The event log counts motion wakes and looks; the last 160 wakes stay in RTC memory, and a
-    software power-off saves them to NVS (`RaiseWake::printWindows`, read by `tools/read_events.py`;
-    `docs/development.md`): the phase, a still wake's angle and
-    result. Each PWR wake from always-on with Raise adds a mark there, with whether a look had lit the face: the
-    owner presses PWR at each look, so that misses show (BOOT cannot wake: EXT1 has one level for all its pins
+    readings are open. The event log counts the wakes (motion and still) and looks. Worn, the watch wakes about once a
+    second, so the debug ring in RTC memory keeps only the last 160 looks (with their angle) and PWR presses;
+    a software power-off saves it to NVS (`RaiseWake::printWindows`, read by `tools/read_events.py`;
+    `docs/development.md`). Each PWR wake from always-on with Raise adds a mark, with whether a look had lit
+    the face and the angle and age of the two still wakes before it: the owner presses PWR at each look, so
+    that misses show and why (BOOT cannot wake: EXT1 has one level for all its pins
     on the S3, and EXT0 is INT1's).
   - **Off**: the ESP32 powers the AXP2101 off (REG10 bit0). Every rail except RTCLDO is off (about 40 µA; the
     PCF85063 keeps time on VCC-RTC) and ESP32 RTC memory is lost, so settings live in NVS. The AXP2101 watches

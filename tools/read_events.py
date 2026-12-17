@@ -101,8 +101,8 @@ def main():
         try:
             if port is None:
                 port = serial.Serial(args.port, 115200, timeout=1)
-            # The watch prints the log in about 3 s: a request each second would queue several.
-            if not started and time.time() - last > 3:
+            # The watch prints the log in about 3 s (the UART console): a request each second would queue several.
+            if not started and time.time() - last > 5:
                 port.write(b'\nE\n')
                 last = time.time()
             line = port.readline().decode(errors='replace').strip()
@@ -151,9 +151,9 @@ def read_raise(port):
 
 
 def show_raise(lines, now):
-    """One line per Raise wake: when, a motion wake (No-Motion armed next) or a still wake with its
-    angle to the look axis and the result; and the PWR presses, with whether a look had lit the face.
-    A "RAISE SAVED" block holds the windows saved at the last power-off, timed from that save."""
+    """The looks of Raise (a still wake inside the cone, with its angle to the look axis) and the PWR
+    presses, with whether a look had lit the face and the two still wakes before the press.
+    A "RAISE SAVED" block holds those saved at the last power-off with any, timed from that save."""
     if not lines:
         return
     base = now
@@ -165,25 +165,33 @@ def show_raise(lines, now):
             if line.startswith('RAISE SAVED'):
                 utc = int(fields['utc'])
                 base = datetime.datetime.fromtimestamp(utc) if utc else None
-                print('\nSaved at the last power-off' + ('' if base else ' (no time: seconds before the save)'))
+                print('\nSaved at a power-off' + ('' if base else ' (no time: seconds before the save)'))
             else:
                 base = now
                 print('\nSince the last power-on')
             print(line)
             continue
-        fields = dict(item.split('=', 1) for item in line.split()[1:])
+        fields = dict(item.split('=', 1) for item in line.split()[1:] if '=' in item)
         ago = int(fields['ago'])
         at = f"{base - datetime.timedelta(seconds=ago):%Y-%m-%d %H:%M:%S}" if base else f'-{ago} s'
-        if fields['result'].startswith('pwr'):
-            lit = 'lit by a look' if fields['result'] == 'pwr-lit' else 'NOT lit'
-            print(f"{at}  PWR press, the face {lit}")
-        elif 'phase' not in fields:
-            print(f"{at}  (older firmware) {line}")
-        elif fields['phase'] == 'motion':
-            print(f"{at}  motion wake")
+        if 'pwr' in fields:
+            lit = 'lit by a look' if fields['pwr'] == 'lit' else 'NOT lit'
+            print(f"{at}  PWR press, the face {lit}; before it: {still_text(fields['still'])}, "
+                  f"{still_text(fields['still2'])}")
+        elif 'look' in line.split():
+            print(f"{at}  look: {fields['angle']} deg (reading at {fields['ms']} ms)")
         else:
-            print(f"{at}  still wake: {fields['angle']} deg, {fields['result']} "
-                  f"(reading at {fields['ms']} ms)")
+            print(f"{at}  (older firmware) {line}")
+
+
+def still_text(value):
+    """A still wake before a PWR press, "angle/seconds before"; the seconds stop at 255 (the second
+    wake) or 65535 (the last), and "255/cap" means none."""
+    angle, age = (int(part) for part in value.split('/'))
+    if angle == 255 and age in (255, 65535):
+        return 'no still wake'
+    where = 'no reading' if angle == 255 else f'{angle} deg'
+    return f'still {where} {age} s before'
 
 
 def show(lines):

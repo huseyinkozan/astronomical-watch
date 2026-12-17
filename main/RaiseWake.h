@@ -34,11 +34,11 @@ public:
     // Ends the armed engine, which stops the accelerometer's data, before any other reading.
     void disarm( Motion &motion );
 
-    // Motion wakes and looks since begin(), for the event log.
+    // Motion and still wakes (at most 65535) and looks since begin(), for the event log.
     int wakes() const;
     int looks() const;
 
-    // The last wakes, kept in RTC memory until a power-off, for debugging Raise: printed over USB
+    // The last looks and PWR presses, kept in RTC memory, for debugging Raise: printed over USB
     // ("r", tools/read_events.py) as "RAISE ..." lines, after those saved at the last power-off.
     static void printWindows();
     // At a power-off: the windows go to NVS (`utcTime` of the save, 0 when unknown).

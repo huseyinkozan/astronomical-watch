@@ -35,18 +35,24 @@ RTC_DATA_ATTR static bool s_stillPhase;  // waiting for the wrist to be still
 RTC_DATA_ATTR static int s_wakes;
 RTC_DATA_ATTR static int s_looks;
 
-// One wake for the debug log (printWindows); a ring of the last ones.
+// The debug log (printWindows): worn, the watch wakes about once a second, so the ring keeps only
+// the looks and the PWR presses; a press carries the two still wakes before it, which tell why a
+// look was missed.
 struct Window
 {
     int32_t atS;      // system time
-    uint16_t ms;      // app time of the reading, from the boot
-    uint8_t phase;    // 0 a motion wake, 1 a still wake
-    uint8_t result;   // 0 no look, 1 look, 3 PWR with the face dark, 4 PWR lit by a look
-    uint8_t angle;    // to the look axis, 255 without a reading
+    uint16_t ms;      // a look: app time of the reading; PWR: seconds since the last still wake
+    uint8_t result;   // 1 look, 3 PWR with the face dark, 4 PWR lit by a look
+    uint8_t angle;    // a look: to the look axis; PWR: the last still wake's angle; 255 none
+    uint8_t angle2;   // PWR: the still wake before that, 255 none
+    uint8_t age2S;    // PWR: seconds since that one, at most 255
 };
 static const int s_windowCount = 160;
 RTC_DATA_ATTR static Window s_windows[s_windowCount];
 RTC_DATA_ATTR static int s_windowNext;
+// The last two still wakes, newest first (atS 0: none), for the PWR marks.
+RTC_DATA_ATTR static int32_t s_stillAtS[2];
+RTC_DATA_ATTR static uint8_t s_stillAngle[2];
 
 static int64_t systemUs()
 {
@@ -82,6 +88,8 @@ void RaiseWake::begin( int sensitivity, bool turned )
     s_stillPhase = false;
     s_wakes = 0;
     s_looks = 0;
+    s_stillAtS[0] = 0;
+    s_stillAtS[1] = 0;
 }
 
 bool RaiseWake::isOn() const
@@ -91,7 +99,8 @@ bool RaiseWake::isOn() const
 
 RaiseWake::Result RaiseWake::wake( Motion &motion )
 {
-    ++s_wakes;
+    // Saturated: worn, about 0.9 wakes a second would wrap the event log's 16 bits in a day.
+    s_wakes += s_wakes < 65535 ? 1 : 0;
     Window record = {};
     record.atS = static_cast<int32_t>( systemUs() / 1000000 );
     record.angle = 255;
@@ -101,24 +110,31 @@ RaiseWake::Result RaiseWake::wake( Motion &motion )
         disarm( motion );
         s_stillPhase = true;
     } else {
-        record.phase = 1;
         uint8_t status1 = 0;
         int16_t mg[3] = {};
         const esp_err_t err = motion.readNoMotion( status1, mg );
         record.ms = static_cast<uint16_t>( esp_timer_get_time() / 1000 );
-        if ( err == ESP_OK ) {
+        // STATUS1 bit6: the engine saw the wrist still (set at every still wake measured worn);
+        // without it the wake came early and the reading may be of a moving wrist.
+        if ( err == ESP_OK && ( status1 & 0x40 ) != 0 ) {
             const int angle = RaiseDetect::lookAngle( mg, s_turned );
             record.angle = static_cast<uint8_t>( angle );
             result = angle < RaiseDetect::params( s_sensitivity ).coneDeg ? Look : NoLook;
         }
+        s_stillAtS[1] = s_stillAtS[0];
+        s_stillAngle[1] = s_stillAngle[0];
+        s_stillAtS[0] = record.atS;
+        s_stillAngle[0] = record.angle;
         // Still outside the cone, the engine would wake every 0.3 s: wake-on-motion again.
         disarm( motion );
         s_stillPhase = false;
     }
     s_looks += result == Look ? 1 : 0;
     record.result = static_cast<uint8_t>( result );
-    addWindow( record );
-    ESP_LOGI( TAG, "Wake %d (%s): %s, angle %u", s_wakes, record.phase ? "still" : "motion",
+    if ( result == Look ) {
+        addWindow( record );
+    }
+    ESP_LOGI( TAG, "Wake %d (%s): %s, angle %u", s_wakes, s_stillPhase ? "motion" : "still",
               result == Look ? "look" : "no look", record.angle );
     return result;
 }
@@ -139,6 +155,8 @@ int RaiseWake::prepareSleep( Motion &motion )
             ESP_LOGE( TAG, "%s not armed: %s", s_stillPhase ? "No-Motion" : "Wake-on-motion", esp_err_to_name( err ) );
             if ( s_stillPhase ) {
                 motion.endNoMotion();
+                // Wake-on-motion at the next sleep, so that a failing engine does not leave Raise blind.
+                s_stillPhase = false;
             }
             return -1;
         }
@@ -183,6 +201,19 @@ void RaiseWake::markPowerKey( bool lit )
     record.atS = static_cast<int32_t>( systemUs() / 1000000 );
     record.result = lit ? 4 : 3;
     record.angle = 255;
+    record.angle2 = 255;
+    record.age2S = 255;
+    record.ms = 65535;
+    if ( s_stillAtS[0] != 0 ) {
+        const int32_t age = record.atS - s_stillAtS[0];
+        record.ms = static_cast<uint16_t>( age < 65535 ? age : 65535 );
+        record.angle = s_stillAngle[0];
+    }
+    if ( s_stillAtS[1] != 0 ) {
+        const int32_t age = record.atS - s_stillAtS[1];
+        record.age2S = static_cast<uint8_t>( age < 255 ? age : 255 );
+        record.angle2 = s_stillAngle[1];
+    }
     addWindow( record );
 }
 
@@ -200,6 +231,8 @@ struct Saved
 };
 static const char *s_namespace = "raise";
 static const char *s_key = "saved";
+// One buffer for save() and printWindows(): too large for the main task's stack.
+static Saved s_saved;
 
 void RaiseWake::save( uint32_t utcTime )
 {
@@ -210,8 +243,6 @@ void RaiseWake::save( uint32_t utcTime )
     if ( !any ) {
         return;
     }
-    // Static: too large for the main task's stack.
-    static Saved s_saved;
     s_saved.utcTime = utcTime;
     s_saved.atS = static_cast<int32_t>( systemUs() / 1000000 );
     s_saved.sensitivity = s_sensitivity;
@@ -227,6 +258,9 @@ void RaiseWake::save( uint32_t utcTime )
         err = nvs_open( s_namespace, NVS_READWRITE, &handle );
     }
     if ( err == ESP_OK ) {
+        // The old copy first: NVS keeps it until the new one is written, and the partition has
+        // no room for both (ESP_ERR_NVS_NOT_ENOUGH_SPACE, 2026-12-17).
+        nvs_erase_key( handle, s_key );
         err = nvs_set_blob( handle, s_key, &s_saved, sizeof( s_saved ) );
         if ( err == ESP_OK ) {
             err = nvs_commit( handle );
@@ -240,21 +274,24 @@ void RaiseWake::save( uint32_t utcTime )
 
 static void printRing( const Window windows[], int next, int32_t nowS )
 {
-    static const char *s_results[5] = { "none", "look", "none", "pwr-dark", "pwr-lit" };
     for ( int i = 0; i < s_windowCount; ++i ) {
         const Window &w = windows[( next + i ) % s_windowCount];
         if ( w.atS == 0 ) {
             continue;
         }
-        printf( "RAISE ago=%ld phase=%s angle=%u ms=%u result=%s\n", static_cast<long>( nowS - w.atS ),
-                w.phase ? "still" : "motion", w.angle, w.ms, s_results[w.result < 5 ? w.result : 0] );
+        const long ago = static_cast<long>( nowS - w.atS );
+        if ( w.result == 1 ) {
+            printf( "RAISE ago=%ld look angle=%u ms=%u\n", ago, w.angle, w.ms );
+        } else {
+            printf( "RAISE ago=%ld pwr=%s still=%u/%u still2=%u/%u\n", ago, w.result == 4 ? "lit" : "dark",
+                    w.angle, w.ms, w.angle2, w.age2S );
+        }
     }
 }
 
 void RaiseWake::printWindows()
 {
-    // Saved at the last power-off: "ago" counts back from the save's time.
-    static Saved s_saved;
+    // Saved at a power-off (the last one with wakes): "ago" counts back from the save's time.
     nvs_handle_t handle = 0;
     if ( nvs_open( s_namespace, NVS_READONLY, &handle ) == ESP_OK ) {
         size_t size = sizeof( s_saved );
