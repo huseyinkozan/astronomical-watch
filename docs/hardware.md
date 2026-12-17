@@ -216,10 +216,17 @@ No-Motion engine (DS §9; trace "q", `Motion::traceNoMotion`, development build)
 - Threshold byte: the DS gives 1/32 g per step (unsigned, 5 fraction bits); SensorLib writes
   round(mg / 31.25) << 3, i.e. eight times the DS value [REF]. On the desk (sample-to-sample noise about
   5-8 mg) byte `0x01` gave steady No-Motion and `0x00` none, which fits the DS (31 mg) better than
-  SensorLib (4 mg). Confirming it with movement: guided test `nomotion` (open).
-- Open: a deep-sleep EXT0 wake on these 14 ms pulses; the pulses while worn, raised, walking (guided
-  test `nomotion`); current at 21 Hz with the engine (DS: low-power accel 21 Hz about 42 µA, engine not
-  stated).
+  SensorLib (4 mg).
+- **Worn, with movement** [HW, 2026-12-17, guided test `nomotion`, `test-logs/nomotion-20261217-120233.log`,
+  byte `0x02` (62.5 mg), window 6, 136 s]: a still run began inside the medium cone (25 degrees) in 7 of 9
+  looks, 2.0-2.8 s after the prompt, and lasted 0.6-3.3 s. Of the other two, one began at 27 degrees (inside
+  the high cone, 30), and in the other (walking) the watch never came within 73 degrees of the look axis,
+  so no detector could have found it. Walking on the spot gave short still runs (0.2-0.6 s) only at the
+  bottom of the swing (about 90 degrees), and no onset in the cone; the arm hanging, standing and the desk
+  none in the cone either. One false look: turning the wrist slowly paused 3.3 s at 19 degrees. 32 still
+  runs began in the 136 s, so a design that wakes at each one must sleep again quickly outside the cone.
+- Open: a deep-sleep EXT0 wake on these 14 ms pulses; current at 21 Hz with the engine (DS: low-power
+  accel 21 Hz about 42 µA, engine not stated).
 
 Raise to wake in the product (`main/RaiseWake.*`) [HW, 2026-12-13]:
 - WoM at 32 mg (medium) with the EXT0 wake above, the panel in deep standby (dark mode) or showing
