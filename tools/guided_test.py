@@ -50,7 +50,8 @@ RTC_LINE = re.compile(r'RTC (\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d) UTC')
 # countdown) and logs '<step N start: ...>' and '<step N end>'; it fails when the pattern appears.
 # Every 'RTC ... UTC' line, logged at the RTC's second tick, gets the RTC - host difference.
 
-# The owner's language for the instructions of the test 'raise', shown under the English ones.
+# The owner's language for the instructions of the tests 'raise' and 'nomotion', shown instead of the English
+# ones (reading both at once is hard).
 TURKISH = {
     'The board is being reset.': 'Saat yeniden başlatılıyor.',
     'Is the watch on the wrist you wear it on, as usual, with USB plugged in, and are you sitting at the '
@@ -80,6 +81,7 @@ TURKISH = {
         'Saat her zaman taktığın bileğinde mi, USB kablosu bağlı mı? (Her hareket bir zille başlar ve bir '
         'zille biter; geri sayım görünür.)',
     'Turn the wrist slowly, without looking.': 'Saate bakmadan bileğini yavaşça çevir.',
+    'The watch is asleep or off. Press PWR for about 1 s.': 'Saat uykuda ya da kapalı. PWR tuşuna yaklaşık 1 sn bas.',
 }
 
 
@@ -406,25 +408,22 @@ NO_RESET_TESTS = {'battery', 'motionhand', 'mirror'}
 
 
 def printInstruction(kind, instruction):
+    """Shows the Turkish instruction alone when it has one, else the English one; the log keeps
+    the English."""
     turkish = TURKISH.get(instruction)
+    style = ACT_STYLE
+    bell = '\a'
     if kind in ( ACT, TIMED ):
-        print(f'\n\a{ACT_STYLE}ACTION: {instruction}{RESET}')
-        style = ACT_STYLE
-        label = 'YAP'
+        label = 'YAP' if turkish else 'ACTION'
     elif kind == QUIET:
-        print(f'\n\a{ACT_STYLE}CHECK: {instruction}{RESET}')
-        style = ACT_STYLE
-        label = 'KONTROL'
+        label = 'KONTROL' if turkish else 'CHECK'
     elif kind == ASK:
-        print(f'\n\a{ACT_STYLE}QUESTION: {instruction}{RESET}')
-        style = ACT_STYLE
-        label = 'SORU (e/h: y/n)'
+        label = 'SORU (e/h)' if turkish else 'QUESTION'
     else:
-        print(f'\n{WAIT_STYLE}WAIT - do not touch: {instruction}{RESET}')
+        label = 'BEKLE - dokunma' if turkish else 'WAIT - do not touch'
         style = WAIT_STYLE
-        label = 'BEKLE - dokunma'
-    if turkish:
-        print(f'{style}{label}: {turkish}{RESET}')
+        bell = ''
+    print(f'\n{bell}{style}{label}: {turkish or instruction}{RESET}')
 
 
 class SerialReader(threading.Thread):
@@ -589,9 +588,9 @@ def main():
 
     os.makedirs('test-logs', exist_ok=True)
     logPath = os.path.join('test-logs', f'{args.test}-{datetime.datetime.now():%Y%m%d-%H%M%S}.log')
-    print(f'Test {args.test}: {ACT_STYLE}ACTION{RESET} = do it now (bell), '
-          f'{WAIT_STYLE}WAIT{RESET} = do not touch.')
-    input('Press Enter when you are ready to start... (Hazır olunca Enter\'a bas.)')
+    print(f'Test {args.test}: {ACT_STYLE}YAP / ACTION{RESET} = şimdi yap (zil), '
+          f'{WAIT_STYLE}BEKLE / WAIT{RESET} = dokunma.')
+    input('Hazır olunca Enter\'a bas...')
     with open(logPath, 'w') as logFile:
         reader = SerialReader(args.port, logFile)
         reader.resetRequested = not args.no_reset and args.test not in NO_RESET_TESTS
