@@ -244,6 +244,8 @@ No-Motion engine (DS §9; trace "q", `Motion::traceNoMotion`, development build)
 - Open: current at 21 Hz with the engine (DS: low-power accel 21 Hz about 42 µA, engine not stated).
 
 Raise to wake in the product (`main/RaiseWake.*`) [HW, 2026-12-13]:
+- Since 2026-12-17 the product uses the No-Motion engine after each motion wake, without a back-off
+  (`docs/power.md`); the entries below are about the earlier window with its back-off.
 - WoM at 32 mg (medium) with the EXT0 wake above, the panel in deep standby (dark mode) or showing
   the always-on face: motion wakes came, a window without a look slept again after about 1.6 s of
   app time, the minute wakes went on (about 270 ms of app time), and dark mode on the desk had no

@@ -150,9 +150,8 @@ def read_raise(port):
 
 
 def show_raise(lines, now):
-    """One line per motion window: when, the first sample after the wake, the smallest angle to the
-    look axis, the longest time still in the cone, held too late after the raise, the result and
-    the rest that followed (motion cannot wake meanwhile)."""
+    """One line per Raise wake: when, a motion wake (No-Motion armed next) or a still wake with its
+    angle to the look axis and the result; and the PWR presses, with whether a look had lit the face."""
     if not lines:
         return
     print()
@@ -162,11 +161,14 @@ def show_raise(lines, now):
         at = now - datetime.timedelta(seconds=int(fields['ago']))
         if fields['result'].startswith('pwr'):
             lit = 'lit by a look' if fields['result'] == 'pwr-lit' else 'NOT lit'
-            print(f"{at:%Y-%m-%d %H:%M:%S}  PWR press, the face {lit}; back-off failures {fields['failures']}")
-            continue
-        print(f"{at:%Y-%m-%d %H:%M:%S}  motion window: {fields['result']:4}; first sample {fields['first']} ms, "
-              f"{fields['samples']} samples; nearest {fields['angle']} deg, still in the cone {fields['still']} ms"
-              f"{', held too late' if fields['late'] == '1' else ''}; rest {fields['rest']} s")
+            print(f"{at:%Y-%m-%d %H:%M:%S}  PWR press, the face {lit}")
+        elif 'phase' not in fields:
+            print(f"{at:%Y-%m-%d %H:%M:%S}  (older firmware) {line}")
+        elif fields['phase'] == 'motion':
+            print(f"{at:%Y-%m-%d %H:%M:%S}  motion wake")
+        else:
+            print(f"{at:%Y-%m-%d %H:%M:%S}  still wake: {fields['angle']} deg, {fields['result']} "
+                  f"(reading at {fields['ms']} ms)")
 
 
 def show(lines):

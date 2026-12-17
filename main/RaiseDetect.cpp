@@ -15,23 +15,26 @@ static const float s_degree = 3.14159265f / 180.0f;
 RaiseDetect::Params RaiseDetect::params( int sensitivity )
 {
     // The spec's table; medium checked on recordings of both wrists.
-    static const Params s_params[3] = { { 48, 20, 300, 4 }, { 32, 25, 200, 2 }, { 24, 30, 150, 1 } };
+    static const Params s_params[3] = { { 48, 20, 300 }, { 32, 25, 200 }, { 24, 30, 150 } };
     return s_params[sensitivity >= 1 && sensitivity <= 3 ? sensitivity - 1 : 1];
 }
 
-int RaiseDetect::backoffSeconds( int failures, int sensitivity )
+// Degrees between gravity (mg, x and y already turned) and the look axis.
+static float angleToLookAxis( float x, float y, float z )
 {
-    static const int s_maxS = 60;
-    int seconds = failures > 0 ? params( sensitivity ).firstBackoffS : 0;
-    for ( int i = 1; i < failures && seconds < s_maxS; ++i ) {
-        seconds *= 2;
-    }
-    return seconds < s_maxS ? seconds : s_maxS;
+    const float norm = std::sqrt( x * x + y * y + z * z );
+    const float axisX = std::sin( s_lookTiltDeg * s_degree );
+    const float axisZ = -std::cos( s_lookTiltDeg * s_degree );
+    float cosine = norm > 0 ? ( x * axisX + z * axisZ ) / norm : 0;
+    cosine = cosine > 1 ? 1 : ( cosine < -1 ? -1 : cosine );
+    return std::acos( cosine ) / s_degree;
 }
 
-bool RaiseDetect::backoffResets( int64_t lastWakeS, int64_t nowS )
+int RaiseDetect::lookAngle( const int16_t mg[3], bool turned )
 {
-    return nowS - lastWakeS >= 60;
+    const float x = turned ? -mg[0] : mg[0];
+    const float y = turned ? -mg[1] : mg[1];
+    return static_cast<int>( std::lround( angleToLookAxis( x, y, mg[2] ) ) );
 }
 
 void RaiseDetect::reset( int sensitivity, bool turned )
@@ -62,11 +65,7 @@ bool RaiseDetect::add( int64_t ms, const int16_t mg[3] )
     m_last[1] = y;
     m_last[2] = z;
     const float norm = std::sqrt( x * x + y * y + z * z );
-    const float axisX = std::sin( s_lookTiltDeg * s_degree );
-    const float axisZ = -std::cos( s_lookTiltDeg * s_degree );
-    float cosine = norm > 0 ? ( x * axisX + z * axisZ ) / norm : 0;
-    cosine = cosine > 1 ? 1 : ( cosine < -1 ? -1 : cosine );
-    const float angle = std::acos( cosine ) / s_degree;
+    const float angle = angleToLookAxis( x, y, z );
     if ( angle > s_outerDeg ) {
         m_lastOutsideMs = ms;
     }

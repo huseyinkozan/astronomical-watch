@@ -115,6 +115,10 @@ esp_err_t Motion::powerDown()
 esp_err_t Motion::armWakeOnMotion( uint8_t thresholdMg )
 {
     esp_err_t err = writeRegister( REG_CTRL7, 0x00 );
+    // The No-Motion engine off (RaiseWake's still phase routes it to INT1 as well).
+    if ( err == ESP_OK ) {
+        err = writeRegister( REG_CTRL8, 0x00 );
+    }
     if ( err == ESP_OK ) {
         err = writeRegister( REG_CTRL1, 0x48 );
     }

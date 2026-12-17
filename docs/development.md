@@ -8,7 +8,7 @@ Written once at the event, never at every minute wake; the development mode sett
 always-on summary every 30 min. A crash leaves a core dump in its flash partition; so does a task that starves
 the idle task for 5 s (the task watchdog resets the watch instead of only warning; development command "W"
 tests it). Read both over USB: `python tools/read_events.py`, then `idf.py -p /dev/ttyACM0 coredump-info`.
-The reader also asks for the last Raise motion windows (command "r", in every build; `docs/power.md`).
+The reader also asks for the last Raise wakes (command "r", in every build; `docs/power.md`).
 
 ## Development commands
 

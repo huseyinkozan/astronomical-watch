@@ -239,16 +239,16 @@ int main( int argc, char **argv )
     checkRecording( "left wrist", left, 11 );
     checkRecording( "right wrist", right, 12 );
 
-    // The back-off after windows without a look (the owner's choice: start small, double, cap).
-    check( "noFailure", RaiseDetect::backoffSeconds( 0, 2 ), 0 );
-    check( "mediumFirst", RaiseDetect::backoffSeconds( 1, 2 ), 2 );
-    check( "mediumDoubles", RaiseDetect::backoffSeconds( 3, 2 ), 8 );
-    check( "capped", RaiseDetect::backoffSeconds( 9, 2 ), 60 );
-    check( "capped far on", RaiseDetect::backoffSeconds( 40, 2 ), 60 );
-    check( "lowFirst", RaiseDetect::backoffSeconds( 1, 1 ), 4 );
-    check( "highFirst", RaiseDetect::backoffSeconds( 1, 3 ), 1 );
-    check( "backoffResetsAfterQuietMinute", RaiseDetect::backoffResets( 1000, 1060 ), 1 );
-    check( "notBeforeAMinute", RaiseDetect::backoffResets( 1000, 1059 ), 0 );
+    // The angle to the look axis (30 degrees from screen-up toward the top edge), which the still
+    // wake of Raise compares with the cone; worn the other way round x and y point the other way.
+    const int16_t lookAxis[3] = { 500, 0, -866 };
+    const int16_t screenUp[3] = { 0, 0, -1000 };
+    const int16_t topEdgeDown[3] = { 1000, 0, 0 };
+    const int16_t lookAxisTurned[3] = { -500, 0, -866 };
+    check( "lookAngle on the axis", RaiseDetect::lookAngle( lookAxis, false ), 0 );
+    check( "lookAngle screen up", RaiseDetect::lookAngle( screenUp, false ), 30 );
+    check( "lookAngle top edge down", RaiseDetect::lookAngle( topEdgeDown, false ), 60 );
+    check( "lookAngle turned", RaiseDetect::lookAngle( lookAxisTurned, true ), 0 );
 
     // The window's record for the debug log: a watch held still at the look angle with no raise
     // before it is no look, but shows how close it came.

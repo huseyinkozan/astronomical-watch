@@ -4,17 +4,17 @@
 
 #include "Motion.h"
 
-// Raise to wake while the ESP32 sleeps (docs/superpowers/specs/2026-11-23-raise-wake-design.md):
-// the QMI8658's wake-on-motion through INT1 (GPIO21), and after such a wake a short window in
-// which RaiseDetect looks for a raised wrist. The state is kept in RTC memory.
+// Raise to wake while the ESP32 sleeps (docs/superpowers/specs/2026-12-17-raise-nomotion-design.md):
+// the QMI8658's wake-on-motion through INT1 (GPIO21); after such a wake its No-Motion engine,
+// which wakes the ESP32 when the wrist is still, and one reading tells a look. The state is kept
+// in RTC memory.
 class RaiseWake
 {
 public:
     enum Result
     {
         NoLook,
-        Look,
-        KeyPressed  // the PWR key went down meanwhile: active mode
+        Look
     };
 
     // When active mode ends: `sensitivity` is Settings::RaiseWake (0: off), `turned` the watch
@@ -22,24 +22,24 @@ public:
     void begin( int sensitivity, bool turned );
     bool isOn() const;
 
-    // After a motion wake: watches the accelerometer for up to 1.5 s. Without a look the motion
-    // wake rests for a back-off (RaiseDetect::backoffSeconds).
-    Result window( Motion &motion, int keyGpio );
+    // After an INT1 wake. A motion wake arms the No-Motion engine (the still phase); a still wake
+    // takes one reading: a look inside the sensitivity's cone, else wake-on-motion again.
+    Result wake( Motion &motion );
 
-    // Before a sleep of `sleepUs`: arms the wake-on-motion and returns the INT1 level to wake on,
-    // or -1 when motion must not wake now (off, or resting: `sleepUs` then ends with the rest).
-    int prepareSleep( Motion &motion, uint64_t &sleepUs );
+    // Before a sleep: arms the phase's engine and returns the INT1 level to wake on, or -1 when
+    // motion must not wake (off, or the engine failed: tried again at the next sleep).
+    int prepareSleep( Motion &motion );
     static const int IntGpio = 21;
 
-    // Ends the wake-on-motion, which stops the accelerometer's data, before any other reading.
+    // Ends the armed engine, which stops the accelerometer's data, before any other reading.
     void disarm( Motion &motion );
 
     // Motion wakes and looks since begin(), for the event log.
     int wakes() const;
     int looks() const;
 
-    // The last motion windows, kept in RTC memory until a power-off, for debugging Raise: printed
-    // over USB ("r", tools/read_events.py) as "RAISE ..." lines.
+    // The last wakes, kept in RTC memory until a power-off, for debugging Raise: printed over USB
+    // ("r", tools/read_events.py) as "RAISE ..." lines.
     static void printWindows();
     // A PWR wake from always-on, in the same log: the owner presses PWR at each look, so that a
     // miss shows (`lit`: the face was brightened by a look then).

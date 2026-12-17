@@ -1942,14 +1942,14 @@ static void pendingTick( i2c_master_bus_handle_t bus, bool pmuReady )
     s_deepSleep.enter( static_cast<uint64_t>( seconds ) * 1000000 );
 }
 
-// Always-on: sleeps until the next tick, the end of a look or of the motion wake's rest, or a
-// motion. Motion does not wake while the face shows for a look.
+// Always-on: sleeps until the next tick or the end of a look, or until Raise's INT1 wake. Motion
+// does not wake while the face shows for a look.
 [[noreturn]] static void sleepAlwaysOn()
 {
     const int64_t nowUs = systemUs();
     const int64_t untilUs = s_lookEndUs != 0 && s_lookEndUs < s_nextTickUs ? s_lookEndUs : s_nextTickUs;
-    uint64_t sleepUs = untilUs - nowUs > 1000 ? static_cast<uint64_t>( untilUs - nowUs ) : 1000;
-    const int level = s_lookEndUs == 0 ? s_raise.prepareSleep( s_motion, sleepUs ) : -1;
+    const uint64_t sleepUs = untilUs - nowUs > 1000 ? static_cast<uint64_t>( untilUs - nowUs ) : 1000;
+    const int level = s_lookEndUs == 0 ? s_raise.prepareSleep( s_motion ) : -1;
     Panel::holdPins();
     s_peripherals.holdSleepLines( level >= 0 );
     s_deepSleep.enter( sleepUs, level >= 0 ? RaiseWake::IntGpio : -1, level );
@@ -1994,11 +1994,7 @@ static void alwaysOnTick( i2c_master_bus_handle_t bus, bool pmuReady, bool motio
     s_motion.init( bus );
     bool look = false;
     if ( motionWake ) {
-        const RaiseWake::Result result = s_raise.window( s_motion, s_powerKeyGpio );
-        if ( result == RaiseWake::KeyPressed ) {
-            return;
-        }
-        look = result == RaiseWake::Look;
+        look = s_raise.wake( s_motion ) == RaiseWake::Look;
         if ( !look ) {
             sleepAlwaysOn();
         }
@@ -2009,7 +2005,7 @@ static void alwaysOnTick( i2c_master_bus_handle_t bus, bool pmuReady, bool motio
         if ( s_lookEndUs != 0 && nowUs >= s_lookEndUs ) {
             s_lookEndUs = 0;
         } else if ( nowUs < s_nextTickUs ) {
-            // Only the motion wake's rest is over.
+            // Woken early (the timer's drift): nothing to draw yet.
             sleepAlwaysOn();
         }
     }

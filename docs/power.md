@@ -22,21 +22,22 @@ measured. The measurements themselves are in `docs/hardware.md`.
     sleep; a timer wake once per minute updates it. At wide intervals (default every 10 min) the accelerometer
     is sampled once; when the watch has not moved for a while (default 30 min) it powers off. Shift the face
     by a few pixels each minute against AMOLED burn-in.
-  - **Always-on with Raise** (`main/RaiseWake.*`, `alwaysOnTick` in `main.cpp`; off by default): after a
-    motion wake the accelerometer streams for up to 1.5 s into `RaiseDetect`; a look brightens the always-on
-    face to active mode's level for the display timeout. With the always-on face off this is the **dark
-    mode**: the panel in deep standby and ALDO2 off, the face only for a look, the motion and battery checks
-    every 10 min; it powers off as always-on does. The motion wake itself counts as the raise
-    (`RaiseDetect::movedAt`): the ESP32 takes about 0.35 s to start and would miss the movement. Without a
-    look the motion wake rests for 2 s (by sensitivity), doubled after each further one, at most 60 s. A
-    wake-on-motion must end (`RaiseWake::disarm`) before any other accelerometer reading: the chip gives no
-    data meanwhile. Not low-power by evidence yet: the meter readings are open. The event log counts motion
-    wakes and looks; the last 160 motion windows (about 2-3 h of wear) stay in RTC memory until a power-off (`RaiseWake::printWindows`,
-    read by `tools/read_events.py`): the first sample after the wake, the nearest angle to the look axis, the
-    longest time still in the cone, a hold found too late after the raise, the result and the rest that followed.
-    Each PWR wake from always-on with Raise adds a mark there, with whether a look had lit the face: the owner
-    presses PWR at each look, so that misses show (BOOT cannot wake: EXT1 has one level for all its pins on the
-    S3, and EXT0 is INT1's).
+  - **Always-on with Raise** (`main/RaiseWake.*`, `alwaysOnTick` in `main.cpp`; off by default; design
+    `docs/superpowers/specs/2026-12-17-raise-nomotion-design.md`): two phases on INT1 (GPIO21). In the motion
+    phase the QMI8658's wake-on-motion (48/32/24 mg by sensitivity) wakes the ESP32; it then arms the No-Motion
+    engine (low power 21 Hz, 62.5 mg, 6 samples) and sleeps again at once. In the still phase the engine wakes
+    it when the wrist has been still for about 0.29 s; one reading inside the sensitivity's cone (20/25/30
+    degrees around `RaiseDetect`'s look axis) is a look, which brightens the always-on face to active mode's
+    level for the display timeout; otherwise wake-on-motion again. The still phase never stays armed at rest:
+    a still watch would wake every 0.3 s (docs/hardware.md). No back-off. With the always-on face off this is
+    the **dark mode**: the panel in deep standby and ALDO2 off, the face only for a look, the motion and battery
+    checks every 10 min; it powers off as always-on does. Only one engine is armed at a time, and it must end
+    (`RaiseWake::disarm`) before any other accelerometer reading. Not low-power by evidence yet: the meter
+    readings are open. The event log counts motion wakes and looks; the last 160 wakes stay in RTC memory until
+    a power-off (`RaiseWake::printWindows`, read by `tools/read_events.py`): the phase, a still wake's angle and
+    result. Each PWR wake from always-on with Raise adds a mark there, with whether a look had lit the face: the
+    owner presses PWR at each look, so that misses show (BOOT cannot wake: EXT1 has one level for all its pins
+    on the S3, and EXT0 is INT1's).
   - **Off**: the ESP32 powers the AXP2101 off (REG10 bit0). Every rail except RTCLDO is off (about 40 µA; the
     PCF85063 keeps time on VCC-RTC) and ESP32 RTC memory is lost, so settings live in NVS. The AXP2101 watches
     the PWR key and powers the watch on into active mode. The press must last at least 512 ms (REG27 ONLEVEL,

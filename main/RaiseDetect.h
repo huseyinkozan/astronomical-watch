@@ -17,18 +17,14 @@ public:
         int womMg;          // the QMI8658's wake-on-motion threshold
         int coneDeg;        // the look cone's half angle
         int holdMs;         // still in the cone this long
-        int firstBackoffS;  // the first back-off after a window without a look
     };
 
     // 1 low, 2 medium, 3 high (Settings::RaiseWake); anything else: medium.
     static Params params( int sensitivity );
 
-    // The time the motion wake stays off after `failures` windows in a row without a look: the
-    // sensitivity's first back-off, doubled after each further one, at most 60 s (0: none).
-    static int backoffSeconds( int failures, int sensitivity );
-    // A minute without any motion wake ends the back-off (a watch that stopped moving answers the
-    // next look at once).
-    static bool backoffResets( int64_t lastWakeS, int64_t nowS );
+    // Whole degrees between gravity (`mg`, the sensor's axes) and the look axis; `turned` as in
+    // reset(). The still wake of Raise compares it with the cone (RaiseWake).
+    static int lookAngle( const int16_t mg[3], bool turned );
 
     // `turned`: the watch is worn the other way round (Settings::Mirror 3), the sensor's x and y
     // point the other way. A new window starts.
