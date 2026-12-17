@@ -2289,7 +2289,8 @@ static bool phantomPowerKey()
 // "nomosleep"): the engine armed as in the guided test "nomotion", the ESP32 in deep sleep with
 // EXT0 on INT1 HIGH beside the PWR key, while INT1 pulses about 14 ms at each still sample. Each
 // wake keeps its time and one reading in RTC memory and sleeps again; at the end (the timer or
-// PWR) the table is printed and the engine switched off. The panel keeps its image.
+// PWR) the engine is switched off, and the next PWR wake prints the table. It runs without USB:
+// a wake every 0.3 s made the host's port give up enumerating. The panel keeps its image.
 struct NomoWake
 {
     uint32_t ms;     // from the start to the app's reading
@@ -2300,6 +2301,7 @@ struct NomoWake
 static const int s_nomoMaxWakes = 120;
 RTC_DATA_ATTR static int64_t s_nomoStartUs;
 RTC_DATA_ATTR static int64_t s_nomoEndUs;  // 0: not running
+RTC_DATA_ATTR static bool s_nomoTablePending;
 RTC_DATA_ATTR static int s_nomoWakeCount;  // all wakes; the table keeps the first ones
 RTC_DATA_ATTR static NomoWake s_nomoWakes[s_nomoMaxWakes];
 
@@ -2328,11 +2330,12 @@ static void nomoSleepStart( i2c_master_bus_handle_t bus )
     s_nomoEndUs = s_nomoStartUs + s_hostNomoSleepS * 1000000LL;
     s_hostNomoSleepS = 0;
     s_nomoWakeCount = 0;
+    s_nomoTablePending = false;
     vTaskDelay( pdMS_TO_TICKS( 100 ) );
     nomoSleep();
 }
 
-// A wake while the validator runs; returns after a PWR wake (active mode follows).
+// A wake while the validator runs or its table waits; returns after a PWR wake (active mode follows).
 static void nomoSleepTick( i2c_master_bus_handle_t bus, DeepSleep::Event wake )
 {
     s_motion.init( bus );
@@ -2344,16 +2347,21 @@ static void nomoSleepTick( i2c_master_bus_handle_t bus, DeepSleep::Event wake )
         entry.ms = static_cast<uint32_t>( ( systemUs() - s_nomoStartUs ) / 1000 );
     }
     s_nomoWakeCount += motionWake ? 1 : 0;
-    if ( motionWake && systemUs() < s_nomoEndUs ) {
+    if ( s_nomoEndUs != 0 && motionWake && systemUs() < s_nomoEndUs ) {
         nomoSleep();
     }
-    // Motion and timer wakes do not wait for the USB host (DeepSleep::onBoot).
-    for ( int elapsedMs = 0; elapsedMs < 1500 && !usb_serial_jtag_is_connected(); elapsedMs += 10 ) {
-        vTaskDelay( pdMS_TO_TICKS( 10 ) );
+    if ( s_nomoEndUs != 0 ) {
+        s_motion.endNoMotion();
+        s_nomoEndUs = 0;
+        s_nomoTablePending = true;
     }
-    vTaskDelay( pdMS_TO_TICKS( 500 ) );
-    printf( "NOSLEEP wakes %d in %lld ms (%s)\n", s_nomoWakeCount, ( systemUs() - s_nomoStartUs ) / 1000,
-            wake == DeepSleep::Event::WakePowerKey ? "PWR" : "timer" );
+    if ( wake != DeepSleep::Event::WakePowerKey ) {
+        Panel::holdPins();
+        s_peripherals.holdSleepLines();
+        s_deepSleep.enter();
+    }
+    // A PWR wake waits for the USB host (DeepSleep::onBoot).
+    printf( "NOSLEEP wakes %d\n", s_nomoWakeCount );
     for ( int i = 0; i < s_nomoWakeCount && i < s_nomoMaxWakes; ++i ) {
         const NomoWake &entry = s_nomoWakes[i];
         printf( "NOSLEEP %3d %7" PRIu32 " ms INT1 %u STATUS1 0x%02X mg %d %d %d\n", i, entry.ms, entry.int1,
@@ -2361,14 +2369,7 @@ static void nomoSleepTick( i2c_master_bus_handle_t bus, DeepSleep::Event wake )
     }
     printf( "NOSLEEP done\n" );
     fflush( stdout );
-    s_motion.endNoMotion();
-    s_nomoEndUs = 0;
-    if ( wake != DeepSleep::Event::WakePowerKey ) {
-        vTaskDelay( pdMS_TO_TICKS( 100 ) );
-        Panel::holdPins();
-        s_peripherals.holdSleepLines();
-        s_deepSleep.enter();
-    }
+    s_nomoTablePending = false;
 }
 #endif
 
@@ -2574,7 +2575,7 @@ extern "C" void app_main( void )
     }
 #endif
 #if CONFIG_WATCH_DEV_LOGGING
-    if ( s_nomoEndUs != 0 ) {
+    if ( s_nomoEndUs != 0 || s_nomoTablePending ) {
         nomoSleepTick( bus, wake );
     }
 #endif

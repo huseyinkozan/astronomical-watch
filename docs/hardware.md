@@ -230,7 +230,17 @@ No-Motion engine (DS §9; trace "q", `Motion::traceNoMotion`, development build)
   The first wake came 0.57 s after the start, then one every 0.27-0.30 s (the boot of about 0.25 s
   and 44 ms of app time; the pulses come every 44 ms, so a still watch wakes as soon as it sleeps):
   71 wakes in 20.6 s, each with STATUS1 bit6 set, INT1 read HIGH at a third of them. The TRM gives no
-  minimum width for EXT0 (EXT1: three slow-clock cycles, about 22 µs). Worn: guided test `nomosleep`.
+  minimum width for EXT0 (EXT1: three slow-clock cycles, about 22 µs).
+- **Worn, from deep sleep** [HW, 2026-12-17, guided test `nomosleep`, `test-logs/nomosleep-20261217-122826.log`,
+  USB unplugged]: 73 wakes in 68 s, all with STATUS1 bit6, 0.27-0.30 s apart while still. All three looks
+  woke inside the medium cone (1-8 degrees walking, 18 seated), the first such wake 1.9-3.2 s after the
+  prompt, as in the trace. Walking 15 s: six wakes at about 44 degrees in its first 2 s (standing up),
+  then one; no wake inside the cone outside the looks (those at the start of "lower" are the look's hold).
+  The slow wrist turn did not reach the cone this time. **A still watch wakes every 0.3 s, so the ESP32 is
+  awake about 85 % of the time**: the engine must not stay armed while the watch rests outside the cone.
+- **USB with wakes every 0.3 s** [HW, 2026-12-17]: the host's port (1-9) gave up after about 40 wakes
+  ("device not accepting address", error -71) and saw no device again until the cable went to another
+  port. Validators with fast wake cycles run without USB and print at the next PWR wake.
 - Open: current at 21 Hz with the engine (DS: low-power accel 21 Hz about 42 µA, engine not stated).
 
 Raise to wake in the product (`main/RaiseWake.*`) [HW, 2026-12-13]:

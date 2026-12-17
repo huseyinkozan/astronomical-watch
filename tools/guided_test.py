@@ -81,6 +81,11 @@ TURKISH = {
         'Saat her zaman taktığın bileğinde mi, USB kablosu bağlı mı? (Her hareket bir zille başlar ve bir '
         'zille biter; geri sayım görünür.)',
     'Turn the wrist slowly, without looking.': 'Saate bakmadan bileğini yavaşça çevir.',
+    'Unplug the USB cable from the watch now; the movements follow.':
+        'USB kablosunu şimdi saatten çıkar; ardından hareketler gelecek.',
+    'Wait still, the arm by your side.': 'Kolun yanında, kıpırdamadan bekle.',
+    'Plug the USB cable in again and press PWR for about 1 s.':
+        'USB kablosunu yeniden tak ve PWR tuşuna yaklaşık 1 sn bas.',
     'The watch is asleep or off. Press PWR for about 1 s.': 'Saat uykuda ya da kapalı. PWR tuşuna yaklaşık 1 sn bas.',
 }
 
@@ -388,7 +393,7 @@ def noMotionSteps():
     for _ in range(2):
         moves.append((TIMED, 'From the desk: lift the wrist and look at the watch.', fail, 4))
         moves.append((TIMED, 'Put the forearm back on the desk.', fail, 5))
-    seconds = sum(step[3] for step in moves) + 10
+    seconds = sum(step[3] for step in moves) + 12  # the unplugging and the last wait
     steps = [
         (WAIT, 'The board is being reset.', r'wake source: power-on/reset', 20),
         (ASK, 'Is the watch on the wrist you wear it on, with USB plugged in? (Each movement starts and ends '
@@ -408,7 +413,8 @@ TESTS['nomotion'] = noMotionSteps()
 def noMotionSleepSteps():
     """The guided test 'nomosleep' (docs/hardware.md, "QMI8658", No-Motion engine): the No-Motion
     engine armed, the ESP32 in deep sleep with EXT0 on INT1 (command "s"); each wake keeps its time
-    and one reading, printed at the end. The USB port comes and goes with the wakes. Development build."""
+    and one reading. It runs without USB (the wakes every 0.3 s made the host's port give up); the next
+    PWR wake prints the table. Development build."""
     fail = r'Guru Meditation|abort\(\)'
     moves = [(TIMED, 'Stand up and walk on the spot (or a few steps back and forth), arms swinging.', fail, 15)]
     for _ in range(2):
@@ -418,16 +424,19 @@ def noMotionSleepSteps():
     moves.append((TIMED, 'Raise the wrist and look at the watch; hold it there.', fail, 4))
     moves.append((TIMED, 'Lower the arm to your side again.', fail, 5))
     moves.append((TIMED, 'Turn the wrist slowly, without looking.', fail, 8))
-    seconds = sum(step[3] for step in moves) + 4
+    seconds = sum(step[3] for step in moves) + 12  # the unplugging and the last wait
     steps = [
         (WAIT, 'The board is being reset.', r'wake source: power-on/reset', 20),
         (ASK, 'Is the watch on the wrist you wear it on, with USB plugged in? (Each movement starts and ends '
          'with a bell; a countdown shows.)', '', 0),
         (SEND, '', f's {seconds}', 0),
         (WAIT, '', r'NOSLEEP start: .*ESP_OK', 10),
+        (TIMED, 'Unplug the USB cable from the watch now; the movements follow.', fail, 6),
     ]
     steps += moves
-    steps.append((WAIT, 'Done, thank you.', r'NOSLEEP done', 30))
+    steps.append((TIMED, 'Wait still, the arm by your side.', fail, 6))
+    steps.append((ACT, 'Plug the USB cable in again and press PWR for about 1 s.', r'NOSLEEP wakes', 0))
+    steps.append((WAIT, 'Done, thank you.', r'NOSLEEP done', 10))
     return steps
 
 
