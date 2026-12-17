@@ -71,6 +71,12 @@ public:
     // axis and `window` samples. For `seconds` prints every 100 ms INT1's rises (sampled every
     // 2 ms), STATUS1 and a reading. Ends in power-down.
     void traceNoMotion( uint8_t ctrl2, uint8_t threshold, uint8_t window, int intGpio, int seconds );
+    // The No-Motion engine as traceNoMotion() arms it, left running (it outlives ESP32 deep
+    // sleep); readNoMotion() takes STATUS1 and the newest sample in mg, endNoMotion() switches the
+    // engine off and powers the accelerometer down.
+    esp_err_t armNoMotion( uint8_t ctrl2, uint8_t threshold, uint8_t window );
+    esp_err_t readNoMotion( uint8_t &status1, int16_t mg[3] );
+    esp_err_t endNoMotion();
 
     // Measurement build (CONFIG_WATCH_MOTION_LOG): one reading per call kept in RTC memory,
     // printed on a PWR wake. Used to choose the no-motion threshold (docs/hardware.md).

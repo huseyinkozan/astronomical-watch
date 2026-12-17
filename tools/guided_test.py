@@ -404,6 +404,35 @@ def noMotionSteps():
 
 TESTS['nomotion'] = noMotionSteps()
 
+
+def noMotionSleepSteps():
+    """The guided test 'nomosleep' (docs/hardware.md, "QMI8658", No-Motion engine): the No-Motion
+    engine armed, the ESP32 in deep sleep with EXT0 on INT1 (command "s"); each wake keeps its time
+    and one reading, printed at the end. The USB port comes and goes with the wakes. Development build."""
+    fail = r'Guru Meditation|abort\(\)'
+    moves = [(TIMED, 'Stand up and walk on the spot (or a few steps back and forth), arms swinging.', fail, 15)]
+    for _ in range(2):
+        moves.append((TIMED, 'Walking: raise the wrist and look at the watch.', fail, 4))
+        moves.append((TIMED, 'Lower the arm and keep walking.', fail, 5))
+    moves.append((TIMED, 'Sit, the arm hanging by your side, relaxed and still.', fail, 6))
+    moves.append((TIMED, 'Raise the wrist and look at the watch; hold it there.', fail, 4))
+    moves.append((TIMED, 'Lower the arm to your side again.', fail, 5))
+    moves.append((TIMED, 'Turn the wrist slowly, without looking.', fail, 8))
+    seconds = sum(step[3] for step in moves) + 4
+    steps = [
+        (WAIT, 'The board is being reset.', r'wake source: power-on/reset', 20),
+        (ASK, 'Is the watch on the wrist you wear it on, with USB plugged in? (Each movement starts and ends '
+         'with a bell; a countdown shows.)', '', 0),
+        (SEND, '', f's {seconds}', 0),
+        (WAIT, '', r'NOSLEEP start: .*ESP_OK', 10),
+    ]
+    steps += moves
+    steps.append((WAIT, 'Done, thank you.', r'NOSLEEP done', 30))
+    return steps
+
+
+TESTS['nomosleep'] = noMotionSleepSteps()
+
 NO_RESET_TESTS = {'battery', 'motionhand', 'mirror'}
 
 

@@ -221,6 +221,8 @@ static void fillLook( int page );
 [[maybe_unused]] static bool s_hostEndActive = false;
 // Set by the host command "Q": active mode ends as with the always-on face disabled.
 [[maybe_unused]] static bool s_hostNoFace = false;
+// Set by the host command "s <seconds>": active mode ends into the No-Motion sleep validator.
+[[maybe_unused]] static int s_hostNomoSleepS = 0;
 // Set by the host command "Y": the next active mode starts without the display, as when it fails.
 RTC_DATA_ATTR [[maybe_unused]] static bool s_hostSkipDisplay = false;
 // Set by the host command "H": the next PWR wake counts as a phantom (phantomPowerKey).
@@ -511,6 +513,13 @@ static bool pollHostCommands()
             s_motion.init( bsp_i2c_get_handle() );
             s_motion.traceNoMotion( static_cast<uint8_t>( nomoCtrl2 ), static_cast<uint8_t>( nomoThreshold ),
                                     static_cast<uint8_t>( nomoWindow ), RaiseWake::IntGpio, nomoSeconds );
+            continue;
+        }
+        // "s <s>": the No-Motion sleep validator (nomoSleepStart) for that long.
+        int nomoSleepS = 0;
+        if ( sscanf( s_hostLine, "s %d", &nomoSleepS ) == 1 && nomoSleepS > 0 ) {
+            s_hostNomoSleepS = nomoSleepS;
+            s_hostEndActive = true;
             continue;
         }
         int accelLog = 0;
@@ -2275,6 +2284,94 @@ static bool phantomPowerKey()
     return !pressStart && gpio_get_level( s_powerKeyGpio ) == 0;
 }
 
+#if CONFIG_WATCH_DEV_LOGGING
+// No-Motion sleep validator (docs/hardware.md, "QMI8658", No-Motion engine; guided test
+// "nomosleep"): the engine armed as in the guided test "nomotion", the ESP32 in deep sleep with
+// EXT0 on INT1 HIGH beside the PWR key, while INT1 pulses about 14 ms at each still sample. Each
+// wake keeps its time and one reading in RTC memory and sleeps again; at the end (the timer or
+// PWR) the table is printed and the engine switched off. The panel keeps its image.
+struct NomoWake
+{
+    uint32_t ms;     // from the start to the app's reading
+    int16_t mg[3];
+    uint8_t status1;
+    uint8_t int1;    // INT1's level at the reading
+};
+static const int s_nomoMaxWakes = 120;
+RTC_DATA_ATTR static int64_t s_nomoStartUs;
+RTC_DATA_ATTR static int64_t s_nomoEndUs;  // 0: not running
+RTC_DATA_ATTR static int s_nomoWakeCount;  // all wakes; the table keeps the first ones
+RTC_DATA_ATTR static NomoWake s_nomoWakes[s_nomoMaxWakes];
+
+[[noreturn]] static void nomoSleep()
+{
+    const int64_t leftUs = s_nomoEndUs - systemUs();
+    Panel::holdPins();
+    s_peripherals.holdSleepLines( true );
+    s_deepSleep.enter( static_cast<uint64_t>( leftUs > 1000 ? leftUs : 1000 ), RaiseWake::IntGpio, 1 );
+}
+
+// After active mode; returns only when the engine could not be armed.
+static void nomoSleepStart( i2c_master_bus_handle_t bus )
+{
+    s_motion.init( bus );
+    // The guided test "nomotion"'s values: low power 21 Hz, 62.5 mg, 6 samples.
+    const esp_err_t err = s_motion.armNoMotion( 0x0D, 0x02, 6 );
+    printf( "NOSLEEP start: %d s: %s\n", s_hostNomoSleepS, esp_err_to_name( err ) );
+    fflush( stdout );
+    if ( err != ESP_OK ) {
+        s_motion.endNoMotion();
+        s_hostNomoSleepS = 0;
+        return;
+    }
+    s_nomoStartUs = systemUs();
+    s_nomoEndUs = s_nomoStartUs + s_hostNomoSleepS * 1000000LL;
+    s_hostNomoSleepS = 0;
+    s_nomoWakeCount = 0;
+    vTaskDelay( pdMS_TO_TICKS( 100 ) );
+    nomoSleep();
+}
+
+// A wake while the validator runs; returns after a PWR wake (active mode follows).
+static void nomoSleepTick( i2c_master_bus_handle_t bus, DeepSleep::Event wake )
+{
+    s_motion.init( bus );
+    const bool motionWake = wake == DeepSleep::Event::WakeMotion;
+    if ( motionWake && s_nomoWakeCount < s_nomoMaxWakes ) {
+        NomoWake &entry = s_nomoWakes[s_nomoWakeCount];
+        entry.int1 = static_cast<uint8_t>( rtc_gpio_get_level( static_cast<gpio_num_t>( RaiseWake::IntGpio ) ) );
+        s_motion.readNoMotion( entry.status1, entry.mg );
+        entry.ms = static_cast<uint32_t>( ( systemUs() - s_nomoStartUs ) / 1000 );
+    }
+    s_nomoWakeCount += motionWake ? 1 : 0;
+    if ( motionWake && systemUs() < s_nomoEndUs ) {
+        nomoSleep();
+    }
+    // Motion and timer wakes do not wait for the USB host (DeepSleep::onBoot).
+    for ( int elapsedMs = 0; elapsedMs < 1500 && !usb_serial_jtag_is_connected(); elapsedMs += 10 ) {
+        vTaskDelay( pdMS_TO_TICKS( 10 ) );
+    }
+    vTaskDelay( pdMS_TO_TICKS( 500 ) );
+    printf( "NOSLEEP wakes %d in %lld ms (%s)\n", s_nomoWakeCount, ( systemUs() - s_nomoStartUs ) / 1000,
+            wake == DeepSleep::Event::WakePowerKey ? "PWR" : "timer" );
+    for ( int i = 0; i < s_nomoWakeCount && i < s_nomoMaxWakes; ++i ) {
+        const NomoWake &entry = s_nomoWakes[i];
+        printf( "NOSLEEP %3d %7" PRIu32 " ms INT1 %u STATUS1 0x%02X mg %d %d %d\n", i, entry.ms, entry.int1,
+                entry.status1, entry.mg[0], entry.mg[1], entry.mg[2] );
+    }
+    printf( "NOSLEEP done\n" );
+    fflush( stdout );
+    s_motion.endNoMotion();
+    s_nomoEndUs = 0;
+    if ( wake != DeepSleep::Event::WakePowerKey ) {
+        vTaskDelay( pdMS_TO_TICKS( 100 ) );
+        Panel::holdPins();
+        s_peripherals.holdSleepLines();
+        s_deepSleep.enter();
+    }
+}
+#endif
+
 #if CONFIG_WATCH_WOM_WAKE_TEST
 // Wake-on-motion validator (docs/hardware.md, "QMI8658", the open EXT1 wake through GPIO21):
 // after active mode the QMI8658 watches for motion at low power and INT1 (GPIO21) wakes the ESP32
@@ -2474,6 +2571,11 @@ extern "C" void app_main( void )
         s_motion.init( bus );
         s_motion.endWakeOnMotion();
         s_womStage = -1;
+    }
+#endif
+#if CONFIG_WATCH_DEV_LOGGING
+    if ( s_nomoEndUs != 0 ) {
+        nomoSleepTick( bus, wake );
     }
 #endif
     checkHandled();
@@ -2677,6 +2779,11 @@ extern "C" void app_main( void )
     s_settings.save();
     logEvent( active, pmuReady );
 
+#if CONFIG_WATCH_DEV_LOGGING
+    if ( s_hostNomoSleepS > 0 ) {
+        nomoSleepStart( bus );
+    }
+#endif
 #if CONFIG_WATCH_WOM_WAKE_TEST
     womStart( bus );
 #elif CONFIG_WATCH_BATTERY_LOG && !CONFIG_WATCH_BATTERY_LOG_AOD

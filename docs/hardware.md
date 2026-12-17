@@ -225,8 +225,13 @@ No-Motion engine (DS §9; trace "q", `Motion::traceNoMotion`, development build)
   bottom of the swing (about 90 degrees), and no onset in the cone; the arm hanging, standing and the desk
   none in the cone either. One false look: turning the wrist slowly paused 3.3 s at 19 degrees. 32 still
   runs began in the 136 s, so a design that wakes at each one must sleep again quickly outside the cone.
-- Open: a deep-sleep EXT0 wake on these 14 ms pulses; current at 21 Hz with the engine (DS: low-power
-  accel 21 Hz about 42 µA, engine not stated).
+- **EXT0 wakes on the 14 ms pulses** [HW, 2026-12-17, on the desk, host command "s 20", development
+  build]: the engine armed as above, the ESP32 in deep sleep with EXT0 on GPIO21 HIGH beside the PWR key.
+  The first wake came 0.57 s after the start, then one every 0.27-0.30 s (the boot of about 0.25 s
+  and 44 ms of app time; the pulses come every 44 ms, so a still watch wakes as soon as it sleeps):
+  71 wakes in 20.6 s, each with STATUS1 bit6 set, INT1 read HIGH at a third of them. The TRM gives no
+  minimum width for EXT0 (EXT1: three slow-clock cycles, about 22 µs). Worn: guided test `nomosleep`.
+- Open: current at 21 Hz with the engine (DS: low-power accel 21 Hz about 42 µA, engine not stated).
 
 Raise to wake in the product (`main/RaiseWake.*`) [HW, 2026-12-13]:
 - WoM at 32 mg (medium) with the EXT0 wake above, the panel in deep standby (dark mode) or showing

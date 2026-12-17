@@ -219,10 +219,8 @@ void Motion::traceWakeOnMotion( uint8_t thresholdMg, bool statusHandshake, int i
     endWakeOnMotion();
 }
 
-void Motion::traceNoMotion( uint8_t ctrl2, uint8_t threshold, uint8_t window, int intGpio, int seconds )
+esp_err_t Motion::armNoMotion( uint8_t ctrl2, uint8_t threshold, uint8_t window )
 {
-    const gpio_num_t pin = static_cast<gpio_num_t>( intGpio );
-    const int64_t startUs = esp_timer_get_time();
     // DS 9.4: configured with the sensors off; two CTRL9 0x0E commands, CAL4_H telling which set.
     esp_err_t err = writeRegister( REG_CTRL7, 0x00 );
     err = err == ESP_OK ? writeRegister( REG_CTRL1, 0x48 ) : err;  // address auto-increment, INT1 on
@@ -252,15 +250,40 @@ void Motion::traceNoMotion( uint8_t ctrl2, uint8_t threshold, uint8_t window, in
     err = err == ESP_OK ? ctrl9Command( 0x0E ) : err;
     err = err == ESP_OK ? writeRegister( REG_CTRL8, 0xC4 ) : err;
     err = err == ESP_OK ? writeRegister( REG_CTRL7, CTRL7_ACCEL_ON ) : err;
+    return err;
+}
+
+esp_err_t Motion::readNoMotion( uint8_t &status1, int16_t mg[3] )
+{
+    esp_err_t err = readRegisters( REG_STATUS1, &status1, 1 );
+    uint8_t raw[6] = {};
+    err = err == ESP_OK ? readRegisters( REG_AX_L, raw, 6 ) : err;
+    for ( int i = 0; i < 3; ++i ) {
+        mg[i] = static_cast<int16_t>( static_cast<int16_t>( raw[2 * i] | raw[2 * i + 1] << 8 ) * 1000 / s_lsbPerG );
+    }
+    return err;
+}
+
+esp_err_t Motion::endNoMotion()
+{
+    const esp_err_t err = writeRegister( REG_CTRL8, 0x00 );
+    const esp_err_t downErr = powerDown();
+    return err != ESP_OK ? err : downErr;
+}
+
+void Motion::traceNoMotion( uint8_t ctrl2, uint8_t threshold, uint8_t window, int intGpio, int seconds )
+{
+    const gpio_num_t pin = static_cast<gpio_num_t>( intGpio );
+    const int64_t startUs = esp_timer_get_time();
+    const esp_err_t err = armNoMotion( ctrl2, threshold, window );
     printf( "NOMO start: CTRL2 0x%02X, threshold 0x%02X, window %u, %d s: %s\n", ctrl2, threshold, window, seconds,
             esp_err_to_name( err ) );
     int highMs = 0;
     while ( err == ESP_OK && esp_timer_get_time() - startUs < seconds * 1000000LL ) {
         const int64_t ms = ( esp_timer_get_time() - startUs ) / 1000;
         uint8_t status1 = 0;
-        readRegisters( REG_STATUS1, &status1, 1 );
-        uint8_t raw[6] = {};
-        readRegisters( REG_AX_L, raw, 6 );
+        int16_t mg[3] = {};
+        readNoMotion( status1, mg );
         // INT1 every 2 ms for 100 ms: its rises (the engine pulses it at each still sample).
         int rises = 0;
         int last = gpio_get_level( pin );
@@ -271,15 +294,11 @@ void Motion::traceNoMotion( uint8_t ctrl2, uint8_t threshold, uint8_t window, in
             last = level;
             esp_rom_delay_us( 2000 );
         }
-        const int x = static_cast<int16_t>( raw[0] | raw[1] << 8 ) * 1000 / s_lsbPerG;
-        const int y = static_cast<int16_t>( raw[2] | raw[3] << 8 ) * 1000 / s_lsbPerG;
-        const int z = static_cast<int16_t>( raw[4] | raw[5] << 8 ) * 1000 / s_lsbPerG;
-        printf( "NOMO %6lld ms rises %d STATUS1 0x%02X mg %d %d %d\n", ms, rises, status1, x, y, z );
+        printf( "NOMO %6lld ms rises %d STATUS1 0x%02X mg %d %d %d\n", ms, rises, status1, mg[0], mg[1], mg[2] );
         vTaskDelay( 1 );
     }
     printf( "NOMO done: INT1 high %d ms of %d s\n", highMs, seconds );
-    writeRegister( REG_CTRL8, 0x00 );
-    powerDown();
+    endNoMotion();
 }
 
 esp_err_t Motion::ctrl9Command( uint8_t command )
@@ -314,6 +333,10 @@ esp_err_t Motion::ctrl9Command( uint8_t command )
 esp_err_t Motion::endWakeOnMotion()
 {
     esp_err_t err = writeRegister( REG_CTRL7, 0x00 );
+    // The No-Motion engine of a validator interrupted by a reset off too (CTRL8's default).
+    if ( err == ESP_OK ) {
+        err = writeRegister( REG_CTRL8, 0x00 );
+    }
     // The oscillator on for the CTRL9 command (after a power-down), INT pins high-Z.
     if ( err == ESP_OK ) {
         err = writeRegister( REG_CTRL1, CTRL1_ON );
