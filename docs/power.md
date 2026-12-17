@@ -33,8 +33,9 @@ measured. The measurements themselves are in `docs/hardware.md`.
     the **dark mode**: the panel in deep standby and ALDO2 off, the face only for a look, the motion and battery
     checks every 10 min; it powers off as always-on does. Only one engine is armed at a time, and it must end
     (`RaiseWake::disarm`) before any other accelerometer reading. Not low-power by evidence yet: the meter
-    readings are open. The event log counts motion wakes and looks; the last 160 wakes stay in RTC memory until
-    a power-off (`RaiseWake::printWindows`, read by `tools/read_events.py`): the phase, a still wake's angle and
+    readings are open. The event log counts motion wakes and looks; the last 160 wakes stay in RTC memory, and a
+    software power-off saves them to NVS (`RaiseWake::printWindows`, read by `tools/read_events.py`;
+    `docs/development.md`): the phase, a still wake's angle and
     result. Each PWR wake from always-on with Raise adds a mark there, with whether a look had lit the face: the
     owner presses PWR at each look, so that misses show (BOOT cannot wake: EXT1 has one level for all its pins
     on the S3, and EXT0 is INT1's).
