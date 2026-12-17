@@ -254,6 +254,14 @@ Raise to wake in the product (`main/RaiseWake.*`) [HW, 2026-12-13]:
   still wakes in about 78 min of always-on: **about 0.9 wakes a second while worn** (the earlier window
   design: 10-200 an hour). On the desk afterwards 4 wakes in 71 min. Battery 100 % to 98 % in the 80 min,
   no meter reading.
+- **Second evening worn with No-Motion** [HW, 2026-12-17, release build of 748c7b8, medium, event log
+  `test-logs/events-20261217-194710.log`]: worn 18:41-19:47 (66 min), 7 PWR presses at looks: **6 lit by a
+  look** (the still wake 0-2 s before the press, 6-19 degrees), 1 miss. The miss (19:01:52) was a look
+  lying down: still wakes came 1 and 2 s before the press, at 85 and 83 degrees to the look axis, so the
+  engine saw the still wrist and the fixed cone (relative to gravity) rejected it. 19 more looks without a
+  press; six of them 18:42-18:45, about 22 s apart (display timeout plus one still wake): a wrist that stays
+  still in the cone lights the face again after each timeout. About 2330 motion and still wakes in the 66 min,
+  **about 0.6 a second**; battery 100 % to 99 %, no meter reading.
 - WoM at 32 mg (medium) with the EXT0 wake above, the panel in deep standby (dark mode) or showing
   the always-on face: motion wakes came, a window without a look slept again after about 1.6 s of
   app time, the minute wakes went on (about 270 ms of app time), and dark mode on the desk had no
