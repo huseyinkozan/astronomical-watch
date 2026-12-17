@@ -258,9 +258,11 @@ Raise to wake in the product (`main/RaiseWake.*`) [HW, 2026-12-13]:
   `test-logs/events-20261217-194710.log`]: worn 18:41-19:47 (66 min), 7 PWR presses at looks: **6 lit by a
   look** (the still wake 0-2 s before the press, 6-19 degrees), 1 miss. The miss (19:01:52) was a look
   lying down: still wakes came 1 and 2 s before the press, at 85 and 83 degrees to the look axis, so the
-  engine saw the still wrist and the fixed cone (relative to gravity) rejected it. 19 more looks without a
-  press; six of them 18:42-18:45, about 22 s apart (display timeout plus one still wake): a wrist that stays
-  still in the cone lights the face again after each timeout. About 2330 motion and still wakes in the 66 min,
+  engine saw the still wrist and the fixed cone (relative to gravity) rejected it; the owner does not need
+  Raise lying down. 19 more looks without a press: the owner pressed at every look, so these lit the face
+  without one (about 400 s of 21 s timeouts, about 10 % of the time worn); six of them 18:42-18:45, about
+  22 s apart (display timeout plus one still wake): a wrist that stays still in the cone lights the face
+  again after each timeout. The owner judged Raise to work and closed the motion measurements here. About 2330 motion and still wakes in the 66 min,
   **about 0.6 a second**; battery 100 % to 99 %, no meter reading.
 - WoM at 32 mg (medium) with the EXT0 wake above, the panel in deep standby (dark mode) or showing
   the always-on face: motion wakes came, a window without a look slept again after about 1.6 s of
