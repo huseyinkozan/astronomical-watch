@@ -316,12 +316,16 @@ static bool pollHostCommands()
             }
             continue;
         }
+        // Each print takes seconds on the UART console: a pause after it lets the idle task feed
+        // the task watchdog, which reset the watch when two requests came in a row.
         if ( s_hostLine[0] == 'E' && s_hostLine[1] == '\0' ) {
             EventLog::print( s_settings.value( Settings::UtcOffset ) );
+            vTaskDelay( 1 );
             continue;
         }
         if ( s_hostLine[0] == 'r' && s_hostLine[1] == '\0' ) {
             RaiseWake::printWindows();
+            vTaskDelay( 1 );
             continue;
         }
 #if CONFIG_WATCH_DEV_LOGGING
@@ -666,6 +670,15 @@ static int64_t unixTime( const Rtc::DateTime &time )
 }
 
 // Writes an event with the battery state and the RTC time (the RTC must be initialised).
+// The RTC's time as UTC seconds, 0 when it cannot be read or its oscillator stopped.
+static uint32_t utcNow()
+{
+    Rtc::DateTime time = {};
+    bool oscillatorStopped = false;
+    const bool timeRead = s_rtc.read( time, oscillatorStopped ) == ESP_OK && !oscillatorStopped;
+    return timeRead ? static_cast<uint32_t>( unixTime( time ) ) : 0;
+}
+
 static void logEvent( EventLog::Entry entry, bool pmuReady )
 {
     if ( pmuReady ) {
@@ -678,10 +691,7 @@ static void logEvent( EventLog::Entry entry, bool pmuReady )
             entry.flags |= vbusGood ? EventLog::Usb : 0;
         }
     }
-    Rtc::DateTime time = {};
-    bool oscillatorStopped = false;
-    const bool timeRead = s_rtc.read( time, oscillatorStopped ) == ESP_OK && !oscillatorStopped;
-    EventLog::add( entry, timeRead ? static_cast<uint32_t>( unixTime( time ) ) : 0 );
+    EventLog::add( entry, utcNow() );
 }
 
 
@@ -1839,6 +1849,7 @@ static void powerOff( [[maybe_unused]] bool pmuReady, [[maybe_unused]] EventLog:
         addRaiseCounts( entry );
     }
     logEvent( entry, pmuReady );
+    RaiseWake::save( utcNow() );
     if ( pmuReady ) {
         uint16_t millivolts = 0;
         uint8_t percent = 0;

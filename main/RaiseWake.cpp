@@ -9,6 +9,8 @@
 #include "esp_attr.h"
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "nvs.h"
+#include "nvs_flash.h"
 
 static const char *TAG = "raise";
 // No-Motion as measured worn (docs/hardware.md, "No-Motion engine"): low power 21 Hz, 62.5 mg
@@ -184,18 +186,87 @@ void RaiseWake::markPowerKey( bool lit )
     addWindow( record );
 }
 
-void RaiseWake::printWindows()
+// The windows of the last power-off, kept in NVS: RTC memory is lost then, and the owner often
+// takes the watch off and lets it power off before the log is read.
+struct Saved
+{
+    uint32_t utcTime;  // of the save, 0 without a valid time
+    int32_t atS;       // system time of the save
+    int32_t sensitivity;
+    int32_t wakes;
+    int32_t looks;
+    int32_t next;
+    Window windows[s_windowCount];
+};
+static const char *s_namespace = "raise";
+static const char *s_key = "saved";
+
+void RaiseWake::save( uint32_t utcTime )
+{
+    bool any = false;
+    for ( int i = 0; i < s_windowCount; ++i ) {
+        any = any || s_windows[i].atS != 0;
+    }
+    if ( !any ) {
+        return;
+    }
+    // Static: too large for the main task's stack.
+    static Saved s_saved;
+    s_saved.utcTime = utcTime;
+    s_saved.atS = static_cast<int32_t>( systemUs() / 1000000 );
+    s_saved.sensitivity = s_sensitivity;
+    s_saved.wakes = s_wakes;
+    s_saved.looks = s_looks;
+    s_saved.next = s_windowNext;
+    for ( int i = 0; i < s_windowCount; ++i ) {
+        s_saved.windows[i] = s_windows[i];
+    }
+    nvs_handle_t handle = 0;
+    esp_err_t err = nvs_flash_init();
+    if ( err == ESP_OK ) {
+        err = nvs_open( s_namespace, NVS_READWRITE, &handle );
+    }
+    if ( err == ESP_OK ) {
+        err = nvs_set_blob( handle, s_key, &s_saved, sizeof( s_saved ) );
+        if ( err == ESP_OK ) {
+            err = nvs_commit( handle );
+        }
+        nvs_close( handle );
+    }
+    if ( err != ESP_OK ) {
+        ESP_LOGW( TAG, "Saving the windows failed: %s", esp_err_to_name( err ) );
+    }
+}
+
+static void printRing( const Window windows[], int next, int32_t nowS )
 {
     static const char *s_results[5] = { "none", "look", "none", "pwr-dark", "pwr-lit" };
-    const int32_t nowS = static_cast<int32_t>( systemUs() / 1000000 );
-    printf( "RAISE BEGIN sensitivity=%d wakes=%d looks=%d\n", s_sensitivity, s_wakes, s_looks );
     for ( int i = 0; i < s_windowCount; ++i ) {
-        const Window &w = s_windows[( s_windowNext + i ) % s_windowCount];
+        const Window &w = windows[( next + i ) % s_windowCount];
         if ( w.atS == 0 ) {
             continue;
         }
         printf( "RAISE ago=%ld phase=%s angle=%u ms=%u result=%s\n", static_cast<long>( nowS - w.atS ),
                 w.phase ? "still" : "motion", w.angle, w.ms, s_results[w.result < 5 ? w.result : 0] );
     }
+}
+
+void RaiseWake::printWindows()
+{
+    // Saved at the last power-off: "ago" counts back from the save's time.
+    static Saved s_saved;
+    nvs_handle_t handle = 0;
+    if ( nvs_open( s_namespace, NVS_READONLY, &handle ) == ESP_OK ) {
+        size_t size = sizeof( s_saved );
+        if ( nvs_get_blob( handle, s_key, &s_saved, &size ) == ESP_OK && size == sizeof( s_saved ) ) {
+            printf( "RAISE SAVED utc=%lu sensitivity=%ld wakes=%ld looks=%ld\n",
+                    static_cast<unsigned long>( s_saved.utcTime ), static_cast<long>( s_saved.sensitivity ),
+                    static_cast<long>( s_saved.wakes ), static_cast<long>( s_saved.looks ) );
+            printRing( s_saved.windows, s_saved.next, s_saved.atS );
+        }
+        nvs_close( handle );
+    }
+    printf( "RAISE BEGIN sensitivity=%d wakes=%d looks=%d\n", s_sensitivity, s_wakes, s_looks );
+    printRing( s_windows, s_windowNext, static_cast<int32_t>( systemUs() / 1000000 ) );
     printf( "RAISE END\n" );
 }

@@ -101,7 +101,8 @@ def main():
         try:
             if port is None:
                 port = serial.Serial(args.port, 115200, timeout=1)
-            if not started and time.time() - last > 1:
+            # The watch prints the log in about 3 s: a request each second would queue several.
+            if not started and time.time() - last > 3:
                 port.write(b'\nE\n')
                 last = time.time()
             line = port.readline().decode(errors='replace').strip()
@@ -137,7 +138,7 @@ def read_raise(port):
     lines = []
     try:
         port.write(b'\nr\n')
-        end = time.time() + 3
+        end = time.time() + 8
         while time.time() < end:
             line = port.readline().decode(errors='replace').strip()
             if line.startswith('RAISE '):
@@ -151,23 +152,37 @@ def read_raise(port):
 
 def show_raise(lines, now):
     """One line per Raise wake: when, a motion wake (No-Motion armed next) or a still wake with its
-    angle to the look axis and the result; and the PWR presses, with whether a look had lit the face."""
+    angle to the look axis and the result; and the PWR presses, with whether a look had lit the face.
+    A "RAISE SAVED" block holds the windows saved at the last power-off, timed from that save."""
     if not lines:
         return
-    print()
-    print(lines[0])
-    for line in lines[1:-1]:
+    base = now
+    for line in lines:
+        if line == 'RAISE END':
+            continue
+        if line.startswith('RAISE SAVED') or line.startswith('RAISE BEGIN'):
+            fields = dict(item.split('=', 1) for item in line.split()[2:])
+            if line.startswith('RAISE SAVED'):
+                utc = int(fields['utc'])
+                base = datetime.datetime.fromtimestamp(utc) if utc else None
+                print('\nSaved at the last power-off' + ('' if base else ' (no time: seconds before the save)'))
+            else:
+                base = now
+                print('\nSince the last power-on')
+            print(line)
+            continue
         fields = dict(item.split('=', 1) for item in line.split()[1:])
-        at = now - datetime.timedelta(seconds=int(fields['ago']))
+        ago = int(fields['ago'])
+        at = f"{base - datetime.timedelta(seconds=ago):%Y-%m-%d %H:%M:%S}" if base else f'-{ago} s'
         if fields['result'].startswith('pwr'):
             lit = 'lit by a look' if fields['result'] == 'pwr-lit' else 'NOT lit'
-            print(f"{at:%Y-%m-%d %H:%M:%S}  PWR press, the face {lit}")
+            print(f"{at}  PWR press, the face {lit}")
         elif 'phase' not in fields:
-            print(f"{at:%Y-%m-%d %H:%M:%S}  (older firmware) {line}")
+            print(f"{at}  (older firmware) {line}")
         elif fields['phase'] == 'motion':
-            print(f"{at:%Y-%m-%d %H:%M:%S}  motion wake")
+            print(f"{at}  motion wake")
         else:
-            print(f"{at:%Y-%m-%d %H:%M:%S}  still wake: {fields['angle']} deg, {fields['result']} "
+            print(f"{at}  still wake: {fields['angle']} deg, {fields['result']} "
                   f"(reading at {fields['ms']} ms)")
 
 

@@ -8,7 +8,12 @@ Written once at the event, never at every minute wake; the development mode sett
 always-on summary every 30 min. A crash leaves a core dump in its flash partition; so does a task that starves
 the idle task for 5 s (the task watchdog resets the watch instead of only warning; development command "W"
 tests it). Read both over USB: `python tools/read_events.py`, then `idf.py -p /dev/ttyACM0 coredump-info`.
-The reader also asks for the last Raise wakes (command "r", in every build; `docs/power.md`).
+The reader also asks for the last Raise wakes (command "r", in every build; `docs/power.md`). They live in RTC
+memory; a power-off writes them to NVS first (about 2 KB, one write per power-off, skipped when there is none),
+so a watch taken off and powered off for no motion keeps them: "r" prints that saved block first ("Saved at the
+last power-off"), and the next power-off with wakes replaces it. Each print takes seconds on the UART console:
+the reader asks for the log every 3 s, not every second, since requests queued in a row once kept the main task
+busy past the task watchdog's 5 s (a reset, 2026-12-17).
 
 ## Development commands
 

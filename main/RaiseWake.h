@@ -39,8 +39,10 @@ public:
     int looks() const;
 
     // The last wakes, kept in RTC memory until a power-off, for debugging Raise: printed over USB
-    // ("r", tools/read_events.py) as "RAISE ..." lines.
+    // ("r", tools/read_events.py) as "RAISE ..." lines, after those saved at the last power-off.
     static void printWindows();
+    // At a power-off: the windows go to NVS (`utcTime` of the save, 0 when unknown).
+    static void save( uint32_t utcTime );
     // A PWR wake from always-on, in the same log: the owner presses PWR at each look, so that a
     // miss shows (`lit`: the face was brightened by a look then).
     static void markPowerKey( bool lit );
