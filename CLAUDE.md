@@ -52,6 +52,7 @@ the owner's decisions, constraints and reasons that the code does not say.
 | Sun and Moon, Hijri, prayer times, tide, time zones, alarms | `docs/astronomy.md` |
 | Setup portal, its Wi-Fi, firmware update through it | `docs/portal.md` |
 | Host commands over USB, event log, core dumps, the site | `docs/development.md` |
+| The new 3D-printed case (a design on paper) | `docs/case.md` |
 | Pins, registers, measurements (100 KB: never whole, only the sections needed) | `docs/hardware.md`, with the `hardware-work` skill |
 | Why a feature was designed so (history, may be outdated) | `docs/superpowers/specs/`, `plans/` |
 

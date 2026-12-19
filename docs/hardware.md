@@ -93,6 +93,37 @@ to VCC-RTC; official example uses `CONFIG_PMU_INTERRUPT_PIN=-1`), PCF85063 CLKOU
 - AXP VBACKUP (pin 27, net VBAT2) has only CP9 2.2 µF; no backup cell is fitted [SCH].
 - Battery: MX1.25 connector; 10k thermistor RP2 on AXP TS [SCH].
 
+### Mechanical dimensions [HW] (2026-12-20)
+
+Heights by the owner's caliper, measured from the face of the cover glass to the top of the part on the board's back:
+
+| Part | Height (mm) |
+|---|---|
+| Battery socket (MX1.25) | 9.8 |
+| Microphones, the highest parts after the socket | 7.3 |
+| USB-C socket | 6.8 |
+| Board without parts | 6.2 |
+
+- Screen and board together are about 46.6 × 38.2 mm (photo in a caliper); Waveshare's drawing gives the glass as
+  46.8 × 38.1 mm (scaled from the vector drawing). The ring around the glass, up to 50.8 × 42.0 mm, belongs to
+  the back shell: the screen part drops into the shell like a lid, and two screws from the back go into brass inserts
+  in its plastic frame. The frame's side is 5.20 mm high, with feet that go into the board.
+- Places on the board, from the same photo, ±1 mm. The first value is the distance from the 12 o'clock end of the
+  glass, the second from its edge on the card slot side:
+
+  | Part | From 12 o'clock | From the card slot edge |
+  |---|---|---|
+  | Antenna (red chip antenna) | 4–6 | 4–12 |
+  | Battery socket with its pins | 4–12.5 | 14–21 |
+  | USB-C socket | 19–28 | at the opposite edge |
+  | Speaker pads | 39–41 | 2–7 |
+  | Microphones | 4–8 and 39–42.5 | 33–37 |
+  | Screw holes | 1.4 and 45.4 | 18 |
+
+- The battery plug enters its socket from the card slot side. Seen from the back with the 12 o'clock end to the left
+  and the USB-C socket down, minus is the left pin and plus the right one (silkscreen).
+- The card slot's opening in the stock case is 18–32 mm along the 50.8 mm edge (Waveshare's drawing).
+
 ## 3. Device Notes
 
 ### QMI8658A IMU (`0x6B`, SA0 = GND)
@@ -820,7 +851,8 @@ ESP32-S3 I2S (MCLK GPIO16, SCLK 41, LRCK 45, DOUT 40) → ES8311 DAC → NS4150B
 (CTRL GPIO46, 10k pull-down) → speaker on P5/P6. The amplifier's input comes only from the
 ES8311, so a beep needs the codec and I2S running; a GPIO tone cannot reach the speaker. The
 speaker's impedance, size and response are published nowhere (Waveshare: "onboard speaker").
-Measured [HW, 2026-11-20, owner]: a box speaker 15 × 10.5 × 4.73 mm, marked "AC21021 1A2" and
+Measured [HW, 2026-11-20, owner]: a box speaker 15 × 10.5 × 4.73 mm (4.0 mm without its double-sided
+tape, 2026-12-20; the sound port is in the large face), marked "AC21021 1A2" and
 "129Z1" (part not identified), coil resistance 7 Ω, so an 8 Ω part.
 
 - NS4150B [NS4150B DS V1.1, pp. 2–7]: supply 3.0–5.0 V (here VCC3V3); quiescent 3.0 mA typ at

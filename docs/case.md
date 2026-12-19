@@ -1,0 +1,56 @@
+# The New Case
+
+A slim 3D-printed case with a leather strap, to replace the stock case. State on 2026-12-20: **designed on paper;
+nothing is printed or tried yet**. Sizes are in mm and come from the measurements in `docs/hardware.md`
+("Mechanical dimensions"); walls and gaps are proposals.
+
+| | Stock case | New case |
+|---|---|---|
+| Height | 13.6 | 9.0 |
+| Round the wrist | 50.8 | 40.8 (44.8 at the speaker) |
+| Along the arm | 42.0 | 62.3 |
+
+## Decisions
+
+- **Turned by 90 degrees.** The long side lies along the arm, with the 12 o'clock end (the antenna) towards the hand, and
+  the case grows towards the elbow. On a small wrist the stock size round the wrist looks and feels bulky. The text
+  has to run along the arm, so the firmware needs a landscape picture.
+- **One-piece shell.** The cell goes in first through the opening for the screen; the screen drops in like a lid and two
+  screws hold it from the back.
+- **Cell:** one Sertec 601230 (6 × 12 × 32 with its protection circuit, 200 mAh on the label), lying flat across the
+  elbow end. The corners there have a radius of 6.1: a larger radius would leave an empty space behind the cell.
+- **Battery socket:** it stays, its plastic ground down from 9.8 to 8.6, with a wall of 0.4 over it. It alone sets the
+  height; the next part is the microphone at 7.3. Grinding cannot be undone, so it is done last.
+- **Speaker:** today's part, upright in front of the card slot, outside the shell. Its metal body is the wall: it is held
+  at its two ends and sounds outwards.
+- **Strap:** 24 wide leather, no buckle and nothing hard under the wrist. One end is fixed to the case on the side of
+  the keys and USB-C, under a thin flange, because a hook there would cover them. The other end is folded round a plastic
+  rod of 3.0 and slides from the side into a hook on the card slot side.
+- **Water:** rain and hand washing, not swimming. No holes for the microphones and the card; glue round the screen, under
+  the screw heads and at the speaker's wires; flexible (TPU) key boots and a USB-C plug; a membrane on the speaker's port;
+  the inside of the shell coated, as filament prints are porous. The first case is fitted without glue.
+- **Print:** filament (PETG), back face down; the 0.4 wall is too thin for resin or powder printing.
+
+## Dropped
+
+- Cell or speaker over the board: 12.1 high at best.
+- The cell on its edge: 14.4 high at that place.
+- Cylindrical cells: not found in Turkish shops.
+- The cell under the wrist with wires in the strap: a hard part there is uncomfortable.
+- A 1.4 dome over the untouched socket, or wires soldered in its place: grinding needs neither.
+
+## Not proven yet
+
+- The 90-degree picture: as far as known the panel only mirrors (`docs/hardware.md`, MADCTL), so the firmware has to
+  turn the picture, in active mode and in always-on. Speed and memory are to be tried before anything is printed.
+- Comfort and balance on the arm with the strap at one end: a cardboard model of 62 × 41 × 9.
+- The rod joint (creeping or wet leather), the 0.4 wall, the Wi-Fi with the speaker about 10 from the antenna, and the
+  seals.
+
+## Next steps
+
+1. The owner wears the cardboard model for a day.
+2. A small trial firmware turns the picture by 90 degrees.
+3. If both are good: buy the cell and the leather, and measure them.
+4. Measure the keys and screws with the caliper, draw the printable model, print a test.
+5. Grind the socket when the case fits.
