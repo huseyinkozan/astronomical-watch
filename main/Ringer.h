@@ -2,10 +2,9 @@
 
 #include <cstdint>
 
-// The alarm's sound (docs/superpowers/specs/2026-11-19-alarms-design.md): beeps alternating
-// 1000 and 1500 Hz (the speaker's loudest regions), 100 ms with 150 ms of silence, rising from
-// -18 dB by 3 dB every 2 s to -12 dB, for at most 60 s. A task of its own plays them while the
-// main task keeps the display and the keys.
+// The alarm's sound (docs/superpowers/specs/2026-11-19-alarms-design.md): a marimba phrase
+// (Melody::Alarm) rising from -18 dB by 3 dB every 2 s to -12 dB, for at most 60 s. A task
+// of its own plays it while the main task keeps the display and the keys.
 class Ringer
 {
 public:
@@ -33,8 +32,8 @@ public:
     // played, while another sound plays. Does not wait.
     bool signal( int beeps, int toneMs );
 
-    // The power-on sound (three rising notes) or, with `on` false, the power-off sound (falling), about
-    // 0.6 s at the lowest level; as signal() otherwise.
+    // The power-on sound (a small bell, three rising notes) or, with `on` false, the power-off sound
+    // (falling), at the alarm's lowest level; as signal() otherwise.
     bool chime( bool on );
 
     // Stops the sound and waits until the codec is in its power-down state.

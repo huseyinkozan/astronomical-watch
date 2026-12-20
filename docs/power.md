@@ -49,7 +49,7 @@ measured. The measurements themselves are in `docs/hardware.md`.
     the PCF85063 keeping time and charging in the off state included (docs/hardware.md).
     **PWR held** in active mode powers the watch off whatever the settings (`runActiveMode`, `main/PowerOffWindow.*`;
     design `docs/superpowers/specs/2026-12-20-power-off-window-design.md`): after 1 s a ring fills, releasing the
-    key cancels, at 4.8 s the falling sound plays and the watch is off once the key is released. The order is
+    key cancels, at 4.5 s the falling sound plays and the watch is off once the key is released. The order is
     tight: the sound and the event log must end before the AXP2101 cuts the power itself at 6 s. A short press
     therefore acts at its release. `powerOff` always waits for the release, because a key still held switches the
     AXP2101 on again. No alarm rings from off; the window says so while one is set. The rising sound plays only at

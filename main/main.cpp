@@ -71,7 +71,7 @@ static const uint32_t s_bootLongMs = 1000;
 // PWR held this long shows the power-off window, then powers the watch off: the sound and the
 // log must end before the AXP2101 cuts the power at 6 s.
 static const int s_powerHoldShowMs = 1000;
-static const int s_powerHoldOffMs = 4800;
+static const int s_powerHoldOffMs = 4500;
 // The press that woke the watch: it began before the ESP32 started (an estimate), and a somewhat
 // long one must not show the window.
 static const int s_wakePressLeadMs = 800;

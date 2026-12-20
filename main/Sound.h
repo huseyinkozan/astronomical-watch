@@ -2,6 +2,7 @@
 
 #include <cstdint>
 
+#include "Melody.h"
 #include "esp_err.h"
 
 // The speaker: ESP32 I2S (transmit only) -> ES8311 DAC -> NS4150B amplifier (GPIO46).
@@ -26,6 +27,9 @@ public:
     esp_err_t tone( int frequency, int milliseconds, bool square );
 
     esp_err_t silence( int milliseconds );
+
+    // The whole melody, or until `stop` turns true (a block of 16 ms at most).
+    esp_err_t play( const Melody &melody, const volatile bool &stop );
 
     // Test (CONFIG_WATCH_SOUND_TEST): the DAC in its low-power modes as well.
     void lowPowerCodec();

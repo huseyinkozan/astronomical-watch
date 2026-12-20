@@ -25,6 +25,7 @@ static bool s_channelEnabled = false;
 // One block of samples: 16 ms at 16 kHz, written while the DMA plays the previous one.
 static const int s_blockSamples = 256;
 static int16_t s_block[s_blockSamples];
+static float s_mix[s_blockSamples];
 
 esp_err_t Sound::start()
 {
@@ -185,6 +186,25 @@ esp_err_t Sound::silence( int milliseconds )
     int done = 0;
     while ( done < total ) {
         const int count = total - done < s_blockSamples ? total - done : s_blockSamples;
+        const esp_err_t err = write( s_block, count );
+        if ( err != ESP_OK ) {
+            return err;
+        }
+        done += count;
+    }
+    return ESP_OK;
+}
+
+esp_err_t Sound::play( const Melody &melody, const volatile bool &stop )
+{
+    const int total = SampleRate * melody.lengthMs / 1000;
+    int done = 0;
+    while ( done < total && !stop ) {
+        const int count = total - done < s_blockSamples ? total - done : s_blockSamples;
+        melody.render( SampleRate, done, s_mix, count );
+        for ( int i = 0; i < count; ++i ) {
+            s_block[i] = static_cast<int16_t>( 32000.0f * s_mix[i] );
+        }
         const esp_err_t err = write( s_block, count );
         if ( err != ESP_OK ) {
             return err;

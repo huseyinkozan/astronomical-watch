@@ -53,6 +53,7 @@ holds these rules: at most four alarms, a clock time or one of 17 sky events (th
 and the prayer times) with up to ±120 min, the weekdays it rings on (none: once, then it switches itself off),
 a due time rung up to 10 min late and skipped later. They are defined in the portal (`main/AlarmStore.*`) and
 switched on the clock page's last part, Alarms. There is no vibration motor on the board: `main/Ringer.*`
-beeps 1000/1500 Hz (the speaker's loudest region, docs/hardware.md, "Speaker and alarm sound"), from -18 dB to
+plays a marimba phrase of 880 to 1568 Hz (`main/Melody.*`, host-tested; the speaker's loudest region is about 800 to
+1600 Hz, docs/hardware.md, "Speaker and alarm sound"), from -18 dB to
 at most -12 dB (the meter: -6 dB drew 0.17 A, full scale browned the board out), through `main/Sound.*`, for
 at most 60 s; a tap, PWR or BOOT stops it. Design: `docs/superpowers/specs/2026-11-19-alarms-design.md`.
