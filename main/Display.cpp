@@ -2521,6 +2521,31 @@ void Display::hideAlarm()
     bsp_display_unlock();
 }
 
+void Display::showPowerOff( int permille, bool alarmLost )
+{
+    // Without the lock this step is left out; the next comes 20 ms later.
+    if ( m_started && bsp_display_lock( s_lockTimeoutMs ) ) {
+        m_powerOff.show( permille, alarmLost );
+        bsp_display_unlock();
+    }
+}
+
+void Display::showPoweredOff()
+{
+    if ( m_started && bsp_display_lock( s_lockTimeoutMs ) ) {
+        m_powerOff.showDone();
+        bsp_display_unlock();
+    }
+}
+
+void Display::hidePowerOff()
+{
+    if ( m_started && bsp_display_lock( 1000 ) ) {
+        m_powerOff.hide();
+        bsp_display_unlock();
+    }
+}
+
 bool Display::alarmTapped() const
 {
     return m_alarmTapped;

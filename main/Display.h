@@ -6,6 +6,7 @@
 #include "Rtc.h"
 #include "Settings.h"
 #include "ClockPages.h"
+#include "PowerOffWindow.h"
 #include "CornerView.h"
 #include "FaceConfig.h"
 #include "FacePage.h"
@@ -215,6 +216,11 @@ public:
     void hideAlarm();
     bool alarmTapped() const;
 
+    // PWR held (PowerOffWindow): the ring filled to `permille`, the last picture, and away again.
+    void showPowerOff( int permille, bool alarmLost );
+    void showPoweredOff();
+    void hidePowerOff();
+
     // For the event log: touch presses since start(), and whether touch input started.
     int touches() const;
     bool touchStarted() const;
@@ -339,6 +345,7 @@ private:
     lv_obj_t *m_alarmName = nullptr;
     volatile bool m_alarmTapped = false;
     static void onAlarmPressed( lv_event_t *event );
+    PowerOffWindow m_powerOff;
     Setup m_setup = {};
     char m_setupTexts[SetupInfoRows][40] = {};
     // A long press on the watch face, then a drag: vertically the active brightness,

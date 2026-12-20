@@ -546,6 +546,12 @@ public:
         RaiseTestFound,  // "Found (%d)"
         RaiseTestHint,
         RaiseTestOff,
+        // The window while PWR is held (PowerOffWindow).
+        PoweringOff,
+        ReleaseToCancel,
+        AlarmWillNotRing,
+        PoweredOff,
+        ReleaseKey,
         TextCount
     };
 

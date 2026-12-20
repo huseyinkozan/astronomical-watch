@@ -81,6 +81,7 @@ public:
         CycleHidden,     // all hidden by default: the page stays out of the launcher until shown
         TideInterval,    // minutes from the Moon's transit to high water at the place (Tide); -1: off
         RaiseWake,       // a raised wrist shows the time: 0 off, 1 low, 2 medium, 3 high sensitivity
+        PowerSound,      // 1: a short sound at power-on and at the power-off by a held PWR (Ringer::chime)
         ItemCount
     };
 

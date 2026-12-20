@@ -47,6 +47,13 @@ measured. The measurements themselves are in `docs/hardware.md`.
     the PWR key and powers the watch on into active mode. The press must last at least 512 ms (REG27 ONLEVEL,
     kept while a battery is present), so a brief touch does not switch the watch on. Validated on the board,
     the PCF85063 keeping time and charging in the off state included (docs/hardware.md).
+    **PWR held** in active mode powers the watch off whatever the settings (`runActiveMode`, `main/PowerOffWindow.*`;
+    design `docs/superpowers/specs/2026-12-20-power-off-window-design.md`): after 1 s a ring fills, releasing the
+    key cancels, at 4.8 s the falling sound plays and the watch is off once the key is released. The order is
+    tight: the sound and the event log must end before the AXP2101 cuts the power itself at 6 s. A short press
+    therefore acts at its release. `powerOff` always waits for the release, because a key still held switches the
+    AXP2101 on again. No alarm rings from off; the window says so while one is set. The rising sound plays only at
+    a real power-on (`ESP_RST_POWERON`), not at a wake; both have one setting, in the portal (`Settings::PowerSound`).
   - **Alarm pending**: while an alarm or countdown is set, the watch does not power off: nothing on the board
     can power the AXP2101 on at a set time (the PCF85063 INT reaches only GPIO39, which cannot wake from deep
     sleep either). Instead the ESP32 deep-sleeps with one timer wake for the next alarm, waking a little early

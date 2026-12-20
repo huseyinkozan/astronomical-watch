@@ -193,6 +193,8 @@
   <select id="usbStayOn"></select>
   <label for="bootCounter" data-tr="Araçlar sayfasının sayacında BOOT tuşu">BOOT key on the Tools page's counter</label>
   <select id="bootCounter"></select>
+  <label for="powerSound" data-tr="Açılış ve kapanış sesi">Sound at power-on and power-off</label>
+  <select id="powerSound"></select>
   <label for="devMode" data-tr="Geliştirme modu (olay kaydına daha çok kayıt)">Development mode (more entries in the watch's event log)</label>
   <select id="devMode"></select>
   <label for="isha" data-tr="Yatsı vakti için Güneş açısı">Night prayer (isha) ends twilight at</label>
@@ -381,6 +383,7 @@ function fillLists() {
   fill($('devMode'), [[0, off], [1, on]], keep('devMode'));
   fill($('usbStayOn'), [[1, on], [0, off]], keep('usbStayOn'));
   fill($('bootCounter'), [[1, t('Counts (+1)', 'Sayar (+1)')], [0, t('Goes back', 'Geri gider')]], keep('bootCounter'));
+  fill($('powerSound'), [[1, on], [0, off]], keep('powerSound'));
   fill($('nightMode'), [[1, t('Auto', 'Oto')], [0, off]], keep('nightMode'));
   fill($('raiseWake'), [[0, off], [1, t('Low', 'Düşük')], [2, t('Medium', 'Orta')], [3, t('High', 'Yüksek')]], keep('raiseWake'));
   fill($('isha'), [[17, t('17° (Turkey)', '17° (Türkiye)')], [16, '16°']], keep('isha'));
@@ -1100,7 +1103,7 @@ setInterval(() => { $('now').textContent = t('This device: ', 'Bu cihaz: ') + ne
 fetch('/api/state').then((r) => r.json()).then((s) => {
   if (s.language !== undefined) setLanguage(s.language);
   $('version').textContent = s.version || '?';
-  for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'mirror', 'bootCounter', 'raiseWake']) if (s[id] !== undefined) $(id).value = String(s[id]);
+  for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'mirror', 'bootCounter', 'raiseWake', 'powerSound']) if (s[id] !== undefined) $(id).value = String(s[id]);
   setEquipment(s);
   setOrders(s);
   if (s.faceItems) faceLimits = s.faceItems;
@@ -1205,7 +1208,7 @@ $('save').addEventListener('click', async () => {
   try {
     await saveCard();
     const fields = new URLSearchParams();
-    for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'offset', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'language', 'mirror', 'bootCounter', 'raiseWake']) fields.set(id, $(id).value);
+    for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'offset', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'language', 'mirror', 'bootCounter', 'raiseWake', 'powerSound']) fields.set(id, $(id).value);
     equipmentFields(fields);
     // The own zone's clock changes, unless the offset was set by hand.
     const home = zoneValid(homeZone) ? zoneInfo(homeZone) : null;

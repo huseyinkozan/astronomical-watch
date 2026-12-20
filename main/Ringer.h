@@ -33,6 +33,10 @@ public:
     // played, while another sound plays. Does not wait.
     bool signal( int beeps, int toneMs );
 
+    // The power-on sound (three rising notes) or, with `on` false, the power-off sound (falling), about
+    // 0.6 s at the lowest level; as signal() otherwise.
+    bool chime( bool on );
+
     // Stops the sound and waits until the codec is in its power-down state.
     void stop();
 

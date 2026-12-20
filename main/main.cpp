@@ -68,6 +68,14 @@ static const gpio_num_t s_powerKeyGpio = GPIO_NUM_10;
 static const gpio_num_t s_bootKeyGpio = GPIO_NUM_0;
 static const uint32_t s_bootPressMs = 40;
 static const uint32_t s_bootLongMs = 1000;
+// PWR held this long shows the power-off window, then powers the watch off: the sound and the
+// log must end before the AXP2101 cuts the power at 6 s.
+static const int s_powerHoldShowMs = 1000;
+static const int s_powerHoldOffMs = 4800;
+// The press that woke the watch: it began before the ESP32 started (an estimate), and a somewhat
+// long one must not show the window.
+static const int s_wakePressLeadMs = 800;
+static const int s_wakePressShowMs = 2000;
 
 static Axp2101 s_pmu;
 static DeepSleep s_deepSleep;
@@ -532,6 +540,19 @@ static bool pollHostCommands()
             s_motion.init( bsp_i2c_get_handle() );
             const esp_err_t err = s_motion.setStreaming( s_accelLog );
             ESP_LOGI( TAG, "Accelerometer log %s: %s", s_accelLog ? "on" : "off", esp_err_to_name( err ) );
+            continue;
+        }
+        // "x <permille> <alarm>": the power-off window (1000: its last picture, -1: away).
+        int powerOffPermille = 0;
+        int powerOffAlarm = 0;
+        if ( sscanf( s_hostLine, "x %d %d", &powerOffPermille, &powerOffAlarm ) == 2 ) {
+            if ( powerOffPermille < 0 ) {
+                s_display.hidePowerOff();
+            } else if ( powerOffPermille >= 1000 ) {
+                s_display.showPoweredOff();
+            } else {
+                s_display.showPowerOff( powerOffPermille, powerOffAlarm != 0 );
+            }
             continue;
         }
         if ( s_hostLine[0] == 'Q' && s_hostLine[1] == '\0' ) {
@@ -1373,9 +1394,9 @@ static bool powerKeyMissed( bool &flagsCleared, bool gpioSawPress )
 }
 
 // Active mode: the display shows the pages until the display timeout has passed since the
-// start or the last touch, or until a new PWR press. The press that woke the watch may still
-// be held; only a later press counts.
-// Returns 1 at the display timeout, 2 at a PWR press (EventLog::ActiveEnd codes).
+// start or the last touch, or until a new short PWR press (at its release). PWR held shows the
+// power-off window; the press that woke the watch may still be held and counts for that only.
+// Returns the EventLog::ActiveEnd code.
 // The name shown while an alarm rings: the event and its offset, "Alarm", or the countdown.
 static void alarmName( int which, char *text, int size )
 {
@@ -1588,9 +1609,30 @@ static void readRtcNow()
     s_rtcNow = read ? unixTime( time ) : 0;
 }
 
+// An alarm on or the countdown running, as set now (s_plan is of the last planning).
+static bool alarmOn()
+{
+    for ( int i = 0; i < s_alarms.count; ++i ) {
+        if ( s_alarms.alarms[i].on ) {
+            return true;
+        }
+    }
+    int64_t endMs = 0;
+    bool stopwatch = false;
+    return s_display.timers( endMs, stopwatch ) && endMs > 0;
+}
+
+// runActiveMode's code for PWR held (EventLog::ActiveEnd).
+static const int s_endPowerHold = 4;
+
 static int runActiveMode()
 {
     int lastLevel = gpio_get_level( s_powerKeyGpio );
+    bool wakePress = lastLevel == 1;
+    bool keyHeld = wakePress;
+    int64_t keyDownUs = -s_wakePressLeadMs * 1000;
+    bool powerOffShown = false;
+    bool alarmLost = false;
     // An input, its pull left as it is: R8 holds the line high.
     gpio_set_direction( s_bootKeyGpio, GPIO_MODE_INPUT );
     uint32_t bootHeldMs = 0;
@@ -1654,9 +1696,36 @@ static int runActiveMode()
             } else if ( axis >= 0 ) {
                 s_display.toggleMirror( axis );
             } else if ( level == 1 ) {
-                s_deepSleep.addEvent( DeepSleep::Event::PowerKeyPressed );
-                ESP_LOGI( TAG, "PWR press: active mode ends" );
-                return 2;
+                keyHeld = true;
+                wakePress = false;
+                keyDownUs = esp_timer_get_time();
+            }
+        }
+        if ( keyHeld ) {
+            const int heldMs = static_cast<int>( ( esp_timer_get_time() - keyDownUs ) / 1000 );
+            const int showMs = wakePress ? s_wakePressShowMs : s_powerHoldShowMs;
+            activeMs = 0;
+            if ( level == 0 || s_ringing ) {
+                // Released, or an alarm began to ring: it needs the screen.
+                keyHeld = false;
+                if ( powerOffShown ) {
+                    powerOffShown = false;
+                    s_display.hidePowerOff();
+                    ESP_LOGI( TAG, "PWR released after %d ms: no power-off", heldMs );
+                } else if ( !wakePress && !s_ringing ) {
+                    s_deepSleep.addEvent( DeepSleep::Event::PowerKeyPressed );
+                    ESP_LOGI( TAG, "PWR press: active mode ends" );
+                    return 2;
+                }
+            } else if ( heldMs >= s_powerHoldOffMs ) {
+                ESP_LOGI( TAG, "PWR held: power-off" );
+                return s_endPowerHold;
+            } else if ( heldMs >= showMs ) {
+                if ( !powerOffShown ) {
+                    powerOffShown = true;
+                    alarmLost = alarmOn();
+                }
+                s_display.showPowerOff( ( heldMs - showMs ) * 1000 / ( s_powerHoldOffMs - showMs ), alarmLost );
             }
         }
         // BOOT: a short press steps back (Display::back), at the release so that a long press is
@@ -1859,6 +1928,11 @@ static void powerOff( [[maybe_unused]] bool pmuReady, [[maybe_unused]] EventLog:
         // The USB console loses its last lines unless they are flushed before the rails fall.
         fflush( stdout );
         vTaskDelay( pdMS_TO_TICKS( 100 ) );
+        // A key still held would switch the AXP2101 on again (seen in the event log, docs/hardware.md);
+        // held to the end, its own cut-off at 6 s comes first.
+        for ( int i = 0; i < 500 && gpio_get_level( s_powerKeyGpio ) == 1; ++i ) {
+            vTaskDelay( pdMS_TO_TICKS( 20 ) );
+        }
         s_pmu.powerOff();
         ESP_LOGE( TAG, "Power-off failed; entering deep sleep" );
     }
@@ -2758,8 +2832,18 @@ extern "C" void app_main( void )
     }
 #endif
     s_deepSleep.activeModeStarted();
+    const bool powerSound = s_settings.value( Settings::PowerSound ) != 0;
+    if ( powerSound && esp_reset_reason() == ESP_RST_POWERON ) {
+        s_ringer.chime( true );
+    }
     const int64_t activeStartUs = esp_timer_get_time();
     const int endCode = runActiveMode();
+    if ( endCode == s_endPowerHold ) {
+        s_display.showPoweredOff();
+        if ( powerSound ) {
+            s_ringer.chime( false );
+        }
+    }
     // Before any sleep: a ringing alarm stopped properly (the codec to its power-down state),
     // and a change of the definitions made while it rang planned.
     if ( s_ringing ) {
@@ -2781,11 +2865,21 @@ extern "C" void app_main( void )
 #if CONFIG_WATCH_SETUP_PORTAL
     s_portal.stop();
 #endif
+    if ( endCode == s_endPowerHold ) {
+        // The last picture needs a moment to be drawn; stopping the display would end the sound.
+        vTaskDelay( pdMS_TO_TICKS( 150 ) );
+        for ( int i = 0; i < 100 && s_ringer.ringing(); ++i ) {
+            vTaskDelay( pdMS_TO_TICKS( 10 ) );
+        }
+    }
     // No setting can change once LVGL has stopped.
     s_display.stop();
     s_activeEndedAt = rtcUnixTime();
     s_settings.save();
     logEvent( active, pmuReady );
+    if ( endCode == s_endPowerHold ) {
+        powerOff( pmuReady, EventLog::PowerKeyHold );
+    }
 
 #if CONFIG_WATCH_DEV_LOGGING
     if ( s_hostNomoSleepS > 0 ) {

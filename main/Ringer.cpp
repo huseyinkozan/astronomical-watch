@@ -30,6 +30,13 @@ static const int s_sosFrequency = 1000;
 // A short signal instead of the alarm: its tones (0: none) and their length.
 static volatile int s_signalBeeps = 0;
 static volatile int s_signalToneMs = 0;
+// The power-on or power-off sound instead of the alarm: its notes (nullptr: none), C6 E6 G6 and back,
+// in the speaker's loudest region.
+static const int s_noteCount = 3;
+static const int s_noteMs = 110;
+static const int s_risingNotes[s_noteCount] = { 1047, 1319, 1568 };
+static const int s_fallingNotes[s_noteCount] = { 1568, 1319, 1047 };
+static const int *volatile s_notes = nullptr;
 // The metronome instead of the alarm: its clock (period 0: none), set again while it plays.
 static volatile int64_t s_beatStartUs = 0;
 static volatile int64_t s_beatPeriodUs = 0;
@@ -41,10 +48,10 @@ static const int s_accentFrequency = 1500;
 // A beat later than this after its time is left out (the tone would come off the beat).
 static const int64_t s_beatLateUs = 30000;
 
-// The alarm's sound or one of the tools' (SOS, signal, metronome)?
+// The alarm's sound or another (SOS, signal, metronome, power-on or off)?
 static bool toolSound()
 {
-    return s_sosStartUs != 0 || s_signalBeeps != 0 || s_beatPeriodUs != 0;
+    return s_sosStartUs != 0 || s_signalBeeps != 0 || s_beatPeriodUs != 0 || s_notes != nullptr;
 }
 
 // Beeps while the SOS light is on: each tone lasts the whole sign (a dash in one piece, without
@@ -110,6 +117,13 @@ static void ringTask( void * )
             sound.tone( s_sosFrequency, s_signalToneMs, false );
             sound.silence( s_gapMs );
         }
+        if ( s_notes != nullptr ) {
+            for ( int i = 0; i < s_noteCount && !s_stopRequested; ++i ) {
+                sound.tone( s_notes[i], s_noteMs, false );
+            }
+            // The DMA still holds the last note's end.
+            sound.silence( 100 );
+        }
         const int64_t startUs = esp_timer_get_time();
         int beep = 0;
         int volume = s_firstVolume;
@@ -144,12 +158,13 @@ static void waitForEnd()
     }
 }
 
-static bool startTask( int64_t sosStartUs, int signalBeeps, int signalToneMs, int64_t beatPeriodUs )
+static bool startTask( int64_t sosStartUs, int signalBeeps, int signalToneMs, int64_t beatPeriodUs, const int *notes = nullptr )
 {
     s_sosStartUs = sosStartUs;
     s_signalBeeps = signalBeeps;
     s_signalToneMs = signalToneMs;
     s_beatPeriodUs = beatPeriodUs;
+    s_notes = notes;
     s_stopRequested = false;
     s_finished = false;
     s_running = true;
@@ -230,6 +245,14 @@ bool Ringer::signal( int beeps, int toneMs )
         return false;
     }
     return startTask( 0, beeps, toneMs, 0 );
+}
+
+bool Ringer::chime( bool on )
+{
+    if ( s_running ) {
+        return false;
+    }
+    return startTask( 0, 0, 0, 0, on ? s_risingNotes : s_fallingNotes );
 }
 
 bool Ringer::ringing() const
