@@ -43,14 +43,13 @@ nothing is printed or tried yet**. Sizes are in mm and come from the measurement
 
 - The 90-degree picture: as far as known the panel only mirrors (`docs/hardware.md`, MADCTL), so the firmware has to
   turn the picture, in active mode and in always-on. Speed and memory are to be tried before anything is printed.
-- Comfort and balance on the arm with the strap at one end: a cardboard model of 62 × 41 × 9.
+- Comfort and balance on the arm with the strap at one end: the first print shows it (the owner skips a cardboard model).
 - The rod joint (creeping or wet leather), the 0.4 wall, the Wi-Fi with the speaker about 10 from the antenna, and the
   seals.
 
 ## Next steps
 
-1. The owner wears the cardboard model for a day.
-2. A small trial firmware turns the picture by 90 degrees.
-3. If both are good: buy the cell and the leather, and measure them.
-4. Measure the keys and screws with the caliper, draw the printable model, print a test.
-5. Grind the socket when the case fits.
+1. A small trial firmware turns the picture by 90 degrees.
+2. If it is good: buy the cell, the leather and the other parts, and measure them.
+3. Measure the keys and screws with the caliper, draw the printable model, print a test and wear it.
+4. Grind the socket when the case fits.
