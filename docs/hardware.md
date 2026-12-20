@@ -313,7 +313,8 @@ Raise to wake in the product (`main/RaiseWake.*`) [HW, 2026-12-13]:
   of 12 and 12 of 12 with the motion wake counted as the movement. With the back-off of 2 to 60 s:
   9 in each, the ESP32 awake 13 to 16 % of that time of nearly constant movement; with 0.5 to 4 s
   10, 11 and 11, awake 26 to 27 %.
-- Open: the currents (dark mode between wakes, always-on with Raise on against off), by the meter.
+- Currents by the meter: dark mode 1.4 mA between wakes (section "Battery current measured with a meter"). Open:
+  always-on with Raise on against off, and the average while worn.
 
 Motion check (M6, `main/Motion.*`) [HW, 2026-11-12]:
 - One reading: CTRL1 = `0x40` (oscillator on, address auto-increment, little-endian, INT pins
@@ -923,8 +924,8 @@ tape, 2026-12-20; the sound port is in the large face), marked "AC21021 1A2" and
   owner's choice after the current readings below), at most
   60 s, the codec's ADC side powered down (0x0E `0x6A`, 0x0D `0x31` read back after start), the
   amplifier switched on once per ringing. The codec ends each ringing with the driver's suspend
-  sequence (0x0D `0xFC`). **Open:** the battery current while ringing and the sleep current after
-  a ringing (the PDN_VREF question of section 4) are not yet measured.
+  sequence (0x0D `0xFC`). The sleep current after a ringing
+  is not higher but lower (0.9 against 1.38 mA, 2026-12-20, section 4). The battery current while ringing is 60-80 mA.
 - Panel deep standby from normal mode (`Panel::sleep`, for the alarm pending sleep without the
   face): display off (0x28), sleep in (0x10), 120 ms, deep standby (0x4F `0x01`); every active
   start resets the panel. On the board the panel started normally after it [HW]; its current in
@@ -946,7 +947,8 @@ guided tests `m2` (until commit `dd54aec`) and `off` after a full power cycle [H
 
 - After each later deep-sleep wake the IMU and RTC still answer on I2C: switching the unused rails
   off does not disturb the bus [HW].
-- **The codecs are left at their reset state.** After a power cycle they read their datasheet
+- **The codecs were left at their reset state** until 2026-12-20; since then the ES8311 is started and suspended once
+  (`suspendCodec`), which saves about 0.5 mA in sleep (meter readings below). After a power cycle they read their datasheet
   reset values [HW]: ES8311 0x14 `0x10`, 0x0E `0x6A`, 0x0D `0xFC`, 0x01 `0x00` (analog blocks
   already powered down); ES7210 0x40 `0x80`, 0x01 `0x20`, 0x06 `0x00`. A power-down step was
   tried in battery run C (ES8311: 0x14 `0x00`, 0x0E `0x6E`, 0x0D `0xF8`, 0x01 `0x00`; ES7210:
@@ -1197,8 +1199,38 @@ with the bridge on are meaningless (the meter then carries only part of the curr
 - The minute wakes (about 0.25 s at tens of mA) add roughly 0.2–0.3 mA on average (estimate), so
   always-on averages about 4 mA; the slope estimate of runs F and V (about 3.2 mA) was about 20 %
   low. With the cell behaving like about 150 mAh (run R), always-on alone lasts about 35–40 h.
-- Not yet measured: active mode (200 mA range, with the bridge off only while the display is on)
-  and the board's floor with the panel off.
+- **2026-12-20, always-on with Raise off: 4.3 mA** between minute wakes (the owner's reading; a Mastech MY68 on its mA
+  position, an MTS102 switch as the bridge, the new HB532729ECW cell; brightness not noted). It is the base for the
+  reading with Raise on, taken with the same rig. With the bridge closed the meter shows 0.01 mA: not a current of
+  the watch.
+- 2026-12-20, same rig, always-on off and Raise on (dark mode): **1.4 mA** with the panel off, the watch not moved;
+  about **4 mA** while a look shows the face. Worn, the motion and still wakes (about one a second) come on top; their
+  average is not measured.
+- 2026-12-20, same rig, active mode with the display on: **36-40 mA**, fluctuating.
+- 2026-12-20, same rig, µA position, off: **about 150 µA** after holding PWR for 6 s and **150-160 µA** after the
+  firmware's own power-off, against 0.05 mA on 2026-11-19 with another meter, cell and build. The way of switching
+  off makes no difference, so a long-press IRQ left latched by the hold is not the cause. The mA position reads
+  the same, about 0.15 mA. Open: why it is more than the 0.05 mA of 2026-11-19.
+- 2026-12-20, same rig, µA position, alarm sleep (an alarm was set, so the watch did not power off): **about
+  1600 µA**. The meter's voltage drop on this position is large at such a current, so it is not comparable with the
+  1.4 mA of the dark mode, read on the mA position.
+- 2026-12-20, same rig, mA position, alarm sleep: **1.38 mA** before and **0.9 mA after a countdown had rung** (stopped
+  by a tap, the same alarm still pending): about 0.5 mA less. Repeated after a 6 s power-off: about 1.4 mA,
+  about 1.4 mA again after another wake without sound, about 0.9 mA after the countdown had rung. So the sound makes the
+  difference, not the wake. Suspect (the register is not isolated): the ES8311 draws this at its power-on state, and the driver's start and suspend
+  (`Sound::start`, `Sound::stop`) leave it in a lower one that lasts through deep sleep. `es8311_suspend()` writes more
+  registers than run M did (among them 0x00, 0x12, 0x0E `0xFF`), and `es8311_open()` others (0x10, 0x11, 0x44).
+  `Peripherals::quiesceOnce` therefore starts and suspends the codec once after each power-on, the amplifier off.
+  **With it the alarm sleep reads 0.9 mA without any sound played**, and 0.9 mA again after a countdown had rung; the
+  alarm still sounds (release build, 2026-12-20). All readings above this one were taken without it.
+- 2026-12-20, same rig, the alarm sound playing: **60-80 mA**, fluctuating.
+- 2026-12-20, the event log: with always-on and Raise off and no alarm pending, holding PWR for 6 s did not leave the
+  watch off. Each press ended active mode with the firmware's power-off (REG21 software), and the next boot was by the
+  PWR key: most likely the key, still held for the 512 ms of ONLEVEL, switched the AXP2101 on again. With an alarm pending the
+  watch goes to sleep instead, and the 6 s hold works (REG21 PWR key hold). A short press switches it off.
+- The same log shows boots by "battery insert" during the meter session, one at 22:11 and two later with the RTC's time
+  lost: the rig interrupted the battery. Without the time no alarm is pending, so the watch powers off instead of sleeping.
+- Not yet measured: always-on with Raise on, and the dark mode's average while worn.
 
 ## 5. Open Questions
 
@@ -1234,6 +1266,7 @@ with the bridge on are meaningless (the meter then carries only part of the curr
    with ALDO2 off (REG10 off-discharge on, so DSI_PWR_EN is low), the AXP2101 ADCs and gauge
    (run O), the TS current source (off at power-on, REG50), the floating USB pads (run S), the
    AXP2101 backup charger (off, REG18 = 0x0A), the AXP2101 sleep mode (run T).
+   Answered in part 2026-12-20: about 0.5 mA of it was the ES8311 in its power-on state (section 4, meter readings).
 8. What is the real capacity of the cell (about 100–150 mAh in use against the 400 mAh label;
    issue #6)? The early charge termination (125 mA at power-on, now 25 mA; AXP2101 section)
    explains only a few percent: the rest voltage rose from about 4.10–4.11 V to about 4.155 V

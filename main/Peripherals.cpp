@@ -1,5 +1,6 @@
 #include "Peripherals.h"
 
+#include "Sound.h"
 #include "bsp/esp32_s3_touch_amoled_2_06.h"
 #include "driver/gpio.h"
 #include "driver/rtc_io.h"
@@ -291,6 +292,17 @@ static bool stopRtcClockOut( i2c_master_bus_handle_t bus )
     return ok;
 }
 
+// The ES8311 draws about 0.5 mA in deep sleep from its power-on state, but not after the driver has
+// started and suspended it once (docs/hardware.md, section 4). Silent: the amplifier stays off.
+static bool suspendCodec()
+{
+    Sound sound;
+    const esp_err_t err = sound.start();
+    sound.stop();
+    ESP_LOGI( TAG, "Codec started and suspended: %s", esp_err_to_name( err ) );
+    return err == ESP_OK;
+}
+
 // After a deep-sleep wake: the devices that stay reachable must still answer.
 struct IdRegister
 {
@@ -392,7 +404,7 @@ void Peripherals::quiesceOnce( i2c_master_bus_handle_t bus, Axp2101 &pmu )
 #endif
         return;
     }
-    int steps = 6;
+    int steps = 7;
     int passed = 0;
     passed += sleepTouchController( bus ) ? 1 : 0;
     passed += standbyPanel() ? 1 : 0;
@@ -401,6 +413,7 @@ void Peripherals::quiesceOnce( i2c_master_bus_handle_t bus, Axp2101 &pmu )
     passed += pmu.disableUnusedRails() == ESP_OK ? 1 : 0;
     passed += pmu.limitIrqs() == ESP_OK ? 1 : 0;
     logChipIds( bus );
+    passed += suspendCodec() ? 1 : 0;
 #if CONFIG_WATCH_CODEC_POWER_DOWN
     ++steps;
     passed += powerDownCodecs( bus ) ? 1 : 0;

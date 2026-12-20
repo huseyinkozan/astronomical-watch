@@ -33,8 +33,9 @@ measured. The measurements themselves are in `docs/hardware.md`.
     bit6 (the engine's still flag), and a No-Motion engine that cannot be armed falls back to wake-on-motion. With the always-on face off this is
     the **dark mode**: the panel in deep standby and ALDO2 off, the face only for a look, the motion and battery
     checks every 10 min; it powers off as always-on does. Only one engine is armed at a time, and it must end
-    (`RaiseWake::disarm`) before any other accelerometer reading. Not low-power by evidence yet: the meter
-    readings are open. The event log counts the wakes (motion and still) and looks. Worn, the watch wakes about once a
+    (`RaiseWake::disarm`) before any other accelerometer reading. By the meter the dark mode draws
+    1.4 mA at rest, against 4.3 mA of always-on, both before the codec's suspend at power-on (`suspendCodec`), which took
+    0.5 mA off the alarm sleep (1.4 to 0.9 mA); the average while worn is not measured. The event log counts the wakes (motion and still) and looks. Worn, the watch wakes about once a
     second, so the debug ring in RTC memory keeps only the last 160 looks (with their angle) and PWR presses;
     a software power-off saves it to NVS (`RaiseWake::printWindows`, read by `tools/read_events.py`;
     `docs/development.md`). Each PWR wake from always-on with Raise adds a mark, with whether a look had lit
