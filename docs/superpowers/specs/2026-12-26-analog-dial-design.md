@@ -82,27 +82,27 @@ change. The Moon's picture keeps its 25 px, at which the phase is easy to read, 
 - Internal RAM is tight: glyphs and figures stay in flash, no canvas for the dial, large arrays static and not on the
   LVGL task's stack.
 - `AnalogClock` stays plain C++ with host tests.
-- Always-on lists: `AlwaysOn::MaxSprites` 104 to 132 (26 letters of Roman numerals), `MaxShapes` 440 to 480, 128
-  polygon points: about 1.3 KB together.
+- Always-on lists: `AlwaysOn::MaxSprites` 104 to 112 (a whole numeral is one bitmap), `MaxShapes` 440 to 480, 128
+  polygon points: about 1.1 KB together. The portal's form buffer grows by 1 KB, its page text by 0.6 KB.
 - Sources: JetBrains Mono, Noto Sans Arabic and Noto Sans Symbols (OFL); the constellations are our own stick figures
   from star positions of the Yale Bright Star Catalogue (public domain).
 - Texts in English and Turkish.
 
 ## Approaches
 
-1. **Computed shapes (chosen by the owner).** `AnalogClock` returns lines, discs, rings, polygons, glyphs and figures
-   for any radius. Both faces draw the same list, so they match. The always-on face needs a polygon fill.
+1. **Computed shapes (chosen by the owner).** `AnalogClock` gives lines, discs, rings, polygons, glyphs and figures
+   for any radius. Both faces draw the same parts, so they match. The always-on face needs a polygon fill.
 2. **Ready pictures.** Less drawing code, but hands must be turned to any angle, and each dial size needs its own set.
 
 ## Parts
 
 - **`FaceConfig`**: `Page::analog` becomes `hands`, `ring`, `marks`, `numerals`, `positions` and `colours[8]`; flags for
   One hand and the zodiac order. A page is 34 numbers in `encode()` (22 today). `valid()` and `clamp()` cover each.
-- **`AnalogClock`**: the list of parts for a page's settings, a radius and a time, each with its colour part
-  (ring, mark, numeral, hand). One place holds the rules above.
+- **`AnalogClock`**: the parts for a page's settings, a radius and a time, handed one by one to a callback (no list
+  in RAM), each with its colour part (ring, mark, numeral, hand). One place holds the rules above.
 - **Constellations**: a generated table in flash (points and lines, `tools/make_constellations.py`). The always-on
   face takes one shape per figure, not one per line, so its list does not grow.
-- **`FacePage`**: draws the list with LVGL. The two Moon pictures have black corners today and need transparent ones
+- **`FacePage`**: draws the parts with LVGL. The two Moon pictures have black corners today and need transparent ones
   over a background.
 - **`AlwaysOn`**: polygon and figure shapes, and the numerals and signs as glyphs (`tools/make_aod_glyphs.py`).
 - **Portal**: a select per setting; those that do not apply to the page are hidden. Colours are selects with a swatch.
