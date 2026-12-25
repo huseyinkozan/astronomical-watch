@@ -98,8 +98,11 @@ const templateRows = [
 const clockRows = [
   ['face-4', 'Digital: JetBrains Mono', 'Dijital: JetBrains Mono', 'The watch\'s own font.', 'Saatin kendi yazı tipi.'],
   ['face-3', 'Digital: seven segment', 'Dijital: yedi parça', 'Digits of seven segments, drawn by the watch.', 'Saatin çizdiği yedi parçalı rakamlar.'],
-  ['face-0', 'Analog', 'Analog', 'Five styles of hands: classic, bold, fine scale, one hand, plain; a seconds hand on the active face if chosen.',
-   'Beş çeşit akrep ve yelkovan: klasik, kalın, ince bölmeli, tek ibre, çizgisiz; istenirse etkin yüzde saniye kolu.'],
+  ['face-0', 'Analog', 'Analog', 'A dial with hands; a seconds hand on the active face if chosen.',
+   'Akrep ve yelkovanlı bir kadran; istenirse etkin yüzde saniye kolu.'],
+  ['face-dial', 'Analog, composed', 'Analog, parçalı',
+   'The dial from parts of your choice: six kinds of hands, the outer ring, the hour marks (also zodiac signs or constellations), Latin, Arabic or Roman numerals, the colours and a background.',
+   'Kadran seçtiğiniz parçalardan: altı çeşit akrep ve yelkovan, dış halka, saat işaretleri (burç simgeleri ya da takımyıldızlar da olur), Latin, Arap ya da Roma rakamları, renkler ve zemin.', 'v0.0.13'],
   [null, 'None', 'Yok', 'No clock: for a face of the arcs and the texts alone.', 'Saat yok: yalnız yaylar ve yazılarla bir yüz için.'],
 ];
 

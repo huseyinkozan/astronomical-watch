@@ -29,11 +29,19 @@ page's parts), "B entry <flow> <intercourse>", "B newpin" (the new PIN's entry),
 "B legend", "B month <step>" on the cycle page, "R <s>" a test alarm, "K <n> <text>" defines an alarm, "Q"
 ends active mode as without the always-on face, "a 1" / "a 0" prints the accelerometer every 20 ms in active
 mode ("ACC <ms> <x> <y> <z>", the sensor's axes in mg; the guided test "raise"), "H" makes the next PWR wake a
-phantom (it must go back to sleep), "x <permille> <alarm>" shows the power-off window (1000 its last picture, "x -1 0" takes
+phantom (it must go back to sleep), "H <page> <number> <value>" sets one of a face page's 34 numbers
+(`docs/face.md`) and shows it without saving, "A <page>" also prints the counts of the always-on face's lists
+and its drawing time, "x <permille> <alarm>" shows the power-off window (1000 its last picture, "x -1 0" takes
 it away), "W" starves the idle task (the task watchdog must reset the watch). "W
 <tile>" swipes to a tile (0 to 2), "W 3" and "W 4" scroll the launcher down and up; "n <mode>" sets the
 launcher rows' behaviour until the next reset, for comparisons (2 narrowing and dimming, the default; 1
 narrowing only; 0 one width).
+
+## Generated dial data
+
+`main/Constellations.c` (the zodiac's stick figures) comes from `tools/make_constellations.py`, which takes the Yale
+Bright Star Catalogue (its header says where from). The dial's Arabic numerals and zodiac signs come from the Noto
+fonts in `tools/fonts/`, through `tools/make_fonts.sh` and `tools/make_aod_glyphs.py`.
 
 ## The project's site
 
