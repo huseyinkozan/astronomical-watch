@@ -3,9 +3,11 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <vector>
 
 #include "AnalogClock.h"
+#include "Constellations.h"
 #include "FaceConfig.h"
 
 static int s_checks = 0;
@@ -288,8 +290,30 @@ static void combinationTests()
     printf( "Analog clock: at most %d parts\n", most );
 }
 
+// main/Constellations.c, made by tools/make_constellations.py.
+static void constellationTests()
+{
+    bool sound = true;
+    for ( int i = 0; i < 12; ++i ) {
+        const Constellation &figure = constellations[i];
+        sound = sound && figure.starCount >= 2 && figure.starCount <= 20 && figure.lineCount >= 1 && figure.lineCount <= 20;
+        bool fills = false;
+        for ( int n = 0; n < figure.starCount; ++n ) {
+            const ConstellationStar &star = figure.stars[n];
+            fills = fills || abs( star.x ) == 100 || abs( star.y ) == 100;
+            sound = sound && abs( star.x ) <= 100 && abs( star.y ) <= 100 && star.radius >= 1 && star.radius <= 3;
+        }
+        for ( int n = 0; n < figure.lineCount; ++n ) {
+            sound = sound && figure.lines[n][0] < figure.starCount && figure.lines[n][1] < figure.starCount;
+        }
+        sound = sound && fills;
+    }
+    check( "constellations: twelve figures that fill their box", sound );
+}
+
 static void dialTests()
 {
+    constellationTests();
     handTests();
     markTests();
     zodiacTests();

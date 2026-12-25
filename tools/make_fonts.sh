@@ -3,7 +3,8 @@
 # License): Regular 14, 16, 18 (the cycle page's small notes), 26 and 48 px with ASCII, the degree sign, the Turkish letters (a monospaced
 # font, so that numbers line up in columns) and the calculator's signs (² ± × ÷ π ↔ √ ⌫ …), and the large digits of the watch faces (Light 110
 # and 90, 64 for the arc templates, 80 for their wide layout and 189 for Two lines: only 0-9, the colon and the dash of "--:--" without a valid
-# time). Needs Node.js: npx fetches lv_font_conv.
+# time), and the analog dial's own characters (dial_26, dial_22: Arabic digits, zodiac signs, the framed numerals; Noto Sans
+# Arabic and Symbols, tools/fonts/OFL-Noto.txt). Needs Node.js: npx fetches lv_font_conv.
 set -e
 cd "$(dirname "$0")/.."
 font=tools/fonts/JetBrainsMono-Regular.ttf
@@ -21,3 +22,8 @@ for spec in Light:189 Light:110 Light:90 Light:80 Light:64; do
     npx -y lv_font_conv@1.5.3 --font "tools/fonts/JetBrainsMono-$weight.ttf" --range 0x2D,0x30-0x3A --size "$size" \
         --bpp 4 --no-compress --format lvgl --lv-include lvgl.h --lv-font-name "$name" -o "main/fonts/$name.c"
 done
+arabic="--font tools/fonts/NotoSansArabic-Regular.ttf --range 0x660-0x669"
+npx -y lv_font_conv@1.5.3 $arabic --font tools/fonts/NotoSansSymbols-Regular.ttf --range 0x2648-0x2653 --size 26 --bpp 4 --no-compress \
+    --format lvgl --lv-include lvgl.h --lv-font-name dial_26 -o main/fonts/dial_26.c
+npx -y lv_font_conv@1.5.3 --font "$font" --range 0x30-0x39,0x49,0x56,0x58 $arabic --size 22 --bpp 4 --no-compress \
+    --format lvgl --lv-include lvgl.h --lv-font-name dial_22 -o main/fonts/dial_22.c
