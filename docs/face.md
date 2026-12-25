@@ -100,7 +100,11 @@ Tower, 24-hour dial, Sun and star clock. What is past is filled, now is amber, w
 - The sand is drawn as grains of 2 x 2 px, four pixels in nine lit, for the battery and against shimmer; its level follows the area.
 - Without a valid time only "--:--" shows. Without a location the 24-hour dial has neither band nor outer ring, and the sun and
   star clock asks for it.
-- The sundial is drawn for a latitude of at least 15 degrees: near the equator a horizontal dial's lines fall together.
+- They need the Sun's rise and set around now, so the always-on face computes the Sun's and the Moon's day again at the first
+  wake of a new local day (`Sky::computeBodies`, 0.7 s in a development build, once a day). Before, the gauges and arcs also stood still
+  after the second day's sunrise.
+- The sundial is drawn for a latitude of at least 15 degrees: near the equator a horizontal dial's lines fall together. A number that would stand on another is left
+  out, and so are Japanese hours without room (short nights at high latitudes).
 - The text item "The dial's time" (`FaceConfig::DialTime`) gives the time in the face's own count: solar, sidereal, ezani, Italian,
   or the Japanese hour's animal. Its names are short, as the bottom edge holds eleven characters.
 - The animals of the Japanese hours are the only CJK glyphs in the firmware (`tools/fonts/NotoSansCJK-Animals.otf`, a subset).

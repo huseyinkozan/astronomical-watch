@@ -480,7 +480,87 @@ static void sunStarTests()
     check( "sun and star: sidereal time by night", dialTimeOf( page, 0, skyInput( 41.0082, 28.9784, 180, utc( 2026, 6, 21, 21, 0 ) ) ).substr( 0, 5 ) == "Star " );
 }
 
+// The always-on face takes only computeBodies at a new day: a day later all is known as from computeDay.
+static void newDayTests()
+{
+    const Astronomy::Observer istanbul = { 41.0082, 28.9784 };
+    const int day = Dates::dayNumber( 2026, 6, 22 );
+    const Corners::Input kept = Corners::fromSky( Sky::computeBodies( day, 180, istanbul, 17 ) );
+    const Sky::Day whole = Sky::computeDay( day, 180, istanbul, Hijri::Diyanet, 17 );
+    const Corners::Input wholeKept = Corners::fromSky( whole );
+    check( "new day: the bodies as in the whole day", Sky::computeBodies( day, 180, istanbul, 17 ).equationOfTime == whole.equationOfTime &&
+                                                           memcmp( &kept.sun, &wholeKept.sun, sizeof( kept.sun ) ) == 0 );
+    bool known = true;
+    bool up = true;
+    for ( int hour = 0; hour < 24; ++hour ) {
+        TimeFaces::Input input = inputAt( hour, 0, 0 );
+        TimeFaces::setSky( input, kept, istanbul.latitude, istanbul.longitude, 0, utc( 2026, 6, 22, hour, 0 ) - 180 * 60 );
+        known = known && input.sunKnown;
+        up = up && input.sunUp == ( hour >= 6 && hour <= 20 );
+    }
+    check( "new day: the Sun is known at every hour", known && up );
+}
+
 // ---- Every face. ----
+
+// No two texts on each other: the sundial's hours meet at noon near the equator, the animals in a polar night.
+struct TextBoxes
+{
+    int count;
+    int boxes[64][4];
+    bool overlap;
+};
+
+static void collectText( void *context, const AnalogClock::Part &part )
+{
+    TextBoxes &texts = *static_cast<TextBoxes *>( context );
+    const bool animal = part.kind == AnalogClock::Animal;
+    if ( ( !animal && part.kind != AnalogClock::Text ) || part.fade > 190 || texts.count >= 64 ) {
+        return;
+    }
+    // Half the ink: 18, 26 and 36 px text, 26 px animals.
+    static const int width[3] = { 5, 8, 11 };
+    static const int height[3] = { 7, 10, 14 };
+    const int w = animal ? 12 : width[part.size] * static_cast<int>( strlen( part.text ) );
+    const int h = animal ? 12 : height[part.size];
+    for ( int i = 0; i < texts.count; ++i ) {
+        const int *box = texts.boxes[i];
+        texts.overlap = texts.overlap || ( abs( box[0] - part.x0 ) < box[2] + w && abs( box[1] - part.y0 ) < box[3] + h );
+    }
+    int *box = texts.boxes[texts.count++];
+    box[0] = part.x0;
+    box[1] = part.y0;
+    box[2] = w;
+    box[3] = h;
+}
+
+static void overlapTests()
+{
+    static const double latitudes[] = { 0, 1.35, 19, 30, -33.9, 41, 52, 60, 65, -65 };
+    static const int radii[] = { 189, 160, 140 };
+    for ( int l = 0; l < 10; ++l ) {
+        bool overlap = false;
+        for ( int month = 1; month <= 12; month += 1 ) {
+            for ( int hour = 0; hour < 24; hour += 3 ) {
+                const TimeFaces::Input input = skyInput( latitudes[l], 0, 0, utc( 2026, month, 21, hour, 10 ) );
+                for ( int r = 0; r < 3; ++r ) {
+                    for ( int ring = 0; ring < FaceConfig::OuterRingCount + 1; ++ring ) {
+                        // The last one: the sun and star clock.
+                        FaceConfig::Page page = facePage( ring < FaceConfig::OuterRingCount ? FaceConfig::DayDialFace : FaceConfig::SunStarFace );
+                        page.outerRing = static_cast<uint8_t>( ring % FaceConfig::OuterRingCount );
+                        TextBoxes texts = {};
+                        TimeFaces::draw( page, radii[r], input, collectText, &texts );
+                        if ( texts.overlap && !overlap ) {
+                            printf( "overlap: latitude %.1f month %d hour %d radius %d ring %d\n", latitudes[l], month, hour, radii[r], ring );
+                        }
+                        overlap = overlap || texts.overlap;
+                    }
+                }
+            }
+        }
+        check( "no text on another", !overlap );
+    }
+}
 
 static void limitTests()
 {
@@ -566,6 +646,8 @@ int main()
     turningTests();
     dayDialTests();
     sunStarTests();
+    newDayTests();
+    overlapTests();
     limitTests();
     pageTests();
 

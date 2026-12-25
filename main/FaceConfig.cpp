@@ -360,6 +360,14 @@ bool FaceConfig::decode( const char *text, Pages &pages )
             break;
         }
     }
+    // Development builds before v0.0.13 kept an analog dial's numerals in the outer ring's byte.
+    for ( int i = 0; i < result.count; ++i ) {
+        Page &page = result.pages[i];
+        if ( page.clock == AnalogClock && page.outerRing >= 1 && page.outerRing <= 3 ) {
+            page.marks = page.marks == NoMarks ? static_cast<uint8_t>( LatinMarks + page.outerRing - 1 ) : page.marks;
+            page.outerRing = NoOuterRing;
+        }
+    }
     // The corner gauges; an older string without them gets the default four (named here: the
     // defaults themselves are decoded from a string).
     static const uint8_t s_defaultGauges[4] = { DayNightGauge, BatteryGauge, MoonPassGauge, TimeoutGauge };

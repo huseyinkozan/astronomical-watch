@@ -232,6 +232,10 @@ int main( int argc, char **argv )
     FaceConfig::Pages clamped = {};
     check( "decode: out of range", FaceConfig::decode( "0,0,9,0,0,1,2,3,4,5,6,7,8,0,0,0,0,0,0,0,0,255,0,1,0,0,3,2,1,1,1,4,0,0", clamped ) );
     check( "decode: one page", clamped.count == 1 );
+    FaceConfig::Pages numerals = {};
+    check( "decode: numerals of the first dial builds become the hour marks",
+           FaceConfig::decode( "1,1,0,3,1,0,0,0,20,0,0,0,0,0,0,0,0,0,0,0,0,8,3,0,1,0,3,2,1,1,1,4,0,0", numerals ) &&
+               numerals.pages[0].marks == FaceConfig::LatinMarks && numerals.pages[0].outerRing == FaceConfig::NoOuterRing );
     check( "decode: digital style clamped", clamped.pages[0].digital == 0 );
     check( "decode: text slot kept", clamped.pages[0].items[FaceConfig::TopEdge] == 1 );
     check( "decode: corner kept", clamped.pages[0].items[FaceConfig::TopLeft] == 5 );

@@ -605,6 +605,11 @@ static void drawDayDial( const Face &face )
     if ( ring && face.page.outerRing == FaceConfig::JapaneseRing ) {
         const float day = in.sunset - in.sunrise + ( in.sunset < in.sunrise ? 24 : 0 );
         for ( int i = 0; i < 12; ++i ) {
+            // The short nights of high latitudes: only every second or third animal has room.
+            const float step = 2 * static_cast<float>( M_PI ) * outer * ( i < 6 ? day : 24 - day ) / 24 / 6;
+            if ( i % 6 % ( step >= 27 ? 1 : ( step >= 13.5f ? 2 : ( step >= 9 ? 3 : 6 ) ) ) != 0 ) {
+                continue;
+            }
             const float hour = i < 6 ? in.sunrise + day * i / 6 : in.sunset + ( 24 - day ) * ( i - 6 ) / 6;
             AnalogClock::Part part = newPart( AnalogClock::Animal, i % 6 == 0 ? Amount : Digits );
             const Point p = at( dayTurn( hour ), outer );
@@ -656,7 +661,13 @@ static void drawSundial( const Face &face )
     const float now = in.solarSeconds / 3600.0f;
     // The hours with the Sun up, as far as the lines do not lie behind the foot.
     const float up = in.sunKnown ? ( in.sunset - in.sunrise + ( in.sunset < in.sunrise ? 24 : 0 ) ) / 2 : 12;
-    for ( int i = 3; i <= 21; ++i ) {
+    // Near the equator the lines are close at noon: a number that would meet one already drawn is left out,
+    // so the third hours come first.
+    static const uint8_t s_hours[19] = { 12, 9, 15, 6, 18, 3, 21, 10, 14, 8, 16, 11, 13, 7, 17, 5, 19, 4, 20 };
+    Point numbers[19];
+    int numberCount = 0;
+    for ( int n = 0; n < 19; ++n ) {
+        const int i = s_hours[n];
         const float turn = shadowTurn( in, static_cast<float>( i ) );
         if ( std::abs( i - 12 ) > up || std::fabs( turn ) > 0.32f ) {
             continue;
@@ -664,7 +675,15 @@ static void drawSundial( const Face &face )
         const bool third = i % 3 == 0;
         const float end = reach( turn );
         drawLine( face, place( turn, 28 * k ), place( turn, end - 22 ), third ? 2 : 1, third ? Passed : ToCome );
-        drawNumber( face, place( turn, end - 9 ), 0, i, third ? Digits : Passed );
+        const Point number = place( turn, end - 9 );
+        bool free = true;
+        for ( int other = 0; other < numberCount; ++other ) {
+            free = free && ( std::fabs( numbers[other].x - number.x ) >= 23 || std::fabs( numbers[other].y - number.y ) >= 15 );
+        }
+        if ( free ) {
+            numbers[numberCount++] = number;
+            drawNumber( face, number, 0, i, third ? Digits : Passed );
+        }
     }
     const float turn = shadowTurn( in, now );
     const float end = reach( turn ) - 24;

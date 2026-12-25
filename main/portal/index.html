@@ -788,6 +788,7 @@ const slotOffered = (v, slot) => v[1] === Division ? slot !== 1 && slot !== 2 : 
 function chooseClock(v, clock) {
   const wasTimeFace = isTimeFace(v);
   v[1] = clock;
+  v[OuterRingAt] = 0;
   if (clock === 1 || isTimeFace(v)) v[4] |= SecondsHand;
   if (isTimeFace(v) || wasTimeFace) {
     const colours = isTimeFace(v) ? [clock === DayDial ? 11 : 3, 2, 1, 1, 4, 1] : [3, 2, 1, 1, 1, 4];

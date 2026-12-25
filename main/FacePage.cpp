@@ -90,7 +90,6 @@ static lv_obj_t *createBox( lv_obj_t *parent, int width, int height )
     return box;
 }
 
-// A Moon picture's pixels: transparent outside the disc, over a page background.
 static void boxCentre( lv_obj_t *box, int32_t &cx, int32_t &cy )
 {
     lv_area_t area;
@@ -99,6 +98,7 @@ static void boxCentre( lv_obj_t *box, int32_t &cx, int32_t &cy )
     cy = ( area.y1 + area.y2 + 1 ) / 2;
 }
 
+// A Moon picture's pixels: transparent outside the disc, over a page background.
 static void setMoonBuffer( lv_obj_t *canvas, int size )
 {
     lv_draw_buf_t *buffer = lv_draw_buf_create( size, size, LV_COLOR_FORMAT_RGB565A8, 0 );
@@ -326,7 +326,8 @@ void FacePage::update( const FaceText::Inputs &inputs )
         lv_obj_invalidate( m_analog );
     } else if ( secondsHand() && inputs.second != m_second ) {
         int box[4] = {};
-        if ( !FaceConfig::isTimeFace( m_page ) ) {
+        // The box covers a step of one second: after a jump (the clock set) all is drawn again.
+        if ( !FaceConfig::isTimeFace( m_page ) || inputs.second != m_second + 1 ) {
             lv_obj_invalidate( m_analog );
         } else if ( TimeFaces::secondsBox( m_page, m_place.analogRadius, inputs.second, box ) ) {
             int32_t cx = 0;
@@ -461,8 +462,9 @@ void FacePage::setSky( const Corners::Input &corners, const Sky::Now &now, const
 {
     m_corners = corners;
     m_sky = now;
+    const bool moved = observer.latitude != m_observer.latitude || observer.longitude != m_observer.longitude;
     m_observer = observer;
-    if ( located != m_located || now.time / 60 != m_skyMinute ) {
+    if ( located != m_located || moved || now.time / 60 != m_skyMinute ) {
         m_located = located;
         m_skyMinute = now.time / 60;
         placeSky();

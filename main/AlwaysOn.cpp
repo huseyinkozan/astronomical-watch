@@ -18,8 +18,13 @@
 #include "Planets.h"
 #include "TimeFaces.h"
 #include "esp_attr.h"
+#include "esp_log.h"
 #include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "sdkconfig.h"
+
+static const char *const TAG = "alwaysOn";
 
 #if CONFIG_WATCH_AOD_IDLE_MODE
 static const bool s_idleMode = true;
@@ -1380,13 +1385,23 @@ uint64_t AlwaysOn::update( const Rtc::DateTime &time, int64_t utcNow, bool timeR
         return 0;
     }
     s_panelAsleep = false;
-    // A new local day (always-on past midnight): the slots' events of today and tomorrow, without
-    // the sky day.
+    // A new local day (always-on past midnight): the slots' events of today and tomorrow, and the Sun's and
+    // the Moon's for the gauges, the arcs and the time faces, without the whole sky day.
     if ( s_look.skyValid ) {
         const int day = Dates::dayNumber( shown.year, shown.month, shown.day );
         const int64_t localSeconds = static_cast<int64_t>( day ) * 86400 + shown.hour * 3600 + shown.minute * 60;
-        s_look.table.follow( day, static_cast<int>( ( localSeconds - shownUtc ) / 60 ), s_look.observer,
-                             s_look.ishaAngle );
+        const int offsetMinutes = static_cast<int>( ( localSeconds - shownUtc ) / 60 );
+        if ( s_look.table.follow( day, offsetMinutes, s_look.observer, s_look.ishaAngle ) ) {
+            const int64_t start = esp_timer_get_time();
+            const Sky::Day sky = Sky::computeBodies( day, offsetMinutes, s_look.observer, s_look.ishaAngle );
+            s_look.corners = Corners::fromSky( sky );
+            s_look.moonPercent = s_look.corners.moonPercent;
+            s_look.waxing = s_look.corners.waxing;
+            s_look.equationOfTime = sky.equationOfTime;
+            const int ms = static_cast<int>( ( esp_timer_get_time() - start ) / 1000 );
+            ESP_LOGI( TAG, "New day: the Sun and the Moon computed in %d ms, main stack %u bytes never used", ms,
+                      static_cast<unsigned>( uxTaskGetStackHighWaterMark( nullptr ) ) );
+        }
     }
     const Look &look = s_look;
     Corners::Gauge gauges[Corners::CornerCount] = {};
