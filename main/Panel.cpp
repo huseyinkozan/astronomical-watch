@@ -182,8 +182,10 @@ void Panel::draw( int x, int y, int width, int height, const uint16_t *pixels )
             }
             printf( "\n" );
             // A whole face over USB takes seconds: a tick now and then, or the task watchdog
-            // (the idle task starved for 5 s) resets the watch in the middle of the picture.
-            if ( row % 16 == 15 ) {
+            // (the idle task starved for 5 s) resets the watch in the middle of the picture. Counted
+            // across calls: the always-on face comes in bands of 8 rows.
+            static int s_rowsSent = 0;
+            if ( ++s_rowsSent % 16 == 0 ) {
                 vTaskDelay( 1 );
             }
         }
