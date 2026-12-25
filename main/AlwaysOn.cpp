@@ -559,12 +559,12 @@ const AlwaysOn::Face &AlwaysOn::layout( const Look &look, const Rtc::DateTime &t
     face.width = Panel::WIDTH - 2 * s_shift;
     face.height = Panel::HEIGHT - 2 * s_shift;
     const FaceConfig::Page &page = look.page;
-    const FaceConfig::ClockPlace place = FaceConfig::clockPlace( page.layout );
+    const FaceConfig::ClockPlace place = FaceConfig::clockPlace( page );
     // The arcs' shapes are drawn after every sprite (render()); they stay clear of the slots.
     if ( page.layout == FaceConfig::FullArcs || page.layout == FaceConfig::HalfArcs ) {
         addArcs( face, look, utcNow );
     }
-    const int size = page.layout == FaceConfig::Large ? AOD_SIZE_LARGE : AOD_SIZE_MEDIUM;
+    const int size = place.digitSet == FaceConfig::LargeDigits ? AOD_SIZE_LARGE : AOD_SIZE_MEDIUM;
     if ( page.clock == FaceConfig::DigitalClock && page.digital < 2 ) {
         addClock( face, aodStyles[size * 2 + page.digital], place.centreY, time, timeSet );
     } else if ( page.clock == FaceConfig::AnalogClock ) {

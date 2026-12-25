@@ -1,9 +1,12 @@
 // Host test of main/FaceConfig.cpp. Build and run: sh tests/run_host_tests.sh
 
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 
 #include "FaceConfig.h"
+#include "FaceFit.h"
+#include "SevenSegment.h"
 
 static int s_checks = 0;
 static int s_failures = 0;
@@ -69,14 +72,83 @@ int main( int argc, char **argv )
                                                   pages.gauges[2] == FaceConfig::MoonPassGauge &&
                                                   pages.gauges[3] == FaceConfig::TimeoutGauge );
 
-    // The clock's place and size by template.
-    const FaceConfig::ClockPlace large = FaceConfig::clockPlace( FaceConfig::Large );
-    check( "clock: large", large.centreY == 251 && large.digitHeight == 122 && large.analogRadius == 140 );
-    const FaceConfig::ClockPlace fullPlace = FaceConfig::clockPlace( FaceConfig::FullArcs );
-    check( "clock: full arcs", fullPlace.centreY == 251 && fullPlace.digitHeight == 64 && fullPlace.analogRadius == 100 );
-    const FaceConfig::ClockPlace halfPlace = FaceConfig::clockPlace( FaceConfig::HalfArcs );
-    check( "clock: half arcs", halfPlace.centreY == 310 && halfPlace.digitHeight == 64 && halfPlace.analogRadius == 70 );
-    check( "clock: unknown template as large", FaceConfig::clockPlace( 9 ).centreY == 251 );
+    // The clock's place and size by template: with an inner text, today's places.
+    FaceConfig::Page normal = {};
+    normal.items[FaceConfig::TopInner] = FaceConfig::ShortDate;
+    normal.layout = FaceConfig::Large;
+    const FaceConfig::ClockPlace large = FaceConfig::clockPlace( normal );
+    check( "clock: large", large.centreY == 251 && large.digitHeight == 122 && large.analogRadius == 140 &&
+                               large.digitSet == FaceConfig::LargeDigits );
+    normal.layout = FaceConfig::FullArcs;
+    const FaceConfig::ClockPlace fullPlace = FaceConfig::clockPlace( normal );
+    check( "clock: full arcs", fullPlace.centreY == 251 && fullPlace.digitHeight == 64 && fullPlace.analogRadius == 100 &&
+                                   fullPlace.arcScale == 1 && fullPlace.arcY == 251 &&
+                                   fullPlace.digitSet == FaceConfig::MediumDigits );
+    normal.layout = FaceConfig::HalfArcs;
+    const FaceConfig::ClockPlace halfPlace = FaceConfig::clockPlace( normal );
+    check( "clock: half arcs", halfPlace.centreY == 310 && halfPlace.digitHeight == 64 && halfPlace.analogRadius == 70 &&
+                                   halfPlace.arcScale == 1 && halfPlace.arcY == 232 &&
+                                   halfPlace.digitSet == FaceConfig::MediumDigits );
+    normal.layout = 9;
+    check( "clock: unknown template as large", FaceConfig::clockPlace( normal ).centreY == 251 );
+
+    // The wide layout: both inner text slots empty, the edges and the corners may be in use.
+    FaceConfig::Page wide = {};
+    wide.items[FaceConfig::TopEdge] = FaceConfig::TimeText;
+    wide.items[FaceConfig::BottomEdge] = FaceConfig::EmergencyText;
+    for ( int i = 0; i < 4; ++i ) {
+        wide.items[FaceConfig::TopLeft + i] = FaceConfig::MoonIcon;
+    }
+    check( "wide: both inner slots empty", FaceConfig::wide( wide ) );
+    FaceConfig::Page oneInner = wide;
+    oneInner.items[FaceConfig::BottomInner] = FaceConfig::ShortDate;
+    check( "wide: not with one inner slot in use", !FaceConfig::wide( oneInner ) );
+    oneInner = wide;
+    oneInner.items[FaceConfig::TopInner] = FaceConfig::ShortDate;
+    check( "wide: not with the other inner slot in use", !FaceConfig::wide( oneInner ) );
+
+    // Full arcs: everything grows, the Sun's dot (9 px) inside the free circle.
+    wide.layout = FaceConfig::FullArcs;
+    const FaceConfig::ClockPlace fullWide = FaceConfig::clockPlace( wide );
+    check( "wide full arcs: grown", fullWide.arcScale > 1.1f && fullWide.arcY == 251 );
+    check( "wide full arcs: the Sun inside the free circle",
+           150 * fullWide.arcScale + 9 <= FaceFit::freeRadius( wide, 205, 251 ) + 0.01f );
+    check( "wide full arcs: the dial grows with the arcs",
+           fullWide.analogRadius == static_cast<int>( std::lround( 100 * fullWide.arcScale ) ) );
+    check( "wide full arcs: wide digits", fullWide.digitSet == FaceConfig::WideDigits );
+
+    // Half arcs: the paths grow, the Large digits go below the horizon, clear of the corners.
+    wide.layout = FaceConfig::HalfArcs;
+    const FaceConfig::ClockPlace halfWide = FaceConfig::clockPlace( wide );
+    check( "wide half arcs: grown", halfWide.arcScale > 1 && halfWide.arcY == 232 );
+    check( "wide half arcs: large digits", halfWide.digitSet == FaceConfig::LargeDigits && halfWide.digitHeight == 122 );
+    const float halfWidth = SevenSegment::timeWidth( 122 ) / 2;
+    const float digitsTop = halfWide.centreY - 61.0f;
+    const float digitsBottom = halfWide.centreY + 61.0f;
+    check( "wide half arcs: digits below the horizon", digitsTop >= 232 + FaceFit::Margin );
+    bool cornersClear = true;
+    for ( int i = 2; i < 4; ++i ) {
+        // The nearest point of the digits' box to the corner item.
+        const float x = std::fmax( 205 - halfWidth, std::fmin( 205 + halfWidth, static_cast<float>( FaceConfig::CornerX[i] ) ) );
+        const float y = std::fmax( digitsTop, std::fmin( digitsBottom, static_cast<float>( FaceConfig::CornerY[i] ) ) );
+        const float d = std::hypot( x - FaceConfig::CornerX[i], y - FaceConfig::CornerY[i] );
+        cornersClear = cornersClear && d >= FaceFit::CornerRadius + FaceFit::Margin - 0.01f;
+    }
+    check( "wide half arcs: digits clear of the bottom corners", cornersClear );
+    FaceConfig::Page halfAnalog = wide;
+    halfAnalog.clock = FaceConfig::AnalogClock;
+    const FaceConfig::ClockPlace dial = FaceConfig::clockPlace( halfAnalog );
+    check( "wide half arcs: analog dial below the horizon",
+           dial.analogRadius > 70 && dial.centreY - dial.analogRadius >= 232 + FaceFit::Margin );
+
+    // Large: the analog dial grows to the free circle, the digits stay.
+    wide.layout = FaceConfig::Large;
+    const FaceConfig::ClockPlace largeWide = FaceConfig::clockPlace( wide );
+    check( "wide large: analog dial", largeWide.analogRadius >= 180 );
+    printf( "Wide places: full arcs scale %.3f dial %d; half arcs scale %.3f digits y %d, dial y %d r %d; large dial %d\n",
+            fullWide.arcScale, fullWide.analogRadius, halfWide.arcScale, halfWide.centreY, dial.centreY, dial.analogRadius,
+            largeWide.analogRadius );
+    check( "wide large: digits unchanged", largeWide.digitHeight == 122 && largeWide.digitSet == FaceConfig::LargeDigits );
 
     // Slot widths: the edges between the gauges' ends; an inner slot narrows when a corner of its
     // row is in use (the corners share its row).

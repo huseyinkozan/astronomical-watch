@@ -173,7 +173,7 @@ void FacePage::apply()
     if ( m_root == nullptr ) {
         return;
     }
-    const FaceConfig::ClockPlace place = FaceConfig::clockPlace( m_page.layout );
+    const FaceConfig::ClockPlace place = FaceConfig::clockPlace( m_page );
     m_digitHeight = place.digitHeight;
     m_analogRadius = place.analogRadius;
     m_clockY = place.centreY;

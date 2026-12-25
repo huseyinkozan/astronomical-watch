@@ -1,7 +1,11 @@
 #include "FaceConfig.h"
 
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
+
+#include "FaceFit.h"
+#include "SevenSegment.h"
 
 static const int s_numbersPerPage = 5 + 2 * FaceConfig::SlotCount + 1;
 
@@ -63,17 +67,69 @@ void FaceConfig::defaults( Pages &pages )
     }
 }
 
-FaceConfig::ClockPlace FaceConfig::clockPlace( int layout )
+bool FaceConfig::wide( const Page &page )
+{
+    return page.items[TopInner] == NoText && page.items[BottomInner] == NoText;
+}
+
+// The Full arcs' wide digits: the seven segments' height (Task 2 of the face-fit plan measures it).
+static const int s_wideDigitHeight = 80;
+// The Sun's dot reaches this far beyond its orbit.
+static const float s_sunDot = 9;
+// The Half arcs' wide clock goes below the horizon, between these centre lines.
+static const int s_lowestCentre = 470;
+
+FaceConfig::ClockPlace FaceConfig::clockPlace( const Page &page )
 {
     // The mock-up's places: Full arcs inside the Moon's orbit (r 122), Half arcs below the
     // horizon (y 232) and above the bottom slots.
-    if ( layout == FullArcs ) {
-        return { 251, 64, 100 };
+    const bool grow = wide( page );
+    if ( page.layout == FullArcs ) {
+        if ( !grow ) {
+            return { 251, 64, 100, 1, 251, MediumDigits };
+        }
+        const float scale = std::fmax( 1.0f, ( FaceFit::freeRadius( page, CentreX, 251 ) - s_sunDot ) / 150 );
+        return { 251, s_wideDigitHeight, static_cast<int>( std::lround( 100 * scale ) ), scale, 251, WideDigits };
     }
-    if ( layout == HalfArcs ) {
-        return { 310, 64, 70 };
+    if ( page.layout == HalfArcs ) {
+        if ( !grow ) {
+            return { 310, 64, 70, 1, 232, MediumDigits };
+        }
+        const int horizon = 232;
+        const float scale = std::fmax( 1.0f, ( FaceFit::freeRadius( page, CentreX, horizon ) - s_sunDot ) / 150 );
+        // The analog dial: the largest below the horizon.
+        int dialY = 310;
+        float dialRadius = 70;
+        for ( int y = horizon + FaceFit::Margin; y <= s_lowestCentre; ++y ) {
+            const float r = std::fmin( FaceFit::freeRadius( page, CentreX, y ), static_cast<float>( y - horizon - FaceFit::Margin ) );
+            if ( r > dialRadius ) {
+                dialRadius = r;
+                dialY = y;
+            }
+        }
+        // The Large digits, in the middle of the centre lines where they fit below the horizon. As
+        // wide as the wider of the two digit styles: the seven segments (JetBrains Mono Light 110
+        // takes 5 x 66 px).
+        const float halfWidth = std::fmax( SevenSegment::timeWidth( 122 ), 5 * 66.0f ) / 2;
+        const int half = 61;
+        int first = -1;
+        int last = -1;
+        for ( int y = horizon + FaceFit::Margin + half; y <= s_lowestCentre; ++y ) {
+            if ( FaceFit::boxFits( page, CentreX, y, halfWidth, half ) ) {
+                first = first < 0 ? y : first;
+                last = y;
+            } else if ( first >= 0 ) {
+                break;
+            }
+        }
+        const bool digitsFit = first >= 0;
+        const int digitsY = digitsFit ? ( first + last ) / 2 : 310;
+        const bool analog = page.clock == AnalogClock;
+        return { analog ? dialY : digitsY, digitsFit ? 122 : 64, static_cast<int>( dialRadius ), scale, horizon,
+                 static_cast<uint8_t>( digitsFit ? LargeDigits : MediumDigits ) };
     }
-    return { 251, 122, 140 };
+    const int radius = grow ? static_cast<int>( std::fmax( 140.0f, FaceFit::freeRadius( page, CentreX, 251 ) ) ) : 140;
+    return { 251, 122, radius, 1, 251, LargeDigits };
 }
 
 static bool pageValid( const FaceConfig::Page &page )

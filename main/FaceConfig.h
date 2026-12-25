@@ -224,13 +224,32 @@ public:
     // between the gauges' ends, an inner slot narrower when a corner of its row is in use.
     static int textWidth( const Page &page, int slot );
 
-    // Where a template's clock goes: the centre line, the digits' height (seven segment; the
-    // JetBrains Mono font of that size) and the analog dial's radius.
+    // The digit sets of the digital clock, in the order of AodGlyphs.h's AOD_SIZE_*: the Large
+    // template's, the arcs' (Medium), the arcs' wide layout and the Two lines template's.
+    enum DigitSet : uint8_t
+    {
+        LargeDigits,
+        MediumDigits,
+        WideDigits,
+        TwoLineDigits
+    };
+
+    // The wide layout (docs/superpowers/specs/2026-12-25-face-fit-design.md): both inner text
+    // slots empty, so that the clock and the arcs may grow into the free space.
+    static bool wide( const Page &page );
+
+    // Where a page's clock and arcs go: the clock's centre line, the digits' set and height
+    // (seven segment), the analog dial's radius; the arcs' radii are today's times arcScale, around
+    // (CentreX, arcY): the orbits' centre or the horizon. Without the wide layout, the template's
+    // fixed places.
     struct ClockPlace
     {
         int centreY;
         int digitHeight;
         int analogRadius;
+        float arcScale;
+        int arcY;
+        uint8_t digitSet;
     };
-    static ClockPlace clockPlace( int layout );
+    static ClockPlace clockPlace( const Page &page );
 };
