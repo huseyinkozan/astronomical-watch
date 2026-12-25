@@ -166,6 +166,7 @@ int main()
     check( "dial band: half way faded", std::fabs( MilkyWay::dialFade( dial, px, py, dx, dy ) - 0.5f ) < 0.02f );
     onCircle( 149, true, px, py );
     check( "dial band: ends inside the Sun's ring", MilkyWay::dialFade( dial, px, py, dx, dy ) == 0 );
+    check( "dial band: a wide face's larger ring", MilkyWay::dialFade( dial, px, py, dx, dy, 1.2f ) > 0.9f );
     check( "dial band: off the band", MilkyWay::dialFade( dial, dx + 60, dy - 120, dx, dy ) == 0 );
     dial = MilkyWay::dialBand( -10, -25, 270, dx, dy );
     onCircle( 130, true, px, py );

@@ -62,6 +62,8 @@ public:
     // Its place on the Full arcs' 24 h dial: the transit at the top, clockwise.
     static float dialAngle( double hourAngle );
     static DialBand dialBand( double centreAltitude, double sunAltitude, float dialAngle, float dialX, float dialY );
-    // How strongly point (x, y) of the screen is lit by the band, 0 to 1.
-    static float dialFade( const DialBand &band, float x, float y, float dialX, float dialY );
+    // How strongly point (x, y) of the screen is lit by the band, 0 to 1; `scale` is the arcs'
+    // scale of a wide face (FaceConfig::ClockPlace::arcScale), which moves the band's ends with
+    // the Sun's orbit.
+    static float dialFade( const DialBand &band, float x, float y, float dialX, float dialY, float scale = 1 );
 };

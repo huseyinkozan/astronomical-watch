@@ -24,6 +24,17 @@ always-on face the ring and the line in white; one per page as the other drawn i
 part). A text longer than its slot (`FaceConfig::textWidth`) is cut to whole characters, a name before its
 number.
 
+### The wide layout
+
+A page whose two inner text slots are both empty uses its wide layout (`FaceConfig::wide`, `clockPlace`; design
+`docs/superpowers/specs/2026-12-25-face-fit-design.md`): the clock and the arcs grow into the free space, which
+`main/FaceFit.*` computes from the page (host-tested): the largest circle or box that keeps 8 px from the corner items
+and texts in use and 16 px from the panel's outline (8 px and the always-on face's burn-in shift, as the outline does
+not move with the face). An empty corner leaves more room. Full arcs scale their orbits, the planets' ring, the
+Milky Way band's ends and the dial by the same factor (1.20 with every corner and both edges in use), the digits
+use the Wide set (JetBrains Mono Light 80, seven segments 79 px high: the largest inside the Moon's orbit in that
+case); the dots and the sky moon keep their sizes. The taps' ring and clock zone grow with them (`FaceTap`).
+
 ## Taps, and the always-on face
 
 `main/FacePage.*` draws a page in active mode. A short tap on it opens a part as the launcher does

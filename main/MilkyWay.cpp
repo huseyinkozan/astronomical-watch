@@ -51,7 +51,7 @@ MilkyWay::DialBand MilkyWay::dialBand( double centreAltitude, double sunAltitude
     return band;
 }
 
-float MilkyWay::dialFade( const DialBand &band, float x, float y, float dialX, float dialY )
+float MilkyWay::dialFade( const DialBand &band, float x, float y, float dialX, float dialY, float scale )
 {
     if ( !band.shown ) {
         return 0;
@@ -59,10 +59,10 @@ float MilkyWay::dialFade( const DialBand &band, float x, float y, float dialX, f
     const float ring = std::hypot( x - band.cx, y - band.cy ) - band.radius;
     const float distance = std::hypot( x - dialX, y - dialY );
     // Inside the Sun's orbit (r 150), clear of its dots.
-    if ( ring > DialWidth / 2.0f || ring < -DialWidth / 2.0f || distance > 147 ) {
+    if ( ring > DialWidth / 2.0f || ring < -DialWidth / 2.0f || distance > 147 * scale ) {
         return 0;
     }
-    float fade = ( distance - 50 ) / 60;
+    float fade = ( distance - 50 * scale ) / ( 60 * scale );
     fade = fade < 0 ? 0 : ( fade > 1 ? 1 : fade );
     const float a = band.angle * static_cast<float>( M_PI ) / 180.0f;
     const bool ahead = ( x - dialX ) * std::cos( a ) + ( y - dialY ) * std::sin( a ) > 0;

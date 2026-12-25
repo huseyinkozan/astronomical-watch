@@ -92,6 +92,17 @@ int main()
     // The tide's gauge and wave icon open the Info page's tide part.
     check( "tide gauge opens the tide", FaceTap::gaugeTarget( FaceConfig::TideGauge ), FaceTap::TidePart );
     check( "tide icon opens the tide", FaceTap::cornerTarget( FaceConfig::TideIcon, false, false ), FaceTap::TidePart );
+    // A wide Full arcs page (no inner texts): the ring between the arcs grows with them.
+    page.layout = FaceConfig::FullArcs;
+    FaceConfig::Page widePage = page;
+    widePage.items[FaceConfig::BottomInner] = FaceConfig::NoText;
+    FaceTap::Input wideInput = input;
+    wideInput.page = &widePage;
+    const float scale = FaceConfig::clockPlace( widePage ).arcScale;
+    const int ringX = 205 - static_cast<int>( 150 * scale - 3 );
+    check( "wide: the grown ring", FaceTap::at( wideInput, ringX, 251 ), FaceTap::SkyPart );
+    check( "normal: outside the ring", FaceTap::at( input, ringX, 251 ), FaceTap::NoTarget );
+
     printf( "Face tap: %d checks, %d failures\n", checks, failures );
     return failures == 0 ? 0 : 1;
 }

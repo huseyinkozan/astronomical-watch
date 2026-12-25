@@ -116,6 +116,12 @@ int main( int argc, char **argv )
     check( "wide full arcs: the dial grows with the arcs",
            fullWide.analogRadius == static_cast<int>( std::lround( 100 * fullWide.arcScale ) ) );
     check( "wide full arcs: wide digits", fullWide.digitSet == FaceConfig::WideDigits );
+    // Inside the Moon's orbit, clear of its picture (25 px) by the margin, with every corner and
+    // edge in use: the seven segments' box (JetBrains Mono Light 80 is narrower, 240 x 60).
+    const float wideHalf = std::hypot( SevenSegment::timeWidth( static_cast<float>( fullWide.digitHeight ) ) / 2,
+                                       fullWide.digitHeight / 2.0f );
+    check( "wide full arcs: digits inside the Moon's orbit", wideHalf <= 122 * fullWide.arcScale - 13 - FaceFit::Margin );
+    check( "wide full arcs: digits larger than the medium ones", fullWide.digitHeight > 64 );
 
     // Half arcs: the paths grow, the Large digits go below the horizon, clear of the corners.
     wide.layout = FaceConfig::HalfArcs;

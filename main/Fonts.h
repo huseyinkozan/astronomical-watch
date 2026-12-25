@@ -14,3 +14,4 @@ LV_FONT_DECLARE( jetbrains_mono_48 )
 LV_FONT_DECLARE( jetbrains_mono_light_110 )
 LV_FONT_DECLARE( jetbrains_mono_light_90 )
 LV_FONT_DECLARE( jetbrains_mono_light_64 )
+LV_FONT_DECLARE( jetbrains_mono_light_80 )  // the arcs' wide layout

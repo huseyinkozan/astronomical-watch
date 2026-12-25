@@ -72,8 +72,9 @@ bool FaceConfig::wide( const Page &page )
     return page.items[TopInner] == NoText && page.items[BottomInner] == NoText;
 }
 
-// The Full arcs' wide digits: the seven segments' height (Task 2 of the face-fit plan measures it).
-static const int s_wideDigitHeight = 80;
+// The Full arcs' wide digits: the seven segments' height, the largest whose box stays inside the Moon's orbit
+// with every corner and edge in use (JetBrains Mono Light 80 is a little narrower).
+static const int s_wideDigitHeight = 79;
 // The Sun's dot reaches this far beyond its orbit.
 static const float s_sunDot = 9;
 // The Half arcs' wide clock goes below the horizon, between these centre lines.

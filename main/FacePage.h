@@ -74,9 +74,8 @@ private:
     int m_minute = -1;
     int m_second = -1;
     int m_weekdayShown = -1;  // 0 Monday
-    int m_digitHeight = 122;  // the clock's size in this template (FaceConfig::clockPlace)
-    int m_analogRadius = 140;
-    int m_clockY = 251;
+    // The clock's and the arcs' place on this page (FaceConfig::clockPlace).
+    FaceConfig::ClockPlace m_place = { 251, 122, 140, 1, 251, FaceConfig::LargeDigits };
     // The sky, and what placeSky() made of it: the Sun's and the Moon's places on the arcs
     // (Corners::arcPlace) and the Milky Way band.
     Corners::Input m_corners = {};

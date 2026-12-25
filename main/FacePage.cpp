@@ -28,7 +28,6 @@ static const lv_color_t s_minorMark = LV_COLOR_MAKE( 0x70, 0x70, 0x70 );
 
 // The arc templates (the mock-up's places, docs/superpowers/plans/2026-11-18-face-templates-phase3.md):
 // the orbits around the centre, the paths over the horizon.
-static const int s_orbitY = 251;
 static const float s_orbitRadius[2] = { 150, 122 };  // the Sun, the Moon
 static const int s_horizonY = 232;
 static const int s_horizonLeft = 40;
@@ -174,18 +173,17 @@ void FacePage::apply()
         return;
     }
     const FaceConfig::ClockPlace place = FaceConfig::clockPlace( m_page );
-    m_digitHeight = place.digitHeight;
-    m_analogRadius = place.analogRadius;
-    m_clockY = place.centreY;
-    lv_obj_set_style_text_font( m_mono, m_digitHeight >= 100 ? &jetbrains_mono_light_110 : &jetbrains_mono_light_64, 0 );
-    centreAt( m_mono, FaceConfig::CentreX, m_clockY );
-    lv_obj_set_size( m_segments, static_cast<int32_t>( std::ceil( SevenSegment::timeWidth( static_cast<float>( m_digitHeight ) ) ) ),
-                     m_digitHeight );
-    centreAt( m_segments, FaceConfig::CentreX, m_clockY );
+    m_place = place;
+    const lv_font_t *fonts[3] = { &jetbrains_mono_light_110, &jetbrains_mono_light_64, &jetbrains_mono_light_80 };
+    lv_obj_set_style_text_font( m_mono, fonts[place.digitSet < 3 ? place.digitSet : 0], 0 );
+    centreAt( m_mono, FaceConfig::CentreX, place.centreY );
+    lv_obj_set_size( m_segments, static_cast<int32_t>( std::ceil( SevenSegment::timeWidth( static_cast<float>( place.digitHeight ) ) ) ),
+                     place.digitHeight );
+    centreAt( m_segments, FaceConfig::CentreX, place.centreY );
     // A margin for the hands' round ends.
-    lv_obj_set_size( m_analog, 2 * m_analogRadius + 16, 2 * m_analogRadius + 16 );
-    centreAt( m_analog, FaceConfig::CentreX, m_clockY );
-    centreAt( m_noTime, FaceConfig::CentreX, m_clockY );
+    lv_obj_set_size( m_analog, 2 * place.analogRadius + 16, 2 * place.analogRadius + 16 );
+    centreAt( m_analog, FaceConfig::CentreX, place.centreY );
+    centreAt( m_noTime, FaceConfig::CentreX, place.centreY );
     lv_obj_set_hidden( m_arcs, m_page.layout == FaceConfig::Large );
     m_skyMinute = -1;
     placeSky();
@@ -419,10 +417,10 @@ bool FacePage::bodyPoint( int body, int &x, int &y ) const
     if ( !( orbits || paths ) || !place.known || ( paths && !place.up ) ) {
         return false;
     }
-    const float radius = orbits ? s_orbitRadius[body == 0 ? 0 : 1] : s_pathRadius[body == 0 ? 0 : 1];
+    const float radius = orbits ? s_orbitRadius[body == 0 ? 0 : 1] * m_place.arcScale : s_pathRadius[body == 0 ? 0 : 1];
     const float a = place.angle * static_cast<float>( M_PI ) / 180.0f;
     x = static_cast<int>( lroundf( FaceConfig::CentreX + radius * cosf( a ) ) );
-    y = static_cast<int>( lroundf( ( orbits ? s_orbitY : s_horizonY ) + radius * sinf( a ) ) );
+    y = static_cast<int>( lroundf( ( orbits ? m_place.arcY : s_horizonY ) + radius * sinf( a ) ) );
     return true;
 }
 
@@ -455,8 +453,8 @@ void FacePage::placeSky()
     const bool moonShown = ( orbits || paths ) && moon.known && moon.up;
     lv_obj_set_hidden( m_skyMoon, !moonShown );
     if ( moonShown ) {
-        const float radius = orbits ? s_orbitRadius[1] : s_pathRadius[1];
-        const int centreY = orbits ? s_orbitY : s_horizonY;
+        const float radius = orbits ? s_orbitRadius[1] * m_place.arcScale : s_pathRadius[1];
+        const int centreY = orbits ? m_place.arcY : s_horizonY;
         const float a = moon.angle * static_cast<float>( M_PI ) / 180.0f;
         lv_obj_set_pos( m_skyMoon, static_cast<int32_t>( lroundf( FaceConfig::CentreX + radius * cosf( a ) ) ) - s_skyMoonSize / 2,
                         static_cast<int32_t>( lroundf( centreY + radius * sinf( a ) ) ) - s_skyMoonSize / 2 );
@@ -468,7 +466,7 @@ void FacePage::placeSky()
     m_bandBright = band.bright;
     m_band = band;
     m_dialBand = MilkyWay::dialBand( m_sky.galacticCentre.altitude, m_sky.sun.altitude,
-                                     MilkyWay::dialAngle( m_sky.galacticHourAngle ), FaceConfig::CentreX, s_orbitY );
+                                     MilkyWay::dialAngle( m_sky.galacticHourAngle ), FaceConfig::CentreX, m_place.arcY );
     m_dialBand.shown = m_dialBand.shown && orbits && m_located && ( m_page.flags & FaceConfig::MilkyWayFlag ) != 0;
     lv_obj_invalidate( m_arcs );
 }
@@ -538,7 +536,7 @@ void FacePage::onDrawAnalog( lv_event_t *event )
     // Not on the stack: only the LVGL task draws, and 1.5 KB more on its stack overflowed it
     // (a crash while swiping to the analog page).
     static AnalogClock::Segment segments[AnalogClock::MaxSegments];
-    const int count = AnalogClock::segments( face->m_page.analog, static_cast<float>( face->m_analogRadius ), timeValid ? face->m_hour : 0,
+    const int count = AnalogClock::segments( face->m_page.analog, static_cast<float>( face->m_place.analogRadius ), timeValid ? face->m_hour : 0,
                                              timeValid ? face->m_minute : 0, timeValid ? face->m_second : 0,
                                              timeValid && face->secondsHand(), segments, AnalogClock::MaxSegments );
     lv_draw_line_dsc_t line;
@@ -592,7 +590,7 @@ void FacePage::onDrawSegments( lv_event_t *event )
     lv_layer_t *layer = lv_event_get_layer( event );
     lv_area_t area;
     lv_obj_get_coords( face->m_segments, &area );
-    const float height = static_cast<float>( face->m_digitHeight );
+    const float height = static_cast<float>( face->m_place.digitHeight );
     float digitX[4] = {};
     float colonX = 0;
     SevenSegment::layout( height, digitX, colonX );
@@ -993,10 +991,11 @@ static void drawBand( lv_layer_t *layer, int originX, int originY, const MilkyWa
 
 // The Full arcs' Milky Way: short arcs along the band's circle, each as strong as
 // MilkyWay::dialFade() at its middle (faded towards the clock, one end dim).
-static void drawDialBand( lv_layer_t *layer, int originX, int originY, const MilkyWay::DialBand &band )
+static void drawDialBand( lv_layer_t *layer, int originX, int originY, const MilkyWay::DialBand &band,
+                          const FaceConfig::ClockPlace &place )
 {
     const float dialX = FaceConfig::CentreX;
-    const float dialY = s_orbitY;
+    const float dialY = place.arcY;
     // The circle passes through the dial's centre; the band lies within 100 degrees of it.
     const float through = std::atan2( dialY - band.cy, dialX - band.cx ) * 180.0f / static_cast<float>( M_PI );
     lv_draw_arc_dsc_t arc;
@@ -1013,7 +1012,7 @@ static void drawDialBand( lv_layer_t *layer, int originX, int originY, const Mil
         const float middle = ( through + step + piece / 2.0f ) * static_cast<float>( M_PI ) / 180.0f;
         const float x = band.cx + band.radius * cosf( middle );
         const float y = band.cy + band.radius * sinf( middle );
-        const float fade = MilkyWay::dialFade( band, x, y, dialX, dialY );
+        const float fade = MilkyWay::dialFade( band, x, y, dialX, dialY, place.arcScale );
         const lv_area_t box = { originX + static_cast<int32_t>( x ) - MilkyWay::DialWidth, originY + static_cast<int32_t>( y ) - MilkyWay::DialWidth,
                                 originX + static_cast<int32_t>( x ) + MilkyWay::DialWidth, originY + static_cast<int32_t>( y ) + MilkyWay::DialWidth };
         if ( fade < 0.02f || !inClip( layer, box ) ) {
@@ -1075,13 +1074,14 @@ void FacePage::onDrawArcs( lv_event_t *event )
     const lv_color_t dimColours[2] = { s_sunDim, s_moonDim };
     if ( face->m_page.layout == FaceConfig::FullArcs ) {
         const float cx = x0 + FaceConfig::CentreX;
-        const float cy = y0 + s_orbitY;
+        const float scale = face->m_place.arcScale;
+        const float cy = y0 + face->m_place.arcY;
         if ( face->m_dialBand.shown ) {
-            drawDialBand( layer, static_cast<int>( x0 ), static_cast<int>( y0 ), face->m_dialBand );
+            drawDialBand( layer, static_cast<int>( x0 ), static_cast<int>( y0 ), face->m_dialBand, face->m_place );
         }
         for ( int i = 0; i < 2; ++i ) {
             const Corners::ArcPlace &body = face->m_bodies[i];
-            const float r = s_orbitRadius[i];
+            const float r = s_orbitRadius[i] * scale;
             if ( body.known ) {
                 // Dense above the horizon, sparse below, marks at rise and set.
                 drawDottedArc( layer, cx, cy, r, body.rise, body.set, 5, colours[i] );
@@ -1107,14 +1107,14 @@ void FacePage::onDrawArcs( lv_event_t *event )
         const Corners::ArcPlace &sun = face->m_bodies[0];
         if ( sun.known ) {
             const float a = sun.angle * static_cast<float>( M_PI ) / 180.0f;
-            drawDot( layer, cx + s_orbitRadius[0] * cosf( a ), cy + s_orbitRadius[0] * sinf( a ), sun.up ? s_amber : s_sunDim, 9 );
+            drawDot( layer, cx + s_orbitRadius[0] * scale * cosf( a ), cy + s_orbitRadius[0] * scale * sinf( a ), sun.up ? s_amber : s_sunDim, 9 );
         }
         const Corners::ArcPlace &moon = face->m_bodies[1];
         if ( moon.known && !moon.up ) {
             const float a = moon.angle * static_cast<float>( M_PI ) / 180.0f;
-            drawDot( layer, cx + s_orbitRadius[1] * cosf( a ), cy + s_orbitRadius[1] * sinf( a ), s_moonDim, 8 );
+            drawDot( layer, cx + s_orbitRadius[1] * scale * cosf( a ), cy + s_orbitRadius[1] * scale * sinf( a ), s_moonDim, 8 );
         }
-        drawPlanets( layer, face->m_planets, cx, cy, s_planetOrbitRadius, true );
+        drawPlanets( layer, face->m_planets, cx, cy, s_planetOrbitRadius * scale, true );
         return;
     }
     if ( face->m_page.layout != FaceConfig::HalfArcs ) {

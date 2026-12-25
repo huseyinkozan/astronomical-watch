@@ -2,7 +2,7 @@ set(srcs "BatteryLimit.cpp" "NightRed.cpp" "BatteryLog.cpp" "EventLog.cpp" "Peri
          "AlwaysOn.cpp" "AodGlyphs.c" "CornerTable.c" "Motion.cpp" "Settings.cpp" "Astronomy.cpp" "Hijri.cpp" "HolyDays.cpp" "Regatta.cpp" "Sky.cpp" "Planets.cpp" "PlanetPages.cpp" "SkyPages.cpp" "TablePart.cpp" "Styles.cpp" "Selection.cpp" "ListPicker.cpp" "ListPickerRules.cpp" "RaiseDetect.cpp" "RaiseWake.cpp" "RaiseTestPart.cpp" "PowerOffWindow.cpp" "TableText.cpp" "FaceConfig.cpp" "FaceFit.cpp" "FaceTap.cpp" "FaceStore.cpp" "FacePage.cpp" "FaceText.cpp" "FaceTable.cpp" "SevenSegment.cpp" "AnalogClock.cpp" "MilkyWay.cpp" "Sound.cpp" "Alarms.cpp" "AlarmStore.cpp" "Ringer.cpp" "Melody.cpp" "AlarmIcons.cpp" "main.cpp"
          "fonts/jetbrains_mono_14.c" "fonts/jetbrains_mono_16.c" "fonts/jetbrains_mono_18.c"
          "fonts/jetbrains_mono_26.c" "fonts/jetbrains_mono_48.c"
-         "fonts/jetbrains_mono_light_110.c" "fonts/jetbrains_mono_light_90.c" "fonts/jetbrains_mono_light_64.c")
+         "fonts/jetbrains_mono_light_110.c" "fonts/jetbrains_mono_light_90.c" "fonts/jetbrains_mono_light_64.c" "fonts/jetbrains_mono_light_80.c")
 # The setup portal's components are always listed: ESP-IDF collects the requirements before it
 # reads the configuration. Without WATCH_SETUP_PORTAL no source uses them.
 set(requires esp_driver_gpio esp_driver_i2c esp_driver_spi esp_driver_usb_serial_jtag

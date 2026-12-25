@@ -1,5 +1,7 @@
 #include "FaceTap.h"
 
+#include <cmath>
+
 namespace {
 
 // A rectangle from (x1, y1) up to, not including, (x2, y2).
@@ -30,12 +32,12 @@ const Box s_gaugeZones[4][2] = { { { 0, 0, 34, 150 }, { 34, 0, 120, 38 } },
                                  { { 376, 352, 410, 502 }, { 290, 464, 376, 502 } } };
 const Box s_textZones[FaceConfig::TextSlotCount] = { { 120, 8, 290, 42 }, { 100, 43, 310, 78 },
                                                      { 100, 424, 310, 459 }, { 120, 460, 290, 495 } };
-// The ring between the arcs, around the face's centre.
-const int s_ringX = 205;
-const int s_ringY = 251;
+// The ring between the arcs, around the arcs' centre, and the clock's zone around its centre: of a
+// normal face, larger on a wide one (FaceConfig::ClockPlace).
 const int s_ringInner = 95;
 const int s_ringOuter = 155;
-const Box s_clockZone = { 110, 190, 300, 315 };
+const int s_clockHalfWidth = 95;
+const int s_clockHalfHeight = 62;
 
 }  // namespace
 
@@ -188,11 +190,17 @@ FaceTap::Target FaceTap::at( const Input &input, int x, int y )
             return textTarget( page.items[i] );
         }
     }
+    const FaceConfig::ClockPlace place = FaceConfig::clockPlace( page );
     if ( arcs ) {
-        const int d = distance2( x, y, s_ringX, s_ringY );
-        if ( d >= s_ringInner * s_ringInner && d <= s_ringOuter * s_ringOuter ) {
+        const float d = std::sqrt( static_cast<float>( distance2( x, y, FaceConfig::CentreX, place.arcY ) ) );
+        if ( d >= s_ringInner * place.arcScale && d <= s_ringOuter * place.arcScale ) {
             return SkyPart;
         }
     }
-    return inside( s_clockZone, x, y ) ? WorldPart : NoTarget;
+    const float scale = arcs ? place.arcScale : place.analogRadius / 140.0f;
+    const int halfWidth = static_cast<int>( s_clockHalfWidth * scale );
+    const int halfHeight = static_cast<int>( s_clockHalfHeight * scale );
+    const Box clock = { FaceConfig::CentreX - halfWidth, place.centreY - halfHeight, FaceConfig::CentreX + halfWidth,
+                        place.centreY + halfHeight };
+    return inside( clock, x, y ) ? WorldPart : NoTarget;
 }
