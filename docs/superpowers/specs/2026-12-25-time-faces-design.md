@@ -67,6 +67,13 @@ Eight new clock types for a face page, chosen in the portal like the digital and
   24-hour dial has no band and no outer ring; the Sun and star clock without a location shows a short text that asks for it (a new text).
 - A tap on the face opens the world clock, as on the other clocks.
 
+### The analog dial (the owner, 2026-12-25, after wearing it)
+
+- One kind of indicator at the hours, as on a real watch: a line, a shape, a numeral, a sign or a constellation. No numeral beside a
+  mark and no frames.
+- What is not used gives its room to the rest: numerals and hands reach out to the ring, or to the edge without one, and the numerals
+  are larger on a large dial. The Large template's dial takes the free circle also when only some slots are empty.
+
 ## Non-goals
 
 - The astrolabe as a face (the observing page has it); perhaps later.
@@ -85,7 +92,7 @@ Eight new clock types for a face page, chosen in the portal like the digital and
 - Always-on: a step a minute, no seconds, eight colours, `AlwaysOn::MaxShapes` 496 and 96 polygon points.
 - Internal RAM is tight: nothing stored per box or triangle; parts are computed while drawing.
 - The page stays 34 numbers, so that saved pages stay valid: new clock types go to the end of `ClockType`, and the 24-hour
-  dial's outer ring uses the byte of the digital style.
+  dial's outer ring uses the byte of the former numerals setting.
 - Texts in English and Turkish. The twelve Japanese characters need an OFL font (only these glyphs go into the firmware).
 
 ## Approaches
