@@ -543,7 +543,9 @@ static const char *s_texts[][2] = {
     { "Alarm won't ring", "Alarm çalmaz" },
     { "Powered off", "Kapandı" },
     { "Release the key", "Tuşu bırak" },
-    { "Italian", "İtalyan" },
+    // Short: the bottom edge has room for five letters and a time.
+    { "Ital.", "İtal." },
+    { "Star", "Yıld." },
     { "Set the location\nin the setup portal", "Konumu kurulum\nsayfasında girin" },
 };
 // One pair per text: a missing one would shift every text after it.

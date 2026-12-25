@@ -247,8 +247,9 @@ static char s_hostLine[32];
 [[maybe_unused]] static bool s_scene = false;
 // Development: the faces drawn as without a valid time ("Z"), for screenshots of "--:--".
 [[maybe_unused]] static bool s_noTime = false;
-[[maybe_unused]] static const int s_sceneInputs[5] = { 41008200, 28978400, 180, 0, 17 };
-[[maybe_unused]] static const Rtc::DateTime s_sceneTime = { 2026, 6, 21, 16, 19, 0 };
+[[maybe_unused]] static int s_sceneInputs[5] = { 41008200, 28978400, 180, 0, 17 };
+[[maybe_unused]] static Rtc::DateTime s_sceneTime = { 2026, 6, 21, 16, 19, 0 };
+[[maybe_unused]] static int s_sceneMinute = 19 * 60 + 19;  // of the local day
 static int s_hostLineLength = 0;
 
 // Development commands from the host: the guided test sends the UTC time as
@@ -257,7 +258,8 @@ static int s_hostLineLength = 0;
 // shown, for a part's other views) and "A <page>" for one of
 // the always-on face of that face page (at 19:19); "P" switches the setup
 // portal on or off and "N" makes a new portal password (so that a published screenshot does not
-// show the one in use). "D" shows a fixed scene until the next reset (s_sceneInputs); "F <page>"
+// show the one in use). "D" shows a fixed scene until the next reset (s_sceneInputs), "d <minute>
+// <second> <latitude>" moves it to that local minute of its day and latitude; "F <page>"
 // shows that face page without changing the setting, "G <page> <slot> <item>" puts an item into
 // a slot of it, "H <page> <number> <value>" sets one of its numbers (FaceConfig::encode's order), "J <page> <template>"
 // sets its template, "C <corner> <item> <parameter>" a corner gauge (none saved); "O" ends active mode as a
@@ -390,11 +392,20 @@ static bool pollHostCommands()
         int style = 0;
         if ( sscanf( s_hostLine, "A %d", &style ) == 1 ) {
             fillLook( style );
-            AlwaysOn::capture( s_look, style, !s_noTime );
+            AlwaysOn::capture( s_look, style, !s_noTime, s_sceneMinute );
             continue;
         }
         if ( sscanf( s_hostLine, "F %d", &style ) == 1 ) {
             s_display.showFaceStyle( style );
+            continue;
+        }
+        int sceneSecond = 0;
+        int sceneLatitude = 0;
+        if ( sscanf( s_hostLine, "d %d %d %d", &s_sceneMinute, &sceneSecond, &sceneLatitude ) == 3 ) {
+            // The local day starts at 21:00 UTC.
+            s_sceneTime = Rtc::addMinutes( { 2026, 6, 20, 21, 0, 0 }, s_sceneMinute );
+            s_sceneTime.second = static_cast<uint8_t>( sceneSecond );
+            s_sceneInputs[0] = sceneLatitude * 1000000;
             continue;
         }
         float galacticAltitude = 0;

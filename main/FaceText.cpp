@@ -207,7 +207,16 @@ void FaceText::text( FaceConfig::TextItem item, int parameter, const Inputs &in,
         }
         break;
     case FaceConfig::DialTime:
-        snprintf( out, size, "%s", in.dialText != nullptr ? in.dialText : "" );
+        if ( in.dialText != nullptr ) {
+            const char *value = strrchr( in.dialText, ' ' );
+            if ( value == nullptr ) {
+                snprintf( out, size, "%s", in.dialText );
+            } else {
+                char name[24];
+                snprintf( name, sizeof( name ), "%.*s", static_cast<int>( value - in.dialText ), in.dialText );
+                nameAndValue( name, value + 1, maxCharacters, out, size );
+            }
+        }
         break;
     case FaceConfig::SunAltitude:
         altitude( in.altitudesValid && in.skyValid, in.sunAltitude, out, size );

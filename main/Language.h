@@ -555,6 +555,7 @@ public:
         ReleaseKey,
         // The time faces (TimeFaces).
         Italian,
+        StarTime,
         SetLocation,
         TextCount
     };

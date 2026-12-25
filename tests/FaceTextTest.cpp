@@ -173,6 +173,15 @@ int main()
     checkText( "no sky: sun event empty", text, "" );
     FaceText::text( FaceConfig::SunAltitude, 0, noSky, text, sizeof( text ) );
     checkText( "no sky: altitude empty", text, "" );
+    FaceText::Inputs dial = in;
+    FaceText::text( FaceConfig::DialTime, 0, dial, text, sizeof( text ) );
+    checkText( "the dial's time: none", text, "" );
+    dial.dialText = "Yıldız 16:37";
+    FaceText::text( FaceConfig::DialTime, 0, dial, text, sizeof( text ), 11 );
+    checkText( "the dial's time keeps its digits", text, "Yıldı 16:37" );
+    dial.dialText = "Tavşan";
+    FaceText::text( FaceConfig::DialTime, 0, dial, text, sizeof( text ), 11 );
+    checkText( "the dial's time: a name alone", text, "Tavşan" );
     FaceText::Inputs noBattery = in;
     noBattery.batteryPercent = -1;
     FaceText::text( FaceConfig::BatteryPercent, 0, noBattery, text, sizeof( text ) );

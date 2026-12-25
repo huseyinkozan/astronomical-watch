@@ -702,7 +702,7 @@ function setOrders(s) {
 setOrders({});
 
 // Face pages (main/FaceConfig.h): 34 numbers each (template, clock, digital style, hands,
-// flags, eight slot items, eight parameters, the always-on bits, ring, marks, numerals, positions,
+// flags, eight slot items, eight parameters, the always-on bits, ring, marks, outer ring, positions,
 // eight colours), pages separated by ";". The
 // lists follow FaceConfig's enums; the watch sends how many items it knows.
 // Each with an example in both languages, as the watch writes it (tests/FaceTextTest.cpp).
@@ -716,7 +716,8 @@ const faceTexts = [['Nothing', 'Boş'], ['Date, long', 'Tarih, uzun', 'Sunday 21
   ['Weekday', 'Hafta günü', 'Sun', 'Paz'], ['Day of the month', 'Ayın günü', '21', '21'], ['Month', 'Ay adı', 'Jun', 'Haz'],
   ['Hijri day of the month', 'Hicri ayın günü', '5', '5'], ['Hijri month', 'Hicri ay adı', 'Muh', 'Muh'],
   ['Hour (HH)', 'Saat (SS)', '19', '19'], ['Minute (MM)', 'Dakika (DD)', '19', '19'],
-  ['Emergency info (the card\'s blood type)', 'Acil bilgisi (kartın kan grubu)', 'A Rh+', 'A Rh+']];
+  ['Emergency info (the card\'s blood type)', 'Acil bilgisi (kartın kan grubu)', 'A Rh+', 'A Rh+'],
+  ['The 24-hour dial\'s or the sun and star clock\'s own time', '24 saat kadranının ya da güneş ve yıldız saatinin kendi zamanı', 'Ezani 10:40', 'Ezani 10:40']];
 const faceCorners = [['Nothing', 'Boş'], ['Moon phase', 'Ay evresi'], ['Weekday ring', 'Hafta günü halkası'],
   ['Weekday', 'Hafta günü', 'Sun', 'Paz'], ['Day of the month', 'Ayın günü', '21', '21'],
   ['Hijri day of the month', 'Hicri ayın günü', '5', '5'], ['Month', 'Ay adı', 'Jun', 'Haz'],
@@ -745,6 +746,57 @@ const dialMarks = [['None', 'Yok'], ['Thick, short', 'Kalın kısa'], ['Thick, l
   ['Numerals 1 2 3', 'Rakamlar 1 2 3'], ['Numerals ١ ٢ ٣', 'Rakamlar ١ ٢ ٣'], ['Numerals I II III', 'Rakamlar I II III']];
 const dialPositions = [['All 12', '12 saat'], ['12-3-6-9', '12-3-6-9'], ['12 only', 'Yalnız 12']];
 const RingAt = 22, MarksAt = 23, PositionsAt = 25, ColoursAt = 26, ZodiacSignMarks = 9, LatinMarks = 11;
+// The clocks (FaceConfig::ClockType).
+const clockTypes = [['Digital', 'Dijital'], ['Analog', 'Analog'], ['None', 'Yok'], ['Division of time', 'Zamanın bölünmesi'],
+  ['From the year to the second', 'Yıldan saniyeye'], ['Hourglass', 'Kum saati'], ['Sand star', 'Kum yıldızı'], ['Spiral', 'Sarmal'],
+  ['Tower stairs', 'Kule merdiveni'], ['24-hour dial', '24 saat kadranı'], ['Sundial and star clock', 'Güneş ve yıldız saati']];
+const Division = 3, Calendar = 4, Hourglass = 5, SandStar = 6, Spiral = 7, Tower = 8, DayDial = 9, SunStar = 10;
+const isTimeFace = (v) => v[1] >= Division;
+const outerRings = [['None', 'Yok'], ['Ezani (12 at sunset)', 'Ezani (gün batımında 12)'], ['Italian (24 at sunset)', 'İtalyan (gün batımında 24)'],
+  ['Japanese (animals)', 'Japon (hayvanlar)']];
+const OuterRingAt = 24;
+// What a time face says about itself, and its colours in the order of FaceConfig::ColourPart.
+const timeFaces = {
+  [Division]: ['The hour opens into its minutes, the minute into its seconds.', 'Saat dakikalarına, dakika saniyelerine açılır.',
+    [['To come', 'Gelecek'], ['Passed', 'Geçen'], ['Numbers', 'Sayılar'], null, ['Now', 'Şimdi']]],
+  [Calendar]: ['The year opens into the month, the day, the hour, the minute and the second. It takes the whole screen but the bottom edge.',
+    'Yıl; aya, güne, saate, dakikaya ve saniyeye açılır. Alt kenar dışında bütün ekranı kaplar.',
+    [['To come', 'Gelecek'], ['Passed', 'Geçen'], ['Numbers', 'Sayılar'], null, ['Now', 'Şimdi']]],
+  [Hourglass]: ['The glass runs an hour; the circles are the twelve hours.', 'Cam bir saatte boşalır; daireler on iki saattir.',
+    [['Hours to come', 'Gelecek saatler'], ['Hours passed', 'Geçen saatler'], null, ['Glass, present hour', 'Cam, şimdiki saat'], ['Sand', 'Kum']]],
+  [SandStar]: ['24 triangles fill from the bottom up, one an hour, from the sand in the middle.',
+    '24 üçgen aşağıdan yukarıya, her saat biri, ortadaki kumdan dolar.',
+    [['Hours to come', 'Gelecek saatler'], ['Hours passed', 'Geçen saatler'], null, ['Hexagon', 'Altıgen'], ['Sand', 'Kum']]],
+  [Spiral]: ['The hours run on a spiral, each where a clock has it; the upright line is midnight. The seconds are a comet.',
+    'Saatler bir sarmalda, her biri saatteki yerinde ilerler; dik çizgi gece yarısıdır. Saniye bir kuyruklu yıldızdır.',
+    [['To come', 'Gelecek'], ['Passed', 'Geçen'], ['Digits', 'Rakamlar'], ['Midnight', 'Gece yarısı'], ['Now', 'Şimdi'], ['Comet', 'Kuyruklu yıldız']]],
+  [Tower]: ['A stair of twelve hours seen from above, a torch lit each minute. The seconds are a comet.',
+    'On iki saatlik merdivenin yukarıdan görünüşü; her dakika bir meşale yanar. Saniye bir kuyruklu yıldızdır.',
+    [['To come', 'Gelecek'], ['Steps passed', 'Çıkılan basamaklar'], null, ['Next floor', 'Sonraki kat'], ['Now, torches', 'Şimdi, meşaleler'], ['Comet', 'Kuyruklu yıldız']]],
+  [DayDial]: ['One hand a day, noon at the top, day and night as a band (needs the location).',
+    'Günde bir tur atan tek ibre; öğle üstte, gündüz ve gece bir kuşak (konum gerekir).',
+    [['Night', 'Gece'], ['Ticks', 'Çizgiler'], ['Numbers', 'Sayılar'], ['Hand', 'İbre'], ['Day, sunset', 'Gündüz, gün batımı']]],
+  [SunStar]: ['A sundial with the solar time by day; at night the stars around the pole show the watch\'s time (needs the location).',
+    'Gündüz güneş zamanını gösteren güneş saati; gece kutup çevresindeki yıldızlar saatin zamanını gösterir (konum gerekir).',
+    [['Thin lines', 'İnce çizgiler'], ['Hour lines, small stars', 'Saat çizgileri, küçük yıldızlar'], ['Numbers', 'Sayılar'], ['Bright stars', 'Parlak yıldızlar'],
+      ['Shadow, pointer', 'Gölge, gösterge']]],
+};
+const hasSeconds = (v) => [Division, Calendar, Spiral, Tower].includes(v[1]);
+// FaceConfig::slotOffered.
+const slotOffered = (v, slot) => v[1] === Division ? slot !== 1 && slot !== 2 : v[1] === Calendar ? slot === 3 : v[1] === Spiral ? slot !== 1 : true;
+// A clock chosen: the seconds on, as on the default page; a time face with its own colours, on the Large template.
+function chooseClock(v, clock) {
+  const wasTimeFace = isTimeFace(v);
+  v[1] = clock;
+  if (clock === 1 || isTimeFace(v)) v[4] |= SecondsHand;
+  if (isTimeFace(v) || wasTimeFace) {
+    const colours = isTimeFace(v) ? [clock === DayDial ? 11 : 3, 2, 1, 1, 4, 1] : [3, 2, 1, 1, 1, 4];
+    colours.forEach((colour, part) => { v[ColoursAt + part] = colour; });
+  }
+  if (!isTimeFace(v)) return;
+  v[0] = 0;
+  for (let slot = 0; slot < 8; slot++) if (!slotOffered(v, slot)) v[5 + slot] = v[13 + slot] = 0;
+}
 // FaceConfig::Palette: name and colour (FaceConfig.cpp); the first one, no colour, and none of the
 // greys are for the backgrounds.
 const palette = [['None', 'Yok', '#000'], ['White', 'Beyaz', '#fff'], ['Light grey', 'Açık gri', '#c8c8c8'], ['Grey', 'Gri', '#707070'],
@@ -978,6 +1030,76 @@ function drawDialSketch(g, k, v, clockY, r) {
   if (!oneHand) { g.strokeStyle = colour(4); line(8 / 60, 0, r * 0.95, 1.7); }
   if (v[4] & SecondsHand) { g.strokeStyle = colour(5); line(37 / 60, -r * 0.15, r * 0.95, 1); }
 }
+// A time face of the sketch, at 19:19.
+function drawTimeSketch(g, k, v) {
+  const colour = (part) => palette[v[ColoursAt + part]][2];
+  const at = (turns, r, y = 251) => [(205 + r * Math.sin(turns * 2 * Math.PI)) * k, (y - r * Math.cos(turns * 2 * Math.PI)) * k];
+  const path = (points, part, fill, width = 1) => {
+    g.beginPath();
+    points.forEach((p, i) => (i === 0 ? g.moveTo(...p) : g.lineTo(...p)));
+    g.lineWidth = width;
+    if (fill) { g.closePath(); g.fillStyle = colour(part); g.fill(); } else { g.strokeStyle = colour(part); g.stroke(); }
+  };
+  const dot = (p, size, part) => { g.beginPath(); g.arc(...p, size, 0, 2 * Math.PI); g.fillStyle = colour(part); g.fill(); };
+  const piece = (from, to, outer, inner, part, fill) => {
+    const points = [];
+    for (let i = 0; i <= 16; i++) points.push(at(from + (to - from) * i / 16, outer));
+    for (let i = 16; i >= 0; i--) points.push(at(from + (to - from) * i / 16, inner));
+    path(fill ? points : [...points, points[0]], part, fill);
+  };
+  const rows = (tops, height, counts, now) => tops.forEach((top, row) => {
+    const width = 360 / counts[row];
+    for (let i = 0; i < counts[row]; i++) {
+      const [x, y, w, h] = [25 + i * width, top, Math.max(width - 2, 3), height].map((n) => n * k);
+      if (i <= now[row]) { g.fillStyle = colour(i < now[row] ? 1 : 4); g.fillRect(x, y, w, h); }
+      else { g.strokeStyle = colour(0); g.lineWidth = 0.6; g.strokeRect(x, y, w, h); }
+    }
+    if (row + 1 < tops.length) {
+      const x = 25 + (now[row] + 0.5) * width;
+      path([[25 * k, (tops[row + 1] - 3) * k], [x * k, (top + height + 3) * k], [385 * k, (tops[row + 1] - 3) * k]], 4, false, 0.7);
+    }
+  });
+  if (v[1] === Division) rows([112, 236, 360], 42, [15, 30, 30], [7, 9, 4]);
+  else if (v[1] === Calendar) rows([54, 124, 194, 264, 334, 404], 22, [9, 12, 30, 24, 30, 30], [4, 5, 20, 19, 9, 4]);
+  else if (v[1] === Hourglass) {
+    path([at(0.09, 60, 215), at(0, 0), at(-0.09, 60, 215)], 4, true);
+    path([[150 * k, 160 * k], [260 * k, 160 * k], [150 * k, 342 * k], [260 * k, 342 * k], [150 * k, 160 * k]], 3, false, 1.5);
+    for (let i = 1; i <= 12; i++) dot(at(i / 12, 168), i > 7 ? 1.5 : 3.5, i > 7 ? 0 : i === 7 ? 3 : 1);
+  } else if (v[1] === SandStar) {
+    const hexagon = [...Array(7).keys()].map((i) => at(i / 6 + 1 / 12, 92));
+    for (let tip = 0; tip < 6; tip++) path([at(tip / 6, 185), at(tip / 6 - 1 / 12, 105), at(tip / 6 + 1 / 12, 105), at(tip / 6, 185)], tip === 0 ? 0 : 1, tip !== 0);
+    path([at(0.5 - 1 / 12, 90), at(0.5 + 1 / 12, 90), at(0.75, 80), at(0.25, 80)], 4, true);
+    path(hexagon, 3, false, 1.5);
+  } else if (v[1] === Spiral) {
+    for (let i = 8; i <= 30; i++) piece((i + 0.06) / 12, (i + 0.94) / 12, 132 + (i - 19) * 3.5, 112 + (i - 19) * 3.5, i < 19 ? 1 : i === 19 ? 4 : 0, i <= 19);
+    path([at(0, 120), at(0, 200)], 3, false, 1.5);
+    g.fillStyle = colour(2);
+    g.font = '9px monospace';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('19:19', 205 * k, 251 * k);
+  } else if (v[1] === Tower) {
+    for (let i = 0; i < 12; i++) piece((i + 0.05) / 12, (i + 0.95) / 12, 108 + 2.6 * i, 44, i < 7 ? 1 : i === 7 ? 4 : 0, i <= 7);
+    path([at(0, 44), at(0, 145)], 3, false, 1.5);
+    for (let i = 0; i < 60; i++) dot(at(i / 60, 172), i <= 19 ? 1.3 : 0.5, i <= 19 ? 4 : 0);
+  } else if (v[1] === DayDial) {
+    piece(-0.27, 0.36, 126, 112, 4, true);
+    piece(0.36, 0.73, 126, 112, 0, true);
+    for (let i = 0; i < 24; i++) {
+      path([at(i / 24, 132), at(i / 24, 144)], 1);
+      if (v[OuterRingAt] > 0 && i % 2 === 0) dot(at(i / 24 + 0.02, 168), 1.2, 2);
+    }
+    path([at(0.805, 14), at(0.305, 144)], 3, false, 2);
+  } else {
+    // The sundial.
+    for (let i = -6; i <= 6; i++) {
+      const turn = Math.atan2(0.66 * Math.sin(i * Math.PI / 12), Math.cos(i * Math.PI / 12)) / (2 * Math.PI);
+      path([at(turn, 28, 346), at(turn, 165, 346)], i % 3 === 0 ? 1 : 0);
+    }
+    path([at(-0.09, 0, 346), at(-0.1, 160, 346), at(-0.08, 160, 346)], 4, true);
+    dot(at(0, 0, 346), 2.5, 4);
+  }
+}
 function drawSketch(canvas, v) {
   const g = canvas.getContext('2d');
   const k = canvas.width / 410;
@@ -1021,10 +1143,11 @@ function drawSketch(canvas, v) {
       g.fillText('12:34', P(205), P(clockY));
     }
   } else if (v[1] === 1) {
-    drawDialSketch(g, k, v, clockY, dial * (v[0] === 0 || v[0] === 3 ? 0.9 : 1));
-    g.strokeStyle = g.fillStyle = '#bbb';
-    g.lineWidth = 1.5;
+    drawDialSketch(g, k, v, clockY, dial * (v[0] === 0 || v[0] === 3 ? 1.2 : 1));
+  } else if (isTimeFace(v)) {
+    drawTimeSketch(g, k, v);
   }
+  g.fillStyle = '#bbb';
   const lineY = [25, 60, 442, 478];
   for (let i = 0; i < 4; i++) {
     if (v[5 + i]) g.fillRect(P(i === 0 || i === 3 ? 140 : 120), P(lineY[i] - 6), P(i === 0 || i === 3 ? 130 : 170), P(12));
@@ -1089,6 +1212,24 @@ function drawDialEditor(page, v) {
     .filter((entry) => entry);
   for (let i = 0; i < colours.length; i += 2) page.appendChild(pairOf(...colours.slice(i, i + 2)));
 }
+// A time face's settings: what it shows, its seconds, the outer ring, the colours it uses.
+function drawTimeFaceEditor(page, v) {
+  const sketch = page.querySelector('canvas');
+  const [en, tr, parts] = timeFaces[v[1]];
+  const note = document.createElement('small');
+  note.textContent = t(en, tr);
+  page.appendChild(note);
+  if (hasSeconds(v)) {
+    page.appendChild(checkOf(t('Seconds (not on the always-on face)', 'Saniye (beklemede yok)'), (v[4] & SecondsHand) !== 0,
+                             (on) => { v[4] = on ? v[4] | SecondsHand : v[4] & ~SecondsHand; }));
+  }
+  if (v[1] === DayDial) {
+    page.appendChild(labelOf(t('Outer ring', 'Dış halka')));
+    page.appendChild(selectOf(outerRings, outerRings.length, v[OuterRingAt], (n) => { v[OuterRingAt] = n; drawSketch(sketch, v); }));
+  }
+  const colours = parts.map((names, part) => names && [t('Colour: ', 'Renk: ') + names[L], colourOf(v, part, sketch)]).filter((entry) => entry);
+  for (let i = 0; i < colours.length; i += 2) page.appendChild(pairOf(...colours.slice(i, i + 2)));
+}
 function drawFaces() {
   const box = $('faceEditor');
   box.innerHTML = '';
@@ -1130,8 +1271,9 @@ function drawFaces() {
     v[4] = on ? v[4] & ~Hidden : v[4] | Hidden;
     drawFaces();
   }));
-  page.appendChild(labelOf(t('Template', 'Şablon')));
-  page.appendChild(selectOf([['Large', 'Büyük'], ['Full arcs', 'Tam yay'], ['Half arcs', 'Yarım yay'], ['Two lines', 'İki satır']], 4, v[0],
+  // The time faces are drawn on the Large template only.
+  if (!isTimeFace(v)) page.appendChild(labelOf(t('Template', 'Şablon')));
+  if (!isTimeFace(v)) page.appendChild(selectOf([['Large', 'Büyük'], ['Full arcs', 'Tam yay'], ['Half arcs', 'Yarım yay'], ['Two lines', 'İki satır']], 4, v[0],
                             (n) => { v[0] = n; drawFaces(); }));
   // The Milky Way band and the planets between the arcs (FaceConfig::MilkyWayFlag, PlanetsFlag).
   if (v[0] === 1 || v[0] === 2) {
@@ -1141,19 +1283,20 @@ function drawFaces() {
                              (on) => { v[4] = on ? v[4] | PlanetsOnArcs : v[4] & ~PlanetsOnArcs; }));
   }
   page.appendChild(labelOf(t('Clock', 'Saat')));
-  // Choosing the analog clock turns its seconds hand on, as on the default page.
-  page.appendChild(selectOf([['Digital', 'Dijital'], ['Analog', 'Analog'], ['None', 'Yok']], 3, v[1],
-                            (n) => { v[1] = n; if (n === 1) v[4] |= SecondsHand; drawFaces(); }));
+  page.appendChild(selectOf(clockTypes, clockTypes.length, v[1], (n) => { chooseClock(v, n); drawFaces(); }));
   if (v[1] === 0) {
     page.appendChild(labelOf(t('Digits', 'Rakamlar')));
     page.appendChild(selectOf([['JetBrains Mono', 'JetBrains Mono'], ['Seven segment', 'Yedi parça']], 2, v[2], (n) => { v[2] = n; }));
   } else if (v[1] === 1) {
     drawDialEditor(page, v);
+  } else if (isTimeFace(v)) {
+    drawTimeFaceEditor(page, v);
   }
   page.appendChild(labelOf(t('Page background', 'Sayfa zemini')));
   page.appendChild(colourOf(v, 6, sketch));
   for (let slot = 0; slot < 8; slot++) {
     const corner = slot >= 4;
+    if (!slotOffered(v, slot)) continue;
     if (corner && (v[5 + slot] === AlarmDaysCorner || v[5 + slot] === TimerGlassCorner)) v[5 + slot] = TimeIconCorner;
     page.appendChild(labelOf(slotNames[slot][L]));
     const row = document.createElement('div');

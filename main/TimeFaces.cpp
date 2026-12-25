@@ -700,7 +700,7 @@ static const uint8_t s_centauriLines[1][2] = { { 0, 1 } };
 static const float s_northLine = 165.7f / 15;
 static const float s_southLine = 187.2f / 15;
 
-static void drawStars( const Face &face, const Star *stars, int count, const uint8_t ( *lines )[2], int lineCount, bool bright )
+static void drawStars( const Face &face, const Star *stars, int count, const uint8_t ( *lines )[2], int lineCount, float size, bool bright )
 {
     const float k = face.radius / 192;
     const float sidereal = face.in.siderealSeconds / 3600.0f;
@@ -713,7 +713,7 @@ static void drawStars( const Face &face, const Star *stars, int count, const uin
         drawLine( face, places[lines[i][0]], places[lines[i][1]], 1, ToCome );
     }
     for ( int i = 0; i < count; ++i ) {
-        drawDisc( face, places[i], ( bright ? 5 : 3 ) * k, bright ? Now : Passed );
+        drawDisc( face, places[i], size * k, bright ? Now : Passed );
     }
 }
 
@@ -735,11 +735,11 @@ static void drawNocturnal( const Face &face )
     }
     drawLine( face, { 0, 0 }, at( sense * line / 24, 156 * k ), 2, Amount );
     if ( in.south ) {
-        drawStars( face, s_centauri, 2, s_centauriLines, 1, false );
-        drawStars( face, s_cross, 4, s_crossLines, 2, true );
+        drawStars( face, s_centauri, 2, s_centauriLines, 1, 3, false );
+        drawStars( face, s_cross, 4, s_crossLines, 2, 3.5f, true );
     } else {
-        drawStars( face, s_cassiopeia, 5, s_cassiopeiaLines, 4, false );
-        drawStars( face, s_dipper, 7, s_dipperLines, 7, true );
+        drawStars( face, s_cassiopeia, 5, s_cassiopeiaLines, 4, 3, false );
+        drawStars( face, s_dipper, 7, s_dipperLines, 7, 5, true );
     }
     drawDisc( face, { 0, 0 }, 5 * k, Amount );
 }
@@ -876,7 +876,7 @@ void TimeFaces::dialTime( const FaceConfig::Page &page, const Input &input, char
     const char *name = nullptr;
     int seconds = 0;
     if ( page.clock == FaceConfig::SunStarFace ) {
-        name = Language::text( input.sunUp ? Language::Solar : Language::Sidereal );
+        name = Language::text( input.sunUp ? Language::Solar : Language::StarTime );
         seconds = input.sunUp ? input.solarSeconds : input.siderealSeconds;
     } else if ( page.clock == FaceConfig::DayDialFace && input.sunKnown && page.outerRing == FaceConfig::JapaneseRing ) {
         // An hour is named by the animal in its middle.

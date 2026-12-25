@@ -380,8 +380,8 @@ static void dayDialTests()
     Language::set( Language::English );
     check( "ezani: 12 at sunset", dialTimeOf( page, FaceConfig::EzaniRing, evening ).substr( 0, 8 ) == "Ezani 12" );
     check( "ezani: 10:40 at 19:19", dialTimeOf( page, FaceConfig::EzaniRing, before ).substr( 0, 9 ) == "Ezani 10:" );
-    check( "Italian: 0 after sunset", dialTimeOf( page, FaceConfig::ItalianRing, evening ).substr( 0, 11 ) == "Italian 00:" );
-    check( "Italian: 22:40 at 19:19", dialTimeOf( page, FaceConfig::ItalianRing, before ).substr( 0, 11 ) == "Italian 22:" );
+    check( "Italian: 0 after sunset", dialTimeOf( page, FaceConfig::ItalianRing, evening ).substr( 0, 9 ) == "Ital. 00:" );
+    check( "Italian: 22:40 at 19:19", dialTimeOf( page, FaceConfig::ItalianRing, before ).substr( 0, 9 ) == "Ital. 22:" );
     check( "no ring, no text", dialTimeOf( page, FaceConfig::NoOuterRing, before ).empty() );
     const int64_t moments[4] = { utc( 2026, 6, 21, 2, 34 ), utc( 2026, 6, 21, 10, 5 ), utc( 2026, 6, 21, 17, 41 ), utc( 2026, 6, 21, 22, 5 ) };
     const char *const animals[4] = { "Rabbit", "Horse", "Rooster", "Rat" };
@@ -477,7 +477,7 @@ static void sunStarTests()
     Language::set( Language::English );
     const FaceConfig::Page page = facePage( FaceConfig::SunStarFace );
     check( "sun and star: solar time by day", dialTimeOf( page, 0, skyInput( 41.0082, 28.9784, 180, utc( 2026, 6, 21, 10, 0 ) ) ) == "Solar 11:54" );
-    check( "sun and star: sidereal time by night", dialTimeOf( page, 0, skyInput( 41.0082, 28.9784, 180, utc( 2026, 6, 21, 21, 0 ) ) ).substr( 0, 9 ) == "Sidereal " );
+    check( "sun and star: sidereal time by night", dialTimeOf( page, 0, skyInput( 41.0082, 28.9784, 180, utc( 2026, 6, 21, 21, 0 ) ) ).substr( 0, 5 ) == "Star " );
 }
 
 // ---- Every face. ----

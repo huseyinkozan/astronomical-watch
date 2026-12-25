@@ -1269,10 +1269,10 @@ static void computeGauges( const AlwaysOn::Look &look, int64_t utcNow, int offse
 }
 
 #if CONFIG_WATCH_DEV_LOGGING
-void AlwaysOn::capture( const Look &look, int page, bool timeSet )
+void AlwaysOn::capture( const Look &look, int page, bool timeSet, int minuteOfDay )
 {
-    const Rtc::DateTime time = { 2026, 6, 21, 19, 19, 0 };
-    const int64_t utcNow = static_cast<int64_t>( Dates::dayNumber( 2026, 6, 21 ) ) * 86400 + ( 19 * 60 + 19 - 180 ) * 60;
+    const Rtc::DateTime time = { 2026, 6, 21, static_cast<uint8_t>( minuteOfDay / 60 ), static_cast<uint8_t>( minuteOfDay % 60 ), 0 };
+    const int64_t utcNow = static_cast<int64_t>( Dates::dayNumber( 2026, 6, 21 ) ) * 86400 + ( minuteOfDay - 180 ) * 60;
     const int64_t start = esp_timer_get_time();
     const Face &face = layout( look, time, utcNow, 92, timeSet );
     const int64_t placed = esp_timer_get_time();
