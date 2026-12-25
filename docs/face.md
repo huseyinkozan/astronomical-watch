@@ -9,7 +9,7 @@ the horizon, a small clock below and the Milky Way band, turned by the galactic 
 `main/MilkyWay.*`; on both, an option shows the seven planets between the Sun's and the Moon's arcs,
 `Planets::arcPlace`; the places of the bodies in `Corners::arcPlace`, each template's clock in
 `FaceConfig::clockPlace`) with a clock (digital in JetBrains Mono or in seven segments of our own geometry,
-`main/SevenSegment.*`; or analog, composed of parts, see The analog dial) and eight slots in fixed places: four
+`main/SevenSegment.*`; or analog, composed of parts, see The analog dial; or one of eight time faces, on the Large template only) and eight slots in fixed places: four
 text lines (top edge, top, bottom, bottom edge) and the four inner corners, filled from
 catalogues (the corners also icons: the Moon's phase, the weekday ring and the time icon:
 the hourglass while a timer runs, else while an alarm is on the bell inside the ring of the next due alarm's
@@ -54,17 +54,19 @@ template's. No arcs, Milky Way or planets.
 
 An analog clock is composed of parts chosen one by one (design:
 `docs/superpowers/specs/2026-12-26-analog-dial-design.md`): the hands (baton, sword, dauphine, leaf, pencil,
-baton with a filled arrow; or one hand; a seconds hand on the active face only), the outer ring, the hour marks
-(lines, dots, frames, zodiac signs or constellations), the numerals (Latin, Arabic, Roman), the hours they stand at (12, 4 or 1), a colour
+baton with a filled arrow; or one hand; a seconds hand on the active face only), the outer ring, one kind of indicator
+at the hours (lines, dots, shapes, zodiac signs, constellations, or Latin, Arabic or Roman numerals), the hours it stands at (12, 4 or 1), a colour
 for each part from a palette of 15, and a background for the dial and for the page. `AnalogClock::draw` computes the
 parts once, host-tested, and both faces draw them. Its rules:
 
-- Half arcs have no numerals, signs or constellations; the zodiac marks always stand at all 12 places and replace the
-  numerals, in one of two orders: clockwise from 1 o'clock, or as the zodiac wheel (Aries at 9, counter-clockwise).
-- A round or diamond mark frames its numeral, but not a Roman one (VIII is wider than the frame): the marks
-  then stay small on the ring. The middle of a numeral keeps 20 px from the inner end of the marks, a Roman one 25 px. Below a radius of 135 px the frames and the
-  Roman numerals are smaller.
-- On Full arcs, a dial without ring, marks and numerals makes the Moon's orbit the scale (`FaceConfig::moonOrbitScale`):
+- One kind of indicator, as on a real watch: no numeral beside a mark, no numeral in a frame (the owner's choice after
+  wearing it, 2026-12-25). `FaceConfig::Marks` holds the numerals too.
+- What is not used gives its room to the rest: the numerals stand as far out as their glyphs allow, to the ring or, without
+  one, to the dial's edge; their size (22, 26 or 36 px) follows the radius; the hands reach the ring (0.98 of the radius without
+  one), the hour hand 0.62 of that, and become wider on a large dial.
+- Half arcs have no numerals, signs or constellations; the zodiac marks always stand at all 12 places,
+  in one of two orders: clockwise from 1 o'clock, or as the zodiac wheel (Aries at 9, counter-clockwise).
+- On Full arcs, a dial without ring and marks makes the Moon's orbit the scale (`FaceConfig::moonOrbitScale`):
   large dots at the hours, small ones at the minutes, bright from moonrise to moonset.
 - Hands with hollow tips, a disc-tipped seconds hand and the Mercedes and snowflake hands are left out (the owner's
   choice).
@@ -78,9 +80,30 @@ triangles shows its seams). The always-on face maps the palette to the idle-mode
 pixel, and has the numerals and signs as bitmaps (`AodGlyphs.c`); the fullest dial takes 85 ms.
 
 In NVS and in the portal a page is 34 numbers, the bytes of `FaceConfig::Page` in order: template, clock, digits, hands,
-flags, eight items, their eight parameters, the slots shown always-on, ring, marks, numerals, positions, eight colours
-(ring, marks, numerals, hour hand, minute hand, seconds hand, page and dial background). Pages saved up to v0.0.12 had
-22 and are not taken over: the defaults load (the owner's choice).
+flags, eight items, their eight parameters, the slots shown always-on, ring, marks, outer ring (of the 24-hour dial; the
+former numerals), positions, eight colours (ring, marks, digits, hour hand, minute hand, seconds hand, page and dial
+background). Pages saved up to v0.0.12 had 22 and are not taken over: the defaults load (the owner's choice).
+
+### The time faces
+
+Eight clock types show the time by other means than digits and hands (`main/TimeFaces.*`, host-tested; design with its rules and
+mock-ups: `docs/superpowers/specs/2026-12-25-time-faces-design.md`): Division, Calendar, Hourglass, Sand star, Spiral,
+Tower, 24-hour dial, Sun and star clock. What is past is filled, now is amber, what is to come is an outline.
+
+- `TimeFaces::draw` hands out `AnalogClock::Part`s, as the dial does, and both faces draw them; nothing is stored per box. The fullest
+  one has 214 parts; the always-on drawing takes 41 to 90 ms (the Tower), as long as the fullest dial at most.
+- `FaceConfig::clamp` puts them on the Large template and empties the slots a face has no room for (`slotOffered`).
+- The page's colours have a meaning of their own on them (`FaceConfig::ColourPart`); the portal names them per face and sets their
+  defaults when the face is chosen.
+- The comet (Spiral, Tower) steps once a second: a smooth one waits for the current measurement. Only its own box is drawn
+  again (`secondsBox`).
+- The sand is drawn as grains of 2 x 2 px, four pixels in nine lit, for the battery and against shimmer; its level follows the area.
+- Without a valid time only "--:--" shows. Without a location the 24-hour dial has neither band nor outer ring, and the sun and
+  star clock asks for it.
+- The sundial is drawn for a latitude of at least 15 degrees: near the equator a horizontal dial's lines fall together.
+- The text item "The dial's time" (`FaceConfig::DialTime`) gives the time in the face's own count: solar, sidereal, ezani, Italian,
+  or the Japanese hour's animal. Its names are short, as the bottom edge holds eleven characters.
+- The animals of the Japanese hours are the only CJK glyphs in the firmware (`tools/fonts/NotoSansCJK-Animals.otf`, a subset).
 
 ## Taps, and the always-on face
 

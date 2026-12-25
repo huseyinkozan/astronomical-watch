@@ -47,7 +47,7 @@ Eight new clock types for a face page, chosen in the portal like the digital and
   - Japanese: six equal parts from sunrise to sunset and six from sunset to sunrise, named by twelve animals: Rabbit at sunrise,
     Horse at noon, Rooster at sunset, Rat at midnight.
 - **Sun and star clock:** it changes at sunrise and sunset.
-  - Sundial: the hour lines for the latitude (`Astrolabe::sundialAngle`), numbered in solar time; the shadow is amber.
+  - Sundial: the hour lines for the latitude (`Astrolabe::sundialAngle`), of 15 degrees at least, numbered in solar time; the shadow is amber.
   - Nocturnal: Polaris in the middle, the Big Dipper and Cassiopeia as they stand in the sky, a line through the
     pointers to a 24-hour ring that is turned so that it shows the watch's time.
   - South of the equator the sundial is the mirror image; the nocturnal shows the south pole with the Southern Cross.
@@ -63,7 +63,7 @@ Eight new clock types for a face page, chosen in the portal like the digital and
 - Colours: the page's eight colours, with a meaning per face (passed, to come, now, comet, digits). Choosing a face in the
   portal sets its defaults: light grey, grey, amber, white, white.
 - The seconds follow the page's existing check box for the seconds hand.
-- Without a valid time nothing is filled and the digits are dashes. Without a location, or without a sunrise on that day, the
+- Without a valid time nothing is drawn but dashes for the digits (simpler than an empty face, decided while building). Without a location, or without a sunrise on that day, the
   24-hour dial has no band and no outer ring; the Sun and star clock without a location shows a short text that asks for it (a new text).
 - A tap on the face opens the world clock, as on the other clocks.
 
