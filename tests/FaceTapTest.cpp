@@ -79,6 +79,18 @@ int main()
     page.layout = FaceConfig::TwoLines;
     check( "two lines: the hours", FaceTap::at( input, 205, 160 ), FaceTap::WorldPart );
     check( "two lines: the minutes", FaceTap::at( input, 205, 340 ), FaceTap::WorldPart );
+    // Half arcs: the ring is above the horizon only, the clock below it opens the world clock.
+    page.layout = FaceConfig::HalfArcs;
+    input.moonShown = false;
+    check( "half arcs: the clock's lower part", FaceTap::at( input, 205, 335 ), FaceTap::WorldPart );
+    page.clock = FaceConfig::AnalogClock;
+    page.items[FaceConfig::BottomInner] = FaceConfig::NoText;
+    const FaceConfig::ClockPlace dial = FaceConfig::clockPlace( page );
+    check( "half arcs wide: the dial's lower half", FaceTap::at( input, 205, dial.centreY + dial.analogRadius / 2 ),
+           FaceTap::WorldPart );
+    check( "half arcs wide: the ring", FaceTap::at( input, 205 - 130, 232 - 60 ), FaceTap::SkyPart );
+    page.clock = FaceConfig::DigitalClock;
+    page.items[FaceConfig::BottomInner] = FaceConfig::NextPrayer;
     page.layout = FaceConfig::Large;
 
     // Every item kind has its target.

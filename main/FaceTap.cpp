@@ -191,7 +191,8 @@ FaceTap::Target FaceTap::at( const Input &input, int x, int y )
         }
     }
     const FaceConfig::ClockPlace place = FaceConfig::clockPlace( page );
-    if ( arcs ) {
+    // Half arcs: the paths lie over the horizon, the clock below it.
+    if ( arcs && ( page.layout == FaceConfig::FullArcs || y <= place.arcY ) ) {
         const float d = std::sqrt( static_cast<float>( distance2( x, y, FaceConfig::CentreX, place.arcY ) ) );
         if ( d >= s_ringInner * place.arcScale && d <= s_ringOuter * place.arcScale ) {
             return SkyPart;

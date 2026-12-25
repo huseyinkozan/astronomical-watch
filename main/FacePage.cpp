@@ -592,7 +592,6 @@ void FacePage::onDrawAnalog( lv_event_t *event )
     }
 }
 
-// The time as seven-segment digits.
 // HH:MM, or HH above MM on Two lines; dashes when `hour` is negative (no valid time).
 void FacePage::setMonoText( int hour, int minute )
 {
@@ -606,6 +605,7 @@ void FacePage::setMonoText( int hour, int minute )
     lv_label_set_text( m_mono, text );
 }
 
+// The time as seven-segment digits.
 void FacePage::onDrawSegments( lv_event_t *event )
 {
     const FacePage *face = static_cast<FacePage *>( lv_event_get_user_data( event ) );
