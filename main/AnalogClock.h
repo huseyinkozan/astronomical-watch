@@ -78,4 +78,8 @@ public:
     // then with a valid time the hands and the centre. No list, which would cost RAM on both faces.
     static void draw( const FaceConfig::Page &page, int radius, bool timeValid, int hour, int minute, int second, bool secondsHand,
                       DrawPart drawPart, void *context );
+
+    // Where row `y` crosses the convex polygon of `count` points, from `left` to `right`; false when
+    // it does not.
+    static bool polygonRow( const int16_t ( *points )[2], int count, float y, float &left, float &right );
 };

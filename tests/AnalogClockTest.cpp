@@ -180,6 +180,19 @@ static void handTests()
     check( "dial: without a time the marks only", noTime.size() == 12 && countOf( noTime, -1, FaceConfig::MarkColour ) == 12 );
 }
 
+static void polygonTests()
+{
+    const int16_t diamond[4][2] = { { 0, -10 }, { 10, 0 }, { 0, 10 }, { -10, 0 } };
+    float left = 0;
+    float right = 0;
+    check( "polygon row: the middle", AnalogClock::polygonRow( diamond, 4, 0, left, right ) && left == -10 && right == 10 );
+    check( "polygon row: halfway", AnalogClock::polygonRow( diamond, 4, -5, left, right ) && left == -5 && right == 5 );
+    check( "polygon row: the tip", AnalogClock::polygonRow( diamond, 4, 10, left, right ) && left == 0 && right == 0 );
+    check( "polygon row: outside", !AnalogClock::polygonRow( diamond, 4, 11, left, right ) );
+    const int16_t box[4][2] = { { 2, 3 }, { 8, 3 }, { 8, 5 }, { 2, 5 } };
+    check( "polygon row: a level edge", AnalogClock::polygonRow( box, 4, 3, left, right ) && left == 2 && right == 8 );
+}
+
 static void markTests()
 {
     FaceConfig::Page page = dialPage();
@@ -216,6 +229,19 @@ static void markTests()
     parts = partsOf( page );
     check( "dial: circles frame the numerals", countOf( parts, AnalogClock::Circle, FaceConfig::MarkColour ) == 12 &&
                                                    firstOf( parts, AnalogClock::Circle, FaceConfig::MarkColour ).radius == 20 );
+
+    // III is 38 px wide: clear of the mark beside it on every dial.
+    page.marks = FaceConfig::ThinShort;
+    page.numerals = FaceConfig::RomanNumerals;
+    bool clear = true;
+    for ( int r = 100; r <= 189; ++r ) {
+        parts = partsOf( page, 10, 10, 0, r );
+        for ( size_t i = 0; i < parts.size(); ++i ) {
+            clear = clear && ( parts[i].kind != AnalogClock::Numeral || parts[i].value != 3 || parts[i].x0 + 19 + 4 <= 0.88f * r );
+        }
+    }
+    check( "dial: Roman III clear of its mark", clear );
+    page.numerals = FaceConfig::ArabicNumerals;
 
     page.marks = FaceConfig::ThinLong;
     page.positions = FaceConfig::TwelveOnly;
@@ -315,6 +341,7 @@ static void dialTests()
 {
     constellationTests();
     handTests();
+    polygonTests();
     markTests();
     zodiacTests();
     combinationTests();

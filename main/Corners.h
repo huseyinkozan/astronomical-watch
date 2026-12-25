@@ -161,6 +161,9 @@ public:
     };
     static ArcPlace arcPlace( const Events &events, int64_t now, bool orbit, bool south );
 
+    // Whether the place at `angle` (degrees, as in ArcPlace) of an orbit lies over the horizon.
+    static bool overHorizon( const ArcPlace &place, float angle );
+
     // Whether the Sun is down at `now` (the always-on face's night brightness), whatever the
     // corners show; false without the sky.
     static bool night( const Input &input, int64_t now );

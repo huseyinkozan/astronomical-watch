@@ -353,6 +353,30 @@ int main()
         }
     }
 
+    // An orbit's places over the horizon: from the rise clockwise to the set, also through 360.
+    {
+        Corners::ArcPlace orbit = {};
+        orbit.known = true;
+        orbit.rise = 200;
+        orbit.set = 340;
+        const float angles[5] = { 270, 90, 200, 341, -90 };
+        const bool over[5] = { true, false, true, false, true };
+        for ( int i = 0; i < 5; ++i ) {
+            ++s_checks;
+            if ( Corners::overHorizon( orbit, angles[i] ) != over[i] ) {
+                ++s_failures;
+                printf( "FAIL over the horizon at %.0f\n", angles[i] );
+            }
+        }
+        orbit.known = false;
+        ++s_checks;
+        orbit.alwaysUp = true;
+        if ( !Corners::overHorizon( orbit, 90 ) ) {
+            ++s_failures;
+            printf( "FAIL over the horizon: the polar day\n" );
+        }
+    }
+
     printf( "Corners: %d checks, %d failures\n", s_checks, s_failures );
     return s_failures == 0 ? 0 : 1;
 }

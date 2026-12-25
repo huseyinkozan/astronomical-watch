@@ -263,7 +263,11 @@ static void drawMark( const Dial &dial, Direction d )
 // The numeral of one hour, with its frame.
 static void drawNumeral( const Dial &dial, Direction d, int hour )
 {
-    const float distance = s_numeralRadius * dial.radius;
+    float distance = s_numeralRadius * dial.radius;
+    if ( dial.page.numerals == FaceConfig::RomanNumerals ) {
+        // The long ones are up to 50 px wide: farther from the marks.
+        distance = std::fmin( distance, s_shortMark * dial.radius - 25 );
+    }
     if ( framed( dial.page ) && dial.page.marks == FaceConfig::RoundMarks ) {
         drawCircle( dial, d, distance, s_frameRadius, 2, FaceConfig::MarkColour );
     } else if ( framed( dial.page ) ) {
@@ -382,4 +386,22 @@ void AnalogClock::draw( const FaceConfig::Page &page, int radius, bool timeValid
     if ( secondsHand ) {
         drawDisc( dial, centre, 0, 3, FaceConfig::SecondColour );
     }
+}
+
+bool AnalogClock::polygonRow( const int16_t ( *points )[2], int count, float y, float &left, float &right )
+{
+    bool found = false;
+    for ( int i = 0; i < count; ++i ) {
+        const int16_t *a = points[i];
+        const int16_t *b = points[( i + 1 ) % count];
+        // A level edge is found at its ends, through the edges beside it.
+        if ( a[1] == b[1] || y < std::fmin( a[1], b[1] ) || y > std::fmax( a[1], b[1] ) ) {
+            continue;
+        }
+        const float x = a[0] + ( b[0] - a[0] ) * ( y - a[1] ) / ( b[1] - a[1] );
+        left = found ? std::fmin( left, x ) : x;
+        right = found ? std::fmax( right, x ) : x;
+        found = true;
+    }
+    return found;
 }

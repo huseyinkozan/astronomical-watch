@@ -359,6 +359,14 @@ void Corners::compute( const Input &input, const Context &context, const uint8_t
     }
 }
 
+bool Corners::overHorizon( const ArcPlace &place, float angle )
+{
+    if ( !place.known ) {
+        return place.alwaysUp;
+    }
+    return std::fmod( angle - place.rise + 720, 360.0f ) <= place.set - place.rise;
+}
+
 Corners::ArcPlace Corners::arcPlace( const Events &events, int64_t now, bool orbit, bool south )
 {
     ArcPlace place = {};
