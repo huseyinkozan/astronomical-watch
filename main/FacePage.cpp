@@ -545,7 +545,7 @@ void FacePage::onDrawAnalog( lv_event_t *event )
     // Not on the stack: only the LVGL task draws, and 1.5 KB more on its stack overflowed it
     // (a crash while swiping to the analog page).
     static AnalogClock::Segment segments[AnalogClock::MaxSegments];
-    const int count = AnalogClock::segments( face->m_page.analog, static_cast<float>( face->m_place.analogRadius ), timeValid ? face->m_hour : 0,
+    const int count = AnalogClock::segments( FaceConfig::ClassicHands, static_cast<float>( face->m_place.analogRadius ), timeValid ? face->m_hour : 0,
                                              timeValid ? face->m_minute : 0, timeValid ? face->m_second : 0,
                                              timeValid && face->secondsHand(), segments, AnalogClock::MaxSegments );
     lv_draw_line_dsc_t line;

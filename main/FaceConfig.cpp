@@ -7,7 +7,18 @@
 #include "FaceFit.h"
 #include "SevenSegment.h"
 
-static const int s_numbersPerPage = 5 + 2 * FaceConfig::SlotCount + 1;
+// A page is its numbers in encode()'s order, one byte each.
+static_assert( sizeof( FaceConfig::Page ) == FaceConfig::NumbersPerPage, "the numbers of a page" );
+
+// By FaceConfig::Palette.
+static const uint32_t s_palette[FaceConfig::PaletteCount] = { 0x000000, 0xFFFFFF, 0xC8C8C8, 0x707070, 0xFFB040, 0xFFE040,
+                                                              0xFF7A1A, 0xFF3030, 0xFF9AB8, 0xFF40E0, 0xA060FF, 0x3060FF,
+                                                              0x80B8FF, 0x50DCFF, 0x30D060, 0xB0F040 };
+// By FaceConfig::ColourPart: light grey marks, so that a hand over a mark does not look longer.
+static const uint8_t s_defaultColours[FaceConfig::ColourPartCount] = { FaceConfig::Grey,     FaceConfig::LightGrey,
+                                                                       FaceConfig::White,    FaceConfig::White,
+                                                                       FaceConfig::White,    FaceConfig::Amber,
+                                                                       FaceConfig::NoColour, FaceConfig::NoColour };
 
 static int gaugeParameterLimit( int item );
 
@@ -37,7 +48,7 @@ static int parameterLimit( int slot, int item )
 // development command "M"), with the Wi-Fi icon bottom right on the first four and the emergency
 // card's blood type on every bottom edge, also on the always-on face (2026-11-22), in the owner's
 // order of 2026-11-22 (the arcs first):
-// 1. Full arcs around an analog Classic clock with the seconds hand, Milky Way and planets; the
+// 1. Full arcs around an analog clock with baton hands and the seconds hand, Milky Way and planets; the
 //    time on the top edge, the short date below it; the weekday ring, alarm 1's days,
 //    the Moon's phase, the Wi-Fi icon.
 // 2. Full arcs, seven-segment digits, Milky Way and planets; short date, next sunrise or sunset;
@@ -48,11 +59,11 @@ static int parameterLimit( int slot, int item )
 // 5. Large JetBrains Mono, the short date and the next sunrise or sunset below, no corners.
 // The corner gauges: the day or night, the battery, the Moon's pass and the display timeout.
 static const char *const s_defaultPages =
-    "1,1,1,0,7,12,2,0,20,2,13,1,17,0,0,0,0,0,0,0,0,27;"
-    "1,0,1,0,6,2,4,0,20,2,0,1,17,0,0,0,0,0,0,0,0,25;"
-    "2,0,0,0,6,0,0,0,20,2,8,1,17,0,0,0,0,0,0,0,0,88;"
-    "0,0,1,0,0,2,5,0,20,2,8,1,17,0,0,0,0,0,0,0,0,89;"
-    "0,0,0,0,0,0,2,4,20,0,0,0,0,0,0,0,0,0,0,0,0,8"
+    "1,1,1,0,7,12,2,0,20,2,13,1,17,0,0,0,0,0,0,0,0,27,0,1,0,0,3,2,1,1,1,4,0,0;"
+    "1,0,1,0,6,2,4,0,20,2,0,1,17,0,0,0,0,0,0,0,0,25,0,1,0,0,3,2,1,1,1,4,0,0;"
+    "2,0,0,0,6,0,0,0,20,2,8,1,17,0,0,0,0,0,0,0,0,88,0,1,0,0,3,2,1,1,1,4,0,0;"
+    "0,0,1,0,0,2,5,0,20,2,8,1,17,0,0,0,0,0,0,0,0,89,0,1,0,0,3,2,1,1,1,4,0,0;"
+    "0,0,0,0,0,0,2,4,20,0,0,0,0,0,0,0,0,0,0,0,0,8,0,1,0,0,3,2,1,1,1,4,0,0"
     "/1,2,3,19,0,0,0,0";
 
 void FaceConfig::defaults( Pages &pages )
@@ -64,7 +75,19 @@ void FaceConfig::defaults( Pages &pages )
         pages.count = 1;
         pages.pages[0].layout = Large;
         pages.pages[0].clock = DigitalClock;
+        clamp( pages );
     }
+}
+
+uint32_t FaceConfig::rgb( int palette )
+{
+    return palette >= 0 && palette < PaletteCount ? s_palette[palette] : 0;
+}
+
+bool FaceConfig::moonOrbitScale( const Page &page )
+{
+    return page.layout == FullArcs && page.clock == AnalogClock && page.ring == NoRing && page.marks == NoMarks &&
+           page.numerals == NoNumerals;
 }
 
 bool FaceConfig::wide( const Page &page )
@@ -137,11 +160,28 @@ FaceConfig::ClockPlace FaceConfig::clockPlace( const Page &page )
     return { 251, 122, radius, 1, 251, LargeDigits };
 }
 
+// Every part needs a colour except the backgrounds, which take no grey (a large grey area
+// shimmers on this panel).
+static bool colourValid( int part, int colour )
+{
+    if ( part == FaceConfig::PageBackground || part == FaceConfig::DialBackground ) {
+        return colour < FaceConfig::PaletteCount && colour != FaceConfig::LightGrey && colour != FaceConfig::Grey;
+    }
+    return colour > FaceConfig::NoColour && colour < FaceConfig::PaletteCount;
+}
+
 static bool pageValid( const FaceConfig::Page &page )
 {
     if ( page.layout >= FaceConfig::TemplateCount || page.clock >= FaceConfig::ClockTypeCount ||
-         page.digital >= FaceConfig::DigitalStyleCount || page.analog >= FaceConfig::AnalogStyleCount ) {
+         page.digital >= FaceConfig::DigitalStyleCount || page.hands >= FaceConfig::HandsCount ||
+         page.ring >= FaceConfig::RingCount || page.marks >= FaceConfig::MarksCount || page.numerals >= FaceConfig::NumeralsCount ||
+         page.positions >= FaceConfig::PositionsCount ) {
         return false;
+    }
+    for ( int part = 0; part < FaceConfig::ColourPartCount; ++part ) {
+        if ( !colourValid( part, page.colours[part] ) ) {
+            return false;
+        }
     }
     for ( int slot = 0; slot < FaceConfig::SlotCount; ++slot ) {
         if ( page.items[slot] >= itemLimit( slot ) || page.parameters[slot] >= parameterLimit( slot, page.items[slot] ) ) {
@@ -180,8 +220,25 @@ static void clampPage( FaceConfig::Page &page )
     if ( page.digital >= FaceConfig::DigitalStyleCount ) {
         page.digital = 0;
     }
-    if ( page.analog >= FaceConfig::AnalogStyleCount ) {
-        page.analog = 0;
+    if ( page.hands >= FaceConfig::HandsCount ) {
+        page.hands = 0;
+    }
+    if ( page.ring >= FaceConfig::RingCount ) {
+        page.ring = 0;
+    }
+    if ( page.marks >= FaceConfig::MarksCount ) {
+        page.marks = 0;
+    }
+    if ( page.numerals >= FaceConfig::NumeralsCount ) {
+        page.numerals = 0;
+    }
+    if ( page.positions >= FaceConfig::PositionsCount ) {
+        page.positions = 0;
+    }
+    for ( int part = 0; part < FaceConfig::ColourPartCount; ++part ) {
+        if ( !colourValid( part, page.colours[part] ) ) {
+            page.colours[part] = s_defaultColours[part];
+        }
     }
     for ( int slot = 0; slot < FaceConfig::SlotCount; ++slot ) {
         if ( page.items[slot] >= itemLimit( slot ) ) {
@@ -231,14 +288,8 @@ int FaceConfig::encode( const Pages &pages, char *text, int size )
 {
     int length = 0;
     for ( int i = 0; i < pages.count; ++i ) {
-        const Page &page = pages.pages[i];
-        int numbers[s_numbersPerPage] = { page.layout, page.clock, page.digital, page.analog, page.flags };
-        for ( int slot = 0; slot < SlotCount; ++slot ) {
-            numbers[5 + slot] = page.items[slot];
-            numbers[5 + SlotCount + slot] = page.parameters[slot];
-        }
-        numbers[s_numbersPerPage - 1] = page.alwaysOn;
-        for ( int n = 0; n < s_numbersPerPage; ++n ) {
+        const uint8_t *numbers = reinterpret_cast<const uint8_t *>( &pages.pages[i] );
+        for ( int n = 0; n < NumbersPerPage; ++n ) {
             const char *separator = n > 0 ? "," : ( i > 0 ? ";" : "" );
             const int written = snprintf( text + length, size - length, "%s%d", separator, numbers[n] );
             if ( written < 0 || written >= size - length ) {
@@ -267,33 +318,22 @@ bool FaceConfig::decode( const char *text, Pages &pages )
         if ( result.count >= MaxPages ) {
             return false;
         }
-        int numbers[s_numbersPerPage] = {};
-        for ( int n = 0; n < s_numbersPerPage; ++n ) {
+        uint8_t *numbers = reinterpret_cast<uint8_t *>( &result.pages[result.count++] );
+        for ( int n = 0; n < NumbersPerPage; ++n ) {
             char *end = nullptr;
             const long value = strtol( cursor, &end, 10 );
             if ( end == cursor || value < 0 || value > 255 ) {
                 return false;
             }
-            numbers[n] = static_cast<int>( value );
+            numbers[n] = static_cast<uint8_t>( value );
             cursor = end;
-            const char expected = n < s_numbersPerPage - 1 ? ',' : ';';
+            const char expected = n < NumbersPerPage - 1 ? ',' : ';';
             if ( *cursor == expected ) {
                 ++cursor;
-            } else if ( !( n == s_numbersPerPage - 1 && ( *cursor == '\0' || *cursor == '/' ) ) ) {
+            } else if ( !( n == NumbersPerPage - 1 && ( *cursor == '\0' || *cursor == '/' ) ) ) {
                 return false;
             }
         }
-        Page &page = result.pages[result.count++];
-        page.layout = static_cast<uint8_t>( numbers[0] );
-        page.clock = static_cast<uint8_t>( numbers[1] );
-        page.digital = static_cast<uint8_t>( numbers[2] );
-        page.analog = static_cast<uint8_t>( numbers[3] );
-        page.flags = static_cast<uint8_t>( numbers[4] );
-        for ( int slot = 0; slot < SlotCount; ++slot ) {
-            page.items[slot] = static_cast<uint8_t>( numbers[5 + slot] );
-            page.parameters[slot] = static_cast<uint8_t>( numbers[5 + SlotCount + slot] );
-        }
-        page.alwaysOn = static_cast<uint8_t>( numbers[s_numbersPerPage - 1] );
         if ( *cursor == '\0' || *cursor == '/' ) {
             break;
         }

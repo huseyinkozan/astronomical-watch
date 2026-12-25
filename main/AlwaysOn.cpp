@@ -575,7 +575,7 @@ const AlwaysOn::Face &AlwaysOn::layout( const Look &look, const Rtc::DateTime &t
     if ( page.clock == FaceConfig::DigitalClock && page.digital < 2 ) {
         addClock( face, aodStyles[size * 2 + page.digital], place.centreY, time, timeSet );
     } else if ( page.clock == FaceConfig::AnalogClock ) {
-        addAnalog( face, page.analog, place, time, timeSet );
+        addAnalog( face, FaceConfig::ClassicHands, place, time, timeSet );
     }
 
     FaceText::Inputs in = {};

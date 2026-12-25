@@ -259,7 +259,7 @@ static int s_hostLineLength = 0;
 // portal on or off and "N" makes a new portal password (so that a published screenshot does not
 // show the one in use). "D" shows a fixed scene until the next reset (s_sceneInputs); "F <page>"
 // shows that face page without changing the setting, "G <page> <slot> <item>" puts an item into
-// a slot of it, "H <page> <style>" makes it analog, "J <page> <template>"
+// a slot of it, "H <page> <number> <value>" sets one of its numbers (FaceConfig::encode's order), "J <page> <template>"
 // sets its template, "C <corner> <item> <parameter>" a corner gauge (none saved); "O" ends active mode as a
 // PWR press does; "U <0|1>" sets the PWR key's internal pull-up; "K" shows the brightness
 // control; "X <hex> <gap>" sets the panel's MADCTL and column gap (guided test "mirror"); "V <altitude>
@@ -318,7 +318,7 @@ static bool pollHostCommands()
         if ( s_hostLine[0] == 'M' && s_hostLine[1] == '\0' ) {
             FaceConfig::Pages saved = {};
             FaceStore::load( saved );
-            static char s_encoded[( FaceConfig::MaxPages * 22 + 8 ) * 6 + 16];
+            static char s_encoded[FaceConfig::EncodedSize];
             if ( FaceConfig::encode( saved, s_encoded, sizeof( s_encoded ) ) > 0 ) {
                 printf( "FACES %s\n", s_encoded );
             }
@@ -426,14 +426,11 @@ static bool pollHostCommands()
         }
         int slot = 0;
         int item = 0;
-        if ( sscanf( s_hostLine, "H %d %d", &style, &item ) == 2 ) {
-            if ( style >= 0 && style < s_facePages.count && item >= 0 && item < FaceConfig::AnalogStyleCount ) {
-                FaceConfig::Page &page = s_facePages.pages[style];
-                page.clock = FaceConfig::AnalogClock;
-                page.analog = static_cast<uint8_t>( item );
-                // As the portal does: Classic with the seconds hand.
-                page.flags = static_cast<uint8_t>( item == FaceConfig::ClassicHands ? page.flags | FaceConfig::SecondsHandFlag
-                                                                                    : page.flags & ~FaceConfig::SecondsHandFlag );
+        int number = 0;
+        if ( sscanf( s_hostLine, "H %d %d %d", &style, &number, &item ) == 3 ) {
+            if ( style >= 0 && style < s_facePages.count && number >= 0 && number < FaceConfig::NumbersPerPage && item >= 0 && item < 256 ) {
+                reinterpret_cast<uint8_t *>( &s_facePages.pages[style] )[number] = static_cast<uint8_t>( item );
+                FaceConfig::clamp( s_facePages );
                 s_display.setPages( s_facePages );
             }
             s_display.showFaceStyle( style );

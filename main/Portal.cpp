@@ -402,11 +402,11 @@ esp_err_t Portal::onCities( httpd_req_t *request )
 // One buffer for every request that needs one: the HTTP server serves one request at a time in
 // its own task, whose stack is small. Its size holds the setup page's form and state with eight
 // face pages (their commas URL-encoded in the form).
-static char s_buffer[4096];
+static char s_buffer[5120];
 // The face pages as FaceConfig::encode writes them, for the state and from the form, where each
-// separator takes three characters ("%2C"): 22 numbers of up to three digits a page, then the
+// separator takes three characters ("%2C"): the numbers of each page, up to three digits, then the
 // eight numbers of the corner gauges.
-static char s_faces[( FaceConfig::MaxPages * 22 + 8 ) * 6 + 16];
+static char s_faces[( FaceConfig::MaxPages * FaceConfig::NumbersPerPage + 8 ) * 6 + 16];
 
 esp_err_t Portal::onState( httpd_req_t *request )
 {
