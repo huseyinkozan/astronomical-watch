@@ -154,6 +154,7 @@ Geometry (R the radius, from the mock-up):
 | Numerals | centre 0.74 R; frame: circle radius 20, or diamond with half diagonal 25, width 2 |
 | Signs, figures | centre 0.80 R; centre 0.74 R with half box max( 18, 0.157 R ) |
 | Hands | hour 0.55 R width 8, minute 0.85 R width 5, one hand 0.92 R width 6; bodies and arrow as the mock-up's `hand` |
+| Sword (the owner, 2026-12-25: not the mock-up's) | half width 0.5 w at the centre, widening to 1.3 w at 0.72 of the length, then to a point |
 | Seconds hand | width 2, from -0.15 R to 0.9 R, as today |
 | Centre | disc radius 6 white (hour hand's colour); radius 3 in the seconds hand's colour under a seconds hand |
 
