@@ -32,12 +32,14 @@ typedef struct
 } AodStyle;
 
 // aodStyles[AOD_SIZE_* * 2 + FaceConfig::DigitalStyle]: JetBrains Mono Light, seven segments
-// filled with dots; Large (122 px), Medium (64 px, the arc templates).
+// filled with dots; Large (122 px), Medium (64 px, the arc templates), Wide (79 px, their wide
+// layout), in the order of FaceConfig::DigitSet.
 enum
 {
     AOD_SIZE_LARGE = 0,
     AOD_SIZE_MEDIUM = 1,
-    AOD_STYLE_COUNT = 4,
+    AOD_SIZE_WIDE = 2,
+    AOD_STYLE_COUNT = 6,
     AOD_SMALL_COUNT = 108,
     AOD_DASH = 10
 };

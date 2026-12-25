@@ -410,8 +410,11 @@ void AlwaysOn::overrideSky( double altitude, double azimuth, double sunAltitude 
 static void addArcs( AlwaysOn::Face &face, const AlwaysOn::Look &look, int64_t utcNow )
 {
     const bool orbits = look.page.layout == FaceConfig::FullArcs;
+    // The orbits of a wide page grow (FaceConfig::clockPlace), as on the active face.
+    const FaceConfig::ClockPlace clock = FaceConfig::clockPlace( look.page );
+    const float scale = orbits ? clock.arcScale : 1;
     const float cx = FaceConfig::CentreX;
-    const float cy = orbits ? s_orbitY : s_horizonY;
+    const float cy = orbits ? clock.arcY : s_horizonY;
     const bool south = look.observer.latitude < 0;
     Corners::ArcPlace places[2] = {};
     const Corners::Events *events[2] = { &look.corners.sun, &look.corners.moon };
@@ -420,7 +423,7 @@ static void addArcs( AlwaysOn::Face &face, const AlwaysOn::Look &look, int64_t u
         if ( look.skyValid && look.corners.valid ) {
             places[i] = Corners::arcPlace( *events[i], utcNow, orbits, south );
         }
-        const float r = orbits ? s_orbitRadius[i] : s_pathRadius[i];
+        const float r = orbits ? s_orbitRadius[i] * scale : s_pathRadius[i];
         const float a = places[i].angle * static_cast<float>( M_PI ) / 180.0f;
         bodies[i][0] = cx + r * cosf( a );
         bodies[i][1] = cy + r * sinf( a );
@@ -458,21 +461,22 @@ static void addArcs( AlwaysOn::Face &face, const AlwaysOn::Look &look, int64_t u
         if ( band.shown ) {
             addShape( face, AlwaysOn::DialBandShape, AlwaysOn::Blue, static_cast<int>( lroundf( band.cx ) ),
                       static_cast<int>( lroundf( band.cy ) ), static_cast<int>( lroundf( band.strength * 255 ) ),
-                      static_cast<int>( angle / 2 ), 0, band.centreUp ? 1 : 0 );
+                      static_cast<int>( angle / 2 ), static_cast<int>( lroundf( scale * 1000 ) ), band.centreUp ? 1 : 0 );
         }
     }
     const AlwaysOn::Colour colours[2] = { AlwaysOn::Yellow, AlwaysOn::White };
     for ( int i = 0; i < 2; ++i ) {
         const Corners::ArcPlace &place = places[i];
-        const float r = orbits ? s_orbitRadius[i] : s_pathRadius[i];
+        const float r = orbits ? s_orbitRadius[i] * scale : s_pathRadius[i];
         const bool drawn = place.known && ( orbits || place.up );
         const int keepOut = drawn ? 1 : 0;
         const float keep[2][2] = { { bodies[i][0], bodies[i][1] }, { 0, 0 } };
         if ( !orbits ) {
             addDottedArc( face, colours[i], cx, cy, r, 180, 360, 6, keep, keepOut );
         } else if ( place.known ) {
-            addDottedArc( face, colours[i], cx, cy, r, place.rise, place.set, 5, keep, keepOut );
-            addDottedArc( face, colours[i], cx, cy, r, place.set, place.rise + 360, 15, keep, keepOut );
+            // As many dots on a wide page as on a normal one (MaxShapes), a little farther apart.
+            addDottedArc( face, colours[i], cx, cy, r, place.rise, place.set, 5 * scale, keep, keepOut );
+            addDottedArc( face, colours[i], cx, cy, r, place.set, place.rise + 360, 15 * scale, keep, keepOut );
             const float edges[2] = { place.rise, place.set };
             for ( int k = 0; k < 2; ++k ) {
                 const float a = edges[k] * static_cast<float>( M_PI ) / 180.0f;
@@ -483,7 +487,7 @@ static void addArcs( AlwaysOn::Face &face, const AlwaysOn::Look &look, int64_t u
             }
         } else {
             // No rise or set near now: the whole orbit, dense in the polar day.
-            addDottedArc( face, colours[i], cx, cy, r, 0, 360, place.alwaysUp ? 5 : 15, keep, 0 );
+            addDottedArc( face, colours[i], cx, cy, r, 0, 360, ( place.alwaysUp ? 5 : 15 ) * scale, keep, 0 );
         }
         if ( !drawn ) {
             continue;
@@ -513,7 +517,7 @@ static void addArcs( AlwaysOn::Face &face, const AlwaysOn::Look &look, int64_t u
         { Planets::Neptune, AlwaysOn::Blue, 2 },
     };
     if ( look.skyValid && ( look.page.flags & FaceConfig::PlanetsFlag ) != 0 ) {
-        const float r = orbits ? s_planetOrbitRadius : s_planetPathRadius;
+        const float r = orbits ? s_planetOrbitRadius * scale : s_planetPathRadius;
         for ( int i = 0; i < static_cast<int>( sizeof( planets ) / sizeof( planets[0] ) ); ++i ) {
             const Planets::ArcPlace place = Planets::arcPlace( planets[i].body, utcNow, look.observer, orbits );
             if ( !place.known || ( !place.up && !orbits ) ) {
@@ -564,7 +568,8 @@ const AlwaysOn::Face &AlwaysOn::layout( const Look &look, const Rtc::DateTime &t
     if ( page.layout == FaceConfig::FullArcs || page.layout == FaceConfig::HalfArcs ) {
         addArcs( face, look, utcNow );
     }
-    const int size = place.digitSet == FaceConfig::LargeDigits ? AOD_SIZE_LARGE : AOD_SIZE_MEDIUM;
+    // FaceConfig::DigitSet follows AOD_SIZE_*.
+    const int size = place.digitSet <= AOD_SIZE_WIDE ? static_cast<int>( place.digitSet ) : static_cast<int>( AOD_SIZE_LARGE );
     if ( page.clock == FaceConfig::DigitalClock && page.digital < 2 ) {
         addClock( face, aodStyles[size * 2 + page.digital], place.centreY, time, timeSet );
     } else if ( page.clock == FaceConfig::AnalogClock ) {
@@ -813,14 +818,17 @@ static void drawShape( uint16_t *pixels, int bandTop, int rows, int left, int wi
         band.strength = shape.radius / 255.0f;
         band.centreUp = shape.y1 != 0;
         band.shown = true;
-        const int firstRow = ( dialY - 147 > bandTop ? dialY - 147 : bandTop );
-        const int endRow = ( dialY + 148 < bandTop + rows ? dialY + 148 : bandTop + rows );
+        // x1: the arcs' scale of a wide page in thousandths (MilkyWay::dialFade).
+        const float scale = shape.x1 / 1000.0f;
+        const int reach = static_cast<int>( 147 * scale );
+        const int firstRow = ( dialY - reach > bandTop ? dialY - reach : bandTop );
+        const int endRow = ( dialY + reach + 1 < bandTop + rows ? dialY + reach + 1 : bandTop + rows );
         // On the screen's even grid: every even pixel where the band is strong, every fourth in
         // each direction where it fades, none near the clock.
         for ( int y = firstRow + ( firstRow & 1 ); y < endRow; y += 2 ) {
-            for ( int x = ( dialX - 147 ) & ~1; x <= dialX + 147; x += 2 ) {
+            for ( int x = ( dialX - reach ) & ~1; x <= dialX + reach; x += 2 ) {
                 const float fade = MilkyWay::dialFade( band, static_cast<float>( x ), static_cast<float>( y ),
-                                                       static_cast<float>( dialX ), static_cast<float>( dialY ) );
+                                                       static_cast<float>( dialX ), static_cast<float>( dialY ), scale );
                 if ( fade >= 0.66f || ( fade >= 0.3f && x % 4 == 0 && y % 4 == 0 ) ) {
                     putPixel( pixels, bandTop, rows, left, width, x, y, colour );
                 }

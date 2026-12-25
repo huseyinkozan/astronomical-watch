@@ -33,7 +33,9 @@ and texts in use and 16 px from the panel's outline (8 px and the always-on face
 not move with the face). An empty corner leaves more room. Full arcs scale their orbits, the planets' ring, the
 Milky Way band's ends and the dial by the same factor (1.20 with every corner and both edges in use), the digits
 use the Wide set (JetBrains Mono Light 80, seven segments 79 px high: the largest inside the Moon's orbit in that
-case); the dots and the sky moon keep their sizes. The taps' ring and clock zone grow with them (`FaceTap`).
+case); the dots and the sky moon keep their sizes, and the orbits keep their number of dots (a little farther
+apart), so that the always-on face stays within its shapes (`AlwaysOn::MaxShapes`). The always-on face draws the same
+places, with its own Wide glyphs (`AOD_SIZE_WIDE`). The taps' ring and clock zone grow with them (`FaceTap`).
 
 ## Taps, and the always-on face
 

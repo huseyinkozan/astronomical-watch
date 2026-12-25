@@ -1083,9 +1083,10 @@ void FacePage::onDrawArcs( lv_event_t *event )
             const Corners::ArcPlace &body = face->m_bodies[i];
             const float r = s_orbitRadius[i] * scale;
             if ( body.known ) {
-                // Dense above the horizon, sparse below, marks at rise and set.
-                drawDottedArc( layer, cx, cy, r, body.rise, body.set, 5, colours[i] );
-                drawDottedArc( layer, cx, cy, r, body.set, body.rise + 360, 15, dimColours[i] );
+                // Dense above the horizon, sparse below, marks at rise and set; on a wide page as many
+                // dots as on a normal one, a little farther apart (the always-on face's shape count).
+                drawDottedArc( layer, cx, cy, r, body.rise, body.set, 5 * scale, colours[i] );
+                drawDottedArc( layer, cx, cy, r, body.set, body.rise + 360, 15 * scale, dimColours[i] );
                 lv_draw_line_dsc_t mark;
                 lv_draw_line_dsc_init( &mark );
                 mark.color = colours[i];
@@ -1101,7 +1102,8 @@ void FacePage::onDrawArcs( lv_event_t *event )
                 }
             } else {
                 // No rise or set near now (no location, or the polar day or night).
-                drawDottedArc( layer, cx, cy, r, 0, 360, body.alwaysUp ? 5 : 15, body.alwaysUp ? colours[i] : dimColours[i] );
+                drawDottedArc( layer, cx, cy, r, 0, 360, ( body.alwaysUp ? 5 : 15 ) * scale,
+                               body.alwaysUp ? colours[i] : dimColours[i] );
             }
         }
         const Corners::ArcPlace &sun = face->m_bodies[0];
