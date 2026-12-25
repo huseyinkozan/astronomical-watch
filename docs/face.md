@@ -61,8 +61,8 @@ parts once, host-tested, and both faces draw them. Its rules:
 
 - Half arcs have no numerals, signs or constellations; the zodiac marks always stand at all 12 places and replace the
   numerals, in one of two orders: clockwise from 1 o'clock, or as the zodiac wheel (Aries at 9, counter-clockwise).
-- A round, diamond or triangle mark frames its numeral, but not a Roman one (VIII is wider than the frame): the marks
-  then stay small on the ring. Roman numerals keep 25 px from the marks. Below a radius of 135 px the frames and the
+- A round or diamond mark frames its numeral, but not a Roman one (VIII is wider than the frame): the marks
+  then stay small on the ring. The middle of a numeral keeps 20 px from the inner end of the marks, a Roman one 25 px. Below a radius of 135 px the frames and the
   Roman numerals are smaller.
 - On Full arcs, a dial without ring, marks and numerals makes the Moon's orbit the scale (`FaceConfig::moonOrbitScale`):
   large dots at the hours, small ones at the minutes, bright from moonrise to moonset.

@@ -15,6 +15,8 @@ static const float s_longMark = 0.80f;
 static const float s_numeralRadius = 0.74f;
 static const float s_signRadius = 0.80f;
 // In pixels: a numeral does not grow with the dial.
+static const int s_numeralRoom = 20;  // from the inner end of the marks to the numeral's middle
+static const int s_romanRoom = 25;    // the long ones are up to 50 px wide
 static const int s_frameRadius = 20;
 static const int s_frameDiamond = 25;  // half its diagonal
 // On a dial below s_smallDial the frames are smaller and farther out, or they would overlap.
@@ -167,6 +169,20 @@ static void drawRing( const Dial &dial )
     }
 }
 
+// How far from the centre the marks on the ring end; the dial's radius without marks.
+static float markInnerEnd( const Dial &dial )
+{
+    const int marks = dial.page.marks;
+    if ( marks == FaceConfig::NoMarks ) {
+        return dial.radius;
+    }
+    if ( marks == FaceConfig::TriangleMarks ) {
+        return 0.90f * dial.radius - 8;
+    }
+    // The lines, short beside numerals; the dots, discs and diamonds end near there.
+    return s_shortMark * dial.radius;
+}
+
 // The mark of one hour on the ring.
 static void drawMark( const Dial &dial, Direction d )
 {
@@ -202,11 +218,8 @@ static void drawMark( const Dial &dial, Direction d )
 // The numeral of one hour, with its frame.
 static void drawNumeral( const Dial &dial, Direction d, int hour )
 {
-    float distance = s_numeralRadius * dial.radius;
-    if ( dial.page.numerals == FaceConfig::RomanNumerals ) {
-        // The long ones are up to 50 px wide: farther from the marks.
-        distance = std::fmin( distance, s_shortMark * dial.radius - 25 );
-    }
+    const bool roman = dial.page.numerals == FaceConfig::RomanNumerals;
+    float distance = std::fmin( s_numeralRadius * dial.radius, markInnerEnd( dial ) - ( roman ? s_romanRoom : s_numeralRoom ) );
     const bool small = dial.radius < s_smallDial;
     if ( framed( dial.page ) && small ) {
         distance = s_smallFrameDistance * dial.radius;
@@ -228,7 +241,7 @@ static void drawNumeral( const Dial &dial, Direction d, int hour )
     }
     AnalogClock::Part part = newPart( AnalogClock::Numeral, FaceConfig::NumeralColour );
     part.value = static_cast<uint8_t>( hour );
-    part.small = framed( dial.page ) || ( small && dial.page.numerals == FaceConfig::RomanNumerals );
+    part.small = framed( dial.page ) || ( small && roman );
     drawAt( dial, part, d, distance );
 }
 

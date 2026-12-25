@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "AnalogClock.h"
+#include "AodGlyphs.h"
 #include "Constellations.h"
 #include "FaceConfig.h"
 
@@ -261,7 +262,7 @@ static void markTests()
     parts = partsOf( page );
     const AnalogClock::Part twelve = firstOf( parts, AnalogClock::Numeral, FaceConfig::NumeralColour );
     check( "dial: twelve only", countOf( parts, AnalogClock::Numeral, -1 ) == 1 && twelve.value == 12 && twelve.x0 == 0 &&
-                                    twelve.y0 == -104 && !twelve.small && countOf( parts, -1, FaceConfig::MarkColour ) == 1 );
+                                    twelve.y0 == -103 && !twelve.small && countOf( parts, -1, FaceConfig::MarkColour ) == 1 );
     check( "dial: a long mark is short beside numerals", firstOf( parts, AnalogClock::Line, FaceConfig::MarkColour ).y0 == -123 );
     page.numerals = FaceConfig::NoNumerals;
     check( "dial: a long mark without numerals", firstOf( partsOf( page ), AnalogClock::Line, FaceConfig::MarkColour ).y0 == -112 );
@@ -290,6 +291,85 @@ static void zodiacTests()
     }
     check( "zodiac: the wheel turns counter-clockwise", taurusBelow );
     check( "zodiac: the figures' size", aries.radius == 22 && firstOf( partsOf( page, 10, 10, 0, 100 ), AnalogClock::Figure, FaceConfig::MarkColour ).radius == 18 );
+}
+
+// Pixels between the point and the segment.
+static float distanceTo( const float a[2], const float b[2], float x, float y )
+{
+    const float dx = b[0] - a[0];
+    const float dy = b[1] - a[1];
+    const float t = std::fmax( 0.0f, std::fmin( 1.0f, ( ( x - a[0] ) * dx + ( y - a[1] ) * dy ) / ( dx * dx + dy * dy ) ) );
+    return hypotf( x - a[0] - t * dx, y - a[1] - t * dy );
+}
+
+// Whether the ink of the numeral's always-on bitmap stays `gap` pixels off the mark: a line, a
+// disc or a filled polygon.
+static bool clearOfMark( const AnalogClock::Part &numeral, const AodGlyph &glyph, const AnalogClock::Part &mark, float gap )
+{
+    for ( int i = 0; i < glyph.width * glyph.height; ++i ) {
+        if ( ( glyph.bits[i / 8] & ( 0x80 >> ( i % 8 ) ) ) == 0 ) {
+            continue;
+        }
+        const float x = static_cast<float>( numeral.x0 - glyph.width / 2 + i % glyph.width );
+        const float y = static_cast<float>( numeral.y0 - glyph.height / 2 + i / glyph.width );
+        if ( mark.kind == AnalogClock::Disc ) {
+            if ( hypotf( x - mark.x0, y - mark.y0 ) < mark.radius + gap ) {
+                return false;
+            }
+        } else if ( mark.kind == AnalogClock::Line ) {
+            const float a[2] = { static_cast<float>( mark.x0 ), static_cast<float>( mark.y0 ) };
+            const float b[2] = { static_cast<float>( mark.x1 ), static_cast<float>( mark.y1 ) };
+            if ( distanceTo( a, b, x, y ) < mark.width / 2.0f + gap ) {
+                return false;
+            }
+        } else {
+            float left = 0;
+            float right = 0;
+            if ( AnalogClock::polygonRow( mark.points, mark.pointCount, y, left, right ) && x >= left && x <= right ) {
+                return false;
+            }
+            for ( int k = 0; k < mark.pointCount; ++k ) {
+                const int16_t *p = mark.points[k];
+                const int16_t *q = mark.points[( k + 1 ) % mark.pointCount];
+                const float a[2] = { static_cast<float>( p[0] ), static_cast<float>( p[1] ) };
+                const float b[2] = { static_cast<float>( q[0] ), static_cast<float>( q[1] ) };
+                if ( distanceTo( a, b, x, y ) < gap ) {
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
+// Every numeral beside every mark that is not its frame, on every dial that has numerals.
+static void numeralTests()
+{
+    for ( int numerals = FaceConfig::LatinNumerals; numerals < FaceConfig::NumeralsCount; ++numerals ) {
+        for ( int marks = FaceConfig::NoMarks + 1; marks < FaceConfig::MarksCount; ++marks ) {
+            const bool frame = numerals != FaceConfig::RomanNumerals && ( marks == FaceConfig::RoundMarks || marks == FaceConfig::DiamondMarks );
+            if ( frame || marks == FaceConfig::ZodiacSigns || marks == FaceConfig::ConstellationMarks ) {
+                continue;
+            }
+            FaceConfig::Page page = dialPage();
+            page.ring = FaceConfig::NoRing;
+            page.numerals = static_cast<uint8_t>( numerals );
+            page.marks = static_cast<uint8_t>( marks );
+            for ( int r = 100; r <= 189; ++r ) {
+                const Parts parts = partsOf( page, 0, 0, 0, r, false );
+                // Each hour's mark comes right before its numeral.
+                for ( size_t i = 1; i < parts.size(); ++i ) {
+                    if ( parts[i].kind != AnalogClock::Numeral ) {
+                        continue;
+                    }
+                    const AodGlyph &glyph = aodNumerals[numerals - FaceConfig::LatinNumerals][parts[i].small ? 1 : 0][parts[i].value - 1];
+                    char name[96];
+                    snprintf( name, sizeof( name ), "dial: numeral %d of system %d clear of mark %d at R %d", parts[i].value, numerals, marks, r );
+                    check( name, clearOfMark( parts[i], glyph, parts[i - 1], 2 ) );
+                }
+            }
+        }
+    }
 }
 
 // Every combination at every dial size: nothing outside the dial, nothing of the numerals' band on
@@ -356,6 +436,7 @@ static void dialTests()
     handTests();
     polygonTests();
     markTests();
+    numeralTests();
     zodiacTests();
     combinationTests();
 }

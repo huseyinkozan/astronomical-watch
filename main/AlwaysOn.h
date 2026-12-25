@@ -110,7 +110,7 @@ public:
 
     // The dots of both orbits (up to about 350), the dial's ring (up to 62), twelve marks or frames,
     // the hands and the centre, a weekday ring, eight for the planets.
-    static const int MaxShapes = 480;
+    static const int MaxShapes = 496;
 
     // Twelve marks or frames of up to four points, two hands.
     static const int MaxPoints = 12 * 4 + 2 * AnalogClock::MaxPoints;

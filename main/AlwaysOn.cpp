@@ -460,11 +460,11 @@ static void addOrbitScale( AlwaysOn::Face &face, const Corners::ArcPlace &place,
         if ( !clearOf( x, y, keepOut, keepOutCount ) ) {
             continue;
         }
+        const bool up = Corners::overHorizon( place, degrees );
         if ( minute % 5 == 0 ) {
-            addShape( face, AlwaysOn::DiscShape, colour, static_cast<int>( lroundf( x ) ), static_cast<int>( lroundf( y ) ), 3,
-                      Corners::overHorizon( place, degrees ) ? 0 : 1 );
+            addShape( face, AlwaysOn::DiscShape, colour, static_cast<int>( lroundf( x ) ), static_cast<int>( lroundf( y ) ), 3, up ? 0 : 1 );
         } else {
-            addShape( face, AlwaysOn::DotShape, colour, static_cast<int>( lroundf( x ) ), static_cast<int>( lroundf( y ) ) );
+            addShape( face, AlwaysOn::DotShape, up ? colour : AlwaysOn::Grey, static_cast<int>( lroundf( x ) ), static_cast<int>( lroundf( y ) ) );
         }
     }
 }
