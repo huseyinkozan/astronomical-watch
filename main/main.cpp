@@ -884,6 +884,7 @@ static void fillLook( int page )
         s_look.table = s_faceTable;
         s_look.observer = { s_skyInputs[0] / 1e6, s_skyInputs[1] / 1e6 };
         s_look.ishaAngle = s_skyInputs[4];
+        s_look.equationOfTime = s_skyDay.equationOfTime;
     }
 }
 

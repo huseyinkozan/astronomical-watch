@@ -43,6 +43,7 @@ public:
         bool altitudesValid;
         AlarmIconState alarms;
         bool wifiOn;  // the setup portal runs (FaceConfig::WifiIcon)
+        const char *dialText;  // FaceConfig::DialTime (TimeFaces::dialTime), null: none
         bool cycleColour;  // the cycle page is unlocked: its icon in the phase colours
     };
 

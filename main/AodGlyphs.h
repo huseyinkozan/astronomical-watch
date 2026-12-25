@@ -59,6 +59,8 @@ extern const int aodSmallHeight;
 // zodiac signs, Aries to Pisces.
 extern const AodGlyph aodNumerals[3][3][12];
 extern const AodGlyph aodSigns[12];
+// The Japanese hours' animals from sunrise on, Rabbit to Tiger.
+extern const AodGlyph aodAnimals[12];
 
 // The time faces' digits at 18 and 36 px, 0 to 9 and the colon in one box each, aodDigitAdvance apart.
 extern const AodGlyph aodDigits[2][11];

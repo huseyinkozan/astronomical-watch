@@ -1,5 +1,6 @@
 #include "AlwaysOn.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -15,6 +16,7 @@
 #include "Language.h"
 #include "Panel.h"
 #include "Planets.h"
+#include "TimeFaces.h"
 #include "esp_attr.h"
 #include "esp_timer.h"
 #include "sdkconfig.h"
@@ -367,12 +369,38 @@ static void addCentred( AlwaysOn::Face &face, const AodGlyph &glyph, int x, int 
     addSprite( face, x - glyph.width / 2, y - glyph.height / 2, &glyph, colour );
 }
 
+// `text` of digits and colons in one of the sets of aodDigits, centred on (x, y).
+static void addDigits( AlwaysOn::Face &face, const char *text, int set, int x, int y, AlwaysOn::Colour colour )
+{
+    const int advance = aodDigitAdvance[set];
+    x -= static_cast<int>( strlen( text ) ) * advance / 2;
+    for ( int i = 0; text[i] != '\0'; ++i ) {
+        if ( text[i] >= '0' && text[i] <= ':' ) {
+            const AodGlyph &glyph = aodDigits[set][text[i] - '0'];
+            addSprite( face, x, y - glyph.height / 2, &glyph, colour );
+        }
+        x += advance;
+    }
+}
+
 // AnalogClock::DrawPart.
 static void addDialPart( void *context, const AnalogClock::Part &part )
 {
     const DialTarget &target = *static_cast<const DialTarget *>( context );
     AlwaysOn::Face &face = target.face;
-    const AlwaysOn::Colour colour = s_dialColours[target.page.colours[part.colour]];
+    AlwaysOn::Colour colour = s_dialColours[target.page.colours[part.colour]];
+    if ( FaceConfig::isTimeFace( target.page ) ) {
+        // The nearly faded parts go; the passed areas and the fading ones on every second pixel, the
+        // former to save current. Not the narrow boxes: they would look like outlines.
+        const bool area = ( part.kind == AnalogClock::Box && part.x1 - part.x0 > 8 ) || part.kind == AnalogClock::Sector || part.kind == AnalogClock::Polygon ||
+                          ( part.kind == AnalogClock::Disc && part.radius > 6 );
+        if ( part.fade > 190 ) {
+            return;
+        }
+        if ( colour == AlwaysOn::White && ( part.fade > 90 || ( area && part.width == 0 && part.colour == FaceConfig::MarkColour ) ) ) {
+            colour = AlwaysOn::Grey;
+        }
+    }
     const int x = target.cx + part.x0;
     const int y = target.cy + part.y0;
     switch ( part.kind ) {
@@ -388,7 +416,8 @@ static void addDialPart( void *context, const AnalogClock::Part &part )
         break;
     case AnalogClock::Polygon:
         if ( face.pointCount + part.pointCount <= AlwaysOn::MaxPoints ) {
-            addShape( face, AlwaysOn::PolygonShape, colour, target.cx, target.cy, 0, part.width, face.pointCount, part.pointCount );
+            addShape( face, AlwaysOn::PolygonShape, colour, target.cx, target.cy, part.grains ? 1 : 0, part.width, face.pointCount,
+                      part.pointCount );
             memcpy( face.points[face.pointCount], part.points, part.pointCount * sizeof( part.points[0] ) );
             face.pointCount += part.pointCount;
         }
@@ -401,6 +430,22 @@ static void addDialPart( void *context, const AnalogClock::Part &part )
         break;
     case AnalogClock::Figure:
         addShape( face, AlwaysOn::FigureShape, colour, x, y, part.radius, part.value );
+        break;
+    case AnalogClock::Box:
+        addShape( face, AlwaysOn::BoxShape, colour, x, y, 0, part.width, target.cx + part.x1, target.cy + part.y1 );
+        break;
+    case AnalogClock::Sector:
+        addShape( face, AlwaysOn::SectorShape, colour, target.cx, target.cy, part.radius, part.thickness, part.from, part.span | part.width << 9 );
+        break;
+    case AnalogClock::Text:
+        if ( part.size == 1 ) {
+            addSmallText( face, part.text, x, y, colour );
+        } else {
+            addDigits( face, part.text, part.size == 0 ? 0 : 1, x, y, colour );
+        }
+        break;
+    case AnalogClock::Animal:
+        addCentred( face, aodAnimals[part.value], x, y, colour );
         break;
     }
 }
@@ -415,6 +460,45 @@ static void addAnalog( AlwaysOn::Face &face, const FaceConfig::Page &page, const
     if ( !timeSet ) {
         addSmallText( face, "--:--", target.cx, target.cy, AlwaysOn::White );
     }
+}
+
+// A text of one or two lines in the clock's place.
+static void addNote( AlwaysOn::Face &face, const char *text, int centreX, int centreY )
+{
+    const char *second = strchr( text, '\n' );
+    if ( second == nullptr ) {
+        addSmallText( face, text, centreX, centreY, AlwaysOn::White );
+        return;
+    }
+    char first[48];
+    snprintf( first, sizeof( first ), "%.*s", static_cast<int>( second - text ), text );
+    addSmallText( face, first, centreX, centreY - 17, AlwaysOn::White );
+    addSmallText( face, second + 1, centreX, centreY + 17, AlwaysOn::White );
+}
+
+// The page's time face without its seconds; `dialText`: FaceConfig::DialTime.
+static void addTimeFace( AlwaysOn::Face &face, const AlwaysOn::Look &look, const FaceConfig::ClockPlace &place, const Rtc::DateTime &time,
+                         int64_t utcNow, bool timeSet, char *dialText, int dialTextSize )
+{
+    TimeFaces::Input input = {};
+    input.timeValid = timeSet && dateValid( time );
+    input.year = time.year;
+    input.month = time.month;
+    input.day = time.day;
+    input.hour = time.hour;
+    input.minute = time.minute;
+    input.second = time.second;
+    if ( look.skyValid ) {
+        TimeFaces::setSky( input, look.corners, look.observer.latitude, look.observer.longitude, look.equationOfTime, utcNow );
+    }
+    DialTarget target = { face, look.page, FaceConfig::CentreX, place.centreY };
+    TimeFaces::draw( look.page, place.analogRadius, input, addDialPart, &target );
+    if ( !input.timeValid ) {
+        addNote( face, "--:--", target.cx, target.cy );
+    } else if ( !TimeFaces::ready( look.page, input ) ) {
+        addNote( face, Language::text( Language::SetLocation ), target.cx, target.cy );
+    }
+    TimeFaces::dialTime( look.page, input, dialText, dialTextSize );
 }
 
 // Whether (x, y) is farther than 14 px from the bodies.
@@ -653,12 +737,15 @@ const AlwaysOn::Face &AlwaysOn::layout( const Look &look, const Rtc::DateTime &t
     if ( page.layout == FaceConfig::FullArcs || page.layout == FaceConfig::HalfArcs ) {
         addArcs( face, look, utcNow );
     }
+    char dialText[24] = "";
     // FaceConfig::DigitSet follows AOD_SIZE_*.
     const int size = place.digitSet <= AOD_SIZE_TWO_LINES ? static_cast<int>( place.digitSet ) : static_cast<int>( AOD_SIZE_LARGE );
     if ( page.clock == FaceConfig::DigitalClock && page.digital < 2 ) {
         addClock( face, aodStyles[size * 2 + page.digital], place.centreY, time, timeSet );
     } else if ( page.clock == FaceConfig::AnalogClock ) {
         addAnalog( face, page, place, time, timeSet );
+    } else if ( FaceConfig::isTimeFace( page ) ) {
+        addTimeFace( face, look, place, time, utcNow, timeSet, dialText, sizeof( dialText ) );
     }
 
     FaceText::Inputs in = {};
@@ -675,6 +762,7 @@ const AlwaysOn::Face &AlwaysOn::layout( const Look &look, const Rtc::DateTime &t
     in.table = &look.table;
     in.batteryPercent = batteryPercent;
     in.altitudesValid = look.skyValid;
+    in.dialText = dialText;
     // The altitudes cost a few milliseconds each: only for a slot that shows them.
     if ( look.skyValid && usesItem( page, FaceConfig::SunAltitude, FaceConfig::SunAltitudeCorner ) ) {
         in.sunAltitude = Astronomy::sunPosition( utcNow, look.observer ).altitude;
@@ -838,6 +926,67 @@ static void drawLine( uint16_t *pixels, int bandTop, int rows, int left, int wid
     }
 }
 
+// The part of a ring's piece around (cx, cy) in the band (AlwaysOn::SectorShape).
+static void drawSector( uint16_t *pixels, int bandTop, int rows, int left, int width, const AlwaysOn::Shape &shape, int cx, int cy,
+                        bool halftone, uint16_t colour )
+{
+    const int outer = shape.radius;
+    const int inner = outer - shape.width;
+    const int span = shape.y1 & 511;
+    const int line = shape.y1 >> 9;
+    const float toRadians = static_cast<float>( M_PI ) / 180;
+    // The directions of its two sides, and the box around it: its corners and where it crosses an axis.
+    const float ax = sinf( shape.x1 * toRadians );
+    const float ay = -cosf( shape.x1 * toRadians );
+    const float bx = sinf( ( shape.x1 + span ) * toRadians );
+    const float by = -cosf( ( shape.x1 + span ) * toRadians );
+    float x0 = std::fmin( std::fmin( ax * inner, ax * outer ), std::fmin( bx * inner, bx * outer ) );
+    float x1 = std::fmax( std::fmax( ax * inner, ax * outer ), std::fmax( bx * inner, bx * outer ) );
+    float y0 = std::fmin( std::fmin( ay * inner, ay * outer ), std::fmin( by * inner, by * outer ) );
+    float y1 = std::fmax( std::fmax( ay * inner, ay * outer ), std::fmax( by * inner, by * outer ) );
+    for ( int axis = 0; axis < 720; axis += 90 ) {
+        if ( axis >= shape.x1 && axis <= shape.x1 + span ) {
+            const int side = axis / 90 % 4;
+            y0 = side == 0 ? -outer : y0;
+            x1 = side == 1 ? outer : x1;
+            y1 = side == 2 ? outer : y1;
+            x0 = side == 3 ? -outer : x0;
+        }
+    }
+    const int first = std::max( bandTop, cy + static_cast<int>( floorf( y0 ) ) );
+    const int last = std::min( bandTop + rows - 1, cy + static_cast<int>( ceilf( y1 ) ) );
+    for ( int y = first; y <= last; ++y ) {
+        // The row's part inside the outer circle, over the empty middle at once.
+        const int dy = y - cy;
+        const int reach = outer > std::abs( dy ) ? static_cast<int>( sqrtf( static_cast<float>( outer * outer - dy * dy ) ) ) : 0;
+        const int gap = inner > std::abs( dy ) ? static_cast<int>( sqrtf( static_cast<float>( inner * inner - dy * dy ) ) ) : 0;
+        const int end = std::min( reach, static_cast<int>( ceilf( x1 ) ) );
+        for ( int dx = std::max( -reach, static_cast<int>( floorf( x0 ) ) ); dx <= end; ++dx ) {
+            if ( dx > -gap && dx < gap ) {
+                dx = gap;
+            }
+            const int x = cx + dx;
+            const int d = dx * dx + dy * dy;
+            if ( d > outer * outer || d < inner * inner ) {
+                continue;
+            }
+            // How far inside the piece, from its first and its second side.
+            const float fromA = ax * dy - ay * dx;
+            const float fromB = dx * by - dy * bx;
+            const bool in = span >= 360 || ( span <= 180 ? fromA >= 0 && fromB >= 0 : fromA >= 0 || fromB >= 0 );
+            if ( !in ) {
+                continue;
+            }
+            if ( line > 0 && d <= ( outer - line ) * ( outer - line ) && d >= ( inner + line ) * ( inner + line ) && fromA >= line && fromB >= line ) {
+                continue;
+            }
+            if ( !halftone || greyPixel( x, y, false, false ) ) {
+                putPixel( pixels, bandTop, rows, left, width, x, y, colour );
+            }
+        }
+    }
+}
+
 // Draws the part of a shape (moved by shiftX, shiftY) that falls into the band.
 static void drawShape( uint16_t *pixels, int bandTop, int rows, int left, int width, const AlwaysOn::Face &face,
                        const AlwaysOn::Shape &shape, int shiftX, int shiftY )
@@ -911,6 +1060,23 @@ static void drawShape( uint16_t *pixels, int bandTop, int rows, int left, int wi
             }
             const int last = x0 + static_cast<int>( lroundf( to ) );
             for ( int x = x0 + static_cast<int>( lroundf( from ) ); x <= last; ++x ) {
+                // Sand: grains of 2 x 2 pixels, in place on the screen.
+                if ( shape.radius != 0 ? ( x % 3 != 2 && y % 3 != 2 ) : ( !grey || greyPixel( x, y, false, false ) ) ) {
+                    putPixel( pixels, bandTop, rows, left, width, x, y, colour );
+                }
+            }
+        }
+        break;
+    }
+    case AlwaysOn::BoxShape: {
+        const int x1 = shiftX + shape.x1;
+        const int y1 = shiftY + shape.y1;
+        for ( int y = y0 > bandTop ? y0 : bandTop; y <= y1 && y < bandTop + rows; ++y ) {
+            const bool edge = shape.width == 0 || y < y0 + shape.width || y > y1 - shape.width;
+            for ( int x = x0; x <= x1; ++x ) {
+                if ( !edge && x == x0 + shape.width ) {
+                    x = x1 - shape.width + 1;
+                }
                 if ( !grey || greyPixel( x, y, false, false ) ) {
                     putPixel( pixels, bandTop, rows, left, width, x, y, colour );
                 }
@@ -918,6 +1084,9 @@ static void drawShape( uint16_t *pixels, int bandTop, int rows, int left, int wi
         }
         break;
     }
+    case AlwaysOn::SectorShape:
+        drawSector( pixels, bandTop, rows, left, width, shape, x0, y0, grey, colour );
+        break;
     case AlwaysOn::FigureShape: {
         const int r = shape.radius;
         if ( y0 + r + 4 < bandTop || y0 - r - 4 >= bandTop + rows ) {

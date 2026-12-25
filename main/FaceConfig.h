@@ -27,6 +27,15 @@ public:
         DigitalClock,
         AnalogClock,
         NoClock,
+        // The time faces (docs/superpowers/specs/2026-12-25-time-faces-design.md), drawn by TimeFaces.
+        DivisionFace,
+        CalendarFace,
+        HourglassFace,
+        SandStarFace,
+        SpiralFace,
+        TowerFace,
+        DayDialFace,  // 24 hours, noon at the top
+        SunStarFace,  // a sundial by day, a nocturnal by night
         ClockTypeCount
     };
 
@@ -89,6 +98,16 @@ public:
         PositionsCount
     };
 
+    // The 24-hour dial's outer ring.
+    enum OuterRing : uint8_t
+    {
+        NoOuterRing,
+        EzaniRing,     // 12 at sunset, twice
+        ItalianRing,   // 24 at sunset
+        JapaneseRing,  // six parts of the day, six of the night
+        OuterRingCount
+    };
+
     enum Palette : uint8_t
     {
         NoColour,  // backgrounds only
@@ -110,6 +129,7 @@ public:
         PaletteCount
     };
 
+    // On a time face: to come, passed, digits, now, now's amount (sand, torches), the comet.
     enum ColourPart
     {
         RingColour,
@@ -174,6 +194,7 @@ public:
         HourText,
         MinuteText,
         EmergencyText,  // the emergency card's blood type (red; a tap opens the card)
+        DialTime,       // the time in the page's own count (TimeFaces::dialTime)
         TextItemCount
     };
 
@@ -234,7 +255,7 @@ public:
         uint8_t alwaysOn;               // a bit per slot: also on the always-on face
         uint8_t ring;                   // Ring
         uint8_t marks;                  // Marks
-        uint8_t outerRing;              // unused, 0
+        uint8_t outerRing;              // OuterRing
         uint8_t positions;              // Positions
         uint8_t colours[ColourPartCount];  // Palette
     };
@@ -302,6 +323,11 @@ public:
     // The inverse of encode(): false, with `pages` left as it was, for a text that is not such a
     // list; numbers out of their range are clamped.
     static bool decode( const char *text, Pages &pages );
+
+    static bool isTimeFace( const Page &page ) { return page.clock > NoClock && page.clock < ClockTypeCount; }
+
+    // Whether the page's clock leaves `slot` free: some time faces take the place of slots.
+    static bool slotOffered( const Page &page, int slot );
 
     static bool isTimeIcon( int item ) { return item == AlarmDays || item == TimeIcon || item == TimerGlass; }
 

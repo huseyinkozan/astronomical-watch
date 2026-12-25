@@ -231,6 +231,7 @@ Sky::Now Sky::computeNow( int64_t time, const Day &day, const Astronomy::Observe
         now.secondsToSunEvent = static_cast<int>( rising - time );
     }
     const int64_t solar = time + static_cast<int64_t>( std::lround( observer.longitude * 240.0 ) ) + day.equationOfTime;
+    now.equationOfTime = day.equationOfTime;
     now.solarSeconds = static_cast<int>( ( solar % s_dayS + s_dayS ) % s_dayS );
     double sidereal = std::fmod( Astronomy::greenwichSiderealTime( time ) + observer.longitude, 360.0 );
     if ( sidereal < 0 ) {

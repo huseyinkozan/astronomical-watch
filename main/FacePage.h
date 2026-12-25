@@ -6,6 +6,7 @@
 #include "MilkyWay.h"
 #include "Planets.h"
 #include "Sky.h"
+#include "TimeFaces.h"
 #include "lvgl.h"
 
 // The watch face of active mode: one face page (FaceConfig) on the face tile, its clock and
@@ -42,6 +43,7 @@ private:
     static void onDrawArcs( lv_event_t *event );
     void placeSky();
     bool secondsHand() const;
+    TimeFaces::Input dialInput() const;
     static void onDrawWeekday( lv_event_t *event );
     static void onDrawTimeIcon( lv_event_t *event );
     static void onDrawWifiIcon( lv_event_t *event );
@@ -53,9 +55,9 @@ private:
 
     lv_obj_t *m_root = nullptr;
     lv_obj_t *m_mono = nullptr;      // HH:MM (Two lines: HH above MM) in JetBrains Mono
-    lv_obj_t *m_noTime = nullptr;    // "--:--" in the analog dial while the clock was never set
+    lv_obj_t *m_noTime = nullptr;    // in place of the dial: "--:--" while the clock was never set, or what it needs
     lv_obj_t *m_segments = nullptr;  // HH:MM in seven segments (onDrawSegments)
-    lv_obj_t *m_analog = nullptr;    // the analog clock (onDrawAnalog)
+    lv_obj_t *m_analog = nullptr;    // the analog clock or the time face (onDrawAnalog)
     lv_obj_t *m_arcs = nullptr;      // the orbits or the paths and the Milky Way (onDrawArcs)
     lv_obj_t *m_skyMoon = nullptr;   // the Moon on its orbit or path
     lv_obj_t *m_texts[FaceConfig::TextSlotCount] = {};

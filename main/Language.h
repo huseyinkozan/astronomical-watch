@@ -29,6 +29,7 @@ public:
     // The short common name of Messier object `number` (1 to 110), "" without one.
     static const char *messierName( int number );    // Andromeda, Andromeda
     static const char *alarmEvent( int event );      // Alarms::Event: Sunset, Gün batımı
+    static const char *animal( int hour );           // the Japanese hour from sunrise on: Rabbit, Tavşan
     static const char *dayLetter( int weekday );     // M, P
 
     // A date in the order of the language: "Sunday 21 June" / "21 Haziran Pazar" (weekday < 0:
@@ -552,6 +553,9 @@ public:
         AlarmWillNotRing,
         PoweredOff,
         ReleaseKey,
+        // The time faces (TimeFaces).
+        Italian,
+        SetLocation,
         TextCount
     };
 

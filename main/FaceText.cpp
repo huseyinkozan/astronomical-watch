@@ -206,6 +206,9 @@ void FaceText::text( FaceConfig::TextItem item, int parameter, const Inputs &in,
             nameAndValue( in.table->counterNames[parameter], value, maxCharacters, out, size );
         }
         break;
+    case FaceConfig::DialTime:
+        snprintf( out, size, "%s", in.dialText != nullptr ? in.dialText : "" );
+        break;
     case FaceConfig::SunAltitude:
         altitude( in.altitudesValid && in.skyValid, in.sunAltitude, out, size );
         break;

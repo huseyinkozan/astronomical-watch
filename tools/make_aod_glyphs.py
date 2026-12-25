@@ -284,6 +284,9 @@ def main():
                                 for size in NUMERAL_SIZES) + ' }' for system, texts in enumerate(NUMERALS))
     signs = ', '.join(writer.glyph(inked('NotoSansSymbols-Regular.ttf', 26, chr(0x2648 + i))) for i in range(12))
 
+    # From sunrise on, as Language::JapaneseHour.
+    animals = ', '.join(writer.glyph(inked('NotoSansCJK-Animals.otf', 26, c)) for c in '卯辰巳午未申酉戌亥子丑寅')
+
     digitSets = [renderText(font('Regular', size), '0123456789:')[0] for size in DIGIT_SIZES]
     digits = ',\n    '.join('{ ' + ', '.join(writer.glyph(image) for image in images) + ' }' for images in digitSets)
     digitAdvances = ', '.join(str(round(font('Regular', size).getlength('0'))) for size in DIGIT_SIZES)
@@ -304,6 +307,7 @@ def main():
                      f'const int aodSmallHeight = {lineHeight};\n\n'
                      'const AodGlyph aodNumerals[3][3][12] = {\n    ' + numerals + '\n};\n\n'
                      'const AodGlyph aodSigns[12] = { ' + signs + ' };\n\n'
+                     'const AodGlyph aodAnimals[12] = { ' + animals + ' };\n\n'
                      'const AodGlyph aodDigits[2][11] = {\n    ' + digits + '\n};\n'
                      'const int aodDigitAdvance[2] = { ' + digitAdvances + ' };\n')
     print(f'{OUTPUT}: {len(writer.data)} bytes of bitmaps; AOD_STYLE_COUNT must be {len(styles)}, '

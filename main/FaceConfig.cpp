@@ -89,6 +89,20 @@ bool FaceConfig::moonOrbitScale( const Page &page )
     return page.layout == FullArcs && page.clock == AnalogClock && page.ring == NoRing && page.marks == NoMarks;
 }
 
+bool FaceConfig::slotOffered( const Page &page, int slot )
+{
+    switch ( page.clock ) {
+    case DivisionFace:
+        return slot != TopInner && slot != BottomInner;
+    case CalendarFace:
+        return slot == BottomEdge;
+    case SpiralFace:
+        return slot != TopInner;
+    default:
+        return true;
+    }
+}
+
 bool FaceConfig::wide( const Page &page )
 {
     return page.items[TopInner] == NoText && page.items[BottomInner] == NoText;
@@ -175,7 +189,8 @@ static bool pageValid( const FaceConfig::Page &page )
 {
     if ( page.layout >= FaceConfig::TemplateCount || page.clock >= FaceConfig::ClockTypeCount ||
          page.digital >= FaceConfig::DigitalStyleCount || page.hands >= FaceConfig::HandsCount ||
-         page.ring >= FaceConfig::RingCount || page.marks >= FaceConfig::MarksCount || page.outerRing != 0 ||
+         page.ring >= FaceConfig::RingCount || page.marks >= FaceConfig::MarksCount || page.outerRing >= FaceConfig::OuterRingCount ||
+         ( FaceConfig::isTimeFace( page ) && page.layout != FaceConfig::Large ) ||
          page.positions >= FaceConfig::PositionsCount ) {
         return false;
     }
@@ -185,6 +200,9 @@ static bool pageValid( const FaceConfig::Page &page )
         }
     }
     for ( int slot = 0; slot < FaceConfig::SlotCount; ++slot ) {
+        if ( page.items[slot] != 0 && !FaceConfig::slotOffered( page, slot ) ) {
+            return false;
+        }
         if ( page.items[slot] >= itemLimit( slot ) || page.parameters[slot] >= parameterLimit( slot, page.items[slot] ) ) {
             return false;
         }
@@ -230,7 +248,12 @@ static void clampPage( FaceConfig::Page &page )
     if ( page.marks >= FaceConfig::MarksCount ) {
         page.marks = 0;
     }
-    page.outerRing = 0;
+    if ( page.outerRing >= FaceConfig::OuterRingCount ) {
+        page.outerRing = 0;
+    }
+    if ( FaceConfig::isTimeFace( page ) ) {
+        page.layout = FaceConfig::Large;
+    }
     if ( page.positions >= FaceConfig::PositionsCount ) {
         page.positions = 0;
     }
@@ -240,7 +263,7 @@ static void clampPage( FaceConfig::Page &page )
         }
     }
     for ( int slot = 0; slot < FaceConfig::SlotCount; ++slot ) {
-        if ( page.items[slot] >= itemLimit( slot ) ) {
+        if ( page.items[slot] >= itemLimit( slot ) || !FaceConfig::slotOffered( page, slot ) ) {
             page.items[slot] = 0;
         }
         if ( page.parameters[slot] >= parameterLimit( slot, page.items[slot] ) ) {

@@ -6,7 +6,7 @@
 
 // The analog dial of a face page (docs/superpowers/specs/2026-12-26-analog-dial-design.md): its ring, marks
 // or numerals and hands as parts, for the active face (LVGL) and the always-on face (its shapes and
-// sprites). Plain C++ for the host tests.
+// sprites). TimeFaces makes its faces of the same parts. Plain C++ for the host tests.
 class AnalogClock
 {
 public:
@@ -19,7 +19,12 @@ public:
         Polygon,  // convex
         Numeral,
         Sign,   // a zodiac sign
-        Figure  // a constellation
+        Figure,  // a constellation
+        // The time faces' only (TimeFaces):
+        Box,     // from (x0, y0) to (x1, y1), both in it
+        Sector,  // a piece of a ring around (0, 0)
+        Text,
+        Animal  // of the Japanese hours
     };
     static const int MaxPoints = 24;
 
@@ -27,15 +32,21 @@ public:
     {
         Kind kind;
         uint8_t colour;      // FaceConfig::ColourPart
-        uint8_t width;       // Line, Circle; Polygon: of the outline, 0 filled
-        uint8_t value;       // Numeral: the hour, 1 to 12; Sign, Figure: 0 Aries to 11 Pisces
+        uint8_t width;       // Line, Circle; Polygon, Box, Sector: of the outline, 0 filled
+        uint8_t value;       // Numeral: the hour, 1 to 12; Sign, Figure: 0 Aries to 11 Pisces; Animal: 0 Rabbit
         bool round;          // Line: round ends
-        uint8_t size;        // Numeral: 0 small, 1 normal, 2 large (22, 26, 36 px)
+        uint8_t size;        // Numeral, Text: 0 small, 1 normal, 2 large (22, 26, 36 px; Text: 18 px small)
+        uint8_t fade;        // 0 the full colour to 255 black
+        bool grains;         // Polygon, filled: as sand
         int16_t x0;          // Line: the start; others but Polygon: the centre
         int16_t y0;
         int16_t x1;          // Line: the end
         int16_t y1;
-        int16_t radius;      // Disc, Circle; Figure: half its box
+        int16_t radius;      // Disc, Circle; Figure: half its box; Sector: the outer radius
+        int16_t thickness;   // Sector: from the outer radius inwards
+        int16_t from;        // Sector: degrees clockwise from 12 o'clock, 0 to 359
+        int16_t span;        // Sector: 1 to 360
+        char text[12];       // Text: size 1 any characters of the face's font, else digits and the colon
         int16_t pointCount;  // Polygon
         int16_t points[MaxPoints][2];
     };

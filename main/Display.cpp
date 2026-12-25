@@ -2043,9 +2043,12 @@ void Display::onFlushStart( lv_event_t *event )
             column += count;
         }
         puts( line );
+        // Sending takes a while (a band of a face with many edges over 5 s); let the idle task run
+        // so that the task watchdog stays quiet.
+        if ( row % 8 == 7 || row == lv_area_get_height( area ) - 1 ) {
+            vTaskDelay( 1 );
+        }
     }
-    // Sending a band takes a while; let the idle task run so that the task watchdog stays quiet.
-    vTaskDelay( 1 );
 #endif
 }
 

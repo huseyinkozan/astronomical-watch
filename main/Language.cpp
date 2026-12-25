@@ -543,6 +543,8 @@ static const char *s_texts[][2] = {
     { "Alarm won't ring", "Alarm çalmaz" },
     { "Powered off", "Kapandı" },
     { "Release the key", "Tuşu bırak" },
+    { "Italian", "İtalyan" },
+    { "Set the location\nin the setup portal", "Konumu kurulum\nsayfasında girin" },
 };
 // One pair per text: a missing one would shift every text after it.
 static_assert( sizeof( s_texts ) / sizeof( s_texts[0] ) == Language::TextCount, "a text pair per Language::Text" );
@@ -585,6 +587,16 @@ const char *Language::monthName( int month )
 const char *Language::shortMonth( int month )
 {
     return s_shortMonths[s_language][clampIndex( month - 1, 12 )];
+}
+
+// The Japanese hours, from sunrise on.
+static const char *s_animals[2][12] = {
+    { "Rabbit", "Dragon", "Snake", "Horse", "Goat", "Monkey", "Rooster", "Dog", "Boar", "Rat", "Ox", "Tiger" },
+    { "Tavşan", "Ejderha", "Yılan", "At", "Keçi", "Maymun", "Horoz", "Köpek", "Domuz", "Sıçan", "Öküz", "Kaplan" } };
+
+const char *Language::animal( int hour )
+{
+    return s_animals[s_language][clampIndex( hour, 12 )];
 }
 
 // The first letters of the weekdays (Monday first), for a row's chosen days ("P.Ç.C..").

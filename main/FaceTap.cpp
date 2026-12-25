@@ -145,6 +145,7 @@ FaceTap::Target FaceTap::textTarget( int item )
     case FaceConfig::MoonAltitude:
         return MoonPart;
     case FaceConfig::TimeText:
+    case FaceConfig::DialTime:
     case FaceConfig::Seconds:
     case FaceConfig::HourText:
     case FaceConfig::MinuteText:

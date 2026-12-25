@@ -84,6 +84,7 @@ public:
         bool sunUp;
         // Seconds of their day: apparent solar time, local mean sidereal time, and the ezani
         // (alaturka) time, which counts 12 hours from sunset (-1: no sunset to count from).
+        int equationOfTime;  // Day::equationOfTime
         int solarSeconds;
         int siderealSeconds;
         int ezaniSeconds;
