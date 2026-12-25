@@ -394,7 +394,7 @@ static void addDialPart( void *context, const AnalogClock::Part &part )
         }
         break;
     case AnalogClock::Numeral:
-        addCentred( face, aodNumerals[target.page.numerals - FaceConfig::LatinNumerals][part.small ? 1 : 0][part.value - 1], x, y, colour );
+        addCentred( face, aodNumerals[target.page.marks - FaceConfig::LatinMarks][part.size][part.value - 1], x, y, colour );
         break;
     case AnalogClock::Sign:
         addCentred( face, aodSigns[part.value], x, y, colour );

@@ -2,29 +2,21 @@
 
 #include <cmath>
 
+#include "AodGlyphs.h"
 #include "FaceConfig.h"
 
 // In the dial's radius.
-static const float s_hourLength = 0.55f;
-static const float s_minuteLength = 0.85f;
-static const float s_oneHandLength = 0.92f;
-static const float s_secondLength = 0.9f;
+static const float s_hourLength = 0.62f;  // of the minute hand
 static const float s_secondTail = 0.15f;
-static const float s_shortMark = 0.88f;
-static const float s_longMark = 0.80f;
-static const float s_numeralRadius = 0.74f;
-static const float s_signRadius = 0.80f;
-// In pixels: a numeral does not grow with the dial.
-static const int s_numeralRoom = 20;  // from the inner end of the marks to the numeral's middle
-static const int s_romanRoom = 25;    // the long ones are up to 50 px wide
-static const int s_frameRadius = 20;
-static const int s_frameDiamond = 25;  // half its diagonal
-// On a dial below s_smallDial the frames are smaller and farther out, or they would overlap.
-static const float s_smallDial = 135;
-static const int s_smallFrameRadius = 18;
-static const int s_smallFrameDiamond = 22;
-static const float s_smallFrameDistance = 0.78f;
+static const float s_shortMark = 0.12f;
+static const float s_longMark = 0.20f;
+static const float s_figureSize = 0.19f;
+// In pixels.
+static const int s_ringGap = 3;      // between the ring and the numerals
 static const int s_arrowLength = 14;
+// From this radius on the dial has the large numerals; hands and marks grow with it, up to s_widest.
+static const float s_largeDial = 135;
+static const float s_widest = 1.35f;
 
 namespace
 {
@@ -32,6 +24,7 @@ struct Dial
 {
     const FaceConfig::Page &page;
     float radius;
+    float scale;  // of the hands' and the marks' widths
     AnalogClock::DrawPart drawPart;
     void *context;
 };
@@ -53,6 +46,11 @@ static Direction direction( float turns )
 static int16_t pixel( float value )
 {
     return static_cast<int16_t>( lroundf( value ) );
+}
+
+static int scaled( const Dial &dial, float pixels )
+{
+    return static_cast<int>( lroundf( pixels * dial.scale ) );
 }
 
 static AnalogClock::Part newPart( AnalogClock::Kind kind, int colour )
@@ -91,12 +89,12 @@ static void drawDisc( const Dial &dial, Direction d, float distance, int radius,
     drawAt( dial, part, d, distance );
 }
 
-static void drawCircle( const Dial &dial, Direction d, float distance, int radius, int width, int colour )
+static void drawCircle( const Dial &dial, float radius, int width )
 {
-    AnalogClock::Part part = newPart( AnalogClock::Circle, colour );
-    part.radius = static_cast<int16_t>( radius );
+    AnalogClock::Part part = newPart( AnalogClock::Circle, FaceConfig::RingColour );
+    part.radius = pixel( radius );
     part.width = static_cast<uint8_t>( width );
-    drawAt( dial, part, d, distance );
+    dial.drawPart( dial.context, part );
 }
 
 // A polygon's next point, `along` pixels in the direction `d` and `across` to its side.
@@ -109,22 +107,20 @@ static void addPoint( AnalogClock::Part &part, Direction d, float along, float a
     }
 }
 
-// Whether the page's marks are zodiac signs or constellations, which take the numerals' place.
 static bool zodiac( const FaceConfig::Page &page )
 {
     return page.marks == FaceConfig::ZodiacSigns || page.marks == FaceConfig::ConstellationMarks;
 }
 
-// The Half arcs' small dial has no room for numerals and the zodiac.
 static bool numerals( const FaceConfig::Page &page )
 {
-    return page.numerals != FaceConfig::NoNumerals && !zodiac( page ) && page.layout != FaceConfig::HalfArcs;
+    return page.marks >= FaceConfig::LatinMarks;
 }
 
-// Whether the marks are frames around the numerals, off the ring; the Roman ones are too wide.
-static bool framed( const FaceConfig::Page &page )
+// The Half arcs' small dial has no room for numerals and the zodiac.
+static bool drawnMarks( const FaceConfig::Page &page )
 {
-    return numerals( page ) && page.numerals != FaceConfig::RomanNumerals && ( page.marks == FaceConfig::RoundMarks || page.marks == FaceConfig::DiamondMarks );
+    return page.marks != FaceConfig::NoMarks && ( page.layout != FaceConfig::HalfArcs || !( zodiac( page ) || numerals( page ) ) );
 }
 
 // Whether `hour` (1 to 12) is one of the page's positions.
@@ -133,15 +129,33 @@ static bool marked( const FaceConfig::Page &page, int hour )
     return hour == 12 || page.positions == FaceConfig::AllHours || ( page.positions == FaceConfig::Quarters && hour % 3 == 0 );
 }
 
+// Where the ring ends towards the centre; without a ring the dial's edge.
+static float ringInside( const Dial &dial )
+{
+    switch ( dial.page.ring ) {
+    case FaceConfig::TickRing:
+        return 0.94f * dial.radius;
+    case FaceConfig::DotRing:
+        return 0.97f * dial.radius - 1;
+    case FaceConfig::RailwayRing:
+        return 0.93f * dial.radius;
+    case FaceConfig::FullRing:
+        return dial.radius - 2;
+    case FaceConfig::DoubleRing:
+        return 0.95f * dial.radius - 1;
+    default:
+        return dial.radius;
+    }
+}
+
 static void drawRing( const Dial &dial )
 {
     const FaceConfig::Page &page = dial.page;
     const float r = dial.radius;
-    const Direction centre = {};
     if ( page.ring == FaceConfig::FullRing || page.ring == FaceConfig::DoubleRing ) {
-        drawCircle( dial, centre, 0, pixel( r ), 2, FaceConfig::RingColour );
+        drawCircle( dial, r, 2 );
         if ( page.ring == FaceConfig::DoubleRing ) {
-            drawCircle( dial, centre, 0, pixel( 0.95f * r ), 1, FaceConfig::RingColour );
+            drawCircle( dial, 0.95f * r, 1 );
         }
         return;
     }
@@ -150,11 +164,11 @@ static void drawRing( const Dial &dial )
     }
     const bool railway = page.ring == FaceConfig::RailwayRing;
     if ( railway ) {
-        drawCircle( dial, centre, 0, pixel( r ), 1, FaceConfig::RingColour );
-        drawCircle( dial, centre, 0, pixel( 0.93f * r ), 1, FaceConfig::RingColour );
+        drawCircle( dial, r, 1 );
+        drawCircle( dial, 0.93f * r, 1 );
     }
-    // A mark on the ring takes the place of its tick or dot.
-    const bool marksOnRing = page.marks != FaceConfig::NoMarks && !zodiac( page ) && !framed( page );
+    // A line or a shape takes the place of its tick or dot.
+    const bool marksOnRing = page.marks != FaceConfig::NoMarks && !zodiac( page ) && !numerals( page );
     for ( int minute = 0; minute < 60; ++minute ) {
         const int hour = minute == 0 ? 12 : minute / 5;
         if ( !railway && marksOnRing && minute % 5 == 0 && marked( page, hour ) ) {
@@ -169,100 +183,95 @@ static void drawRing( const Dial &dial )
     }
 }
 
-// How far from the centre the marks on the ring end; the dial's radius without marks.
-static float markInnerEnd( const Dial &dial )
-{
-    const int marks = dial.page.marks;
-    if ( marks == FaceConfig::NoMarks ) {
-        return dial.radius;
-    }
-    if ( marks == FaceConfig::TriangleMarks ) {
-        return 0.90f * dial.radius - 8;
-    }
-    // The lines, short beside numerals; the dots, discs and diamonds end near there.
-    return s_shortMark * dial.radius;
-}
-
-// The mark of one hour on the ring.
+// The line or the shape of one hour: at the dial's edge, or inside a ring of circles.
 static void drawMark( const Dial &dial, Direction d )
 {
-    const float r = dial.radius;
+    const bool inside = dial.page.ring == FaceConfig::RailwayRing || dial.page.ring == FaceConfig::DoubleRing;
+    const float outer = inside ? ringInside( dial ) : dial.radius;
     const int marks = dial.page.marks;
     if ( marks >= FaceConfig::ThickShort && marks <= FaceConfig::ThinLong ) {
         const bool thick = marks == FaceConfig::ThickShort || marks == FaceConfig::ThickLong;
-        const bool isLong = ( marks == FaceConfig::ThickLong || marks == FaceConfig::ThinLong ) && !numerals( dial.page );
-        drawLine( dial, d, ( isLong ? s_longMark : s_shortMark ) * r, r, thick ? 5 : 2, false, FaceConfig::MarkColour );
-    } else if ( marks == FaceConfig::DotMarks ) {
-        drawDisc( dial, d, 0.93f * r, 4, FaceConfig::MarkColour );
-    } else if ( marks == FaceConfig::RoundMarks ) {
-        drawDisc( dial, d, 0.92f * r, 6, FaceConfig::MarkColour );
+        const bool isLong = marks == FaceConfig::ThickLong || marks == FaceConfig::ThinLong;
+        drawLine( dial, d, outer - ( isLong ? s_longMark : s_shortMark ) * dial.radius, outer, scaled( dial, thick ? 5 : 2 ), false,
+                  FaceConfig::MarkColour );
+    } else if ( marks == FaceConfig::DotMarks || marks == FaceConfig::RoundMarks ) {
+        const int size = scaled( dial, marks == FaceConfig::DotMarks ? 4 : 7 );
+        drawDisc( dial, d, outer - size - 1, size, FaceConfig::MarkColour );
     } else if ( marks == FaceConfig::DiamondMarks ) {
         AnalogClock::Part part = newPart( AnalogClock::Polygon, FaceConfig::MarkColour );
-        const float middle = 0.91f * r;
-        addPoint( part, d, middle + 9, 0 );
-        addPoint( part, d, middle, 4.5f );
-        addPoint( part, d, middle - 9, 0 );
-        addPoint( part, d, middle, -4.5f );
+        const float half = 10 * dial.scale;
+        addPoint( part, d, outer, 0 );
+        addPoint( part, d, outer - half, half / 2 );
+        addPoint( part, d, outer - 2 * half, 0 );
+        addPoint( part, d, outer - half, -half / 2 );
         dial.drawPart( dial.context, part );
     } else if ( marks == FaceConfig::TriangleMarks ) {
         // Pointing to the centre.
         AnalogClock::Part part = newPart( AnalogClock::Polygon, FaceConfig::MarkColour );
-        const float middle = 0.90f * r;
-        addPoint( part, d, middle - 8, 0 );
-        addPoint( part, d, middle + 9, 6 );
-        addPoint( part, d, middle + 9, -6 );
+        addPoint( part, d, outer - 18 * dial.scale, 0 );
+        addPoint( part, d, outer, 7 * dial.scale );
+        addPoint( part, d, outer, -7 * dial.scale );
         dial.drawPart( dial.context, part );
     }
 }
 
-// The numeral of one hour, with its frame.
-static void drawNumeral( const Dial &dial, Direction d, int hour )
+// The farthest distance in the direction `d` at which a box of `width` x `height` stays inside the
+// circle of radius `limit`.
+static float boxDistance( Direction d, int width, int height, float limit )
 {
-    const bool roman = dial.page.numerals == FaceConfig::RomanNumerals;
-    float distance = std::fmin( s_numeralRadius * dial.radius, markInnerEnd( dial ) - ( roman ? s_romanRoom : s_numeralRoom ) );
-    const bool small = dial.radius < s_smallDial;
-    if ( framed( dial.page ) && small ) {
-        distance = s_smallFrameDistance * dial.radius;
+    const float w = width / 2.0f;
+    const float h = height / 2.0f;
+    const float b = std::fabs( d.x ) * w + std::fabs( d.y ) * h;
+    const float c = w * w + h * h - limit * limit;
+    return c >= 0 ? 0 : sqrtf( b * b - c ) - b;
+}
+
+// The numerals or signs, all as far from the centre as the widest of them allows.
+static void drawNumerals( const Dial &dial )
+{
+    const FaceConfig::Page &page = dial.page;
+    const bool signs = page.marks == FaceConfig::ZodiacSigns;
+    AnalogClock::Part part = newPart( signs ? AnalogClock::Sign : AnalogClock::Numeral, FaceConfig::MarkColour );
+    part.size = page.marks == FaceConfig::RomanMarks ? 0 : 1;
+    if ( dial.radius >= s_largeDial ) {
+        ++part.size;
     }
-    if ( framed( dial.page ) && dial.page.marks == FaceConfig::RoundMarks ) {
-        drawCircle( dial, d, distance, small ? s_smallFrameRadius : s_frameRadius, 2, FaceConfig::MarkColour );
-    } else if ( framed( dial.page ) ) {
-        // Upright, not turned with the hour.
-        const int half = small ? s_smallFrameDiamond : s_frameDiamond;
-        const int corners[4][2] = { { 0, -half }, { half, 0 }, { 0, half }, { -half, 0 } };
-        AnalogClock::Part part = newPart( AnalogClock::Polygon, FaceConfig::MarkColour );
-        part.width = 2;
-        part.pointCount = 4;
-        for ( int i = 0; i < 4; ++i ) {
-            part.points[i][0] = static_cast<int16_t>( pixel( distance * d.x ) + corners[i][0] );
-            part.points[i][1] = static_cast<int16_t>( pixel( distance * d.y ) + corners[i][1] );
+    const float limit = ringInside( dial ) - ( page.ring == FaceConfig::NoRing ? 0 : s_ringGap );
+    float distance = dial.radius;
+    for ( int pass = 0; pass < 2; ++pass ) {
+        for ( int i = 1; i <= 12; ++i ) {
+            if ( !signs && !marked( page, i ) ) {
+                continue;
+            }
+            // Aries stands at 1 o'clock, or on the wheel at 9, counter-clockwise.
+            const bool wheel = signs && ( page.flags & FaceConfig::ZodiacWheelFlag ) != 0;
+            const Direction d = direction( wheel ? ( 10 - i ) / 12.0f : ( i % 12 ) / 12.0f );
+            const AodGlyph &glyph = signs ? aodSigns[i - 1] : aodNumerals[page.marks - FaceConfig::LatinMarks][part.size][i - 1];
+            if ( pass == 0 ) {
+                distance = std::fmin( distance, boxDistance( d, glyph.width, glyph.height, limit ) );
+            } else {
+                part.value = static_cast<uint8_t>( signs ? i - 1 : i );
+                drawAt( dial, part, d, distance );
+            }
         }
-        dial.drawPart( dial.context, part );
     }
-    AnalogClock::Part part = newPart( AnalogClock::Numeral, FaceConfig::NumeralColour );
-    part.value = static_cast<uint8_t>( hour );
-    part.small = framed( dial.page ) || ( small && roman );
-    drawAt( dial, part, d, distance );
 }
 
-static void drawZodiac( const Dial &dial )
+static void drawConstellations( const Dial &dial )
 {
-    const bool signs = dial.page.marks == FaceConfig::ZodiacSigns;
-    AnalogClock::Part part = newPart( signs ? AnalogClock::Sign : AnalogClock::Figure, FaceConfig::MarkColour );
-    if ( !signs ) {
-        part.radius = pixel( std::fmax( 18.0f, 0.157f * dial.radius ) );
-    }
+    AnalogClock::Part part = newPart( AnalogClock::Figure, FaceConfig::MarkColour );
+    part.radius = pixel( std::fmax( 18.0f, s_figureSize * dial.radius ) );
     for ( int i = 0; i < 12; ++i ) {
         part.value = static_cast<uint8_t>( i );
         const float turns = ( dial.page.flags & FaceConfig::ZodiacWheelFlag ) != 0 ? ( 9 - i ) / 12.0f : ( i + 1 ) / 12.0f;
-        drawAt( dial, part, direction( turns ), ( signs ? s_signRadius : s_numeralRadius ) * dial.radius );
+        drawAt( dial, part, direction( turns ), ringInside( dial ) - part.radius - s_ringGap );
     }
 }
 
 // A hand towards `d`; its polygons are the mock-up's (mock.py in the design's folder).
 static void drawHand( const Dial &dial, Direction d, float length, int width, int colour )
 {
-    const float w = width / 2.0f;
+    const float w = scaled( dial, static_cast<float>( width ) ) / 2.0f;
     const int hands = dial.page.hands;
     AnalogClock::Part part = newPart( AnalogClock::Polygon, colour );
     if ( hands == FaceConfig::Sword ) {
@@ -294,13 +303,14 @@ static void drawHand( const Dial &dial, Direction d, float length, int width, in
         addPoint( part, d, -10, -w );
     } else {
         const bool arrow = hands == FaceConfig::ArrowBaton;
-        drawLine( dial, d, 0, arrow ? length - s_arrowLength : length, width, true, colour );
+        const float head = s_arrowLength * dial.scale;
+        drawLine( dial, d, 0, arrow ? length - head : length - w, scaled( dial, static_cast<float>( width ) ), true, colour );
         if ( !arrow ) {
             return;
         }
-        addPoint( part, d, length - s_arrowLength - 2, 3.2f * w );
+        addPoint( part, d, length - head - 2, 3.2f * w );
         addPoint( part, d, length, 0 );
-        addPoint( part, d, length - s_arrowLength - 2, -3.2f * w );
+        addPoint( part, d, length - head - 2, -3.2f * w );
     }
     dial.drawPart( dial.context, part );
 }
@@ -308,40 +318,41 @@ static void drawHand( const Dial &dial, Direction d, float length, int width, in
 void AnalogClock::draw( const FaceConfig::Page &page, int radius, bool timeValid, int hour, int minute, int second, bool secondsHand,
                         DrawPart drawPart, void *context )
 {
-    const Dial dial = { page, static_cast<float>( radius ), drawPart, context };
+    const float scale = std::fmin( s_widest, std::fmax( 1.0f, radius / 140.0f ) );
+    const Dial dial = { page, static_cast<float>( radius ), scale, drawPart, context };
     drawRing( dial );
-    if ( zodiac( page ) && page.layout != FaceConfig::HalfArcs ) {
-        drawZodiac( dial );
-    }
-    for ( int i = 1; i <= 12; ++i ) {
-        if ( !marked( page, i ) ) {
-            continue;
-        }
-        const Direction d = direction( ( i % 12 ) / 12.0f );
-        if ( !framed( page ) ) {
-            drawMark( dial, d );
-        }
-        if ( numerals( page ) ) {
-            drawNumeral( dial, d, i );
+    if ( drawnMarks( page ) ) {
+        if ( page.marks == FaceConfig::ConstellationMarks ) {
+            drawConstellations( dial );
+        } else if ( page.marks == FaceConfig::ZodiacSigns || numerals( page ) ) {
+            drawNumerals( dial );
+        } else {
+            for ( int i = 1; i <= 12; ++i ) {
+                if ( marked( page, i ) ) {
+                    drawMark( dial, direction( ( i % 12 ) / 12.0f ) );
+                }
+            }
         }
     }
     if ( !timeValid ) {
         return;
     }
+    // The hands reach the ring, or the edge without one.
+    const float reach = page.ring == FaceConfig::NoRing ? 0.98f * radius : ringInside( dial ) - 1;
     const Direction hours = direction( ( ( hour % 12 ) + minute / 60.0f ) / 12 );
     if ( ( page.flags & FaceConfig::OneHandFlag ) != 0 ) {
-        drawHand( dial, hours, s_oneHandLength * dial.radius, 6, FaceConfig::HourColour );
+        drawHand( dial, hours, reach, 6, FaceConfig::HourColour );
     } else {
-        drawHand( dial, hours, s_hourLength * dial.radius, 8, FaceConfig::HourColour );
-        drawHand( dial, direction( ( minute + second / 60.0f ) / 60 ), s_minuteLength * dial.radius, 5, FaceConfig::MinuteColour );
+        drawHand( dial, hours, s_hourLength * reach, 8, FaceConfig::HourColour );
+        drawHand( dial, direction( ( minute + second / 60.0f ) / 60 ), reach, 5, FaceConfig::MinuteColour );
     }
     const Direction centre = {};
     if ( secondsHand ) {
-        drawLine( dial, direction( second / 60.0f ), -s_secondTail * dial.radius, s_secondLength * dial.radius, 2, true, FaceConfig::SecondColour );
+        drawLine( dial, direction( second / 60.0f ), -s_secondTail * dial.radius, reach, 2, true, FaceConfig::SecondColour );
     }
-    drawDisc( dial, centre, 0, 6, FaceConfig::HourColour );
+    drawDisc( dial, centre, 0, scaled( dial, 6 ), FaceConfig::HourColour );
     if ( secondsHand ) {
-        drawDisc( dial, centre, 0, 3, FaceConfig::SecondColour );
+        drawDisc( dial, centre, 0, scaled( dial, 3 ), FaceConfig::SecondColour );
     }
 }
 

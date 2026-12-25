@@ -55,10 +55,14 @@ extern const int aodSmallAdvance;
 extern const int aodSmallHeight;
 
 // The analog dial's numerals, each one bitmap cut to its ink: Latin, Arabic, Roman
-// (FaceConfig::Numerals from 1), at the normal and the framed size, 1 to 12; the zodiac signs,
-// Aries to Pisces.
-extern const AodGlyph aodNumerals[3][2][12];
+// (FaceConfig::Marks from LatinMarks), at 22, 26 and 36 px (AnalogClock::Part::size), 1 to 12; the
+// zodiac signs, Aries to Pisces.
+extern const AodGlyph aodNumerals[3][3][12];
 extern const AodGlyph aodSigns[12];
+
+// The time faces' digits at 18 and 36 px, 0 to 9 and the colon in one box each, aodDigitAdvance apart.
+extern const AodGlyph aodDigits[2][11];
+extern const int aodDigitAdvance[2];
 
 #ifdef __cplusplus
 }

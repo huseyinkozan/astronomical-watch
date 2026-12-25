@@ -666,11 +666,16 @@ static void drawNumeral( const DialTarget &target, const AnalogClock::Part &part
         { "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩", "١٠", "١١", "١٢" },
         { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII" },
     };
-    const int system = target.page->numerals - FaceConfig::LatinNumerals;
+    const int system = target.page->marks - FaceConfig::LatinMarks;
     const char *text = s_numerals[system][part.value - 1];
-    const bool arabic = target.page->numerals == FaceConfig::ArabicNumerals;
-    const bool longRoman = target.page->numerals == FaceConfig::RomanNumerals && strlen( text ) > 2;
-    const lv_font_t *font = part.small || longRoman ? &dial_22 : ( arabic ? &dial_26 : &jetbrains_mono_26 );
+    const bool arabic = target.page->marks == FaceConfig::ArabicMarks;
+    const bool roman = target.page->marks == FaceConfig::RomanMarks;
+    const lv_font_t *font = arabic ? &dial_26 : &jetbrains_mono_26;
+    if ( part.size == 0 || ( roman && strlen( text ) > 2 ) ) {
+        font = &dial_22;
+    } else if ( part.size == 2 && !roman ) {
+        font = &dial_36;
+    }
     const uint32_t letter = arabic ? 0x660 + ( part.value < 10 ? part.value : 1 ) : static_cast<uint32_t>( text[0] );
     drawInk( target.layer, text, letter, font, target.cx + part.x0, target.cy + part.y0, colour );
 }

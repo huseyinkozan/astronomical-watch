@@ -38,7 +38,7 @@ public:
     };
 
     // The analog dial (docs/superpowers/specs/2026-12-26-analog-dial-design.md): its hands, outer
-    // ring, hour marks and numerals, drawn by AnalogClock.
+    // ring and one kind of hour mark, drawn by AnalogClock.
     enum Hands : uint8_t
     {
         Baton,
@@ -69,24 +69,18 @@ public:
         ThinShort,
         ThinLong,
         DotMarks,
-        RoundMarks,    // with numerals, a circle around each
-        DiamondMarks,  // with numerals, a diamond around each
+        RoundMarks,
+        DiamondMarks,
         TriangleMarks,
-        ZodiacSigns,         // in the numerals' place, always all twelve
+        ZodiacSigns,         // always all twelve
         ConstellationMarks,  // the same
+        LatinMarks,          // the numerals
+        ArabicMarks,
+        RomanMarks,
         MarksCount
     };
 
-    enum Numerals : uint8_t
-    {
-        NoNumerals,
-        LatinNumerals,
-        ArabicNumerals,
-        RomanNumerals,
-        NumeralsCount
-    };
-
-    // The hours with a mark and a numeral.
+    // The hours with a mark or a numeral.
     enum Positions : uint8_t
     {
         AllHours,
@@ -120,7 +114,7 @@ public:
     {
         RingColour,
         MarkColour,
-        NumeralColour,
+        DigitColour,  // the time faces' digits
         HourColour,
         MinuteColour,
         SecondColour,
@@ -240,7 +234,7 @@ public:
         uint8_t alwaysOn;               // a bit per slot: also on the always-on face
         uint8_t ring;                   // Ring
         uint8_t marks;                  // Marks
-        uint8_t numerals;               // Numerals
+        uint8_t outerRing;              // unused, 0
         uint8_t positions;              // Positions
         uint8_t colours[ColourPartCount];  // Palette
     };
@@ -299,7 +293,7 @@ public:
 
     // Pages separated by ';', each as NumbersPerPage decimal numbers separated by ',': layout,
     // clock, digital, hands, flags, the eight items, the eight parameters, alwaysOn, ring, marks,
-    // numerals, positions, the eight colours; then '/' and the gauges' eight. Returns the length,
+    // outer ring, positions, the eight colours; then '/' and the gauges' eight. Returns the length,
     // -1 when `size` is too small (EncodedSize always fits).
     static const int NumbersPerPage = 34;
     static const int EncodedSize = ( MaxPages * NumbersPerPage + 8 ) * 4 + 1;
@@ -336,7 +330,7 @@ public:
     static bool wide( const Page &page );
 
     // Whether the Moon's orbit is drawn as the hour and minute scale: Full arcs around an analog
-    // clock without a ring, marks and numerals.
+    // clock without a ring and marks.
     static bool moonOrbitScale( const Page &page );
 
     // The Two lines template's pixels between the hours' and the minutes' digits.

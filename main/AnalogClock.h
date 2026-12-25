@@ -4,8 +4,8 @@
 
 #include "FaceConfig.h"
 
-// The analog dial of a face page (docs/superpowers/specs/2026-12-26-analog-dial-design.md): its ring, marks,
-// numerals and hands as parts, for the active face (LVGL) and the always-on face (its shapes and
+// The analog dial of a face page (docs/superpowers/specs/2026-12-26-analog-dial-design.md): its ring, marks
+// or numerals and hands as parts, for the active face (LVGL) and the always-on face (its shapes and
 // sprites). Plain C++ for the host tests.
 class AnalogClock
 {
@@ -30,7 +30,7 @@ public:
         uint8_t width;       // Line, Circle; Polygon: of the outline, 0 filled
         uint8_t value;       // Numeral: the hour, 1 to 12; Sign, Figure: 0 Aries to 11 Pisces
         bool round;          // Line: round ends
-        bool small;          // Numeral: the small size, in a frame or Roman on a small dial
+        uint8_t size;        // Numeral: 0 small, 1 normal, 2 large (22, 26, 36 px)
         int16_t x0;          // Line: the start; others but Polygon: the centre
         int16_t y0;
         int16_t x1;          // Line: the end

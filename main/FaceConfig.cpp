@@ -86,8 +86,7 @@ uint32_t FaceConfig::rgb( int palette )
 
 bool FaceConfig::moonOrbitScale( const Page &page )
 {
-    return page.layout == FullArcs && page.clock == AnalogClock && page.ring == NoRing && page.marks == NoMarks &&
-           page.numerals == NoNumerals;
+    return page.layout == FullArcs && page.clock == AnalogClock && page.ring == NoRing && page.marks == NoMarks;
 }
 
 bool FaceConfig::wide( const Page &page )
@@ -109,11 +108,13 @@ FaceConfig::ClockPlace FaceConfig::clockPlace( const Page &page )
     // horizon (y 232) and above the bottom slots.
     const bool grow = wide( page );
     if ( page.layout == FullArcs ) {
+        // As the Moon's orbit is the hands' scale, they reach closer to it.
+        const float dial = moonOrbitScale( page ) ? 108.0f : 100.0f;
         if ( !grow ) {
-            return { 251, 64, 100, 1, 251, MediumDigits };
+            return { 251, 64, static_cast<int>( dial ), 1, 251, MediumDigits };
         }
         const float scale = std::fmax( 1.0f, ( FaceFit::freeRadius( page, CentreX, 251 ) - s_sunDot ) / 150 );
-        return { 251, s_wideDigitHeight, static_cast<int>( std::lround( 100 * scale ) ), scale, 251, WideDigits };
+        return { 251, s_wideDigitHeight, static_cast<int>( std::lround( dial * scale ) ), scale, 251, WideDigits };
     }
     if ( page.layout == HalfArcs ) {
         if ( !grow ) {
@@ -152,7 +153,7 @@ FaceConfig::ClockPlace FaceConfig::clockPlace( const Page &page )
         return { analog ? dialY : digitsY, digitsFit ? 122 : 64, static_cast<int>( dialRadius ), scale, horizon,
                  static_cast<uint8_t>( digitsFit ? LargeDigits : MediumDigits ) };
     }
-    const int radius = grow ? static_cast<int>( std::fmax( 140.0f, FaceFit::freeRadius( page, CentreX, 251 ) ) ) : 140;
+    const int radius = static_cast<int>( std::fmax( 140.0f, FaceFit::freeRadius( page, CentreX, 251 ) ) );
     if ( page.layout == TwoLines && page.clock != AnalogClock ) {
         // 140 px digits: the largest that keep the margins with every slot in use.
         return { 251, 140, radius, 1, 251, TwoLineDigits };
@@ -174,7 +175,7 @@ static bool pageValid( const FaceConfig::Page &page )
 {
     if ( page.layout >= FaceConfig::TemplateCount || page.clock >= FaceConfig::ClockTypeCount ||
          page.digital >= FaceConfig::DigitalStyleCount || page.hands >= FaceConfig::HandsCount ||
-         page.ring >= FaceConfig::RingCount || page.marks >= FaceConfig::MarksCount || page.numerals >= FaceConfig::NumeralsCount ||
+         page.ring >= FaceConfig::RingCount || page.marks >= FaceConfig::MarksCount || page.outerRing != 0 ||
          page.positions >= FaceConfig::PositionsCount ) {
         return false;
     }
@@ -229,9 +230,7 @@ static void clampPage( FaceConfig::Page &page )
     if ( page.marks >= FaceConfig::MarksCount ) {
         page.marks = 0;
     }
-    if ( page.numerals >= FaceConfig::NumeralsCount ) {
-        page.numerals = 0;
-    }
+    page.outerRing = 0;
     if ( page.positions >= FaceConfig::PositionsCount ) {
         page.positions = 0;
     }
