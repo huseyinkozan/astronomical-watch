@@ -66,7 +66,8 @@ system to be flexible: drawn parts follow the space computed from the page, they
 ## Decided
 
 - Condition: both inner text slots empty.
-- Margin: 8 px between a drawn part and the outline, a corner item or a text.
+- Margin: 8 px from a corner item or a text; 16 px from the panel's outline (8 px plus the always-on face's
+  burn-in shift of 8 px, as the outline does not move with the face).
 - Digital sizes: 64 (normal) and a wide size for Full arcs (about 80, the largest that fits inside the computed
   Moon orbit with all corners in use). For Half arcs, the wide size reuses the Large template's 122 px set if it
   fits under the horizon, else a size in between. Two lines uses 150 px.
