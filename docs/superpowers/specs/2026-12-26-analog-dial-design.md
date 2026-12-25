@@ -114,9 +114,15 @@ change. The Moon's picture keeps its 25 px, at which the phase is easy to read, 
 
 - Host tests: hand polygons at 3:00, 18:00 and 21:45; mark and numeral places; each rule under Marks and numerals;
   every combination within the lists' limits, also Full arcs with the planets; encode and decode.
-- On the board, before the rest is built on them:
-  - polygon hands in LVGL: triangles drawn side by side may show a seam;
-  - the tiled background: shimmer, and the frame time while swiping.
+- On the board, before the rest is built on them (trial of 2026-12-25, development build):
+  - Polygon hands in LVGL: a fan of `lv_draw_triangle` shows its seams. One rectangle per pixel row and a 1 px line
+    along the edges is clean and smooth: used.
+  - The tiled background: a dashed line (1 on, 1 off) on every second row. LVGL counts the dashes from the screen's
+    left edge, so the tiles stay on the even pixels in every partial redraw. A full redraw takes 179 ms instead of
+    146 ms on a page with it; nothing on the others. Shimmer: the owner sees none.
+- Decided while building: no frames around Roman numerals, which are too wide for them (small marks on the ring instead);
+  smaller frames and Roman numerals below a radius of 135 px, where they overlapped; the event log keeps 96 entries
+  instead of 128, as the settings storage had no room left for the longer pages.
 - Screenshots of the active and the always-on face side by side.
 - By the owner: the current with a page background and without, with the meter.
 

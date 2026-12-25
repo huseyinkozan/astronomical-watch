@@ -185,7 +185,8 @@ def hand(c, turns, length, width, body, tip, colour):
     if body == 'baton':
         pts = [p(-10, w), p(end, w), p(end, -w), p(-10, -w)]
     elif body == 'sword':
-        pts = [p(-10, w), p(end - 3 * w, w), p(end, 0), p(end - 3 * w, -w), p(-10, -w)]
+        # Widening from the centre, then to a point (convex).
+        pts = [p(0, 0.5 * w), p(0.72 * end, 1.3 * w), p(end, 0), p(0.72 * end, -1.3 * w), p(0, -0.5 * w)]
     elif body == 'dauphine':
         pts = [p(-8, 0.4 * w), p(0.25 * end, 1.6 * w), p(end, 0), p(0.25 * end, -1.6 * w), p(-8, -0.4 * w)]
     elif body == 'leaf':

@@ -41,9 +41,19 @@ int main( int argc, char **argv )
     check( "defaults: seven segment", first.digital == FaceConfig::SevenSegment );
     check( "defaults: weekday icon top left", first.items[FaceConfig::TopLeft] == FaceConfig::WeekdayIcon );
     const FaceConfig::Page &analog = pages.pages[0];
-    check( "defaults: full arcs analog Classic", analog.layout == FaceConfig::FullArcs && analog.clock == FaceConfig::AnalogClock &&
-                                                     analog.analog == FaceConfig::ClassicHands );
-    check( "defaults: Classic with the seconds hand", ( analog.flags & FaceConfig::SecondsHandFlag ) != 0 );
+    check( "defaults: full arcs analog", analog.layout == FaceConfig::FullArcs && analog.clock == FaceConfig::AnalogClock );
+    check( "defaults: dial", analog.hands == FaceConfig::Baton && analog.marks == FaceConfig::ThickShort &&
+                                 analog.ring == FaceConfig::NoRing && analog.numerals == FaceConfig::NoNumerals &&
+                                 analog.positions == FaceConfig::AllHours );
+    const uint8_t dialColours[FaceConfig::ColourPartCount] = { FaceConfig::Grey,  FaceConfig::LightGrey, FaceConfig::White,
+                                                               FaceConfig::White, FaceConfig::White,     FaceConfig::Amber,
+                                                               FaceConfig::NoColour, FaceConfig::NoColour };
+    bool dialColoursKept = true;
+    for ( int i = 0; i < pages.count; ++i ) {
+        dialColoursKept = dialColoursKept && memcmp( pages.pages[i].colours, dialColours, sizeof( dialColours ) ) == 0;
+    }
+    check( "defaults: the dial's colours", dialColoursKept );
+    check( "defaults: analog with the seconds hand", ( analog.flags & FaceConfig::SecondsHandFlag ) != 0 );
     check( "defaults: the time on the analog page's top edge", analog.items[FaceConfig::TopEdge] == FaceConfig::TimeText );
     check( "defaults: the analog page shows alarm 1's days", analog.items[FaceConfig::TopRight] == FaceConfig::AlarmDays &&
                                                                  analog.parameters[FaceConfig::TopRight] == 0 );
@@ -191,7 +201,7 @@ int main( int argc, char **argv )
         withGauges.gaugeParameters[0] = 2 | ( 1 << 2 );  // counter 3, yearly
         withGauges.gauges[3] = FaceConfig::HourGauge;
         withGauges.gaugeParameters[3] = 1;  // 12 hours
-        char encoded[600];
+        char encoded[FaceConfig::EncodedSize];
         check( "gauges: encode", FaceConfig::encode( withGauges, encoded, sizeof( encoded ) ) > 0 &&
                                      strchr( encoded, '/' ) != nullptr );
         FaceConfig::Pages back = {};
@@ -199,17 +209,17 @@ int main( int argc, char **argv )
                                      memcmp( &back, &withGauges, sizeof( back ) ) == 0 );
         FaceConfig::Pages old = {};
         check( "gauges: an older string without them",
-               FaceConfig::decode( "0,0,1,0,0,2,5,0,9,2,8,1,4,0,0,0,0,0,0,0,0,209", old ) &&
+               FaceConfig::decode( "0,0,1,0,0,2,5,0,9,2,8,1,4,0,0,0,0,0,0,0,0,209,0,1,0,0,3,2,1,1,1,4,0,0", old ) &&
                    memcmp( old.gauges, todays, 4 ) == 0 );
         FaceConfig::Pages odd = {};
         check( "gauges: unknown items and parameters clamped",
-               FaceConfig::decode( "0,0,1,0,0,2,5,0,9,2,8,1,4,0,0,0,0,0,0,0,0,209/99,16,2,3,7,200,0,9", odd ) &&
+               FaceConfig::decode( "0,0,1,0,0,2,5,0,9,2,8,1,4,0,0,0,0,0,0,0,0,209,0,1,0,0,3,2,1,1,1,4,0,0/99,16,2,3,7,200,0,9", odd ) &&
                    odd.gauges[0] == FaceConfig::NoGauge && odd.gauges[1] == FaceConfig::HourGauge &&
                    odd.gaugeParameters[1] == 0 && odd.gaugeParameters[2] == 0 && odd.gaugeParameters[3] == 0 );
-        check( "gauges: a broken gauge part refused", !FaceConfig::decode( "0,0,1,0,0,2,5,0,9,2,8,1,4,0,0,0,0,0,0,0,0,209/1,2", odd ) );
+        check( "gauges: a broken gauge part refused", !FaceConfig::decode( "0,0,1,0,0,2,5,0,9,2,8,1,4,0,0,0,0,0,0,0,0,209,0,1,0,0,3,2,1,1,1,4,0,0/1,2", odd ) );
     }
 
-    char text[512];
+    char text[FaceConfig::EncodedSize];
     const int length = FaceConfig::encode( pages, text, sizeof( text ) );
     check( "encode: fits", length > 0 );
     FaceConfig::Pages decoded = {};
@@ -218,7 +228,7 @@ int main( int argc, char **argv )
     check( "encode: too small a buffer", FaceConfig::encode( pages, text, 8 ) == -1 );
 
     FaceConfig::Pages clamped = {};
-    check( "decode: out of range", FaceConfig::decode( "0,0,9,0,0,1,2,3,4,5,6,7,8,0,0,0,0,0,0,0,0,255", clamped ) );
+    check( "decode: out of range", FaceConfig::decode( "0,0,9,0,0,1,2,3,4,5,6,7,8,0,0,0,0,0,0,0,0,255,0,1,0,0,3,2,1,1,1,4,0,0", clamped ) );
     check( "decode: one page", clamped.count == 1 );
     check( "decode: digital style clamped", clamped.pages[0].digital == 0 );
     check( "decode: text slot kept", clamped.pages[0].items[FaceConfig::TopEdge] == 1 );
@@ -229,6 +239,8 @@ int main( int argc, char **argv )
     check( "decode: garbage refused", !FaceConfig::decode( "garbage", untouched ) );
     check( "decode: empty refused", !FaceConfig::decode( "", untouched ) );
     check( "decode: truncated page refused", !FaceConfig::decode( "0,0,1,0,0,1,2,3", untouched ) );
+    check( "decode: a page of 22 numbers refused",
+           !FaceConfig::decode( "0,0,1,0,0,2,5,0,9,2,8,1,4,0,0,0,0,0,0,0,0,209", untouched ) );
     check( "decode: refused leaves the pages", memcmp( &untouched, &pages, sizeof( pages ) ) == 0 );
 
     FaceConfig::Pages hidden = pages;
@@ -251,6 +263,78 @@ int main( int argc, char **argv )
     check( "always-on: a date when marked", FaceConfig::alwaysOnSlot( slots, FaceConfig::TopInner ) );
     slots.alwaysOn = 0;
     check( "always-on: not when unmarked", !FaceConfig::alwaysOnSlot( slots, FaceConfig::TopInner ) );
+
+    // The analog dial's settings: every value kept through the text, eight pages with the longest
+    // numbers fit the buffers, and a value out of range becomes the part's first or default one.
+    FaceConfig::Pages dials = pages;
+    dials.count = FaceConfig::MaxPages;
+    for ( int i = 0; i < dials.count; ++i ) {
+        FaceConfig::Page &page = dials.pages[i];
+        page = pages.pages[0];
+        page.hands = FaceConfig::HandsCount - 1;
+        page.ring = FaceConfig::RingCount - 1;
+        page.marks = FaceConfig::MarksCount - 1;
+        page.numerals = FaceConfig::NumeralsCount - 1;
+        page.positions = FaceConfig::PositionsCount - 1;
+        page.flags = 0xFF;
+        page.alwaysOn = 0xFF;
+        for ( int part = 0; part < FaceConfig::ColourPartCount; ++part ) {
+            page.colours[part] = FaceConfig::PaletteCount - 1;
+        }
+    }
+    check( "dial: the largest values are valid", FaceConfig::valid( dials ) );
+    {
+        char encoded[FaceConfig::EncodedSize];
+        FaceConfig::Pages back = {};
+        check( "dial: encode and decode", FaceConfig::encode( dials, encoded, sizeof( encoded ) ) > 0 &&
+                                              FaceConfig::decode( encoded, back ) && memcmp( &back, &dials, sizeof( back ) ) == 0 );
+    }
+    uint8_t FaceConfig::Page::*const settings[5] = { &FaceConfig::Page::hands, &FaceConfig::Page::ring, &FaceConfig::Page::marks,
+                                                     &FaceConfig::Page::numerals, &FaceConfig::Page::positions };
+    for ( int i = 0; i < 5; ++i ) {
+        FaceConfig::Pages wrong = dials;
+        wrong.pages[0].*settings[i] = 200;
+        check( "dial: a setting out of range is not valid", !FaceConfig::valid( wrong ) );
+        FaceConfig::clamp( wrong );
+        check( "dial: a setting out of range clamped", wrong.pages[0].*settings[i] == 0 && FaceConfig::valid( wrong ) );
+    }
+    const uint8_t wrongColours[4][3] = {
+        // part, value, after clamp()
+        { FaceConfig::HourColour, FaceConfig::NoColour, FaceConfig::White },  // it would be invisible
+        { FaceConfig::SecondColour, 200, FaceConfig::Amber },
+        { FaceConfig::PageBackground, FaceConfig::Grey, FaceConfig::NoColour },  // a grey area shimmers
+        { FaceConfig::DialBackground, FaceConfig::LightGrey, FaceConfig::NoColour },
+    };
+    for ( int i = 0; i < 4; ++i ) {
+        FaceConfig::Pages wrong = dials;
+        wrong.pages[0].colours[wrongColours[i][0]] = wrongColours[i][1];
+        check( "dial: a wrong colour is not valid", !FaceConfig::valid( wrong ) );
+        FaceConfig::clamp( wrong );
+        check( "dial: a wrong colour clamped", wrong.pages[0].colours[wrongColours[i][0]] == wrongColours[i][2] );
+    }
+    FaceConfig::Pages blue = dials;
+    blue.pages[0].colours[FaceConfig::PageBackground] = FaceConfig::Blue;
+    FaceConfig::clamp( blue );
+    check( "dial: a coloured background kept", blue.pages[0].colours[FaceConfig::PageBackground] == FaceConfig::Blue );
+    check( "palette", FaceConfig::rgb( FaceConfig::White ) == 0xFFFFFF && FaceConfig::rgb( FaceConfig::NoColour ) == 0 &&
+                          FaceConfig::rgb( FaceConfig::Grey ) == 0x707070 && FaceConfig::rgb( 200 ) == 0 && FaceConfig::rgb( -1 ) == 0 );
+
+    // The Moon's orbit as the hour and minute scale: Full arcs around an analog clock without any
+    // scale of its own.
+    FaceConfig::Page scale = pages.pages[0];
+    scale.marks = FaceConfig::NoMarks;
+    check( "orbit scale: without marks", FaceConfig::moonOrbitScale( scale ) );
+    for ( int i = 1; i < 4; ++i ) {
+        FaceConfig::Page marked = scale;
+        marked.*settings[i] = 1;
+        check( "orbit scale: not with a ring, marks or numerals", !FaceConfig::moonOrbitScale( marked ) );
+    }
+    FaceConfig::Page other = scale;
+    other.clock = FaceConfig::DigitalClock;
+    check( "orbit scale: not with a digital clock", !FaceConfig::moonOrbitScale( other ) );
+    other = scale;
+    other.layout = FaceConfig::Large;
+    check( "orbit scale: only on Full arcs", !FaceConfig::moonOrbitScale( other ) );
 
     FaceConfig::Pages bad = pages;
     bad.count = 0;
@@ -277,7 +361,7 @@ int main( int argc, char **argv )
     // and keep their numbers.
     check( "time icon: three numbers", FaceConfig::isTimeIcon( 13 ) && FaceConfig::isTimeIcon( 14 ) &&
                                            FaceConfig::isTimeIcon( 15 ) && !FaceConfig::isTimeIcon( FaceConfig::TimeCorner ) );
-    char saved[512] = {};
+    char saved[FaceConfig::EncodedSize] = {};
     FaceConfig::encode( alarmPages, saved, sizeof( saved ) );
     FaceConfig::Pages reread = {};
     check( "time icon: decode keeps the old number", FaceConfig::decode( saved, reread ) &&
@@ -288,11 +372,11 @@ int main( int argc, char **argv )
     // The portal preview's fake watch (argv[1]: tools/portal_preview.py) sends the defaults as
     // the watch encodes them, so that the published portal pictures show the watch's boxes.
     if ( argc > 1 ) {
-        char encoded[512] = {};
+        char encoded[FaceConfig::EncodedSize] = {};
         FaceConfig::Pages defaults = {};
         FaceConfig::defaults( defaults );
         FaceConfig::encode( defaults, encoded, sizeof( encoded ) );
-        char wanted[600] = {};
+        char wanted[FaceConfig::EncodedSize + 32] = {};
         snprintf( wanted, sizeof( wanted ), "'faceDefaults': '%s'", encoded );
         static char preview[65536] = {};
         FILE *file = fopen( argv[1], "r" );

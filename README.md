@@ -92,4 +92,6 @@ licenses. The setup page's city list comes from [GeoNames](https://www.geonames.
 (`main/Messier.cpp`) comes from NASA HEASARC's catalogues and the magnetic model
 (`main/Magnetic.cpp`) is NOAA's World Magnetic Model WMM2025 (both public domain). The watch font is
 [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (SIL Open Font License 1.1,
-`tools/fonts/OFL.txt`).
+`tools/fonts/OFL.txt`); the dial's Arabic numerals and zodiac signs come from
+[Noto](https://github.com/notofonts) Sans Arabic and Sans Symbols (the same license, `tools/fonts/OFL-Noto.txt`), and
+its constellations from the Yale Bright Star Catalogue (public domain).

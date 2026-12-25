@@ -40,6 +40,7 @@
   .face .head button { width: auto; padding: 4px 12px; font-size: 1em; background: #333; }
   .face canvas { display: block; margin: 8px auto 0; }
   .slot { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+  .swatch { flex: none; width: 22px; height: 22px; border: 1px solid #555; border-radius: 6px; }
   .slot select { flex: 2; }
   .slot select.param { flex: 1; }
   .slot label { margin: 0; white-space: nowrap; }
@@ -700,8 +701,9 @@ function setOrders(s) {
 }
 setOrders({});
 
-// Face pages (main/FaceConfig.h): 22 numbers each (template, clock, digital style, analog style,
-// flags, eight slot items, eight parameters, the always-on bits), pages separated by ";". The
+// Face pages (main/FaceConfig.h): 34 numbers each (template, clock, digital style, hands,
+// flags, eight slot items, eight parameters, the always-on bits, ring, marks, numerals, positions,
+// eight colours), pages separated by ";". The
 // lists follow FaceConfig's enums; the watch sends how many items it knows.
 // Each with an example in both languages, as the watch writes it (tests/FaceTextTest.cpp).
 const faceTexts = [['Nothing', 'Boş'], ['Date, long', 'Tarih, uzun', 'Sunday 21 June', '21 Haziran Pazar'],
@@ -730,7 +732,25 @@ const faceCorners = [['Nothing', 'Boş'], ['Moon phase', 'Ay evresi'], ['Weekday
 const AlarmDaysCorner = 13, TimeIconCorner = 14, TimerGlassCorner = 15;
 const slotNames = [['Top edge', 'Üst kenar'], ['Top', 'Üst'], ['Bottom', 'Alt'], ['Bottom edge', 'Alt kenar'],
   ['Top left', 'Sol üst'], ['Top right', 'Sağ üst'], ['Bottom left', 'Sol alt'], ['Bottom right', 'Sağ alt']];
-const CityTime = 8, DayCounter = 9, SecondsHand = 1, MilkyWay = 2, PlanetsOnArcs = 4, Hidden = 128, MaxFaces = 8;
+const CityTime = 8, DayCounter = 9, SecondsHand = 1, MilkyWay = 2, PlanetsOnArcs = 4,
+  OneHand = 8, ZodiacWheel = 16, Hidden = 128, MaxFaces = 8, FaceNumbers = 34;
+// The analog dial (FaceConfig::Hands, Ring, Marks, Numerals, Positions) and the numbers it has in a page.
+const dialHands = [['Baton', 'Çubuk'], ['Sword', 'Kılıç'], ['Dauphine', 'Dauphine'], ['Leaf', 'Yaprak'], ['Pencil', 'Kalem'],
+  ['Baton with an arrow', 'Oklu çubuk']];
+const dialRings = [['None', 'Yok'], ['Ticks', 'Çizgi'], ['Dots', 'Nokta'], ['Railway', 'Demiryolu'], ['Full ring', 'Tam halka'],
+  ['Double ring', 'Çift halka']];
+const dialMarks = [['None', 'Yok'], ['Thick, short', 'Kalın kısa'], ['Thick, long', 'Kalın uzun'], ['Thin, short', 'İnce kısa'],
+  ['Thin, long', 'İnce uzun'], ['Dot', 'Nokta'], ['Round', 'Yuvarlak'], ['Diamond', 'Baklava'], ['Triangle', 'Üçgen'],
+  ['Zodiac signs', 'Burç simgeleri'], ['Constellations', 'Takımyıldızlar']];
+const dialNumerals = [['None', 'Yok'], ['Latin (1 2 3)', 'Latin (1 2 3)'], ['Arabic (١ ٢ ٣)', 'Arap (١ ٢ ٣)'], ['Roman (I II III)', 'Roma (I II III)']];
+const dialPositions = [['All 12', '12 saat'], ['12-3-6-9', '12-3-6-9'], ['12 only', 'Yalnız 12']];
+const RingAt = 22, MarksAt = 23, NumeralsAt = 24, PositionsAt = 25, ColoursAt = 26, ZodiacSignMarks = 9;
+// FaceConfig::Palette: name and colour (FaceConfig.cpp); the first one, no colour, and none of the
+// greys are for the backgrounds.
+const palette = [['None', 'Yok', '#000'], ['White', 'Beyaz', '#fff'], ['Light grey', 'Açık gri', '#c8c8c8'], ['Grey', 'Gri', '#707070'],
+  ['Amber', 'Kehribar', '#ffb040'], ['Yellow', 'Sarı', '#ffe040'], ['Orange', 'Turuncu', '#ff7a1a'], ['Red', 'Kırmızı', '#ff3030'],
+  ['Pink', 'Pembe', '#ff9ab8'], ['Magenta', 'Macenta', '#ff40e0'], ['Purple', 'Mor', '#a060ff'], ['Blue', 'Mavi', '#3060ff'],
+  ['Light blue', 'Açık mavi', '#80b8ff'], ['Cyan', 'Camgöbeği', '#50dcff'], ['Green', 'Yeşil', '#30d060'], ['Lime', 'Limon yeşili', '#b0f040']];
 let faces = [];
 let faceLimits = [faceTexts.length, faceCorners.length];
 
@@ -742,8 +762,9 @@ function decodeFaces(text) {
   const parts = (gaugeText || '').split(',').map(Number);
   if (parts.length === 8 && parts.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) gauges = parts;
   const pages = pageText.split(';').map((page) => page.split(',').map(Number))
-    .filter((v) => v.length === 22 && v.every((n) => Number.isInteger(n) && n >= 0 && n <= 255));
-  return pages.length > 0 ? pages : [[0, 0, 1, 0, 0, 2, 5, 0, 20, 2, 8, 1, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0b01011001]];
+    .filter((v) => v.length === FaceNumbers && v.every((n) => Number.isInteger(n) && n >= 0 && n <= 255));
+  return pages.length > 0 ? pages : [[0, 0, 1, 0, 0, 2, 5, 0, 20, 2, 8, 1, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0b01011001,
+    0, 1, 0, 0, 3, 2, 1, 1, 1, 4, 0, 0]];
 }
 function selectOf(items, limit, value, onChange) {
   const select = document.createElement('select');
@@ -906,6 +927,59 @@ function headButton(text, disabled, onClick) {
 // A small drawing of face page v, enough to recognise it (FaceConfig: the 410 x 502 screen, the
 // templates' arcs and clock places, the text lines' and the corners' places): filled slots as
 // bars and dots, digits or hands.
+// The analog dial of the sketch: a rough picture of its settings, not the watch's drawing.
+function drawDialSketch(g, k, v, clockY, r) {
+  const colour = (part) => palette[v[ColoursAt + part]][2];
+  const at = (turns, radius) => [(205 + radius * Math.sin(turns * 2 * Math.PI)) * k, (clockY - radius * Math.cos(turns * 2 * Math.PI)) * k];
+  const line = (turns, from, to, width) => { g.lineWidth = width; g.beginPath(); g.moveTo(...at(turns, from)); g.lineTo(...at(turns, to)); g.stroke(); };
+  const dot = (turns, radius, size) => { g.beginPath(); g.arc(...at(turns, radius), size, 0, 2 * Math.PI); g.fill(); };
+  const small = v[0] === 2;
+  const zodiac = v[MarksAt] >= ZodiacSignMarks;
+  const numerals = !small && !zodiac && v[NumeralsAt] > 0;
+  if (v[ColoursAt + 7] > 0) {
+    g.fillStyle = colour(7);
+    g.globalAlpha = 0.35;
+    dot(0, 0, (r + 8) * k);
+    g.globalAlpha = 1;
+  }
+  g.strokeStyle = g.fillStyle = colour(0);
+  if (v[RingAt] >= 3) {
+    g.lineWidth = 1;
+    g.beginPath(); g.arc(205 * k, clockY * k, r * k, 0, 2 * Math.PI); g.stroke();
+  } else if (v[RingAt] > 0) {
+    for (let i = 0; i < 60; i++) dot(i / 60, r, 0.5);
+  }
+  const texts = [[], ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'],
+    ['١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '١٠', '١١', '١٢'],
+    ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']][v[NumeralsAt]];
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  for (let hour = 1; hour <= 12; hour++) {
+    if (!zodiac && hour < 12 && (v[PositionsAt] === 2 || (v[PositionsAt] === 1 && hour % 3 !== 0))) continue;
+    g.strokeStyle = g.fillStyle = colour(1);
+    if (zodiac && !small) {
+      // The text form of the sign (U+FE0E), not a coloured picture.
+      const sign = (v[4] & ZodiacWheel) ? (21 - hour) % 12 : hour - 1;
+      g.font = '8px sans-serif';
+      if (v[MarksAt] === ZodiacSignMarks) g.fillText(String.fromCodePoint(0x2648 + sign, 0xFE0E), ...at(hour / 12, r * 0.8));
+      else { dot((hour - 0.2) / 12, r * 0.8, 0.8); dot(hour / 12, r * 0.68, 1.2); dot((hour + 0.2) / 12, r * 0.85, 0.8); }
+    } else if (v[MarksAt] >= 5 && !zodiac) {
+      dot(hour / 12, r * 0.92, 1.8);
+    } else if (v[MarksAt] > 0 && !zodiac) {
+      line(hour / 12, r * (v[MarksAt] % 2 === 0 && !numerals ? 0.76 : 0.88), r, v[MarksAt] <= 2 ? 2 : 1);
+    }
+    if (numerals) {
+      g.fillStyle = colour(2);
+      g.font = '7px sans-serif';
+      g.fillText(texts[hour - 1], ...at(hour / 12, r * 0.7));
+    }
+  }
+  const oneHand = (v[4] & OneHand) !== 0;
+  g.strokeStyle = colour(3);
+  line((10 + 8 / 60) / 12, 0, r * (oneHand ? 0.92 : 0.55), 2.5);
+  if (!oneHand) { g.strokeStyle = colour(4); line(8 / 60, 0, r * 0.85, 1.7); }
+  if (v[4] & SecondsHand) { g.strokeStyle = colour(5); line(37 / 60, -r * 0.15, r * 0.9, 1); }
+}
 function drawSketch(canvas, v) {
   const g = canvas.getContext('2d');
   const k = canvas.width / 410;
@@ -914,6 +988,14 @@ function drawSketch(canvas, v) {
   g.beginPath();
   g.roundRect(0, 0, canvas.width, canvas.height, P(120));
   g.fill();
+  if (v[ColoursAt + 6] > 0) {
+    g.fillStyle = palette[v[ColoursAt + 6]][2];
+    g.globalAlpha = 0.35;
+    g.beginPath();
+    g.roundRect(P(14), P(14), P(382), P(474), P(108));
+    g.fill();
+    g.globalAlpha = 1;
+  }
   g.strokeStyle = g.fillStyle = '#bbb';
   g.lineWidth = 1.5;
   const circle = (x, y, r, a0, a1) => { g.beginPath(); g.arc(P(x), P(y), P(r), a0, a1); g.stroke(); };
@@ -941,12 +1023,9 @@ function drawSketch(canvas, v) {
       g.fillText('12:34', P(205), P(clockY));
     }
   } else if (v[1] === 1) {
-    const r = dial * (v[0] === 0 || v[0] === 3 ? 0.8 : 0.9);
-    circle(205, clockY, r, 0, 2 * Math.PI);
-    g.beginPath();
-    g.moveTo(P(205), P(clockY)); g.lineTo(P(205 + r * 0.45), P(clockY - r * 0.3));
-    g.moveTo(P(205), P(clockY)); g.lineTo(P(205 - r * 0.15), P(clockY - r * 0.8));
-    g.stroke();
+    drawDialSketch(g, k, v, clockY, dial * (v[0] === 0 || v[0] === 3 ? 0.9 : 1));
+    g.strokeStyle = g.fillStyle = '#bbb';
+    g.lineWidth = 1.5;
   }
   const lineY = [25, 60, 442, 478];
   for (let i = 0; i < 4; i++) {
@@ -956,6 +1035,64 @@ function drawSketch(canvas, v) {
   for (let i = 0; i < 4; i++) {
     if (v[9 + i]) { g.beginPath(); g.arc(P(cornerX[i]), P(cornerY[i]), P(18), 0, 2 * Math.PI); g.fill(); }
   }
+}
+// Two controls side by side, each under its label.
+function pairOf(...controls) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  for (const [text, control] of controls) {
+    const box = document.createElement('div');
+    box.appendChild(labelOf(text));
+    box.appendChild(control);
+    row.appendChild(box);
+  }
+  return row;
+}
+// The colour of a part (FaceConfig::ColourPart) with a swatch; the last two are the backgrounds.
+function colourOf(v, part, sketch) {
+  const at = ColoursAt + part;
+  const background = part >= 6;
+  const row = document.createElement('div');
+  row.className = 'slot';
+  const swatch = document.createElement('span');
+  swatch.className = 'swatch';
+  const show = () => { swatch.style.background = palette[v[at]][2]; };
+  const names = palette.map(([en, tr], i) => ((background ? i === 2 || i === 3 : i === 0) ? null : [en, tr]));
+  row.appendChild(selectOf(names, names.length, v[at], (n) => { v[at] = n; show(); drawSketch(sketch, v); }));
+  row.appendChild(swatch);
+  show();
+  return row;
+}
+// The analog dial's settings: only those that change something on this page.
+function drawDialEditor(page, v) {
+  const sketch = page.querySelector('canvas');
+  const flagOf = (text, flag) => checkOf(text, (v[4] & flag) !== 0, (on) => { v[4] = on ? v[4] | flag : v[4] & ~flag; drawFaces(); });
+  const chosen = (items, at) => selectOf(items, items.length, v[at], (n) => { v[at] = n; drawFaces(); });
+  // The Half arcs' small dial has no room for numerals and the zodiac.
+  const small = v[0] === 2;
+  const zodiac = v[MarksAt] >= ZodiacSignMarks;
+  const numerals = !small && !zodiac && v[NumeralsAt] > 0;
+  const marks = v[MarksAt] > 0 && !(small && zodiac);
+  page.appendChild(pairOf([t('Hands', 'Akrep ve yelkovan'), chosen(dialHands, 3)], [t('Outer ring', 'Dış halka'), chosen(dialRings, RingAt)]));
+  page.appendChild(flagOf(t('One hand (read it on the ring)', 'Tek ibre (halkadan okunur)'), OneHand));
+  page.appendChild(flagOf(t('Seconds hand', 'Saniye kolu'), SecondsHand));
+  const markNames = dialMarks.map((names, i) => (small && i >= ZodiacSignMarks && i !== v[MarksAt] ? null : names));
+  const controls = [[t('Hour marks', 'Saat işaretleri'), chosen(markNames, MarksAt)]];
+  if (!small && !zodiac) controls.push([t('Numerals', 'Rakamlar'), chosen(dialNumerals, NumeralsAt)]);
+  page.appendChild(pairOf(...controls));
+  if (zodiac && !small) {
+    page.appendChild(flagOf(t('In the order of the zodiac wheel (Aries at 9 o\'clock, counter-clockwise)',
+                              'Burç çarkı sırasıyla (Koç saat 9\'da, saat yönünün tersine)'), ZodiacWheel));
+  } else if (marks || numerals) {
+    page.appendChild(pairOf([t('Hours marked', 'İşaretli saatler'), chosen(dialPositions, PositionsAt)]));
+  }
+  const oneHand = (v[4] & OneHand) !== 0;
+  const colours = [[v[RingAt] > 0, 'Ring', 'Halka'], [marks, 'Marks', 'İşaretler'], [numerals, 'Numerals', 'Rakamlar'],
+    [true, oneHand ? 'Hand' : 'Hour hand', oneHand ? 'İbre' : 'Akrep'], [!oneHand, 'Minute hand', 'Yelkovan'],
+    [(v[4] & SecondsHand) !== 0, 'Seconds hand', 'Saniye kolu'], null, [true, 'Dial background', 'Kadran zemini']]
+    .map((entry, part) => entry && entry[0] && [t('Colour: ', 'Renk: ') + t(entry[1], entry[2]), colourOf(v, part, sketch)])
+    .filter((entry) => entry);
+  for (let i = 0; i < colours.length; i += 2) page.appendChild(pairOf(...colours.slice(i, i + 2)));
 }
 function drawFaces() {
   const box = $('faceEditor');
@@ -1009,24 +1146,17 @@ function drawFaces() {
                              (on) => { v[4] = on ? v[4] | PlanetsOnArcs : v[4] & ~PlanetsOnArcs; }));
   }
   page.appendChild(labelOf(t('Clock', 'Saat')));
-  // Choosing the Classic analog clock turns its seconds hand on, as on the default page.
-  const classicSeconds = () => { if (v[1] === 1 && v[3] === 0) v[4] |= SecondsHand; };
+  // Choosing the analog clock turns its seconds hand on, as on the default page.
   page.appendChild(selectOf([['Digital', 'Dijital'], ['Analog', 'Analog'], ['None', 'Yok']], 3, v[1],
-                            (n) => { v[1] = n; classicSeconds(); drawFaces(); }));
-  const styles = document.createElement('div');
-  styles.className = 'row';
-  const digital = document.createElement('div');
-  digital.appendChild(labelOf(t('Digits', 'Rakamlar')));
-  digital.appendChild(selectOf([['JetBrains Mono', 'JetBrains Mono'], ['Seven segment', 'Yedi parça']], 2, v[2], (n) => { v[2] = n; }));
-  const analog = document.createElement('div');
-  analog.appendChild(labelOf(t('Hands', 'Akrep ve yelkovan')));
-  analog.appendChild(selectOf([['Classic', 'Klasik'], ['Bold', 'Kalın'], ['Fine scale', 'İnce bölmeli'], ['One hand', 'Tek ibre'],
-                               ['Plain', 'Çizgisiz']], 5, v[3], (n) => { v[3] = n; classicSeconds(); drawFaces(); }));
-  styles.appendChild(digital);
-  styles.appendChild(analog);
-  page.appendChild(styles);
-  page.appendChild(checkOf(t('Seconds hand (analog)', 'Saniye kolu (analog)'), (v[4] & SecondsHand) !== 0,
-                           (on) => { v[4] = on ? v[4] | SecondsHand : v[4] & ~SecondsHand; }));
+                            (n) => { v[1] = n; if (n === 1) v[4] |= SecondsHand; drawFaces(); }));
+  if (v[1] === 0) {
+    page.appendChild(labelOf(t('Digits', 'Rakamlar')));
+    page.appendChild(selectOf([['JetBrains Mono', 'JetBrains Mono'], ['Seven segment', 'Yedi parça']], 2, v[2], (n) => { v[2] = n; }));
+  } else if (v[1] === 1) {
+    drawDialEditor(page, v);
+  }
+  page.appendChild(labelOf(t('Page background', 'Sayfa zemini')));
+  page.appendChild(colourOf(v, 6, sketch));
   for (let slot = 0; slot < 8; slot++) {
     const corner = slot >= 4;
     if (corner && (v[5 + slot] === AlarmDaysCorner || v[5 + slot] === TimerGlassCorner)) v[5 + slot] = TimeIconCorner;

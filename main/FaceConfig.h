@@ -37,15 +37,100 @@ public:
         DigitalStyleCount
     };
 
-    enum AnalogStyle : uint8_t
+    // The analog dial (docs/superpowers/specs/2026-12-26-analog-dial-design.md): its hands, outer
+    // ring, hour marks and numerals, drawn by AnalogClock.
+    enum Hands : uint8_t
     {
-        ClassicHands,
-        BoldHands,
-        FineScale,
-        OneHand,
-        PlainHands,
-        AnalogStyleCount
+        Baton,
+        Sword,
+        Dauphine,
+        Leaf,
+        Pencil,
+        ArrowBaton,
+        HandsCount
     };
+
+    enum Ring : uint8_t
+    {
+        NoRing,
+        TickRing,
+        DotRing,
+        RailwayRing,
+        FullRing,
+        DoubleRing,
+        RingCount
+    };
+
+    enum Marks : uint8_t
+    {
+        NoMarks,
+        ThickShort,
+        ThickLong,
+        ThinShort,
+        ThinLong,
+        DotMarks,
+        RoundMarks,    // with numerals, a circle around each
+        DiamondMarks,  // with numerals, a diamond around each
+        TriangleMarks,
+        ZodiacSigns,         // in the numerals' place, always all twelve
+        ConstellationMarks,  // the same
+        MarksCount
+    };
+
+    enum Numerals : uint8_t
+    {
+        NoNumerals,
+        LatinNumerals,
+        ArabicNumerals,
+        RomanNumerals,
+        NumeralsCount
+    };
+
+    // The hours with a mark and a numeral.
+    enum Positions : uint8_t
+    {
+        AllHours,
+        Quarters,
+        TwelveOnly,
+        PositionsCount
+    };
+
+    enum Palette : uint8_t
+    {
+        NoColour,  // backgrounds only
+        White,
+        LightGrey,
+        Grey,
+        Amber,
+        Yellow,
+        Orange,
+        Red,
+        Pink,
+        Magenta,
+        Purple,
+        Blue,
+        LightBlue,
+        Cyan,
+        Green,
+        Lime,
+        PaletteCount
+    };
+
+    enum ColourPart
+    {
+        RingColour,
+        MarkColour,
+        NumeralColour,
+        HourColour,
+        MinuteColour,
+        SecondColour,
+        PageBackground,  // for any clock; both backgrounds on the active face only
+        DialBackground,
+        ColourPartCount
+    };
+
+    // A palette colour as 0xRRGGBB, black when out of range.
+    static uint32_t rgb( int palette );
 
     // The first four slots take a TextItem, the corners a CornerItem.
     enum Slot
@@ -132,6 +217,8 @@ public:
     static const uint8_t SecondsHandFlag = 0x01;
     static const uint8_t MilkyWayFlag = 0x02;
     static const uint8_t PlanetsFlag = 0x04;  // the planets between the arcs
+    static const uint8_t OneHandFlag = 0x08;      // the hour hand alone, long, read on the ring
+    static const uint8_t ZodiacWheelFlag = 0x10;  // Aries at 9 o'clock, counter-clockwise
     static const uint8_t HiddenFlag = 0x80;
 
     // The number of cities and day counters a slot can name (WorldClock::ShownCities,
@@ -140,16 +227,22 @@ public:
     static const int CounterCount = 4;
     static const int AlarmCount = 4;  // Alarms::MaxAlarms
 
+    // In the order of encode()'s numbers, one byte each: a new setting goes to the end.
     struct Page
     {
         uint8_t layout;   // Template
         uint8_t clock;    // ClockType
         uint8_t digital;  // DigitalStyle
-        uint8_t analog;   // AnalogStyle
+        uint8_t hands;    // Hands
         uint8_t flags;
         uint8_t items[SlotCount];
         uint8_t parameters[SlotCount];  // the city or the counter of a CityTime or DayCounter slot
         uint8_t alwaysOn;               // a bit per slot: also on the always-on face
+        uint8_t ring;                   // Ring
+        uint8_t marks;                  // Marks
+        uint8_t numerals;               // Numerals
+        uint8_t positions;              // Positions
+        uint8_t colours[ColourPartCount];  // Palette
     };
 
     // The corner gauges (global, the same on every page; Corners::compute).
@@ -204,9 +297,12 @@ public:
     // MaxPages.
     static void clamp( Pages &pages );
 
-    // Pages separated by ';', each as 22 decimal numbers separated by ',': layout, clock, digital,
-    // analog, flags, the eight items, the eight parameters, alwaysOn. Returns the length, -1 when
-    // `size` is too small.
+    // Pages separated by ';', each as NumbersPerPage decimal numbers separated by ',': layout,
+    // clock, digital, hands, flags, the eight items, the eight parameters, alwaysOn, ring, marks,
+    // numerals, positions, the eight colours; then '/' and the gauges' eight. Returns the length,
+    // -1 when `size` is too small (EncodedSize always fits).
+    static const int NumbersPerPage = 34;
+    static const int EncodedSize = ( MaxPages * NumbersPerPage + 8 ) * 4 + 1;
     static int encode( const Pages &pages, char *text, int size );
 
     // The inverse of encode(): false, with `pages` left as it was, for a text that is not such a
@@ -238,6 +334,10 @@ public:
     // The wide layout (docs/superpowers/specs/2026-12-25-face-fit-design.md): both inner text
     // slots empty, so that the clock and the arcs may grow into the free space.
     static bool wide( const Page &page );
+
+    // Whether the Moon's orbit is drawn as the hour and minute scale: Full arcs around an analog
+    // clock without a ring, marks and numerals.
+    static bool moonOrbitScale( const Page &page );
 
     // The Two lines template's pixels between the hours' and the minutes' digits.
     static const int TwoLineGap = 22;

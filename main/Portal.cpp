@@ -193,6 +193,7 @@ esp_err_t Portal::start( const Settings &settings, const WorldClock &worldClock,
     esp_netif_dhcps_option( m_netif, ESP_NETIF_OP_SET, ESP_NETIF_CAPTIVEPORTAL_URI, portalUri, strlen( portalUri ) );
     esp_netif_dhcps_start( m_netif );
 
+    static const int HandlerCount = 15;
     httpd_config_t serverConfig = HTTPD_DEFAULT_CONFIG();
     serverConfig.lru_purge_enable = true;
     // lwIP has CONFIG_LWIP_MAX_SOCKETS sockets: the server keeps 3 for itself and the captive DNS
@@ -201,7 +202,7 @@ esp_err_t Portal::start( const Settings &settings, const WorldClock &worldClock,
     // more ("error in accept (23)"). One fewer, and the least recently used one is closed.
     serverConfig.max_open_sockets = CONFIG_LWIP_MAX_SOCKETS - 4;
     serverConfig.stack_size = 6144;
-    serverConfig.max_uri_handlers = 14;
+    serverConfig.max_uri_handlers = HandlerCount;
     // An image upload takes a while between packets on a busy phone.
     serverConfig.recv_wait_timeout = 15;
     err = httpd_start( &m_server, &serverConfig );
@@ -210,7 +211,7 @@ esp_err_t Portal::start( const Settings &settings, const WorldClock &worldClock,
         stop();
         return err;
     }
-    const httpd_uri_t handlers[15] = {
+    const httpd_uri_t handlers[HandlerCount] = {
         { "/", HTTP_GET, onPage, this },
         { "/help", HTTP_GET, onHelp, this },
         { "/tools", HTTP_GET, onToolsHelp, this },
@@ -227,7 +228,7 @@ esp_err_t Portal::start( const Settings &settings, const WorldClock &worldClock,
         { "/api/reset", HTTP_POST, onReset, this },
         { "/api/cycle/delete", HTTP_POST, onCycleDelete, this },
     };
-    for ( int i = 0; i < 15; ++i ) {
+    for ( int i = 0; i < HandlerCount; ++i ) {
         httpd_register_uri_handler( m_server, &handlers[i] );
     }
     httpd_register_err_handler( m_server, HTTPD_404_NOT_FOUND, onNotFound );
@@ -402,11 +403,11 @@ esp_err_t Portal::onCities( httpd_req_t *request )
 // One buffer for every request that needs one: the HTTP server serves one request at a time in
 // its own task, whose stack is small. Its size holds the setup page's form and state with eight
 // face pages (their commas URL-encoded in the form).
-static char s_buffer[4096];
+static char s_buffer[5120];
 // The face pages as FaceConfig::encode writes them, for the state and from the form, where each
-// separator takes three characters ("%2C"): 22 numbers of up to three digits a page, then the
+// separator takes three characters ("%2C"): the numbers of each page, up to three digits, then the
 // eight numbers of the corner gauges.
-static char s_faces[( FaceConfig::MaxPages * 22 + 8 ) * 6 + 16];
+static char s_faces[( FaceConfig::MaxPages * FaceConfig::NumbersPerPage + 8 ) * 6 + 16];
 
 esp_err_t Portal::onState( httpd_req_t *request )
 {

@@ -9,9 +9,9 @@ the horizon, a small clock below and the Milky Way band, turned by the galactic 
 `main/MilkyWay.*`; on both, an option shows the seven planets between the Sun's and the Moon's arcs,
 `Planets::arcPlace`; the places of the bodies in `Corners::arcPlace`, each template's clock in
 `FaceConfig::clockPlace`) with a clock (digital in JetBrains Mono or in seven segments of our own geometry,
-`main/SevenSegment.*`; or analog in five styles, `main/AnalogClock.*`, the seconds hand only on the active
-face) and eight slots in fixed places: four text lines (top edge, top, bottom, bottom edge) and the four inner
-corners, filled from catalogues (the corners also icons: the Moon's phase, the weekday ring and the time icon:
+`main/SevenSegment.*`; or analog, composed of parts, see The analog dial) and eight slots in fixed places: four
+text lines (top edge, top, bottom, bottom edge) and the four inner corners, filled from
+catalogues (the corners also icons: the Moon's phase, the weekday ring and the time icon:
 the hourglass while a timer runs, else while an alarm is on the bell inside the ring of the next due alarm's
 days, else the bell dim; `main/FaceText.*`; today's and tomorrow's events, the counters and cities in
 `main/FaceTable.*`), each marked whether the always-on face shows it too. The texts include the emergency
@@ -49,6 +49,38 @@ wide layout with every slot in use (150 px would come within 8 px of the corners
 label of two lines, the line space set so that the baselines are 162 px apart) and seven segments of 140 px, a pair
 per line; the always-on face has its own glyphs (`AOD_SIZE_TWO_LINES`). An analog clock on it is the Large
 template's. No arcs, Milky Way or planets.
+
+### The analog dial
+
+An analog clock is composed of parts chosen one by one (design:
+`docs/superpowers/specs/2026-12-26-analog-dial-design.md`): the hands (baton, sword, dauphine, leaf, pencil,
+baton with a filled arrow; or one hand; a seconds hand on the active face only), the outer ring, the hour marks
+(lines, dots, frames, zodiac signs or constellations), the numerals (Latin, Arabic, Roman), the hours they stand at (12, 4 or 1), a colour
+for each part from a palette of 15, and a background for the dial and for the page. `AnalogClock::draw` computes the
+parts once, host-tested, and both faces draw them. Its rules:
+
+- Half arcs have no numerals, signs or constellations; the zodiac marks always stand at all 12 places and replace the
+  numerals, in one of two orders: clockwise from 1 o'clock, or as the zodiac wheel (Aries at 9, counter-clockwise).
+- A round or diamond mark frames its numeral, but not a Roman one (VIII is wider than the frame): the marks
+  then stay small on the ring. The middle of a numeral keeps 20 px from the inner end of the marks, a Roman one 25 px. Below a radius of 135 px the frames and the
+  Roman numerals are smaller.
+- On Full arcs, a dial without ring, marks and numerals makes the Moon's orbit the scale (`FaceConfig::moonOrbitScale`):
+  large dots at the hours, small ones at the minutes, bright from moonrise to moonset.
+- Hands with hollow tips, a disc-tipped seconds hand and the Mercedes and snowflake hands are left out (the owner's
+  choice).
+
+Backgrounds are always tiled, one lit pixel in four (even places of even rows): a full area would cost battery and
+shimmer. The owner saw no shimmer (2026-12-25). They show on the active face only; the always-on face is black. A
+full redraw takes 179 ms instead of 146 ms with a page background (development build).
+
+LVGL has no polygon: `FacePage` fills one from a rectangle per pixel row and draws a 1 px line along its edges (a fan of
+triangles shows its seams). The always-on face maps the palette to the idle-mode colours, draws grey as every second
+pixel, and has the numerals and signs as bitmaps (`AodGlyphs.c`); the fullest dial takes 85 ms.
+
+In NVS and in the portal a page is 34 numbers, the bytes of `FaceConfig::Page` in order: template, clock, digits, hands,
+flags, eight items, their eight parameters, the slots shown always-on, ring, marks, numerals, positions, eight colours
+(ring, marks, numerals, hour hand, minute hand, seconds hand, page and dial background). Pages saved up to v0.0.12 had
+22 and are not taken over: the defaults load (the owner's choice).
 
 ## Taps, and the always-on face
 

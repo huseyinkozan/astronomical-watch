@@ -37,6 +37,7 @@ public:
 
 private:
     static void onDrawSegments( lv_event_t *event );
+    static void onDrawBackground( lv_event_t *event );
     static void onDrawAnalog( lv_event_t *event );
     static void onDrawArcs( lv_event_t *event );
     void placeSky();

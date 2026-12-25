@@ -12,9 +12,11 @@
 
 static const char *TAG = "events";
 static const char *s_namespace = "events";
-// 128 entries of 32 bytes: in development mode a few hours of always-on summaries plus the
-// sessions of a day or more fit.
-static const int s_capacity = 128;
+// 96 entries of 32 bytes: in development mode a few hours of always-on summaries plus the
+// sessions of a day or more fit. Each takes 3 of the 630 places of the NVS partition: the 128
+// entries up to v0.0.12 left no room to save the face pages.
+static const int s_capacity = 96;
+static const int s_oldCapacity = 128;
 
 static_assert( sizeof( EventLog::Entry ) == 32, "keep the NVS entries small" );
 
@@ -44,9 +46,18 @@ void EventLog::add( Entry entry, uint32_t utcTime )
         ESP_LOGE( TAG, "Event log open failed: %s", esp_err_to_name( err ) );
         return;
     }
+    char name[8];
+    // Once after an update from v0.0.12 or older; which entries go depends on where that ring
+    // stood. The first one over the capacity goes last, so that an interrupted cut is finished.
+    key( name, sizeof( name ), s_capacity );
+    if ( nvs_find_key( handle, name, nullptr ) == ESP_OK ) {
+        for ( int i = s_oldCapacity - 1; i >= s_capacity; --i ) {
+            key( name, sizeof( name ), i );
+            nvs_erase_key( handle, name );
+        }
+    }
     uint16_t next = 0;
     nvs_get_u16( handle, "next", &next );
-    char name[8];
     key( name, sizeof( name ), next % s_capacity );
     err = nvs_set_blob( handle, name, &entry, sizeof( entry ) );
     if ( err == ESP_OK ) {

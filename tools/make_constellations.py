@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Generates main/Constellations.c: the stick figures of the zodiac's constellations for the analog
+dial (FaceConfig::ConstellationMarks).
+
+The figures are our own choice of stars and lines; the places and magnitudes come from the Yale
+Bright Star Catalogue, 5th edition (public domain).
+
+    curl -O http://tdc-www.harvard.edu/catalogs/bsc5.dat.gz && gunzip bsc5.dat.gz
+    python3 tools/make_constellations.py bsc5.dat
+"""
+
+import math
+import os
+import sys
+
+OUTPUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main', 'Constellations.c')
+
+GREEK = {'Alp', 'Bet', 'Gam', 'Del', 'Eps', 'Zet', 'Eta', 'The', 'Iot', 'Kap', 'Lam', 'Mu', 'Nu', 'Xi', 'Omi', 'Pi',
+         'Rho', 'Sig', 'Tau', 'Ups', 'Phi', 'Chi', 'Psi', 'Ome'}
+# By Bayer letter or Flamsteed number.
+FIGURES = [
+    ('Ari', [('Gam', 'Bet'), ('Bet', 'Alp'), ('Alp', '41')]),
+    ('Tau', [('Zet', 'Alp'), ('Alp', 'The'), ('The', 'Gam'), ('Gam', 'Del'), ('Del', 'Eps'), ('Eps', 'Bet')]),
+    ('Gem', [('Alp', 'Bet'), ('Alp', 'Eps'), ('Eps', 'Mu'), ('Bet', 'Del'), ('Del', 'Zet'), ('Zet', 'Gam')]),
+    ('Cnc', [('Iot', 'Gam'), ('Gam', 'Del'), ('Del', 'Alp'), ('Del', 'Bet')]),
+    ('Leo', [('Alp', 'Eta'), ('Eta', 'Gam'), ('Gam', 'Zet'), ('Zet', 'Mu'), ('Mu', 'Eps'), ('Gam', 'Del'), ('Del', 'Bet'),
+             ('Bet', 'The'), ('The', 'Alp')]),
+    ('Vir', [('Bet', 'Eta'), ('Eta', 'Gam'), ('Gam', 'Del'), ('Del', 'Eps'), ('Gam', 'The'), ('The', 'Alp'), ('Del', 'Zet'),
+             ('Zet', 'Alp')]),
+    ('Lib', [('Alp', 'Bet'), ('Bet', 'Gam'), ('Gam', 'Alp'), ('Alp', 'Sig')]),
+    ('Sco', [('Bet', 'Del'), ('Del', 'Pi'), ('Del', 'Sig'), ('Sig', 'Alp'), ('Alp', 'Tau'), ('Tau', 'Eps'), ('Eps', 'Mu'),
+             ('Mu', 'Zet'), ('Zet', 'Eta'), ('Eta', 'The'), ('The', 'Iot'), ('Iot', 'Kap'), ('Kap', 'Lam')]),
+    ('Sgr', [('Gam', 'Del'), ('Del', 'Eps'), ('Eps', 'Gam'), ('Del', 'Lam'), ('Lam', 'Phi'), ('Phi', 'Del'), ('Phi', 'Sig'),
+             ('Sig', 'Tau'), ('Tau', 'Zet'), ('Zet', 'Phi'), ('Zet', 'Eps')]),
+    ('Cap', [('Alp', 'Bet'), ('Bet', 'Psi'), ('Psi', 'Ome'), ('Ome', 'Zet'), ('Zet', 'Del'), ('Del', 'Gam'), ('Gam', 'Iot'),
+             ('Iot', 'The'), ('The', 'Bet')]),
+    ('Aqr', [('Bet', 'Alp'), ('Alp', 'Gam'), ('Gam', 'Zet'), ('Zet', 'Eta'), ('Alp', 'The'), ('The', 'Lam'), ('Lam', 'Del')]),
+    ('Psc', [('Gam', 'The'), ('The', 'Iot'), ('Iot', 'Lam'), ('Lam', 'Kap'), ('Kap', 'Gam'), ('Iot', 'Ome'), ('Ome', 'Del'),
+             ('Del', 'Eps'), ('Eps', 'Zet'), ('Zet', 'Alp'), ('Alp', 'Omi'), ('Omi', 'Eta')]),
+]
+
+
+def readStars(path):
+    """(constellation, Bayer letter or Flamsteed number) -> right ascension, declination (degrees), magnitude."""
+    stars = {}
+    with open(path, encoding='latin-1') as f:
+        for row in f:
+            if len(row) < 107 or not row[75:77].strip():
+                continue
+            cons = row[11:14]
+            flam = row[4:7].strip()
+            bayer = row[7:10].strip()
+            ra = (int(row[75:77]) + int(row[77:79]) / 60 + float(row[79:83]) / 3600) * 15
+            dec = int(row[84:86]) + int(row[86:88]) / 60 + int(row[88:90]) / 3600
+            dec = -dec if row[83] == '-' else dec
+            try:
+                mag = float(row[102:107])
+            except ValueError:
+                continue
+            for key in (bayer if bayer in GREEK else None, flam or None):
+                if key:
+                    k = (cons, key)
+                    if k not in stars or stars[k][2] > mag:
+                        stars[k] = (ra, dec, mag)
+    return stars
+
+
+def project(stars, constellation, lines):
+    """The figure's stars in a box of -100 to 100, north up and east left as in the sky, y down."""
+    names = sorted({name for line in lines for name in line})
+    missing = [name for name in names if (constellation, name) not in stars]
+    if missing:
+        sys.exit(f'{constellation}: no star {missing}')
+    places = {name: stars[(constellation, name)] for name in names}
+    first = places[names[0]][0]
+    # Across 0 h of right ascension (Pisces): every star on the side of the first one.
+    ra = {name: first + (place[0] - first + 180) % 360 - 180 for name, place in places.items()}
+    ra0 = sum(ra.values()) / len(names)
+    dec0 = sum(place[1] for place in places.values()) / len(names)
+    x = {name: -(ra[name] - ra0) * math.cos(math.radians(dec0)) for name in names}
+    y = {name: -(places[name][1] - dec0) for name in names}
+    # The box's middle, not the stars' mean, so that the figure fills it.
+    middle = [(min(v.values()) + max(v.values())) / 2 for v in (x, y)]
+    half = max(max(v.values()) - min(v.values()) for v in (x, y)) / 2
+    points = [(round((x[name] - middle[0]) / half * 100), round((y[name] - middle[1]) / half * 100),
+               3 if places[name][2] < 2 else 2 if places[name][2] < 3.6 else 1) for name in names]
+    return points, [(names.index(a), names.index(b)) for a, b in lines]
+
+
+def main():
+    stars = readStars(sys.argv[1])
+    text = ('// Generated by tools/make_constellations.py from the Yale Bright Star Catalogue (public domain); do not\n'
+            '// edit.\n\n#include "Constellations.h"\n\n')
+    rows = []
+    for constellation, lines in FIGURES:
+        points, pairs = project(stars, constellation, lines)
+        name = f's_{constellation.lower()}'
+        text += f'static const ConstellationStar {name}Stars[] = {{ ' + ', '.join(f'{{ {x}, {y}, {r} }}' for x, y, r in points) + ' };\n'
+        text += f'static const uint8_t {name}Lines[][2] = {{ ' + ', '.join(f'{{ {a}, {b} }}' for a, b in pairs) + ' };\n'
+        rows.append(f'    {{ {len(points)}, {len(pairs)}, {name}Stars, {name}Lines }}')
+    text += '\nconst Constellation constellations[12] = {\n' + ',\n'.join(rows) + '\n};\n'
+    with open(OUTPUT, 'w', encoding='utf-8') as output:
+        output.write(text)
+
+
+if __name__ == '__main__':
+    main()
