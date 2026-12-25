@@ -58,6 +58,10 @@ static const float s_planetOrbitRadius = 136;  // between the Sun's 150 and the 
 static const float s_planetPathRadius = 127;   // between 150 and 105
 
 static const int s_moonSize = 37;
+static const int s_dialMargin = 8;  // around the analog dial, for the marks' and hands' ends and its background
+// The page's background: a rounded rectangle inside the corner gauges.
+static const int s_backgroundInset = 14;
+static const int s_backgroundCorner = 108;
 static const int s_weekdayRadius = 20;
 static const int s_weekdayWidth = 4;
 static const float s_notchGap = 8;  // degrees between two notches
@@ -86,17 +90,27 @@ static lv_obj_t *createBox( lv_obj_t *parent, int width, int height )
     return box;
 }
 
+// A Moon picture's pixels: transparent outside the disc, over a page background.
+static void setMoonBuffer( lv_obj_t *canvas, int size )
+{
+    lv_draw_buf_t *buffer = lv_draw_buf_create( size, size, LV_COLOR_FORMAT_RGB565A8, 0 );
+    if ( buffer != nullptr ) {
+        lv_draw_buf_clear( buffer, nullptr );
+        lv_canvas_set_draw_buf( canvas, buffer );
+    }
+}
+
 void FacePage::build( lv_obj_t *tile )
 {
     // Not clickable: presses and swipes go to the tile, which takes the vertical swipe.
     m_root = createBox( tile, Panel::WIDTH, Panel::HEIGHT );
+    lv_obj_add_event_cb( m_root, onDrawBackground, LV_EVENT_DRAW_MAIN, this );
 
     // Under the clock: the arcs, and the Moon on them.
     m_arcs = createBox( m_root, Panel::WIDTH, Panel::HEIGHT );
     lv_obj_add_event_cb( m_arcs, onDrawArcs, LV_EVENT_DRAW_MAIN, this );
     m_skyMoon = lv_canvas_create( m_root );
-    lv_canvas_set_draw_buf( m_skyMoon, lv_draw_buf_create( s_skyMoonSize, s_skyMoonSize, LV_COLOR_FORMAT_RGB565, 0 ) );
-    lv_canvas_fill_bg( m_skyMoon, lv_color_black(), LV_OPA_COVER );
+    setMoonBuffer( m_skyMoon, s_skyMoonSize );
     lv_obj_set_hidden( m_skyMoon, true );
 
     // The clock objects get their size and place from the template (apply()).
@@ -121,8 +135,7 @@ void FacePage::build( lv_obj_t *tile )
     }
 
     m_moon = lv_canvas_create( m_root );
-    lv_canvas_set_draw_buf( m_moon, lv_draw_buf_create( s_moonSize, s_moonSize, LV_COLOR_FORMAT_RGB565, 0 ) );
-    lv_canvas_fill_bg( m_moon, lv_color_black(), LV_OPA_COVER );
+    setMoonBuffer( m_moon, s_moonSize );
     const int weekdaySize = 2 * s_weekdayRadius + 2;
     m_weekday = createBox( m_root, weekdaySize, weekdaySize );
     lv_obj_add_event_cb( m_weekday, onDrawWeekday, LV_EVENT_DRAW_MAIN, this );
@@ -191,8 +204,7 @@ void FacePage::apply()
         lv_obj_set_size( m_segments, static_cast<int32_t>( std::ceil( SevenSegment::timeWidth( digitHeight ) ) ), place.digitHeight );
     }
     centreAt( m_segments, FaceConfig::CentreX, place.centreY );
-    // A margin for the hands' round ends.
-    lv_obj_set_size( m_analog, 2 * place.analogRadius + 16, 2 * place.analogRadius + 16 );
+    lv_obj_set_size( m_analog, 2 * ( place.analogRadius + s_dialMargin ), 2 * ( place.analogRadius + s_dialMargin ) );
     centreAt( m_analog, FaceConfig::CentreX, place.centreY );
     centreAt( m_noTime, FaceConfig::CentreX, place.centreY );
     lv_obj_set_hidden( m_arcs, m_page.layout != FaceConfig::FullArcs && m_page.layout != FaceConfig::HalfArcs );
@@ -363,6 +375,14 @@ void FacePage::setMoon( int percent, bool waxing )
 // terminator half an ellipse; 4 x 4 samples per pixel smooth the edges.
 static void paintMoonCanvas( lv_obj_t *canvas, int size, int percent, bool waxing )
 {
+    lv_draw_buf_t *buffer = lv_canvas_get_draw_buf( canvas );
+    if ( buffer == nullptr ) {
+        return;
+    }
+    // LVGL's RGB565A8: the colours of all rows, then a byte of opacity per pixel (lv_canvas_set_px
+    // does not know it).
+    const int stride = buffer->header.stride;
+    uint8_t *opacity = buffer->data + stride * size;
     const double radius = size / 2.0 - 1;
     const double centre = size / 2.0;
     const double fraction = percent / 100.0;
@@ -386,9 +406,10 @@ static void paintMoonCanvas( lv_obj_t *canvas, int size, int percent, bool waxin
                     }
                 }
             }
-            const lv_color_t colour = lv_color_mix( s_moonLit, lv_color_black(), static_cast<uint8_t>( litSamples * 255 / 16 ) );
-            lv_canvas_set_px( canvas, x, y, lv_color_mix( s_moonDark, colour, static_cast<uint8_t>( darkSamples * 255 / 16 ) ),
-                              LV_OPA_COVER );
+            const int samples = litSamples + darkSamples;
+            const lv_color_t colour = samples > 0 ? lv_color_mix( s_moonLit, s_moonDark, static_cast<uint8_t>( litSamples * 255 / samples ) ) : s_moonDark;
+            reinterpret_cast<uint16_t *>( buffer->data + y * stride )[x] = lv_color_to_u16( colour );
+            opacity[y * stride / 2 + x] = static_cast<uint8_t>( samples * 255 / 16 );
         }
     }
     lv_obj_invalidate( canvas );
@@ -732,6 +753,66 @@ static void drawDialPart( void *context, const AnalogClock::Part &part )
     }
 }
 
+// Row `y` of a tiled background from x0 to x1: one pixel lit, one dark, on every second row, so that
+// no large area has the low brightness at which this panel shimmers. LVGL counts a level line's
+// dashes from the screen's left edge, so the tiles stay on the even pixels in every partial redraw.
+static void drawTileRow( lv_layer_t *layer, int x0, int x1, int y, lv_color_t colour )
+{
+    const lv_area_t box = { x0, y, x1, y };
+    if ( y % 2 != 0 || !inClip( layer, box ) ) {
+        return;
+    }
+    lv_draw_line_dsc_t line;
+    lv_draw_line_dsc_init( &line );
+    line.color = colour;
+    line.width = 1;
+    line.dash_width = 1;
+    line.dash_gap = 1;
+    line.p1.x = x0;
+    line.p1.y = y;
+    line.p2.x = x1;
+    line.p2.y = y;
+    lv_draw_line( layer, &line );
+}
+
+// The page's background, inside the corner gauges.
+void FacePage::onDrawBackground( lv_event_t *event )
+{
+    const FacePage *face = static_cast<FacePage *>( lv_event_get_user_data( event ) );
+    const uint8_t palette = face->m_page.colours[FaceConfig::PageBackground];
+    if ( palette == FaceConfig::NoColour ) {
+        return;
+    }
+    lv_layer_t *layer = lv_event_get_layer( event );
+    lv_area_t area;
+    lv_obj_get_coords( face->m_root, &area );
+    const lv_color_t colour = lv_color_hex( FaceConfig::rgb( palette ) );
+    const int bottom = Panel::HEIGHT - 1 - s_backgroundInset;
+    for ( int y = s_backgroundInset; y <= bottom; ++y ) {
+        // How far the row reaches into the corners' quarter circles.
+        const int fromEdge = LV_MIN( y - s_backgroundInset, bottom - y );
+        const float into = static_cast<float>( LV_MAX( s_backgroundCorner - fromEdge, 0 ) );
+        const int inset = s_backgroundInset + s_backgroundCorner -
+                          static_cast<int>( sqrtf( static_cast<float>( s_backgroundCorner * s_backgroundCorner ) - into * into ) );
+        drawTileRow( layer, area.x1 + inset, area.x2 - inset, area.y1 + y, colour );
+    }
+}
+
+// The analog dial's background: a disc to the end of its box, black under its tiles.
+static void drawDialBackground( const DialTarget &target, int radius )
+{
+    const uint8_t palette = target.page->colours[FaceConfig::DialBackground];
+    if ( palette == FaceConfig::NoColour ) {
+        return;
+    }
+    drawDot( target.layer, target.cx, target.cy, lv_color_black(), radius );
+    const lv_color_t colour = lv_color_hex( FaceConfig::rgb( palette ) );
+    for ( int y = -radius; y <= radius; ++y ) {
+        const int half = static_cast<int>( sqrtf( static_cast<float>( radius * radius - y * y ) ) );
+        drawTileRow( target.layer, target.cx - half, target.cx + half, target.cy + y, colour );
+    }
+}
+
 // The page's analog dial: the hands only with a valid time.
 void FacePage::onDrawAnalog( lv_event_t *event )
 {
@@ -741,6 +822,7 @@ void FacePage::onDrawAnalog( lv_event_t *event )
     // The box is an even number of pixels wide: its middle is a whole pixel.
     DialTarget target = { lv_event_get_layer( event ), &face->m_page, static_cast<int>( area.x1 + area.x2 + 1 ) / 2,
                           static_cast<int>( area.y1 + area.y2 + 1 ) / 2 };
+    drawDialBackground( target, face->m_place.analogRadius + s_dialMargin );
     AnalogClock::draw( face->m_page, face->m_place.analogRadius, face->m_hour >= 0, face->m_hour, face->m_minute, face->m_second,
                        face->secondsHand(), drawDialPart, &target );
 }
