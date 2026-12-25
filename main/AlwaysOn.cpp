@@ -412,9 +412,9 @@ static void addArcs( AlwaysOn::Face &face, const AlwaysOn::Look &look, int64_t u
     const bool orbits = look.page.layout == FaceConfig::FullArcs;
     // The orbits of a wide page grow (FaceConfig::clockPlace), as on the active face.
     const FaceConfig::ClockPlace clock = FaceConfig::clockPlace( look.page );
-    const float scale = orbits ? clock.arcScale : 1;
+    const float scale = clock.arcScale;
     const float cx = FaceConfig::CentreX;
-    const float cy = orbits ? clock.arcY : s_horizonY;
+    const float cy = clock.arcY;
     const bool south = look.observer.latitude < 0;
     Corners::ArcPlace places[2] = {};
     const Corners::Events *events[2] = { &look.corners.sun, &look.corners.moon };
@@ -423,7 +423,7 @@ static void addArcs( AlwaysOn::Face &face, const AlwaysOn::Look &look, int64_t u
         if ( look.skyValid && look.corners.valid ) {
             places[i] = Corners::arcPlace( *events[i], utcNow, orbits, south );
         }
-        const float r = orbits ? s_orbitRadius[i] * scale : s_pathRadius[i];
+        const float r = ( orbits ? s_orbitRadius[i] : s_pathRadius[i] ) * scale;
         const float a = places[i].angle * static_cast<float>( M_PI ) / 180.0f;
         bodies[i][0] = cx + r * cosf( a );
         bodies[i][1] = cy + r * sinf( a );
@@ -442,7 +442,7 @@ static void addArcs( AlwaysOn::Face &face, const AlwaysOn::Look &look, int64_t u
         const MilkyWay::Band band = MilkyWay::band( centre.altitude, centre.azimuth, sunAltitude, south, cx, cy );
         if ( band.shown ) {
             addShape( face, AlwaysOn::BandShape, AlwaysOn::Blue, static_cast<int>( lroundf( band.cx ) ),
-                      static_cast<int>( lroundf( band.cy ) ), s_bandClip, static_cast<int>( lroundf( band.hand - 180 ) ),
+                      static_cast<int>( lroundf( band.cy ) ), static_cast<int>( s_bandClip * scale ), static_cast<int>( lroundf( band.hand - 180 ) ),
                       static_cast<int>( band.radius ), band.bright ? 1 : 0 );
         }
     }
@@ -467,12 +467,12 @@ static void addArcs( AlwaysOn::Face &face, const AlwaysOn::Look &look, int64_t u
     const AlwaysOn::Colour colours[2] = { AlwaysOn::Yellow, AlwaysOn::White };
     for ( int i = 0; i < 2; ++i ) {
         const Corners::ArcPlace &place = places[i];
-        const float r = orbits ? s_orbitRadius[i] * scale : s_pathRadius[i];
+        const float r = ( orbits ? s_orbitRadius[i] : s_pathRadius[i] ) * scale;
         const bool drawn = place.known && ( orbits || place.up );
         const int keepOut = drawn ? 1 : 0;
         const float keep[2][2] = { { bodies[i][0], bodies[i][1] }, { 0, 0 } };
         if ( !orbits ) {
-            addDottedArc( face, colours[i], cx, cy, r, 180, 360, 6, keep, keepOut );
+            addDottedArc( face, colours[i], cx, cy, r, 180, 360, 6 * scale, keep, keepOut );
         } else if ( place.known ) {
             // As many dots on a wide page as on a normal one (MaxShapes), a little farther apart.
             addDottedArc( face, colours[i], cx, cy, r, place.rise, place.set, 5 * scale, keep, keepOut );
@@ -517,7 +517,7 @@ static void addArcs( AlwaysOn::Face &face, const AlwaysOn::Look &look, int64_t u
         { Planets::Neptune, AlwaysOn::Blue, 2 },
     };
     if ( look.skyValid && ( look.page.flags & FaceConfig::PlanetsFlag ) != 0 ) {
-        const float r = orbits ? s_planetOrbitRadius * scale : s_planetPathRadius;
+        const float r = ( orbits ? s_planetOrbitRadius : s_planetPathRadius ) * scale;
         for ( int i = 0; i < static_cast<int>( sizeof( planets ) / sizeof( planets[0] ) ); ++i ) {
             const Planets::ArcPlace place = Planets::arcPlace( planets[i].body, utcNow, look.observer, orbits );
             if ( !place.known || ( !place.up && !orbits ) ) {
@@ -534,7 +534,9 @@ static void addArcs( AlwaysOn::Face &face, const AlwaysOn::Look &look, int64_t u
         }
     }
     if ( !orbits ) {
-        for ( int x = 40; x <= 370; x += 6 ) {
+        // The horizon, as long as the paths are wide (40 to 370 on a normal page).
+        const int half = static_cast<int>( lroundf( 165 * scale ) );
+        for ( int x = FaceConfig::CentreX - half; x <= FaceConfig::CentreX + half; x += 6 ) {
             addShape( face, AlwaysOn::DotShape, AlwaysOn::White, x, s_horizonY );
         }
     }

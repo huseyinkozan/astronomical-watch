@@ -31,7 +31,6 @@ static const lv_color_t s_minorMark = LV_COLOR_MAKE( 0x70, 0x70, 0x70 );
 static const float s_orbitRadius[2] = { 150, 122 };  // the Sun, the Moon
 static const int s_horizonY = 232;
 static const int s_horizonLeft = 40;
-static const int s_horizonRight = 370;
 static const float s_pathRadius[2] = { 150, 105 };
 static const float s_bandClip = 160;  // the band shows inside this half disc
 static const int s_bandWidth = 16;
@@ -417,7 +416,7 @@ bool FacePage::bodyPoint( int body, int &x, int &y ) const
     if ( !( orbits || paths ) || !place.known || ( paths && !place.up ) ) {
         return false;
     }
-    const float radius = orbits ? s_orbitRadius[body == 0 ? 0 : 1] * m_place.arcScale : s_pathRadius[body == 0 ? 0 : 1];
+    const float radius = ( orbits ? s_orbitRadius[body == 0 ? 0 : 1] : s_pathRadius[body == 0 ? 0 : 1] ) * m_place.arcScale;
     const float a = place.angle * static_cast<float>( M_PI ) / 180.0f;
     x = static_cast<int>( lroundf( FaceConfig::CentreX + radius * cosf( a ) ) );
     y = static_cast<int>( lroundf( ( orbits ? m_place.arcY : s_horizonY ) + radius * sinf( a ) ) );
@@ -453,7 +452,7 @@ void FacePage::placeSky()
     const bool moonShown = ( orbits || paths ) && moon.known && moon.up;
     lv_obj_set_hidden( m_skyMoon, !moonShown );
     if ( moonShown ) {
-        const float radius = orbits ? s_orbitRadius[1] * m_place.arcScale : s_pathRadius[1];
+        const float radius = ( orbits ? s_orbitRadius[1] : s_pathRadius[1] ) * m_place.arcScale;
         const int centreY = orbits ? m_place.arcY : s_horizonY;
         const float a = moon.angle * static_cast<float>( M_PI ) / 180.0f;
         lv_obj_set_pos( m_skyMoon, static_cast<int32_t>( lroundf( FaceConfig::CentreX + radius * cosf( a ) ) ) - s_skyMoonSize / 2,
@@ -950,7 +949,7 @@ static void drawDottedArc( lv_layer_t *layer, float cx, float cy, float radius, 
 }
 
 // The Milky Way: the part of the band's circle that MilkyWay::drawn() keeps, as one arc.
-static void drawBand( lv_layer_t *layer, int originX, int originY, const MilkyWay::Band &band, bool bright )
+static void drawBand( lv_layer_t *layer, int originX, int originY, const MilkyWay::Band &band, bool bright, float clip )
 {
     // Around the observer's own angle on the circle: the kept part lies within 60 degrees of it
     // and may pass 0 degrees.
@@ -962,7 +961,7 @@ static void drawBand( lv_layer_t *layer, int originX, int originY, const MilkyWa
         const float a = ( observer + step ) * static_cast<float>( M_PI ) / 180.0f;
         const float x = band.cx + band.radius * cosf( a );
         const float y = band.cy + band.radius * sinf( a );
-        if ( !MilkyWay::drawn( band, x, y, FaceConfig::CentreX, s_horizonY, s_bandClip ) ) {
+        if ( !MilkyWay::drawn( band, x, y, FaceConfig::CentreX, s_horizonY, clip ) ) {
             continue;
         }
         first = LV_MIN( first, step );
@@ -1123,25 +1122,28 @@ void FacePage::onDrawArcs( lv_event_t *event )
         return;
     }
     const float cx = x0 + FaceConfig::CentreX;
-    const float cy = y0 + s_horizonY;
+    // A wide page's paths grow (FaceConfig::clockPlace) with as many dots, as the orbits do.
+    const float scale = face->m_place.arcScale;
+    const float cy = y0 + face->m_place.arcY;
     if ( face->m_bandShown ) {
-        drawBand( layer, static_cast<int>( x0 ), static_cast<int>( y0 ), face->m_band, face->m_bandBright );
+        drawBand( layer, static_cast<int>( x0 ), static_cast<int>( y0 ), face->m_band, face->m_bandBright, s_bandClip * scale );
     }
-    drawDottedArc( layer, cx, cy, s_pathRadius[0], 180, 360, 6, s_amber );
-    drawDottedArc( layer, cx, cy, s_pathRadius[1], 180, 360, 6, s_moonLit );
+    drawDottedArc( layer, cx, cy, s_pathRadius[0] * scale, 180, 360, 6 * scale, s_amber );
+    drawDottedArc( layer, cx, cy, s_pathRadius[1] * scale, 180, 360, 6 * scale, s_moonLit );
     lv_draw_line_dsc_t horizon;
     lv_draw_line_dsc_init( &horizon );
     horizon.color = s_horizon;
     horizon.width = 1;
-    horizon.p1.x = static_cast<int32_t>( x0 ) + s_horizonLeft;
+    const int horizonHalf = static_cast<int>( lroundf( ( FaceConfig::CentreX - s_horizonLeft ) * scale ) );
+    horizon.p1.x = static_cast<int32_t>( x0 ) + FaceConfig::CentreX - horizonHalf;
     horizon.p1.y = static_cast<int32_t>( cy );
-    horizon.p2.x = static_cast<int32_t>( x0 ) + s_horizonRight;
+    horizon.p2.x = static_cast<int32_t>( x0 ) + FaceConfig::CentreX + horizonHalf;
     horizon.p2.y = static_cast<int32_t>( cy );
     lv_draw_line( layer, &horizon );
     const Corners::ArcPlace &sun = face->m_bodies[0];
     if ( sun.known && sun.up ) {
         const float a = sun.angle * static_cast<float>( M_PI ) / 180.0f;
-        drawDot( layer, cx + s_pathRadius[0] * cosf( a ), cy + s_pathRadius[0] * sinf( a ), s_amber, 8 );
+        drawDot( layer, cx + s_pathRadius[0] * scale * cosf( a ), cy + s_pathRadius[0] * scale * sinf( a ), s_amber, 8 );
     }
-    drawPlanets( layer, face->m_planets, cx, cy, s_planetPathRadius, false );
+    drawPlanets( layer, face->m_planets, cx, cy, s_planetPathRadius * scale, false );
 }

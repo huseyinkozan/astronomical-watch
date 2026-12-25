@@ -35,7 +35,11 @@ Milky Way band's ends and the dial by the same factor (1.20 with every corner an
 use the Wide set (JetBrains Mono Light 80, seven segments 79 px high: the largest inside the Moon's orbit in that
 case); the dots and the sky moon keep their sizes, and the orbits keep their number of dots (a little farther
 apart), so that the always-on face stays within its shapes (`AlwaysOn::MaxShapes`). The always-on face draws the same
-places, with its own Wide glyphs (`AOD_SIZE_WIDE`). The taps' ring and clock zone grow with them (`FaceTap`).
+places, with its own Wide glyphs (`AOD_SIZE_WIDE`). Half arcs scale their paths, the planets, the Milky Way's half disc and the horizon
+(1.13 with every corner and both edges in use) and move the clock below the horizon: the Large digits (122 px) in the
+middle of the places where they fit, or the largest analog dial that fits there (108 px in that case). The Large
+template's analog dial takes the free circle (189 px); its digits keep their size, as "19:19" already takes the
+width. The taps' ring and clock zone grow with them (`FaceTap`).
 
 ## Taps, and the always-on face
 
