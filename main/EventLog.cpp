@@ -47,11 +47,13 @@ void EventLog::add( Entry entry, uint32_t utcTime )
         return;
     }
     char name[8];
-    // The entries were written in order: without the first one over the capacity there is none.
-    for ( int i = s_capacity; i < s_oldCapacity; ++i ) {
-        key( name, sizeof( name ), i );
-        if ( nvs_erase_key( handle, name ) != ESP_OK ) {
-            break;
+    // Once after an update from v0.0.12 or older; which entries go depends on where that ring
+    // stood. The first one over the capacity goes last, so that an interrupted cut is finished.
+    key( name, sizeof( name ), s_capacity );
+    if ( nvs_find_key( handle, name, nullptr ) == ESP_OK ) {
+        for ( int i = s_oldCapacity - 1; i >= s_capacity; --i ) {
+            key( name, sizeof( name ), i );
+            nvs_erase_key( handle, name );
         }
     }
     uint16_t next = 0;

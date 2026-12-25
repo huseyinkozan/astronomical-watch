@@ -6,6 +6,8 @@ Event log (`main/EventLog.*`, NVS): boots with their reset reason, the end of ea
 touch controller state), the end of always-on and power-offs, with battery, smallest heap and stack margins.
 It keeps the last 96: the 24 KB NVS partition cannot grow (its table entry survives updates through the portal), and
 128 entries once filled it so far that the face pages could not be saved ("Save failed: ESP_ERR_NVS_NOT_ENOUGH_SPACE").
+The first event after an update from v0.0.12 or older cuts the log to 96: up to 32 entries go, on some watches the newest
+ones, and the order has one break until the ring has turned once. Read the log before such an update.
 Written once at the event, never at every minute wake; the development mode setting (in the portal) adds an
 always-on summary every 30 min. A crash leaves a core dump in its flash partition; so does a task that starves
 the idle task for 5 s (the task watchdog resets the watch instead of only warning; development command "W"
