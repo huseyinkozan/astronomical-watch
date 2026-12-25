@@ -7,7 +7,7 @@
 #include <sys/time.h>
 
 #include "AlarmIcons.h"
-#include "AnalogClock.h"
+#include "Constellations.h"
 #include "CornerTable.h"
 #include "MilkyWay.h"
 #include "Dates.h"
@@ -16,6 +16,7 @@
 #include "Panel.h"
 #include "Planets.h"
 #include "esp_attr.h"
+#include "esp_timer.h"
 #include "sdkconfig.h"
 
 #if CONFIG_WATCH_AOD_IDLE_MODE
@@ -26,7 +27,7 @@ static const bool s_idleMode = false;
 
 // AlwaysOn::Colour in RGB565 with the bytes swapped, as the panel takes them (Panel::buffer()).
 // Idle mode shows each channel on or off, so only full colours are used.
-static const uint16_t s_colours[7] = { 0xFFFF, 0xE0FF, 0x00F8, 0xE007, 0x1F00, 0xFFFF, 0xFF07 };
+static const uint16_t s_colours[8] = { 0xFFFF, 0xE0FF, 0x00F8, 0xE007, 0x1F00, 0xFFFF, 0xFF07, 0x1FF8 };
 // The red night mode (NightRed): idle mode has only full colours, so every lit pixel is full red.
 static const uint16_t s_red = 0x00F8;
 // Whether the face being drawn is red, and whether the one on the panel is (a change redraws the
@@ -341,31 +342,92 @@ static void addTimeIcon( AlwaysOn::Face &face, const FaceText::AlarmIconState &a
                lit ? AlwaysOn::Yellow : AlwaysOn::Grey );
 }
 
-// The analog clock of the page's style without the seconds hand (one bit per colour: all white);
-// the marks and "--:--" when the clock was never set.
-static void addAnalog( AlwaysOn::Face &face, int style, const FaceConfig::ClockPlace &place, const Rtc::DateTime &time,
+// By FaceConfig::Palette, the nearest colour of the idle mode. Light grey is white: the thin marks
+// would look broken on every second pixel.
+static const AlwaysOn::Colour s_dialColours[FaceConfig::PaletteCount] = {
+    AlwaysOn::White,   AlwaysOn::White, AlwaysOn::White,   AlwaysOn::Grey,    AlwaysOn::Yellow, AlwaysOn::Yellow,
+    AlwaysOn::Yellow,  AlwaysOn::Red,   AlwaysOn::White,   AlwaysOn::Magenta, AlwaysOn::Magenta, AlwaysOn::Blue,
+    AlwaysOn::Cyan,    AlwaysOn::Cyan,  AlwaysOn::Green,   AlwaysOn::Green };
+
+namespace
+{
+// Where AnalogClock::draw()'s parts go.
+struct DialTarget
+{
+    AlwaysOn::Face &face;
+    const FaceConfig::Page &page;
+    int cx;
+    int cy;
+};
+}
+
+// A bitmap centred on (x, y).
+static void addCentred( AlwaysOn::Face &face, const AodGlyph &glyph, int x, int y, AlwaysOn::Colour colour )
+{
+    addSprite( face, x - glyph.width / 2, y - glyph.height / 2, &glyph, colour );
+}
+
+// AnalogClock::DrawPart.
+static void addDialPart( void *context, const AnalogClock::Part &part )
+{
+    const DialTarget &target = *static_cast<const DialTarget *>( context );
+    AlwaysOn::Face &face = target.face;
+    const AlwaysOn::Colour colour = s_dialColours[target.page.colours[part.colour]];
+    const int x = target.cx + part.x0;
+    const int y = target.cy + part.y0;
+    switch ( part.kind ) {
+    case AnalogClock::Line:
+        addShape( face, AlwaysOn::LineShape, colour, x, y, 0, part.width, target.cx + part.x1, target.cy + part.y1 );
+        break;
+    case AnalogClock::Disc:
+        // The dots of the ring as the orbits' dots.
+        addShape( face, part.radius > 1 ? AlwaysOn::DiscShape : AlwaysOn::DotShape, colour, x, y, part.radius );
+        break;
+    case AnalogClock::Circle:
+        addShape( face, AlwaysOn::RingShape, colour, x, y, part.radius, part.width );
+        break;
+    case AnalogClock::Polygon:
+        if ( face.pointCount + part.pointCount <= AlwaysOn::MaxPoints ) {
+            addShape( face, AlwaysOn::PolygonShape, colour, target.cx, target.cy, 0, part.width, face.pointCount, part.pointCount );
+            memcpy( face.points[face.pointCount], part.points, part.pointCount * sizeof( part.points[0] ) );
+            face.pointCount += part.pointCount;
+        }
+        break;
+    case AnalogClock::Numeral:
+        addCentred( face, aodNumerals[target.page.numerals - FaceConfig::LatinNumerals][part.small ? 1 : 0][part.value - 1], x, y, colour );
+        break;
+    case AnalogClock::Sign:
+        addCentred( face, aodSigns[part.value], x, y, colour );
+        break;
+    case AnalogClock::Figure:
+        addShape( face, AlwaysOn::FigureShape, colour, x, y, part.radius, part.value );
+        break;
+    }
+}
+
+// The page's analog dial without the seconds hand and the background; "--:--" for the hands when
+// the clock was never set.
+static void addAnalog( AlwaysOn::Face &face, const FaceConfig::Page &page, const FaceConfig::ClockPlace &place, const Rtc::DateTime &time,
                        bool timeSet )
 {
-    AnalogClock::Segment segments[AnalogClock::MaxSegments];
-    const int count = AnalogClock::segments( style, static_cast<float>( place.analogRadius ), time.hour, time.minute, 0,
-                                             false, segments, AnalogClock::MaxSegments );
-    const int cx = FaceConfig::CentreX;
-    const int cy = place.centreY;
-    for ( int i = 0; i < count; ++i ) {
-        const AnalogClock::Segment &segment = segments[i];
-        const bool mark = segment.role == AnalogClock::MajorMark || segment.role == AnalogClock::MinorMark;
-        if ( !mark && !timeSet ) {
-            continue;
-        }
-        addShape( face, AlwaysOn::LineShape, AlwaysOn::White, cx + static_cast<int>( lroundf( segment.x0 ) ),
-                  cy + static_cast<int>( lroundf( segment.y0 ) ), 0, static_cast<int>( segment.width ),
-                  cx + static_cast<int>( lroundf( segment.x1 ) ), cy + static_cast<int>( lroundf( segment.y1 ) ) );
-    }
+    DialTarget target = { face, page, FaceConfig::CentreX, place.centreY };
+    AnalogClock::draw( page, place.analogRadius, timeSet, time.hour, time.minute, 0, false, addDialPart, &target );
     if ( !timeSet ) {
-        addSmallText( face, "--:--", cx, cy, AlwaysOn::White );
-        return;
+        addSmallText( face, "--:--", target.cx, target.cy, AlwaysOn::White );
     }
-    addShape( face, AlwaysOn::DiscShape, AlwaysOn::White, cx, cy, 6 );
+}
+
+// Whether (x, y) is farther than 14 px from the bodies.
+static bool clearOf( float x, float y, const float keepOut[2][2], int keepOutCount )
+{
+    for ( int i = 0; i < keepOutCount; ++i ) {
+        const float dx = x - keepOut[i][0];
+        const float dy = y - keepOut[i][1];
+        if ( dx * dx + dy * dy <= 14 * 14 ) {
+            return false;
+        }
+    }
+    return true;
 }
 
 // Dots every `step` pixels along the circle of `radius` around (cx, cy) from angle a0 to a1
@@ -379,13 +441,29 @@ static void addDottedArc( AlwaysOn::Face &face, AlwaysOn::Colour colour, float c
         const float angle = ( a0 + ( a1 - a0 ) * k / ( count > 0 ? count : 1 ) ) * static_cast<float>( M_PI ) / 180.0f;
         const float x = cx + radius * cosf( angle );
         const float y = cy + radius * sinf( angle );
-        bool free = true;
-        for ( int i = 0; i < keepOutCount; ++i ) {
-            const float dx = x - keepOut[i][0];
-            const float dy = y - keepOut[i][1];
-            free = free && dx * dx + dy * dy > 14 * 14;
+        if ( clearOf( x, y, keepOut, keepOutCount ) ) {
+            addShape( face, AlwaysOn::DotShape, colour, static_cast<int>( lroundf( x ) ), static_cast<int>( lroundf( y ) ) );
         }
-        if ( free ) {
+    }
+}
+
+// The Moon's orbit as the hour and minute scale (FaceConfig::moonOrbitScale): the hours larger, below
+// the horizon on every second pixel.
+static void addOrbitScale( AlwaysOn::Face &face, const Corners::ArcPlace &place, AlwaysOn::Colour colour, float cx, float cy, float radius,
+                           const float keepOut[2][2], int keepOutCount )
+{
+    for ( int minute = 0; minute < 60; ++minute ) {
+        const float degrees = minute * 6.0f - 90;
+        const float a = degrees * static_cast<float>( M_PI ) / 180.0f;
+        const float x = cx + radius * cosf( a );
+        const float y = cy + radius * sinf( a );
+        if ( !clearOf( x, y, keepOut, keepOutCount ) ) {
+            continue;
+        }
+        if ( minute % 5 == 0 ) {
+            addShape( face, AlwaysOn::DiscShape, colour, static_cast<int>( lroundf( x ) ), static_cast<int>( lroundf( y ) ), 3,
+                      Corners::overHorizon( place, degrees ) ? 0 : 1 );
+        } else {
             addShape( face, AlwaysOn::DotShape, colour, static_cast<int>( lroundf( x ) ), static_cast<int>( lroundf( y ) ) );
         }
     }
@@ -473,10 +551,17 @@ static void addArcs( AlwaysOn::Face &face, const AlwaysOn::Look &look, int64_t u
         const float keep[2][2] = { { bodies[i][0], bodies[i][1] }, { 0, 0 } };
         if ( !orbits ) {
             addDottedArc( face, colours[i], cx, cy, r, 180, 360, 6 * scale, keep, keepOut );
+        } else if ( i == 1 && FaceConfig::moonOrbitScale( look.page ) ) {
+            addOrbitScale( face, place, colours[i], cx, cy, r, keep, keepOut );
         } else if ( place.known ) {
             // As many dots on a wide page as on a normal one (MaxShapes), a little farther apart.
             addDottedArc( face, colours[i], cx, cy, r, place.rise, place.set, 5 * scale, keep, keepOut );
             addDottedArc( face, colours[i], cx, cy, r, place.set, place.rise + 360, 15 * scale, keep, keepOut );
+        } else {
+            // No rise or set near now: the whole orbit, dense in the polar day.
+            addDottedArc( face, colours[i], cx, cy, r, 0, 360, ( place.alwaysUp ? 5 : 15 ) * scale, keep, 0 );
+        }
+        if ( orbits && place.known ) {
             const float edges[2] = { place.rise, place.set };
             for ( int k = 0; k < 2; ++k ) {
                 const float a = edges[k] * static_cast<float>( M_PI ) / 180.0f;
@@ -485,9 +570,6 @@ static void addArcs( AlwaysOn::Face &face, const AlwaysOn::Look &look, int64_t u
                           static_cast<int>( lroundf( cx + ( r + 6 ) * cosf( a ) ) ),
                           static_cast<int>( lroundf( cy + ( r + 6 ) * sinf( a ) ) ) );
             }
-        } else {
-            // No rise or set near now: the whole orbit, dense in the polar day.
-            addDottedArc( face, colours[i], cx, cy, r, 0, 360, ( place.alwaysUp ? 5 : 15 ) * scale, keep, 0 );
         }
         if ( !drawn ) {
             continue;
@@ -560,6 +642,7 @@ const AlwaysOn::Face &AlwaysOn::layout( const Look &look, const Rtc::DateTime &t
     Face &face = s_face;
     face.count = 0;
     face.shapeCount = 0;
+    face.pointCount = 0;
     face.left = s_shift;
     face.top = s_shift;
     face.width = Panel::WIDTH - 2 * s_shift;
@@ -575,7 +658,7 @@ const AlwaysOn::Face &AlwaysOn::layout( const Look &look, const Rtc::DateTime &t
     if ( page.clock == FaceConfig::DigitalClock && page.digital < 2 ) {
         addClock( face, aodStyles[size * 2 + page.digital], place.centreY, time, timeSet );
     } else if ( page.clock == FaceConfig::AnalogClock ) {
-        addAnalog( face, FaceConfig::ClassicHands, place, time, timeSet );
+        addAnalog( face, page, place, time, timeSet );
     }
 
     FaceText::Inputs in = {};
@@ -719,10 +802,47 @@ static inline void putPixel( uint16_t *pixels, int bandTop, int rows, int left, 
     }
 }
 
-// Draws the part of a shape (moved by shiftX, shiftY) that falls into the band.
-static void drawShape( uint16_t *pixels, int bandTop, int rows, int left, int width, const AlwaysOn::Shape &shape,
-                       int shiftX, int shiftY )
+// Whether a grey pixel is lit. On a line one pixel wide every second one along it (`steep`: more down
+// than across): the chequered pattern of wider parts would leave out or fill a diagonal.
+static inline bool greyPixel( int x, int y, bool thin, bool steep )
 {
+    return ( ( thin ? ( steep ? y : x ) : x + y ) & 1 ) == 0;
+}
+
+// A line `lineWidth` wide, the part of it in the band; `halftone`: every second pixel.
+static void drawLine( uint16_t *pixels, int bandTop, int rows, int left, int width, int x0, int y0, int x1, int y1, int lineWidth,
+                      bool halftone, uint16_t colour )
+{
+    const int half = lineWidth / 2;
+    const int top = ( y0 < y1 ? y0 : y1 ) - half;
+    const int bottom = ( y0 > y1 ? y0 : y1 ) + half + 1;
+    if ( bottom < bandTop || top >= bandTop + rows ) {
+        return;
+    }
+    // Squares of the line's width stamped every half pixel along it.
+    const bool steep = std::abs( y1 - y0 ) > std::abs( x1 - x0 );
+    const int steps = 2 * ( std::abs( x1 - x0 ) > std::abs( y1 - y0 ) ? std::abs( x1 - x0 ) : std::abs( y1 - y0 ) ) + 1;
+    for ( int k = 0; k <= steps; ++k ) {
+        const int x = x0 + ( x1 - x0 ) * k / steps - half;
+        const int y = y0 + ( y1 - y0 ) * k / steps - half;
+        if ( y >= bandTop + rows || y + lineWidth <= bandTop ) {
+            continue;
+        }
+        for ( int dy = 0; dy < lineWidth; ++dy ) {
+            for ( int dx = 0; dx < lineWidth; ++dx ) {
+                if ( !halftone || greyPixel( x + dx, y + dy, lineWidth == 1, steep ) ) {
+                    putPixel( pixels, bandTop, rows, left, width, x + dx, y + dy, colour );
+                }
+            }
+        }
+    }
+}
+
+// Draws the part of a shape (moved by shiftX, shiftY) that falls into the band.
+static void drawShape( uint16_t *pixels, int bandTop, int rows, int left, int width, const AlwaysOn::Face &face,
+                       const AlwaysOn::Shape &shape, int shiftX, int shiftY )
+{
+    const bool grey = shape.colour == AlwaysOn::Grey;
     const uint16_t colour = colourOf( shape.colour );
     const int x0 = shiftX + shape.x0;
     const int y0 = shiftY + shape.y0;
@@ -730,7 +850,9 @@ static void drawShape( uint16_t *pixels, int bandTop, int rows, int left, int wi
     case AlwaysOn::DotShape:
         for ( int dy = 0; dy < 2; ++dy ) {
             for ( int dx = 0; dx < 2; ++dx ) {
-                putPixel( pixels, bandTop, rows, left, width, x0 + dx, y0 + dy, colour );
+                if ( !grey || dx == dy ) {
+                    putPixel( pixels, bandTop, rows, left, width, x0 + dx, y0 + dy, colour );
+                }
             }
         }
         break;
@@ -741,37 +863,82 @@ static void drawShape( uint16_t *pixels, int bandTop, int rows, int left, int wi
             break;
         }
         const int inner = shape.kind == AlwaysOn::RingShape ? r - shape.width : -1;
-        const bool halftone = shape.kind == AlwaysOn::DiscShape && shape.width == 1;
+        const bool thin = shape.kind == AlwaysOn::RingShape && shape.width == 1;
+        const bool halftone = grey || ( shape.kind == AlwaysOn::DiscShape && shape.width == 1 );
         for ( int y = y0 - r; y <= y0 + r; ++y ) {
             if ( y < bandTop || y >= bandTop + rows ) {
                 continue;
             }
+            // A ring's row: over its empty middle at once.
+            const int dy = y - y0;
+            const int gap = inner * inner > dy * dy && inner > 0 ? static_cast<int>( sqrtf( static_cast<float>( inner * inner - dy * dy ) ) ) : -1;
             for ( int x = x0 - r; x <= x0 + r; ++x ) {
+                if ( x == x0 - gap + 1 && gap > 1 ) {
+                    x = x0 + gap - 1;
+                    continue;
+                }
                 const int d = ( x - x0 ) * ( x - x0 ) + ( y - y0 ) * ( y - y0 );
-                if ( d <= r * r && ( inner < 0 || d > inner * inner ) && ( !halftone || ( ( x + y ) & 1 ) == 0 ) ) {
+                if ( d <= r * r && ( inner < 0 || d > inner * inner ) && ( !halftone || greyPixel( x, y, thin, std::abs( x - x0 ) > std::abs( y - y0 ) ) ) ) {
                     putPixel( pixels, bandTop, rows, left, width, x, y, colour );
                 }
             }
         }
         break;
     }
-    case AlwaysOn::LineShape: {
-        const int x1 = shiftX + shape.x1;
-        const int y1 = shiftY + shape.y1;
-        const int half = shape.width / 2;
-        const int top = ( y0 < y1 ? y0 : y1 ) - half;
-        const int bottom = ( y0 > y1 ? y0 : y1 ) + half + 1;
-        if ( bottom < bandTop || top >= bandTop + rows ) {
+    case AlwaysOn::LineShape:
+        drawLine( pixels, bandTop, rows, left, width, x0, y0, shiftX + shape.x1, shiftY + shape.y1, shape.width, grey, colour );
+        break;
+    case AlwaysOn::PolygonShape: {
+        const int16_t( *points )[2] = face.points + shape.x1;
+        for ( int i = 0; i < shape.y1 && shape.width > 0; ++i ) {
+            const int16_t *a = points[i];
+            const int16_t *b = points[( i + 1 ) % shape.y1];
+            drawLine( pixels, bandTop, rows, left, width, x0 + a[0], y0 + a[1], x0 + b[0], y0 + b[1], shape.width, grey, colour );
+        }
+        int first = Panel::HEIGHT;
+        int end = -Panel::HEIGHT;
+        for ( int i = 0; i < shape.y1; ++i ) {
+            first = points[i][1] < first ? points[i][1] : first;
+            end = points[i][1] >= end ? points[i][1] + 1 : end;
+        }
+        first = y0 + first > bandTop ? y0 + first : bandTop;
+        end = y0 + end < bandTop + rows ? y0 + end : bandTop + rows;
+        for ( int y = first; y < end && shape.width == 0; ++y ) {
+            float from = 0;
+            float to = 0;
+            if ( !AnalogClock::polygonRow( points, shape.y1, static_cast<float>( y - y0 ), from, to ) ) {
+                continue;
+            }
+            const int last = x0 + static_cast<int>( lroundf( to ) );
+            for ( int x = x0 + static_cast<int>( lroundf( from ) ); x <= last; ++x ) {
+                if ( !grey || greyPixel( x, y, false, false ) ) {
+                    putPixel( pixels, bandTop, rows, left, width, x, y, colour );
+                }
+            }
+        }
+        break;
+    }
+    case AlwaysOn::FigureShape: {
+        const int r = shape.radius;
+        if ( y0 + r + 4 < bandTop || y0 - r - 4 >= bandTop + rows ) {
             break;
         }
-        // Squares of the line's width stamped every half pixel along it.
-        const int steps = 2 * ( std::abs( x1 - x0 ) > std::abs( y1 - y0 ) ? std::abs( x1 - x0 ) : std::abs( y1 - y0 ) ) + 1;
-        for ( int k = 0; k <= steps; ++k ) {
-            const int x = x0 + ( x1 - x0 ) * k / steps - half;
-            const int y = y0 + ( y1 - y0 ) * k / steps - half;
-            for ( int dy = 0; dy < shape.width; ++dy ) {
-                for ( int dx = 0; dx < shape.width; ++dx ) {
-                    putPixel( pixels, bandTop, rows, left, width, x + dx, y + dy, colour );
+        const Constellation &figure = constellations[shape.width];
+        for ( int i = 0; i < figure.lineCount; ++i ) {
+            // The lines on every second pixel, half as strong as the stars.
+            const ConstellationStar &a = figure.stars[figure.lines[i][0]];
+            const ConstellationStar &b = figure.stars[figure.lines[i][1]];
+            drawLine( pixels, bandTop, rows, left, width, x0 + a.x * r / 100, y0 + a.y * r / 100, x0 + b.x * r / 100, y0 + b.y * r / 100, 1,
+                      true, colour );
+        }
+        for ( int i = 0; i < figure.starCount; ++i ) {
+            const ConstellationStar &star = figure.stars[i];
+            for ( int dy = -star.radius; dy <= star.radius; ++dy ) {
+                for ( int dx = -star.radius; dx <= star.radius; ++dx ) {
+                    // A radius of 1 is a whole 3 x 3 square, as on the active face.
+                    if ( star.radius == 1 || dx * dx + dy * dy <= star.radius * star.radius ) {
+                        putPixel( pixels, bandTop, rows, left, width, x0 + star.x * r / 100 + dx, y0 + star.y * r / 100 + dy, colour );
+                    }
                 }
             }
         }
@@ -859,7 +1026,7 @@ static void render( Panel &panel, const AlwaysOn::Face &face, int shiftX, int sh
                        colourOf( sprite.colour ), sprite.colour == AlwaysOn::Grey );
         }
         for ( int i = 0; i < face.shapeCount; ++i ) {
-            drawShape( pixels, bandTop, rows, left, width, face.shapes[i], shiftX, shiftY );
+            drawShape( pixels, bandTop, rows, left, width, face, face.shapes[i], shiftX, shiftY );
         }
         for ( int row = bandTop; row < bandTop + rows; ++row ) {
             if ( row >= s_cornerBox && row < Panel::HEIGHT - s_cornerBox ) {
@@ -937,12 +1104,22 @@ void AlwaysOn::capture( const Look &look, int page, bool timeSet )
 {
     const Rtc::DateTime time = { 2026, 6, 21, 19, 19, 0 };
     const int64_t utcNow = static_cast<int64_t>( Dates::dayNumber( 2026, 6, 21 ) ) * 86400 + ( 19 * 60 + 19 - 180 ) * 60;
+    const int64_t start = esp_timer_get_time();
     const Face &face = layout( look, time, utcNow, 92, timeSet );
+    const int64_t placed = esp_timer_get_time();
     // The chosen gauges at the scene's moment, the battery at 92 %.
     Corners::Gauge gauges[Corners::CornerCount] = {};
     computeGauges( look, utcNow, 180, 92, false, 1000, gauges );
     // The scene is in daylight: red only when forced ("I 1").
     s_drawRed = look.nightMode == NightForced;
+    // What a minute wake computes, without the panel (not opened, it draws nothing), and how full
+    // the lists are: a part past their end is not drawn.
+    const int64_t drawn = esp_timer_get_time();
+    Panel closed;
+    render( closed, face, 0, 0, face.left, face.top, face.width, face.height, gauges );
+    printf( "Always-on face: %d of %d sprites, %d of %d shapes, %d of %d points, placed in %d us, drawn in %d us\n", face.count,
+            MaxSprites, face.shapeCount, MaxShapes, face.pointCount, MaxPoints, static_cast<int>( placed - start ),
+            static_cast<int>( esp_timer_get_time() - drawn ) );
     Panel panel;
     panel.record();
     printf( "SHOT BEGIN -1 %d %d always-on-%d\n", Panel::WIDTH, Panel::HEIGHT, page );

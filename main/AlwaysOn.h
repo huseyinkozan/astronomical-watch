@@ -2,6 +2,7 @@
 
 #include <cstdint>
 
+#include "AnalogClock.h"
 #include "AodGlyphs.h"
 #include "Astronomy.h"
 #include "Corners.h"
@@ -55,7 +56,8 @@ public:
         Blue,
         // Idle mode has no grey: white on every second pixel, which looks grey on this panel.
         Grey,
-        Cyan
+        Cyan,
+        Magenta
     };
 
     // One bitmap of the face, its top-left corner at (x, y) on the screen before the burn-in
@@ -68,8 +70,9 @@ public:
         Colour colour;
     };
 
-    // Four text slots of up to 20 characters, the clock, the corners.
-    static const int MaxSprites = 104;
+    // Four text slots of up to 20 characters, the clock (or the analog dial's twelve numerals), the
+    // corners.
+    static const int MaxSprites = 112;
 
     // A drawn shape, on the screen before the burn-in shift: a 2 x 2 dot at (x0, y0), a disc or a
     // ring (`width` wide) of `radius` around it, a line to (x1, y1) `width` wide, or the Milky
@@ -86,7 +89,11 @@ public:
         // The Full arcs' Milky Way: the circle centred at (x0, y0) through the dial's centre,
         // `width` its dial angle halved, `radius` its strength by the Sun (0 to 255), y1 1 while
         // the galactic centre is up; dots as dense as MilkyWay::dialFade() says.
-        DialBandShape
+        DialBandShape,
+        // A convex polygon: `y1` points from Face::points[x1] on, around (x0, y0); filled, or its
+        // outline `width` wide.
+        PolygonShape,
+        FigureShape  // the constellation `width` (Constellations.h) around (x0, y0), `radius` half its box
     };
 
     struct Shape
@@ -101,9 +108,12 @@ public:
         int16_t y1;
     };
 
-    // The dots of both orbits (up to about 350), sixty marks, two hands, the centre, a weekday ring,
-    // eight for the planets.
-    static const int MaxShapes = 440;
+    // The dots of both orbits (up to about 350), the dial's ring (up to 62), twelve marks or frames,
+    // the hands and the centre, a weekday ring, eight for the planets.
+    static const int MaxShapes = 480;
+
+    // Twelve marks or frames of up to four points, two hands.
+    static const int MaxPoints = 12 * 4 + 2 * AnalogClock::MaxPoints;
 
     // The sprites and shapes, and the box on the screen that holds them before the burn-in shift.
     struct Face
@@ -112,6 +122,8 @@ public:
         int count;
         Shape shapes[MaxShapes];
         int shapeCount;
+        int16_t points[MaxPoints][2];
+        int pointCount;
         int left;
         int top;
         int width;

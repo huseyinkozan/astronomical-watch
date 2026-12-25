@@ -37,16 +37,6 @@ public:
         DigitalStyleCount
     };
 
-    enum AnalogStyle : uint8_t
-    {
-        ClassicHands,
-        BoldHands,
-        FineScale,
-        OneHand,
-        PlainHands,
-        AnalogStyleCount
-    };
-
     // The analog dial (docs/superpowers/specs/2026-12-26-analog-dial-design.md): its hands, outer
     // ring, hour marks and numerals, drawn by AnalogClock.
     enum Hands : uint8_t

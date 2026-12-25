@@ -1,4 +1,4 @@
-// Host test of main/AnalogClock.cpp: the marks and hands of the analog styles. Build and run:
+// Host test of main/AnalogClock.cpp: the ring, marks, numerals and hands of the analog dial. Build and run:
 // sh tests/run_host_tests.sh
 
 #include <cmath>
@@ -21,33 +21,6 @@ static void check( const char *name, bool condition )
         ++s_failures;
     }
 }
-
-static int countRole( const AnalogClock::Segment *segments, int count, AnalogClock::Role role )
-{
-    int found = 0;
-    for ( int i = 0; i < count; ++i ) {
-        found += segments[i].role == role ? 1 : 0;
-    }
-    return found;
-}
-
-static const AnalogClock::Segment *findRole( const AnalogClock::Segment *segments, int count, AnalogClock::Role role )
-{
-    for ( int i = 0; i < count; ++i ) {
-        if ( segments[i].role == role ) {
-            return &segments[i];
-        }
-    }
-    return nullptr;
-}
-
-// The hand's far end is at (x, y) within half a pixel.
-static bool endsAt( const AnalogClock::Segment *hand, float x, float y )
-{
-    return hand != nullptr && std::fabs( hand->x1 - x ) < 0.5f && std::fabs( hand->y1 - y ) < 0.5f;
-}
-
-// --- The composed dial (AnalogClock::draw) ------------------------------------------------------
 
 typedef std::vector<AnalogClock::Part> Parts;
 
@@ -222,13 +195,53 @@ static void markTests()
     const AnalogClock::Part framed = firstOf( parts, AnalogClock::Numeral, FaceConfig::NumeralColour );
     check( "dial: diamonds frame the numerals", countOf( parts, AnalogClock::Polygon, FaceConfig::MarkColour ) == 12 &&
                                                     firstOf( parts, AnalogClock::Polygon, FaceConfig::MarkColour ).width == 2 &&
-                                                    countOf( parts, AnalogClock::Numeral, FaceConfig::NumeralColour ) == 12 && framed.framed );
+                                                    countOf( parts, AnalogClock::Numeral, FaceConfig::NumeralColour ) == 12 && framed.small );
     check( "dial: ticks stay outside the frames", countOf( parts, AnalogClock::Line, FaceConfig::RingColour ) == 60 );
     page.marks = FaceConfig::RoundMarks;
     page.numerals = FaceConfig::ArabicNumerals;
     parts = partsOf( page );
     check( "dial: circles frame the numerals", countOf( parts, AnalogClock::Circle, FaceConfig::MarkColour ) == 12 &&
                                                    firstOf( parts, AnalogClock::Circle, FaceConfig::MarkColour ).radius == 20 );
+
+    // Neighbouring frames do not touch on any dial: circles by their distance, upright diamonds by
+    // the sum of its two parts.
+    bool apart = true;
+    for ( int r = 100; r <= 189; ++r ) {
+        page.marks = FaceConfig::RoundMarks;
+        parts = partsOf( page, 10, 10, 0, r );
+        std::vector<AnalogClock::Part> frames;
+        for ( size_t i = 0; i < parts.size(); ++i ) {
+            if ( parts[i].kind == AnalogClock::Circle && parts[i].colour == FaceConfig::MarkColour ) {
+                frames.push_back( parts[i] );
+            }
+        }
+        for ( size_t i = 0; i < frames.size(); ++i ) {
+            const AnalogClock::Part &next = frames[( i + 1 ) % frames.size()];
+            apart = apart && hypotf( next.x0 - frames[i].x0, next.y0 - frames[i].y0 ) >= 2 * next.radius + 2;
+        }
+        page.marks = FaceConfig::DiamondMarks;
+        parts = partsOf( page, 10, 10, 0, r );
+        frames.clear();
+        for ( size_t i = 0; i < parts.size(); ++i ) {
+            if ( parts[i].kind == AnalogClock::Polygon && parts[i].colour == FaceConfig::MarkColour ) {
+                frames.push_back( parts[i] );
+            }
+        }
+        for ( size_t i = 0; i < frames.size(); ++i ) {
+            const AnalogClock::Part &a = frames[i];
+            const AnalogClock::Part &b = frames[( i + 1 ) % frames.size()];
+            const int size = a.points[2][1] - a.points[0][1];
+            apart = apart && abs( b.points[0][0] - a.points[0][0] ) + abs( b.points[0][1] - a.points[0][1] ) >= size + 2;
+        }
+    }
+    check( "dial: the frames stay apart", apart );
+    page.marks = FaceConfig::DiamondMarks;
+    page.numerals = FaceConfig::RomanNumerals;
+    parts = partsOf( page );
+    check( "dial: no frames around Roman numerals", firstOf( parts, AnalogClock::Polygon, FaceConfig::MarkColour ).width == 0 &&
+                                                        !firstOf( parts, AnalogClock::Numeral, FaceConfig::NumeralColour ).small );
+
+    check( "dial: Roman numerals small on a small dial", firstOf( partsOf( page, 10, 10, 0, 100 ), AnalogClock::Numeral, FaceConfig::NumeralColour ).small );
 
     // III is 38 px wide: clear of the mark beside it on every dial.
     page.marks = FaceConfig::ThinShort;
@@ -248,7 +261,7 @@ static void markTests()
     parts = partsOf( page );
     const AnalogClock::Part twelve = firstOf( parts, AnalogClock::Numeral, FaceConfig::NumeralColour );
     check( "dial: twelve only", countOf( parts, AnalogClock::Numeral, -1 ) == 1 && twelve.value == 12 && twelve.x0 == 0 &&
-                                    twelve.y0 == -104 && !twelve.framed && countOf( parts, -1, FaceConfig::MarkColour ) == 1 );
+                                    twelve.y0 == -104 && !twelve.small && countOf( parts, -1, FaceConfig::MarkColour ) == 1 );
     check( "dial: a long mark is short beside numerals", firstOf( parts, AnalogClock::Line, FaceConfig::MarkColour ).y0 == -123 );
     page.numerals = FaceConfig::NoNumerals;
     check( "dial: a long mark without numerals", firstOf( partsOf( page ), AnalogClock::Line, FaceConfig::MarkColour ).y0 == -112 );
@@ -349,62 +362,6 @@ static void dialTests()
 
 int main()
 {
-    const float r = 140;
-    AnalogClock::Segment segments[AnalogClock::MaxSegments];
-    const int marks[FaceConfig::AnalogStyleCount] = { 12, 12, 60, 60, 0 };
-    for ( int style = 0; style < FaceConfig::AnalogStyleCount; ++style ) {
-        const int count = AnalogClock::segments( style, r, 10, 10, 0, false, segments, AnalogClock::MaxSegments );
-        char name[48];
-        snprintf( name, sizeof( name ), "style %d: %d marks", style, marks[style] );
-        check( name, countRole( segments, count, AnalogClock::MajorMark ) +
-                             countRole( segments, count, AnalogClock::MinorMark ) ==
-                         marks[style] );
-    }
-    int count = AnalogClock::segments( FaceConfig::FineScale, r, 10, 10, 0, false, segments, AnalogClock::MaxSegments );
-    check( "fine scale: 12 major marks", countRole( segments, count, AnalogClock::MajorMark ) == 12 );
-
-    // Angles: clockwise from 12 o'clock, y downwards.
-    count = AnalogClock::segments( FaceConfig::ClassicHands, r, 3, 0, 0, false, segments, AnalogClock::MaxSegments );
-    check( "3:00 hour hand right", endsAt( findRole( segments, count, AnalogClock::HourHand ), 0.55f * r, 0 ) );
-    check( "3:00 minute hand up", endsAt( findRole( segments, count, AnalogClock::MinuteHand ), 0, -0.85f * r ) );
-    count = AnalogClock::segments( FaceConfig::ClassicHands, r, 18, 0, 0, false, segments, AnalogClock::MaxSegments );
-    check( "18:00 hour hand down", endsAt( findRole( segments, count, AnalogClock::HourHand ), 0, 0.55f * r ) );
-    count = AnalogClock::segments( FaceConfig::ClassicHands, r, 21, 45, 0, false, segments, AnalogClock::MaxSegments );
-    check( "21:45 minute hand left", endsAt( findRole( segments, count, AnalogClock::MinuteHand ), -0.85f * r, 0 ) );
-    count = AnalogClock::segments( FaceConfig::ClassicHands, r, 0, 0, 0, false, segments, AnalogClock::MaxSegments );
-    check( "0:00 hour hand up", endsAt( findRole( segments, count, AnalogClock::HourHand ), 0, -0.55f * r ) );
-    check( "hands start at the centre", findRole( segments, count, AnalogClock::HourHand )->x0 == 0 &&
-                                            findRole( segments, count, AnalogClock::HourHand )->y0 == 0 );
-
-    // One hand: 19:19 is 7 h 19 min, 219.5 degrees from 12 o'clock, read on the fine scale.
-    count = AnalogClock::segments( FaceConfig::OneHand, r, 19, 19, 0, false, segments, AnalogClock::MaxSegments );
-    const float a = 219.5f * static_cast<float>( M_PI ) / 180.0f;
-    check( "one hand at 19:19", endsAt( findRole( segments, count, AnalogClock::OneHand ), 0.92f * r * sinf( a ),
-                                        -0.92f * r * cosf( a ) ) );
-    check( "one hand: no hour or minute hand", countRole( segments, count, AnalogClock::HourHand ) == 0 &&
-                                                   countRole( segments, count, AnalogClock::MinuteHand ) == 0 );
-
-    // The seconds hand only when asked; at 15 s it points right and has a tail.
-    count = AnalogClock::segments( FaceConfig::ClassicHands, r, 10, 10, 15, false, segments, AnalogClock::MaxSegments );
-    check( "no seconds hand unless asked", countRole( segments, count, AnalogClock::SecondHand ) == 0 );
-    count = AnalogClock::segments( FaceConfig::ClassicHands, r, 10, 10, 15, true, segments, AnalogClock::MaxSegments );
-    const AnalogClock::Segment *second = findRole( segments, count, AnalogClock::SecondHand );
-    check( "seconds hand at 15 s", endsAt( second, 0.9f * r, 0 ) && second->x0 < 0 );
-    check( "the minute hand moves with the seconds",
-           endsAt( findRole( segments, count, AnalogClock::MinuteHand ),
-                   0.85f * r * sinf( 10.25f * 6 * static_cast<float>( M_PI ) / 180.0f ),
-                   -0.85f * r * cosf( 10.25f * 6 * static_cast<float>( M_PI ) / 180.0f ) ) );
-    count = AnalogClock::segments( FaceConfig::OneHand, r, 10, 10, 15, true, segments, AnalogClock::MaxSegments );
-    check( "fine scale with a seconds hand fits", count <= AnalogClock::MaxSegments &&
-                                                      countRole( segments, count, AnalogClock::SecondHand ) == 1 );
-
-    check( "capacity respected",
-           AnalogClock::segments( FaceConfig::FineScale, r, 10, 10, 0, false, segments, 10 ) == 10 );
-    check( "unknown style: nothing", AnalogClock::segments( 9, r, 10, 10, 0, false, segments, AnalogClock::MaxSegments ) == 0 );
-    count = AnalogClock::segments( FaceConfig::BoldHands, r, 10, 10, 0, false, segments, AnalogClock::MaxSegments );
-    check( "bold hands are wider", findRole( segments, count, AnalogClock::HourHand )->width == 12 &&
-                                       findRole( segments, count, AnalogClock::MinuteHand )->width == 8 );
-
     dialTests();
 
     printf( "Analog clock: %d checks, %d failures\n", s_checks, s_failures );

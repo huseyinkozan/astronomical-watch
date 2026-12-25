@@ -670,7 +670,7 @@ static void drawNumeral( const DialTarget &target, const AnalogClock::Part &part
     const char *text = s_numerals[system][part.value - 1];
     const bool arabic = target.page->numerals == FaceConfig::ArabicNumerals;
     const bool longRoman = target.page->numerals == FaceConfig::RomanNumerals && strlen( text ) > 2;
-    const lv_font_t *font = part.framed || longRoman ? &dial_22 : ( arabic ? &dial_26 : &jetbrains_mono_26 );
+    const lv_font_t *font = part.small || longRoman ? &dial_22 : ( arabic ? &dial_26 : &jetbrains_mono_26 );
     const uint32_t letter = arabic ? 0x660 + ( part.value < 10 ? part.value : 1 ) : static_cast<uint32_t>( text[0] );
     drawInk( target.layer, text, letter, font, target.cx + part.x0, target.cy + part.y0, colour );
 }
