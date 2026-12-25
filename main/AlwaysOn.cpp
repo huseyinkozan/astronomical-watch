@@ -571,7 +571,7 @@ const AlwaysOn::Face &AlwaysOn::layout( const Look &look, const Rtc::DateTime &t
         addArcs( face, look, utcNow );
     }
     // FaceConfig::DigitSet follows AOD_SIZE_*.
-    const int size = place.digitSet <= AOD_SIZE_WIDE ? static_cast<int>( place.digitSet ) : static_cast<int>( AOD_SIZE_LARGE );
+    const int size = place.digitSet <= AOD_SIZE_TWO_LINES ? static_cast<int>( place.digitSet ) : static_cast<int>( AOD_SIZE_LARGE );
     if ( page.clock == FaceConfig::DigitalClock && page.digital < 2 ) {
         addClock( face, aodStyles[size * 2 + page.digital], place.centreY, time, timeSet );
     } else if ( page.clock == FaceConfig::AnalogClock ) {

@@ -18,7 +18,7 @@ typedef struct
     const uint8_t *bits;
 } AodGlyph;
 
-// The digits and the colon of a digital clock at the Large template's size.
+// The digits and the colon of a digital clock (no colon on Two lines: width 0).
 typedef struct
 {
     AodGlyph digits[11];  // 0 to 9, then the dash of "--:--" (no valid time): AOD_DASH
@@ -33,13 +33,14 @@ typedef struct
 
 // aodStyles[AOD_SIZE_* * 2 + FaceConfig::DigitalStyle]: JetBrains Mono Light, seven segments
 // filled with dots; Large (122 px), Medium (64 px, the arc templates), Wide (79 px, their wide
-// layout), in the order of FaceConfig::DigitSet.
+// layout), Two lines (140 px, the hours above the minutes), in the order of FaceConfig::DigitSet.
 enum
 {
     AOD_SIZE_LARGE = 0,
     AOD_SIZE_MEDIUM = 1,
     AOD_SIZE_WIDE = 2,
-    AOD_STYLE_COUNT = 6,
+    AOD_SIZE_TWO_LINES = 3,
+    AOD_STYLE_COUNT = 8,
     AOD_SMALL_COUNT = 108,
     AOD_DASH = 10
 };

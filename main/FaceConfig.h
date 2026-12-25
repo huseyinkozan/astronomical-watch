@@ -18,6 +18,7 @@ public:
         Large,     // the clock alone in the middle
         FullArcs,  // the Sun's and the Moon's orbits around a small clock
         HalfArcs,  // their paths over the horizon, a small clock below (the Milky Way optional)
+        TwoLines,  // the hours above the minutes, large
         TemplateCount
     };
 
@@ -237,6 +238,9 @@ public:
     // The wide layout (docs/superpowers/specs/2026-12-25-face-fit-design.md): both inner text
     // slots empty, so that the clock and the arcs may grow into the free space.
     static bool wide( const Page &page );
+
+    // The Two lines template's pixels between the hours' and the minutes' digits.
+    static const int TwoLineGap = 22;
 
     // Where a page's clock and arcs go: the clock's centre line, the digits' set and height
     // (seven segment), the analog dial's radius; the arcs' radii are today's times arcScale, around

@@ -444,7 +444,7 @@ static bool pollHostCommands()
                 FaceConfig::Page &page = s_facePages.pages[style];
                 page.layout = static_cast<uint8_t>( item );
                 const uint8_t sky = FaceConfig::MilkyWayFlag | FaceConfig::PlanetsFlag;
-                page.flags = static_cast<uint8_t>( item != FaceConfig::Large ? page.flags | sky : page.flags & ~sky );
+                page.flags = static_cast<uint8_t>( ( item == FaceConfig::FullArcs || item == FaceConfig::HalfArcs ) ? page.flags | sky : page.flags & ~sky );
                 s_display.setPages( s_facePages );
             }
             s_display.showFaceStyle( style );

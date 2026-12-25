@@ -130,6 +130,10 @@ FaceConfig::ClockPlace FaceConfig::clockPlace( const Page &page )
                  static_cast<uint8_t>( digitsFit ? LargeDigits : MediumDigits ) };
     }
     const int radius = grow ? static_cast<int>( std::fmax( 140.0f, FaceFit::freeRadius( page, CentreX, 251 ) ) ) : 140;
+    if ( page.layout == TwoLines && page.clock != AnalogClock ) {
+        // 140 px digits: the largest that keep the margins with every slot in use.
+        return { 251, 140, radius, 1, 251, TwoLineDigits };
+    }
     return { 251, 122, radius, 1, 251, LargeDigits };
 }
 

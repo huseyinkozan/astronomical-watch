@@ -2,7 +2,7 @@
 # Generates the LVGL fonts in main/fonts/ from JetBrains Mono (tools/fonts/, SIL Open Font
 # License): Regular 14, 16, 18 (the cycle page's small notes), 26 and 48 px with ASCII, the degree sign, the Turkish letters (a monospaced
 # font, so that numbers line up in columns) and the calculator's signs (² ± × ÷ π ↔ √ ⌫ …), and the large digits of the watch faces (Light 110
-# and 90, 64 for the arc templates and 80 for their wide layout: only 0-9, the colon and the dash of "--:--" without a valid
+# and 90, 64 for the arc templates, 80 for their wide layout and 189 for Two lines: only 0-9, the colon and the dash of "--:--" without a valid
 # time). Needs Node.js: npx fetches lv_font_conv.
 set -e
 cd "$(dirname "$0")/.."
@@ -14,7 +14,7 @@ for size in 14 16 18 26 48; do
         --format lvgl --lv-include lvgl.h --lv-font-name "jetbrains_mono_$size" \
         -o "main/fonts/jetbrains_mono_$size.c"
 done
-for spec in Light:110 Light:90 Light:80 Light:64; do
+for spec in Light:189 Light:110 Light:90 Light:80 Light:64; do
     weight=${spec%%:*}
     size=${spec##*:}
     name=jetbrains_mono_$(echo "$weight" | tr 'A-Z' 'a-z')_$size

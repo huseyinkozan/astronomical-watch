@@ -173,17 +173,29 @@ void FacePage::apply()
     }
     const FaceConfig::ClockPlace place = FaceConfig::clockPlace( m_page );
     m_place = place;
-    const lv_font_t *fonts[3] = { &jetbrains_mono_light_110, &jetbrains_mono_light_64, &jetbrains_mono_light_80 };
-    lv_obj_set_style_text_font( m_mono, fonts[place.digitSet < 3 ? place.digitSet : 0], 0 );
+    // By FaceConfig::DigitSet.
+    const lv_font_t *fonts[4] = { &jetbrains_mono_light_110, &jetbrains_mono_light_64, &jetbrains_mono_light_80,
+                                  &jetbrains_mono_light_189 };
+    const lv_font_t *font = fonts[place.digitSet < 4 ? place.digitSet : 0];
+    lv_obj_set_style_text_font( m_mono, font, 0 );
+    // Two lines: the font's line holds just the digits, so the space between the lines is the gap.
+    const bool twoLines = place.digitSet == FaceConfig::TwoLineDigits;
+    lv_obj_set_style_text_line_space( m_mono, twoLines ? place.digitHeight + FaceConfig::TwoLineGap - font->line_height : 0, 0 );
+    lv_obj_set_style_text_align( m_mono, LV_TEXT_ALIGN_CENTER, 0 );
     centreAt( m_mono, FaceConfig::CentreX, place.centreY );
-    lv_obj_set_size( m_segments, static_cast<int32_t>( std::ceil( SevenSegment::timeWidth( static_cast<float>( place.digitHeight ) ) ) ),
-                     place.digitHeight );
+    const float digitHeight = static_cast<float>( place.digitHeight );
+    if ( twoLines ) {
+        lv_obj_set_size( m_segments, static_cast<int32_t>( std::ceil( SevenSegment::lineWidth( digitHeight ) ) ),
+                         2 * place.digitHeight + FaceConfig::TwoLineGap );
+    } else {
+        lv_obj_set_size( m_segments, static_cast<int32_t>( std::ceil( SevenSegment::timeWidth( digitHeight ) ) ), place.digitHeight );
+    }
     centreAt( m_segments, FaceConfig::CentreX, place.centreY );
     // A margin for the hands' round ends.
     lv_obj_set_size( m_analog, 2 * place.analogRadius + 16, 2 * place.analogRadius + 16 );
     centreAt( m_analog, FaceConfig::CentreX, place.centreY );
     centreAt( m_noTime, FaceConfig::CentreX, place.centreY );
-    lv_obj_set_hidden( m_arcs, m_page.layout == FaceConfig::Large );
+    lv_obj_set_hidden( m_arcs, m_page.layout != FaceConfig::FullArcs && m_page.layout != FaceConfig::HalfArcs );
     m_skyMinute = -1;
     placeSky();
     const bool digital = m_page.clock == FaceConfig::DigitalClock;
@@ -283,10 +295,8 @@ void FacePage::update( const FaceText::Inputs &inputs )
     const bool timeValid = inputs.timeValid;
     // Without a valid time (the clock never set, as after the battery was unplugged) the clock
     // shows dashes, so that the face does not look stuck.
-    if ( !timeValid ) {
-        lv_label_set_text( m_mono, "--:--" );
-    } else if ( inputs.hour != m_hour || inputs.minute != m_minute ) {
-        lv_label_set_text_fmt( m_mono, "%02d:%02d", inputs.hour, inputs.minute );
+    if ( !timeValid || inputs.hour != m_hour || inputs.minute != m_minute ) {
+        setMonoText( timeValid ? inputs.hour : -1, inputs.minute );
     }
     if ( timeValid != ( m_hour >= 0 ) || inputs.hour != m_hour || inputs.minute != m_minute ) {
         lv_obj_invalidate( m_segments );
@@ -583,6 +593,19 @@ void FacePage::onDrawAnalog( lv_event_t *event )
 }
 
 // The time as seven-segment digits.
+// HH:MM, or HH above MM on Two lines; dashes when `hour` is negative (no valid time).
+void FacePage::setMonoText( int hour, int minute )
+{
+    const char *separator = m_place.digitSet == FaceConfig::TwoLineDigits ? "\n" : ":";
+    char text[24];
+    if ( hour < 0 ) {
+        snprintf( text, sizeof( text ), "--%s--", separator );
+    } else {
+        snprintf( text, sizeof( text ), "%02d%s%02d", hour, separator, minute );
+    }
+    lv_label_set_text( m_mono, text );
+}
+
 void FacePage::onDrawSegments( lv_event_t *event )
 {
     const FacePage *face = static_cast<FacePage *>( lv_event_get_user_data( event ) );
@@ -600,12 +623,23 @@ void FacePage::onDrawSegments( lv_event_t *event )
         digits[2] = face->m_minute / 10;
         digits[3] = face->m_minute % 10;
     }
+    // Two lines: the hours' pair above the minutes' pair, no colon.
+    const bool twoLines = face->m_place.digitSet == FaceConfig::TwoLineDigits;
     for ( int d = 0; d < 4; ++d ) {
+        float x = digitX[d];
+        float y = 0;
+        if ( twoLines ) {
+            x = digitX[d % 2] - digitX[0];
+            y = d < 2 ? 0 : height + FaceConfig::TwoLineGap;
+        }
         SevenSegment::Hexagon hexagons[7];
         const int count = SevenSegment::segments( digits[d], height, hexagons );
         for ( int s = 0; s < count; ++s ) {
-            drawSegment( layer, hexagons[s], area.x1 + digitX[d], area.y1 );
+            drawSegment( layer, hexagons[s], area.x1 + x, area.y1 + y );
         }
+    }
+    if ( twoLines ) {
+        return;
     }
     // The colon: two squares at 0.3 and 0.7 of the height.
     const float side = SevenSegment::colonSize( height );

@@ -47,10 +47,11 @@ private:
     static void onDrawTideIcon( lv_event_t *event );
     static void onDrawCycleIcon( lv_event_t *event );
     void apply();
+    void setMonoText( int hour, int minute );
     void paintMoon();
 
     lv_obj_t *m_root = nullptr;
-    lv_obj_t *m_mono = nullptr;      // HH:MM in JetBrains Mono
+    lv_obj_t *m_mono = nullptr;      // HH:MM (Two lines: HH above MM) in JetBrains Mono
     lv_obj_t *m_noTime = nullptr;    // "--:--" in the analog dial while the clock was never set
     lv_obj_t *m_segments = nullptr;  // HH:MM in seven segments (onDrawSegments)
     lv_obj_t *m_analog = nullptr;    // the analog clock (onDrawAnalog)

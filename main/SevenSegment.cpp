@@ -62,6 +62,11 @@ float SevenSegment::timeWidth( float height )
     return 4 * w + 2 * s_pairGapShare * w + 2 * s_colonGapShare * w + colonSize( height );
 }
 
+float SevenSegment::lineWidth( float height )
+{
+    return ( 2 + s_pairGapShare ) * digitWidth( height );
+}
+
 void SevenSegment::layout( float height, float x[4], float &colonX )
 {
     const float w = digitWidth( height );

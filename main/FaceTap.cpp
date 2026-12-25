@@ -198,8 +198,13 @@ FaceTap::Target FaceTap::at( const Input &input, int x, int y )
         }
     }
     const float scale = arcs ? place.arcScale : place.analogRadius / 140.0f;
-    const int halfWidth = static_cast<int>( s_clockHalfWidth * scale );
-    const int halfHeight = static_cast<int>( s_clockHalfHeight * scale );
+    int halfWidth = static_cast<int>( s_clockHalfWidth * scale );
+    int halfHeight = static_cast<int>( s_clockHalfHeight * scale );
+    if ( place.digitSet == FaceConfig::TwoLineDigits ) {
+        // Both lines.
+        halfWidth = s_clockHalfWidth + 20;
+        halfHeight = place.digitHeight + FaceConfig::TwoLineGap / 2;
+    }
     const Box clock = { FaceConfig::CentreX - halfWidth, place.centreY - halfHeight, FaceConfig::CentreX + halfWidth,
                         place.centreY + halfHeight };
     return inside( clock, x, y ) ? WorldPart : NoTarget;

@@ -75,6 +75,11 @@ int main()
     check( "large: no body", FaceTap::at( input, 210, 110 ), FaceTap::NoTarget );
     check( "large: no ring", FaceTap::at( input, 205 - 120, 251 ), FaceTap::NoTarget );
     check( "large: clock", FaceTap::at( input, 150, 200 ), FaceTap::WorldPart );
+    // Two lines: both lines open the world clock.
+    page.layout = FaceConfig::TwoLines;
+    check( "two lines: the hours", FaceTap::at( input, 205, 160 ), FaceTap::WorldPart );
+    check( "two lines: the minutes", FaceTap::at( input, 205, 340 ), FaceTap::WorldPart );
+    page.layout = FaceConfig::Large;
 
     // Every item kind has its target.
     check( "gauge: second", FaceTap::gaugeTarget( FaceConfig::SecondGauge ), FaceTap::TimePart );

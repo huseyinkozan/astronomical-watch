@@ -4,7 +4,7 @@
 
 The watch face is a list of face pages (`main/FaceConfig.*`, at most eight, kept in NVS by `main/FaceStore.*`,
 composed in the portal; design: `docs/superpowers/specs/2026-11-18-face-templates-design.md`). A page is a
-template (Large; Full arcs: the Sun's and the Moon's orbits around a small clock; Half arcs: their paths over
+template (Large; Two lines: the hours above the minutes; Full arcs: the Sun's and the Moon's orbits around a small clock; Half arcs: their paths over
 the horizon, a small clock below and the Milky Way band, turned by the galactic centre's azimuth,
 `main/MilkyWay.*`; on both, an option shows the seven planets between the Sun's and the Moon's arcs,
 `Planets::arcPlace`; the places of the bodies in `Corners::arcPlace`, each template's clock in
@@ -41,6 +41,15 @@ middle of the places where they fit, or the largest analog dial that fits there 
 template's analog dial takes the free circle (189 px); its digits keep their size, as "19:19" already takes the
 width. The taps' ring and clock zone grow with them (`FaceTap`).
 
+### Two lines
+
+The Two lines template (`FaceConfig::TwoLines`) shows the hours above the minutes, without a colon, in 140 px digits
+22 px apart (`FaceConfig::TwoLineGap`), centred where the Large clock is: the largest that keep the margins of the
+wide layout with every slot in use (150 px would come within 8 px of the corners' items). JetBrains Mono Light 189 (a
+label of two lines, the line space set so that the baselines are 162 px apart) and seven segments of 140 px, a pair
+per line; the always-on face has its own glyphs (`AOD_SIZE_TWO_LINES`). An analog clock on it is the Large
+template's. No arcs, Milky Way or planets.
+
 ## Taps, and the always-on face
 
 `main/FacePage.*` draws a page in active mode. A short tap on it opens a part as the launcher does
@@ -49,7 +58,7 @@ icon, else the corner's gauge (an L along both edges), a text slot, the ring bet
 sky), the clock (the world clock); each item opens its own part (the time icon the running countdown or
 stopwatch, else the alarms), a hidden part the page's first one. The always-on face (`AlwaysOn`) draws the
 page shown when active mode ended, from 1-bit bitmaps made on the host (`tools/make_aod_glyphs.py` →
-`main/AodGlyphs.c`: both digit sets at the Large size and the watch font's characters at 26 px); the first
+`main/AodGlyphs.c`: both digit sets at each clock size and the watch font's characters at 26 px); the first
 minute wake of a new local day computes the slots' events of today and tomorrow again and moves the Hijri date
 on (`FaceTable::follow`). After a change, regenerate the file and compare both faces with
 `tools/screenshot.py` ("F <page>", "A <page>").

@@ -154,6 +154,20 @@ int main( int argc, char **argv )
     printf( "Wide places: full arcs scale %.3f dial %d; half arcs scale %.3f digits y %d, dial y %d r %d; large dial %d\n",
             fullWide.arcScale, fullWide.analogRadius, halfWide.arcScale, halfWide.centreY, dial.centreY, dial.analogRadius,
             largeWide.analogRadius );
+    // Two lines: HH above MM, 140 px digits, also with every slot in use; the analog clock as on
+    // Large. JetBrains Mono Light 189 (140 px digits) takes 227 px for two, the seven segments less.
+    FaceConfig::Page twoPage = wide;
+    twoPage.layout = FaceConfig::TwoLines;
+    twoPage.items[FaceConfig::TopInner] = FaceConfig::ShortDate;
+    twoPage.items[FaceConfig::BottomInner] = FaceConfig::NextPrayer;
+    const FaceConfig::ClockPlace two = FaceConfig::clockPlace( twoPage );
+    check( "two lines: its digits", two.digitSet == FaceConfig::TwoLineDigits && two.digitHeight == 140 && two.centreY == 251 );
+    const float twoHalfWidth = std::fmax( 227.0f, SevenSegment::lineWidth( 140 ) ) / 2;
+    const float twoHalfHeight = ( 2 * 140 + FaceConfig::TwoLineGap ) / 2.0f;
+    check( "two lines: fits with every slot in use", FaceFit::boxFits( twoPage, 205, 251, twoHalfWidth, twoHalfHeight ) );
+    FaceConfig::Page twoAnalog = twoPage;
+    twoAnalog.clock = FaceConfig::AnalogClock;
+    check( "two lines: analog as on Large", FaceConfig::clockPlace( twoAnalog ).analogRadius == 140 );
     check( "wide large: digits unchanged", largeWide.digitHeight == 122 && largeWide.digitSet == FaceConfig::LargeDigits );
 
     // Slot widths: the edges between the gauges' ends; an inner slot narrows when a corner of its
@@ -244,6 +258,11 @@ int main( int argc, char **argv )
     bad = pages;
     bad.pages[0].items[FaceConfig::TopLeft] = 200;
     check( "valid: corner out of range", !FaceConfig::valid( bad ) );
+    FaceConfig::Pages twoLines = pages;
+    twoLines.pages[0].layout = FaceConfig::TwoLines;
+    check( "valid: the Two lines template", FaceConfig::valid( twoLines ) );
+    twoLines.pages[0].layout = FaceConfig::TwoLines + 1;
+    check( "valid: no template after Two lines", !FaceConfig::valid( twoLines ) );
     FaceConfig::clamp( bad );
     check( "clamp: corner to none", bad.pages[0].items[FaceConfig::TopLeft] == FaceConfig::NoCorner );
 

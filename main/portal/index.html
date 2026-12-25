@@ -932,9 +932,16 @@ function drawSketch(canvas, v) {
     g.font = Math.round(P(digits)) + 'px monospace';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText('12:34', P(205), P(clockY));
+    if (v[0] === 3) {
+      // Two lines: 140 px digits, 22 px apart.
+      g.font = Math.round(P(190)) + 'px monospace';
+      g.fillText('12', P(205), P(170));
+      g.fillText('34', P(205), P(332));
+    } else {
+      g.fillText('12:34', P(205), P(clockY));
+    }
   } else if (v[1] === 1) {
-    const r = dial * (v[0] === 0 ? 0.8 : 0.9);
+    const r = dial * (v[0] === 0 || v[0] === 3 ? 0.8 : 0.9);
     circle(205, clockY, r, 0, 2 * Math.PI);
     g.beginPath();
     g.moveTo(P(205), P(clockY)); g.lineTo(P(205 + r * 0.45), P(clockY - r * 0.3));
@@ -992,7 +999,7 @@ function drawFaces() {
     drawFaces();
   }));
   page.appendChild(labelOf(t('Template', 'Şablon')));
-  page.appendChild(selectOf([['Large', 'Büyük'], ['Full arcs', 'Tam yay'], ['Half arcs', 'Yarım yay']], 3, v[0],
+  page.appendChild(selectOf([['Large', 'Büyük'], ['Full arcs', 'Tam yay'], ['Half arcs', 'Yarım yay'], ['Two lines', 'İki satır']], 4, v[0],
                             (n) => { v[0] = n; drawFaces(); }));
   // The Milky Way band and the planets between the arcs (FaceConfig::MilkyWayFlag, PlanetsFlag).
   if (v[0] === 1 || v[0] === 2) {

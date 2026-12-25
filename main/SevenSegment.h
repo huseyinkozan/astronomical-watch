@@ -34,6 +34,10 @@ public:
     // each side of the colon.
     static float timeWidth( float height );
 
+    // Two digits without the colon (a line of the Two lines template): 0.16 of a digit's width
+    // between them.
+    static float lineWidth( float height );
+
     // The digits' left edges and the colon's centre in a time block starting at 0.
     static void layout( float height, float x[4], float &colonX );
 };

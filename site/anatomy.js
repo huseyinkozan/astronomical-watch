@@ -92,6 +92,8 @@ const templateRows = [
    'Güneş\'in ve Ay\'ın küçük bir saatin çevresindeki yörüngeleri: ufkun üstündeki kısım tepede ortalanır ve ufkun üstünde kaldıkları süre kadar uzundur; gök cismi gün ilerledikçe yol alır.'],
   ['face-2', 'Half arcs', 'Yarım yay', 'Their paths over the horizon, rise on the left and set on the right (the other way south of the equator), a small clock below; the Milky Way band can be shown too.',
    'Ufkun üstündeki yolları, solda doğuş, sağda batış (ekvatorun güneyinde tersi), altta küçük bir saat; Samanyolu kuşağı da gösterilebilir.'],
+  ['', 'Two lines', 'İki satır', 'The hours above the minutes in very large digits, and the text lines; an analog clock as on Large.',
+   'Saat dakikanın üstünde, çok büyük rakamlarla, ve yazı satırları; analog saat Büyük\'teki gibi.', 'v0.0.13'],
 ];
 const clockRows = [
   ['face-4', 'Digital: JetBrains Mono', 'Dijital: JetBrains Mono', 'The watch\'s own font.', 'Saatin kendi yazı tipi.'],
@@ -195,7 +197,7 @@ function drawAnatomyTable() {
   } else if (id === 'clock') {
     box.appendChild(tableOf(['', item, what], clockRows.map((r) => [thumbnail(r[0]), r[tr ? 2 : 1], r[tr ? 4 : 3]])));
   } else if (id === 'sunArc') {
-    box.appendChild(tableOf(['', tr ? 'Şablon' : 'Template', what], templateRows.map((r) => [thumbnail(r[0]), r[tr ? 2 : 1], r[tr ? 4 : 3]])));
+    box.appendChild(tableOf(['', tr ? 'Şablon' : 'Template', what], templateRows.map((r) => [thumbnail(r[0]), named(r[tr ? 2 : 1], r[5]), r[tr ? 4 : 3]])));
   }
 }
 

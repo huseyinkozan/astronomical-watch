@@ -65,6 +65,10 @@ int main()
     check( "the dash is the middle segment", std::fabs( ( dashTop + dashBottom ) / 2 - height / 2 ) < 0.5f );
     check( "a value beyond the dash lights nothing", SevenSegment::segments( 11, height, hexagons ) == 0 );
 
+    // Two digits of a line (the Two lines template): without the colon.
+    check( "line of two digits",
+           std::fabs( SevenSegment::lineWidth( 140 ) - SevenSegment::digitWidth( 140 ) * 2.16f ) < 0.01f );
+
     printf( "Seven segment: %d checks, %d failures\n", s_checks, s_failures );
     return s_failures == 0 ? 0 : 1;
 }
