@@ -17,7 +17,7 @@ days, else the bell dim; `main/FaceText.*`; today's and tomorrow's events, the c
 `main/FaceTable.*`), each marked whether the always-on face shows it too. The texts include the emergency
 card's blood type (else "Emergency" for a card without it), in red, also without a valid time; a tap opens the
 card. The corners include the Wi-Fi icon (light blue while the setup portal runs, dim otherwise, none on the
-always-on face; a tap opens the setup part), bottom right on the default pages (the owner's choice of
+always-on face; a tap opens the setup part), bottom right on the default pages but the plain dial (the owner's choice of
 2026-11-22), and the tide's wave in a round window (`Tide::waveHeight`: a calm line at a fifth of the ring's
 box at low water, the crest at the top at high water, blue under a lighter line, cut to a grey ring; the
 always-on face the ring and the line in white; one per page as the other drawn icons; a tap opens the tide
@@ -125,6 +125,16 @@ Tower, 24-hour dial, Sun and star clock, the Sun's day. What is past is filled, 
   twelve to the next sunrise, each with the next planet; the first hour's planet gives the weekday its name. The weekday
   changes at midnight as everywhere on the watch, the planetary hours count from sunrise. Too long for its slot: the name alone.
 - The animals of the Japanese hours are the only CJK glyphs in the firmware (`tools/fonts/NotoSansCJK-Animals.otf`, a subset).
+
+## Default pages
+
+Eight pages, the most there can be (`FaceConfig::defaults`, the owner's choice of 2026-12-26): the orbits around an analog clock, a
+plain dial with Latin numerals, the Sun's day around the Earth, the half arcs with a digital clock, the hourglass, the sundial and star
+clock, the division of time, the tower. Each shows the time another way, and the slots mean the same from page to page: the date, or the
+time on a face without digits, on the top edge; the emergency card's blood type on the bottom edge. Hourglass and tower stay apart, as
+both have flames. Left out as too close to one of them: the calendar face, the orbits around digits, the large digits and the two lines.
+A watch with saved pages keeps them; the portal loads the defaults on request. The same list stands in `tools/portal_preview.py`, which a
+host test compares.
 
 ## Taps, and the always-on face
 

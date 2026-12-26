@@ -44,26 +44,27 @@ static int parameterLimit( int slot, int item )
     return 1;
 }
 
-// The owner's pages of 2026-11-19, as encode() writes them (read from the watch with the
-// development command "M"), with the Wi-Fi icon bottom right on the first four and the emergency
-// card's blood type on every bottom edge, also on the always-on face (2026-11-22), in the owner's
-// order of 2026-11-22 (the arcs first):
-// 1. Full arcs around an analog clock with baton hands and the seconds hand, Milky Way and planets; the
-//    time on the top edge, the short date below it; the weekday ring, alarm 1's days,
-//    the Moon's phase, the Wi-Fi icon.
-// 2. Full arcs, seven-segment digits, Milky Way and planets; short date, next sunrise or sunset;
-//    the weekday ring, the Moon's phase and the Wi-Fi icon in the corners.
-// 3. Half arcs, JetBrains Mono, Milky Way and planets; the weekday ring, the Sun's
-//    altitude, the Moon's phase, the Wi-Fi icon.
-// 4. Large seven-segment digits with the slots of earlier versions.
-// 5. Large JetBrains Mono, the short date and the next sunrise or sunset below, no corners.
+// The owner's choice of 2026-12-26, as encode() writes them: eight different ways to see the time.
+// The slots mean the same from page to page: the date or, on a face without digits, the time on the top edge, the emergency
+// card's blood type on the bottom edge, the weekday ring, the time icon, the Moon's phase and the Wi-Fi icon in the corners.
+// 1. Full arcs around an analog clock with the seconds hand, Milky Way and planets.
+// 2. A plain dial with Latin numerals and a red seconds hand, nothing in the corners.
+// 3. The Sun's day around the Earth, the time on top.
+// 4. Half arcs, JetBrains Mono, Milky Way and planets; the planets of the weekday and of the hour, the Sun's altitude.
+// 5. The hourglass, the time on top and the day of the month top right.
+// 6. The sundial and star clock, the time on top and its own time at the bottom.
+// 7. The division of time, now in cyan.
+// 8. The tower.
 // The corner gauges: the day or night, the battery, the Moon's pass and the display timeout.
 static const char *const s_defaultPages =
-    "1,1,1,0,7,12,2,0,20,2,13,1,17,0,0,0,0,0,0,0,0,27,0,1,0,0,3,2,1,1,1,4,0,0;"
-    "1,0,1,0,6,2,4,0,20,2,0,1,17,0,0,0,0,0,0,0,0,25,0,1,0,0,3,2,1,1,1,4,0,0;"
-    "2,0,0,0,6,0,0,0,20,2,8,1,17,0,0,0,0,0,0,0,0,88,0,1,0,0,3,2,1,1,1,4,0,0;"
-    "0,0,1,0,0,2,5,0,20,2,8,1,17,0,0,0,0,0,0,0,0,89,0,1,0,0,3,2,1,1,1,4,0,0;"
-    "0,0,0,0,0,0,2,4,20,0,0,0,0,0,0,0,0,0,0,0,0,8,0,1,0,0,3,2,1,1,1,4,0,0"
+    "1,1,1,0,7,2,0,0,20,2,14,1,17,0,0,0,0,0,0,0,0,89,0,1,0,0,3,2,1,1,1,4,0,0;"
+    "0,1,0,2,1,2,0,0,20,0,0,0,0,0,0,0,0,0,0,0,0,9,3,11,0,0,3,2,1,1,1,7,0,0;"
+    "0,11,3,0,1,12,0,0,20,0,0,0,17,0,0,0,0,0,0,0,0,9,2,5,0,0,3,2,1,7,4,1,0,0;"
+    "2,0,0,0,6,2,23,22,20,2,8,1,17,0,0,0,0,0,0,0,0,89,0,1,0,0,3,2,1,1,1,4,0,0;"
+    "0,5,0,0,1,12,0,0,20,2,4,1,17,0,0,0,0,0,0,0,0,121,0,1,0,0,3,5,1,1,4,1,0,0;"
+    "0,10,0,0,1,12,0,0,21,0,0,1,17,0,0,0,0,0,0,0,0,73,0,1,0,0,3,2,1,1,4,1,0,0;"
+    "0,3,1,0,1,2,0,0,20,2,0,1,17,0,0,0,0,0,0,0,0,89,0,1,0,0,3,2,1,1,13,1,0,0;"
+    "0,8,0,0,1,2,0,0,20,0,0,0,17,0,0,0,0,0,0,0,0,9,2,5,0,0,3,2,1,1,4,1,0,0"
     "/1,2,3,19,0,0,0,0";
 
 void FaceConfig::defaults( Pages &pages )

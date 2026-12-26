@@ -24,59 +24,38 @@ int main( int argc, char **argv )
 {
     FaceConfig::Pages pages = {};
     FaceConfig::defaults( pages );
-    // The owner's pages of 2026-11-19, in the owner's order of 2026-11-22: Full arcs with an analog
-    // Classic clock and the time on top, Full arcs, Half arcs, Large seven segment, Large JetBrains
-    // Mono.
-    check( "defaults: five pages", pages.count == 5 );
+    // The owner's choice of 2026-12-26: eight different ways to see the time.
+    check( "defaults: eight pages", pages.count == FaceConfig::MaxPages );
     check( "defaults: valid", FaceConfig::valid( pages ) );
-    const FaceConfig::Page &full = pages.pages[1];
-    check( "defaults: full arcs, seven segment", full.layout == FaceConfig::FullArcs && full.clock == FaceConfig::DigitalClock &&
-                                                     full.digital == FaceConfig::SevenSegment );
-    const FaceConfig::Page &half = pages.pages[2];
-    check( "defaults: half arcs, Mono, Milky Way", half.layout == FaceConfig::HalfArcs && half.digital == FaceConfig::MonoDigits &&
-                                                       ( half.flags & FaceConfig::MilkyWayFlag ) != 0 );
-    const FaceConfig::Page &first = pages.pages[3];
-    check( "defaults: large", first.layout == FaceConfig::Large );
-    check( "defaults: digital", first.clock == FaceConfig::DigitalClock );
-    check( "defaults: seven segment", first.digital == FaceConfig::SevenSegment );
-    check( "defaults: weekday icon top left", first.items[FaceConfig::TopLeft] == FaceConfig::WeekdayIcon );
-    const FaceConfig::Page &analog = pages.pages[0];
-    check( "defaults: full arcs analog", analog.layout == FaceConfig::FullArcs && analog.clock == FaceConfig::AnalogClock );
-    check( "defaults: dial", analog.hands == FaceConfig::Baton && analog.marks == FaceConfig::ThickShort &&
-                                 analog.ring == FaceConfig::NoRing && analog.outerRing == 0 &&
-                                 analog.positions == FaceConfig::AllHours );
-    const uint8_t dialColours[FaceConfig::ColourPartCount] = { FaceConfig::Grey,  FaceConfig::LightGrey, FaceConfig::White,
-                                                               FaceConfig::White, FaceConfig::White,     FaceConfig::Amber,
-                                                               FaceConfig::NoColour, FaceConfig::NoColour };
-    bool dialColoursKept = true;
+    int list[FaceConfig::MaxPages] = {};
+    check( "defaults: all shown", FaceConfig::shown( pages, list ) == FaceConfig::MaxPages );
+    static const uint8_t layouts[FaceConfig::MaxPages] = { FaceConfig::FullArcs, FaceConfig::Large, FaceConfig::Large, FaceConfig::HalfArcs,
+                                                           FaceConfig::Large,    FaceConfig::Large, FaceConfig::Large, FaceConfig::Large };
+    static const uint8_t clocks[FaceConfig::MaxPages] = { FaceConfig::AnalogClock,  FaceConfig::AnalogClock,   FaceConfig::SunDayFace,
+                                                          FaceConfig::DigitalClock, FaceConfig::HourglassFace, FaceConfig::SunStarFace,
+                                                          FaceConfig::DivisionFace, FaceConfig::TowerFace };
     for ( int i = 0; i < pages.count; ++i ) {
-        dialColoursKept = dialColoursKept && memcmp( pages.pages[i].colours, dialColours, sizeof( dialColours ) ) == 0;
+        const FaceConfig::Page &page = pages.pages[i];
+        check( "defaults: the page's clock", page.layout == layouts[i] && page.clock == clocks[i] );
+        // Faces without digits of their own have the time on the top edge, the others the date.
+        const bool noDigits = page.clock == FaceConfig::SunDayFace || page.clock == FaceConfig::HourglassFace ||
+                              page.clock == FaceConfig::SunStarFace;
+        check( "defaults: the top edge", page.items[FaceConfig::TopEdge] == ( noDigits ? FaceConfig::TimeText : FaceConfig::ShortDate ) &&
+                                             FaceConfig::alwaysOnSlot( page, FaceConfig::TopEdge ) );
+        check( "defaults: the emergency card on the bottom edge, the star clock's own time there",
+               page.items[FaceConfig::BottomEdge] ==
+                       ( page.clock == FaceConfig::SunStarFace ? FaceConfig::DialTime : FaceConfig::EmergencyText ) &&
+                   FaceConfig::alwaysOnSlot( page, FaceConfig::BottomEdge ) );
+        // Bottom right the Wi-Fi icon but on the plain dial, never on the always-on face.
+        check( "defaults: the Wi-Fi icon",
+               page.items[FaceConfig::BottomRight] == ( i == 1 ? FaceConfig::NoCorner : FaceConfig::WifiIcon ) &&
+                   !FaceConfig::alwaysOnSlot( page, FaceConfig::BottomRight ) );
     }
-    check( "defaults: the dial's colours", dialColoursKept );
-    check( "defaults: analog with the seconds hand", ( analog.flags & FaceConfig::SecondsHandFlag ) != 0 );
-    check( "defaults: the time on the analog page's top edge", analog.items[FaceConfig::TopEdge] == FaceConfig::TimeText );
-    check( "defaults: the analog page shows alarm 1's days", analog.items[FaceConfig::TopRight] == FaceConfig::AlarmDays &&
-                                                                 analog.parameters[FaceConfig::TopRight] == 0 );
-    check( "defaults: full arcs without the top right corner", full.items[FaceConfig::TopRight] == FaceConfig::NoCorner );
-    check( "defaults: full arcs with the Milky Way", ( full.flags & FaceConfig::MilkyWayFlag ) != 0 );
-    check( "defaults: full and half arcs with the planets",
-           ( full.flags & FaceConfig::PlanetsFlag ) != 0 && ( half.flags & FaceConfig::PlanetsFlag ) != 0 );
-    check( "defaults: large pages without the planets", ( first.flags & FaceConfig::PlanetsFlag ) == 0 );
-    bool wifi = true;
-    for ( int i = 0; i < 4; ++i ) {
-        wifi = wifi && pages.pages[i].items[FaceConfig::BottomRight] == FaceConfig::WifiIcon &&
-               !FaceConfig::alwaysOnSlot( pages.pages[i], FaceConfig::BottomRight );
-    }
-    check( "defaults: the Wi-Fi icon bottom right, not on the always-on face", wifi );
-    bool emergency = true;
-    for ( int i = 0; i < pages.count; ++i ) {
-        emergency = emergency && pages.pages[i].items[FaceConfig::BottomEdge] == FaceConfig::EmergencyText &&
-                    FaceConfig::alwaysOnSlot( pages.pages[i], FaceConfig::BottomEdge );
-    }
-    check( "defaults: the emergency card on every bottom edge, also always-on", emergency );
-    check( "defaults: the analog page's short date moved to the top row",
-           analog.items[FaceConfig::TopInner] == FaceConfig::ShortDate && FaceConfig::alwaysOnSlot( analog, FaceConfig::TopInner ) );
-    check( "defaults: Mono last", pages.pages[4].layout == FaceConfig::Large && pages.pages[4].digital == FaceConfig::MonoDigits );
+    const uint8_t arcFlags = FaceConfig::MilkyWayFlag | FaceConfig::PlanetsFlag;
+    check( "defaults: the arcs with the Milky Way and the planets",
+           ( pages.pages[0].flags & arcFlags ) == arcFlags && ( pages.pages[3].flags & arcFlags ) == arcFlags );
+    check( "defaults: Latin numerals", pages.pages[1].marks == FaceConfig::LatinMarks );
+    check( "defaults: the Earth in the Sun's day", pages.pages[2].digital == FaceConfig::EarthPicture );
     check( "defaults: today's corner gauges", pages.gauges[0] == FaceConfig::DayNightGauge &&
                                                   pages.gauges[1] == FaceConfig::BatteryGauge &&
                                                   pages.gauges[2] == FaceConfig::MoonPassGauge &&
@@ -184,8 +163,8 @@ int main( int argc, char **argv )
 
     // Slot widths: the edges between the gauges' ends; an inner slot narrows when a corner of its
     // row is in use (the corners share its row).
-    check( "width: top edge", FaceConfig::textWidth( first, FaceConfig::TopEdge ) == 176 );
-    check( "width: bottom edge", FaceConfig::textWidth( first, FaceConfig::BottomEdge ) == 176 );
+    check( "width: top edge", FaceConfig::textWidth( pages.pages[4], FaceConfig::TopEdge ) == 176 );
+    check( "width: bottom edge", FaceConfig::textWidth( pages.pages[4], FaceConfig::BottomEdge ) == 176 );
     FaceConfig::Page plain = {};
     check( "width: inner without corners", FaceConfig::textWidth( plain, FaceConfig::TopInner ) == 320 );
     plain.items[FaceConfig::TopRight] = FaceConfig::DayOfMonth;
@@ -253,7 +232,6 @@ int main( int argc, char **argv )
     for ( int i = 0; i < hidden.count; ++i ) {
         hidden.pages[i].flags |= FaceConfig::HiddenFlag;
     }
-    int list[FaceConfig::MaxPages] = {};
     check( "shown: all hidden leaves one", FaceConfig::shown( hidden, list ) == 1 );
     check( "shown: the first", list[0] == 0 );
     hidden.pages[1].flags &= static_cast<uint8_t>( ~FaceConfig::HiddenFlag );

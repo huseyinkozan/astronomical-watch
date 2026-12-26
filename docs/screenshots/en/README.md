@@ -37,6 +37,21 @@ Three tiles side by side: the watch face, the page list (launcher) and the page 
 <td><img src="always-on-4.png" width="150" alt="always-on-4"></td>
 <td></td>
 </tr>
+<tr>
+<td><img src="face-5.png" width="150" alt="face-5"></td>
+<td><img src="always-on-5.png" width="150" alt="always-on-5"></td>
+<td></td>
+</tr>
+<tr>
+<td><img src="face-6.png" width="150" alt="face-6"></td>
+<td><img src="always-on-6.png" width="150" alt="always-on-6"></td>
+<td></td>
+</tr>
+<tr>
+<td><img src="face-7.png" width="150" alt="face-7"></td>
+<td><img src="always-on-7.png" width="150" alt="always-on-7"></td>
+<td></td>
+</tr>
 </table>
 
 ## Analog dials
