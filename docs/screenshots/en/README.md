@@ -149,6 +149,13 @@ Other ways to see the time, each beside its always-on face.
 <td><img src="face-star-clock.png" width="130" alt="face-star-clock"></td>
 <td><img src="always-on-star-clock.png" width="130" alt="always-on-star-clock"></td>
 </tr>
+<tr>
+<th colspan="2">The Sun's day</th>
+</tr>
+<tr>
+<td><img src="face-sun-day.png" width="130" alt="face-sun-day"></td>
+<td><img src="always-on-sun-day.png" width="130" alt="always-on-sun-day"></td>
+</tr>
 </table>
 
 ## Pages

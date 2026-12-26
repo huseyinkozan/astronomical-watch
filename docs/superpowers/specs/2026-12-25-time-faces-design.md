@@ -9,6 +9,17 @@ star clock, hourglass, other counts of the hours) and some of our own. Our own o
 infinity and goes to infinity, and people cut it into parts (12 or 24, 60, 60). What is past is filled, now is amber,
 what is to come is an outline, as on the cycle page.
 
+## Second round (the owner, 2026-12-26, after wearing them)
+
+Mock-ups: `round2-rest.png`, `round2-sun.png` (`mock2.py`). These take the place of what stands below:
+
+- The comet is smooth and runs outside everything on the Spiral and the Tower.
+- The tower's steps are tiled, as they shimmered.
+- In every row of Division and Calendar the passed boxes grow lighter towards now.
+- Hourglass: flames for the hours that have come (the present one larger, with a white heart), a dot for those to come.
+- A ninth face, the Sun's day: the Sun's orbit alone as a 24-hour dial, highest at the top, day and night in proportion to the place, a
+  digital clock in the middle.
+
 ## Goals
 
 Eight new clock types for a face page, chosen in the portal like the digital and the analog clock.

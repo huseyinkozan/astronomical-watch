@@ -22,6 +22,7 @@ public:
         int minute;
         int second;
         bool seconds;  // the active face, with the page's seconds on
+        float cometSecond;  // `second` with its fraction, for the comet
         // setSky(): without a location the rest is not set.
         bool located;
         bool south;
@@ -50,7 +51,10 @@ public:
 
     // The part of the face that changes with the second (left, top, right, bottom around the clock's
     // centre); false when none does.
-    static bool secondsBox( const FaceConfig::Page &page, int radius, int second, int box[4] );
+    static bool secondsBox( const FaceConfig::Page &page, int box[4] );
+
+    // The comet's part at `second`, with its path of the last second; false on a face without a comet.
+    static bool cometBox( const FaceConfig::Page &page, int radius, float second, int box[4] );
 
     // The time in the face's own count, e.g. "Ezani 10:40"; empty on a face without one.
     static void dialTime( const FaceConfig::Page &page, const Input &input, char *out, int size );

@@ -1,5 +1,6 @@
 #include "TimeFaces.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 
@@ -94,11 +95,13 @@ static void drawCircle( const Face &face, Point p, float radius, int width, int 
     face.drawPart( face.context, part );
 }
 
-static void drawPolygon( const Face &face, const Point *points, int count, int width, int colour, bool grains = false )
+static void drawPolygon( const Face &face, const Point *points, int count, int width, int colour,
+                         AnalogClock::Pattern pattern = AnalogClock::Solid, int fade = 0 )
 {
     AnalogClock::Part part = newPart( AnalogClock::Polygon, colour );
     part.width = static_cast<uint8_t>( width );
-    part.grains = grains;
+    part.pattern = pattern;
+    part.fade = static_cast<uint8_t>( fade );
     part.pointCount = static_cast<int16_t>( count );
     for ( int i = 0; i < count && i < AnalogClock::MaxPoints; ++i ) {
         part.points[i][0] = pixel( points[i].x );
@@ -146,6 +149,7 @@ static void drawSector( const Face &face, float from, float to, float outer, flo
 
 static const int s_rowLeft = -180;
 static const int s_rowWidth = 360;
+static const int s_darkest = 185;  // the always-on face leaves out more
 
 namespace
 {
@@ -189,12 +193,15 @@ static Opening drawEndless( const Face &face, int top, int height, float width, 
     return { -width / 2, width / 2, top + height };
 }
 
-// A row of `count` parts, the `index`-th now, every `every`-th longer.
+// A row of `count` parts, the `index`-th now, every `every`-th longer. The passed ones come out of the dark.
 static Opening drawParts( const Face &face, int top, int height, int count, int index, int every, int tail )
 {
     const float width = static_cast<float>( s_rowWidth ) / count;
+    // At the start of a row only a few steps of the whole scale.
+    const int scale = std::max( index, count / 4 );
     for ( int i = 0; i < count; ++i ) {
-        drawBox( face, s_rowLeft + i * width, width, top, height + ( i % every == 0 ? tail : 0 ), i - index );
+        const int fade = i < index ? s_darkest * ( index - i ) / scale : 0;
+        drawBox( face, s_rowLeft + i * width, width, top, height + ( i % every == 0 ? tail : 0 ), i - index, fade );
     }
     return { s_rowLeft + index * width, s_rowLeft + ( index + 1 ) * width, top + height };
 }
@@ -304,6 +311,18 @@ static void drawCalendar( const Face &face )
 
 // ---- Hourglass and Sand star. ----
 
+// An upright flame: a disc and a tip above it.
+static void drawFlame( const Face &face, Point p, float radius, float tall, int colour )
+{
+    drawDisc( face, p, radius, colour );
+    // Where the lines from the tip touch the disc.
+    const float turn = acosf( radius / tall ) / ( 2 * static_cast<float>( M_PI ) );
+    const Point left = at( -turn, radius );
+    const Point right = at( turn, radius );
+    const Point flame[3] = { { p.x, p.y - tall }, { p.x + right.x, p.y + right.y }, { p.x + left.x, p.y + left.y } };
+    drawPolygon( face, flame, 3, 0, colour );
+}
+
 static void drawHourglass( const Face &face )
 {
     const float k = face.radius / 184;
@@ -315,11 +334,11 @@ static void drawHourglass( const Face &face )
     const float half = neck + ( width - neck ) * level / height;
     const Point upper[3] = { { -half, -level }, { half, -level }, { 0, 0 } };
     if ( level > 2 ) {
-        drawPolygon( face, upper, 3, 0, Amount, true );
+        drawPolygon( face, upper, 3, 0, Amount, AnalogClock::Sand );
     }
     const Point lower[4] = { { -half, level }, { half, level }, { width, height }, { -width, height } };
     if ( height - level > 1 ) {
-        drawPolygon( face, lower, 4, 0, Amount, true );
+        drawPolygon( face, lower, 4, 0, Amount, AnalogClock::Sand );
     }
     drawLine( face, { 0, 0 }, { 0, level }, 2, Amount );
     for ( int side = -1; side <= 1; side += 2 ) {
@@ -329,12 +348,16 @@ static void drawHourglass( const Face &face )
     }
     const int passed = ( face.in.hour + 11 ) % 12 + 1;
     for ( int i = 1; i <= 12; ++i ) {
-        const Point p = at( i / 12.0f, 168 * k );
+        // Lower than its place, as the tip reaches up.
+        Point p = at( i / 12.0f, 158 * k );
+        p.y += 5 * k;
         if ( i > passed ) {
-            drawCircle( face, p, 13 * k, 2, ToCome );
-        } else {
-            drawDisc( face, p, 13 * k, i == passed ? Now : Passed );
+            drawDisc( face, p, 3.5f * k, ToCome );
+            continue;
         }
+        const bool now = i == passed;
+        drawFlame( face, p, ( now ? 13 : 10 ) * k, ( now ? 32 : 25 ) * k, Amount );
+        drawFlame( face, { p.x, p.y + 3 * k }, ( now ? 7 : 5 ) * k, ( now ? 17 : 12 ) * k, now ? Now : Passed );
     }
 }
 
@@ -420,7 +443,7 @@ static void drawSand( const Face &face, const Point *points, int count, float pa
     }
     const int found = below( points, count, part >= 1 ? top : high, sand );
     if ( part > 0 && found >= 3 ) {
-        drawPolygon( face, sand, found, 0, Amount, true );
+        drawPolygon( face, sand, found, 0, Amount, AnalogClock::Sand );
     }
 }
 
@@ -459,7 +482,7 @@ static void drawSandStar( const Face &face )
 
 // ---- Spiral and Tower, with a comet for the seconds. ----
 
-static const int s_cometSteps = 24;
+static const int s_cometSteps = 48;
 
 namespace
 {
@@ -473,9 +496,9 @@ struct Comet
 static Comet comet( const FaceConfig::Page &page, float radius )
 {
     if ( page.clock == FaceConfig::SpiralFace ) {
-        return { 64 * radius / 189, 0.3f };
+        return { 183 * radius / 189, 0.15f };
     }
-    return { 146 * radius / 178, 0.2f };
+    return { 172 * radius / 178, 0.15f };
 }
 
 static const float s_cometHead = 4.5f;
@@ -485,7 +508,7 @@ static void drawComet( const Face &face )
     const Comet path = comet( face.page, face.radius );
     for ( int k = s_cometSteps; k >= 0; --k ) {
         const float light = 1 - static_cast<float>( k ) / s_cometSteps;
-        const float turn = face.in.second / 60.0f - path.tail * ( 1 - light );
+        const float turn = face.in.cometSecond / 60 - path.tail * ( 1 - light );
         drawDisc( face, at( turn, path.radius ), s_cometHead * ( 0.25f + 0.75f * light ), CometColour, static_cast<int>( 255 * ( 1 - light * light ) ) );
     }
 }
@@ -496,8 +519,8 @@ static void drawSpiral( const Face &face )
     const float k = face.radius / 189;
     const float now = in.hour + in.minute / 60.0f;
     // A turn is 12 hours, so that an hour stands where a clock has it.
-    const float turnRadius = 122 * k;
-    const float turnStep = 42 * k;
+    const float turnRadius = 116 * k;
+    const float turnStep = 38 * k;
     const float half = 9.5f * k;
     for ( int i = in.hour - 12; i <= in.hour + 13; ++i ) {
         const float away = i + 0.5f - now;
@@ -541,21 +564,30 @@ static void drawTower( const Face &face )
 {
     const TimeFaces::Input &in = face.in;
     const float k = face.radius / 178;
-    const float shaft = 42 * k;
+    const float shaft = 40 * k;
     const int now = in.hour % 12;
     for ( int i = 0; i < 12; ++i ) {
         // Each step is a little higher, so nearer to the eye: larger and lighter.
-        const float outer = ( 104 + 2.6f * i ) * k;
-        const int fade = 140 - 140 * i / 11;
+        const float outer = ( 100 + 2.4f * i ) * k;
+        const int fade = 45 - 45 * i / 11;
         const float from = ( i + 0.04f ) / 12;
         const float to = ( i + 0.96f ) / 12;
-        if ( i <= now ) {
-            drawSector( face, from, to, outer, shaft, 0, i == now ? Amount : Passed, i == now ? 0 : fade );
+        if ( i == now ) {
+            drawSector( face, from, to, outer, shaft, 0, Amount );
+        } else if ( i < now ) {
+            // Tiled, as the panel shimmers in large grey areas.
+            Point step[8];
+            for ( int p = 0; p < 6; ++p ) {
+                step[p] = at( from + ( to - from ) * p / 5, outer );
+            }
+            step[6] = at( to, shaft );
+            step[7] = at( from, shaft );
+            drawPolygon( face, step, 8, 0, Passed, AnalogClock::Tiles, fade );
         } else {
-            drawSector( face, from, to, outer, shaft, 1, ToCome, fade / 2 );
+            drawSector( face, from, to, outer, shaft, 1, ToCome, fade );
         }
     }
-    drawLine( face, at( 0, shaft ), at( 0, 136 * k ), 3, Now );
+    drawLine( face, at( 0, shaft ), at( 0, 134 * k ), 3, Now );
     if ( in.seconds ) {
         drawComet( face );
     }
@@ -564,13 +596,13 @@ static void drawTower( const Face &face )
         const float turn = i / 60.0f;
         const bool large = i % 5 == 0;
         if ( i > in.minute ) {
-            drawDisc( face, at( turn, 166 * k ), large ? 2 : 1, ToCome );
+            drawDisc( face, at( turn, 150 * k ), large ? 2 : 1, ToCome );
             continue;
         }
         // The flame: thick below, a thin tip.
         const float tall = ( large ? 9 : 6 ) * k;
-        drawLine( face, at( turn, 166 * k - 0.4f * tall ), at( turn, 166 * k + 0.2f * tall ), large ? 6 : 4, Amount, true );
-        drawLine( face, at( turn, 166 * k ), at( turn, 166 * k + tall ), large ? 3 : 2, Amount, true );
+        drawLine( face, at( turn, 150 * k - 0.4f * tall ), at( turn, 150 * k + 0.2f * tall ), large ? 6 : 4, Amount, true );
+        drawLine( face, at( turn, 150 * k ), at( turn, 150 * k + tall ), large ? 3 : 2, Amount, true );
     }
 }
 
@@ -763,6 +795,63 @@ static void drawNocturnal( const Face &face )
     drawDisc( face, { 0, 0 }, 5 * k, Amount );
 }
 
+// ---- The Sun's day: its orbit of 24 hours, solar noon at the top. ----
+
+static void drawSunDay( const Face &face )
+{
+    const TimeFaces::Input &in = face.in;
+    const float k = face.radius / 189;
+    const float orbit = FaceConfig::sunOrbit( face.radius );
+    const float now = in.hour + in.minute / 60.0f;
+    // The watch's time of solar noon; without a location noon itself.
+    const float noon = in.located ? now + 12 - in.solarSeconds / 3600.0f : 12;
+    const float sun = ( now - noon ) / 24;
+    const float day = in.sunset - in.sunrise + ( in.sunset < in.sunrise ? 24 : 0 );
+    // Whether the Sun is up at a place of the orbit: around noon as long as the day, all or nothing without a
+    // rise and a set.
+    const float middle = in.sunrise + day / 2 - noon;
+    const auto up = [&]( float turn ) {
+        return in.sunKnown ? std::fabs( std::remainder( turn * 24 - middle, 24.0f ) ) <= day / 2 : in.located && in.sunUp;
+    };
+    static const int s_dots = 120;
+    const float sunRoom = 23 * k / orbit / ( 2 * static_cast<float>( M_PI ) );
+    for ( int i = 0; i < s_dots; ++i ) {
+        const float turn = static_cast<float>( i ) / s_dots;
+        const bool lit = up( turn );
+        // The night: fewer and darker dots.
+        if ( ( lit || i % 2 == 0 ) && ( !in.located || std::fabs( std::remainder( turn - sun, 1.0f ) ) > sunRoom ) ) {
+            drawDisc( face, at( turn, orbit ), lit ? 2 : 1, Amount, lit ? 0 : 130 );
+        }
+    }
+    for ( int side = 0; in.sunKnown && side < 2; ++side ) {
+        const float turn = ( ( side == 0 ? in.sunrise : in.sunset ) - noon ) / 24;
+        drawLine( face, at( turn, orbit - 9 * k ), at( turn, orbit + 9 * k ), 3, Amount );
+    }
+    for ( int i = 0; i < 24; ++i ) {
+        const float turn = ( i - noon ) / 24;
+        const int colour = up( turn ) || !in.located ? Digits : ToCome;
+        if ( i % 3 == 0 ) {
+            drawNumber( face, at( turn, face.radius - 11 ), 0, i, colour );
+        } else {
+            drawDisc( face, at( turn, orbit + 24 * k ), 1, ToCome );
+        }
+    }
+    if ( !in.located ) {
+        return;
+    }
+    const Point p = at( sun, orbit );
+    if ( !in.sunUp ) {
+        drawCircle( face, p, 12 * k, 3, Amount );
+        return;
+    }
+    drawDisc( face, p, 12 * k, Amount );
+    for ( int i = 0; i < 12; ++i ) {
+        const Point from = at( i / 12.0f, 15 * k );
+        const Point to = at( i / 12.0f, 19 * k );
+        drawLine( face, { p.x + from.x, p.y + from.y }, { p.x + to.x, p.y + to.y }, 2, Amount );
+    }
+}
+
 // ---- The class. ----
 
 bool TimeFaces::ready( const FaceConfig::Page &page, const Input &input )
@@ -805,34 +894,41 @@ void TimeFaces::draw( const FaceConfig::Page &page, int radius, const Input &inp
             drawNocturnal( face );
         }
         break;
+    case FaceConfig::SunDayFace:
+        drawSunDay( face );
+        break;
     default:
         break;
     }
 }
 
-bool TimeFaces::secondsBox( const FaceConfig::Page &page, int radius, int second, int box[4] )
+bool TimeFaces::secondsBox( const FaceConfig::Page &page, int box[4] )
 {
-    if ( page.clock == FaceConfig::DivisionFace || page.clock == FaceConfig::CalendarFace ) {
-        // The last row with its number and the lines to it.
-        const bool division = page.clock == FaceConfig::DivisionFace;
-        const int top = division ? s_divisionTop + 2 * s_divisionStep : s_calendarTop + 5 * s_calendarStep;
-        const int above = division ? s_divisionStep - s_divisionHeight : s_calendarStep - s_calendarHeight;
-        const int below = division ? s_divisionHeight + 8 : s_calendarHeight + 7;
-        box[0] = s_rowLeft - 2;
-        box[1] = top - above;
-        box[2] = s_rowLeft + s_rowWidth + 2;
-        box[3] = top + below;
-        return true;
+    if ( page.clock != FaceConfig::DivisionFace && page.clock != FaceConfig::CalendarFace ) {
+        return false;
     }
+    // The last row with its number and the lines to it.
+    const bool division = page.clock == FaceConfig::DivisionFace;
+    const int top = division ? s_divisionTop + 2 * s_divisionStep : s_calendarTop + 5 * s_calendarStep;
+    const int above = division ? s_divisionStep - s_divisionHeight : s_calendarStep - s_calendarHeight;
+    const int below = division ? s_divisionHeight + 8 : s_calendarHeight + 7;
+    box[0] = s_rowLeft - 2;
+    box[1] = top - above;
+    box[2] = s_rowLeft + s_rowWidth + 2;
+    box[3] = top + below;
+    return true;
+}
+
+bool TimeFaces::cometBox( const FaceConfig::Page &page, int radius, float second, int box[4] )
+{
     if ( page.clock != FaceConfig::SpiralFace && page.clock != FaceConfig::TowerFace ) {
         return false;
     }
-    // The comet's path of this second and the last.
     const Comet path = comet( page, static_cast<float>( radius ) );
     const float margin = s_cometHead + 2;
     const int steps = 24;
     for ( int i = 0; i <= steps; ++i ) {
-        const Point p = at( second / 60.0f - ( path.tail + 1 / 30.0f ) * i / steps, path.radius );
+        const Point p = at( second / 60 - ( path.tail + 1 / 60.0f ) * i / steps, path.radius );
         const int sides[4] = { static_cast<int>( floorf( p.x - margin ) ), static_cast<int>( floorf( p.y - margin ) ),
                                static_cast<int>( ceilf( p.x + margin ) ), static_cast<int>( ceilf( p.y + margin ) ) };
         for ( int side = 0; side < 4; ++side ) {
@@ -894,7 +990,10 @@ void TimeFaces::dialTime( const FaceConfig::Page &page, const Input &input, char
     }
     const char *name = nullptr;
     int seconds = 0;
-    if ( page.clock == FaceConfig::SunStarFace ) {
+    if ( page.clock == FaceConfig::SunDayFace ) {
+        name = Language::text( Language::Solar );
+        seconds = input.solarSeconds;
+    } else if ( page.clock == FaceConfig::SunStarFace ) {
         name = Language::text( input.sunUp ? Language::Solar : Language::StarTime );
         seconds = input.sunUp ? input.solarSeconds : input.siderealSeconds;
     } else if ( page.clock == FaceConfig::DayDialFace && input.sunKnown && page.outerRing == FaceConfig::JapaneseRing ) {

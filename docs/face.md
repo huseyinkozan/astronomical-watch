@@ -9,7 +9,7 @@ the horizon, a small clock below and the Milky Way band, turned by the galactic 
 `main/MilkyWay.*`; on both, an option shows the seven planets between the Sun's and the Moon's arcs,
 `Planets::arcPlace`; the places of the bodies in `Corners::arcPlace`, each template's clock in
 `FaceConfig::clockPlace`) with a clock (digital in JetBrains Mono or in seven segments of our own geometry,
-`main/SevenSegment.*`; or analog, composed of parts, see The analog dial; or one of eight time faces, on the Large template only) and eight slots in fixed places: four
+`main/SevenSegment.*`; or analog, composed of parts, see The analog dial; or one of nine time faces, on the Large template only) and eight slots in fixed places: four
 text lines (top edge, top, bottom, bottom edge) and the four inner corners, filled from
 catalogues (the corners also icons: the Moon's phase, the weekday ring and the time icon:
 the hourglass while a timer runs, else while an alarm is on the bell inside the ring of the next due alarm's
@@ -86,17 +86,23 @@ background). Pages saved up to v0.0.12 had 22 and are not taken over: the defaul
 
 ### The time faces
 
-Eight clock types show the time by other means than digits and hands (`main/TimeFaces.*`, host-tested; design with its rules and
+Nine clock types show the time by other means than digits and hands (`main/TimeFaces.*`, host-tested; design with its rules and
 mock-ups: `docs/superpowers/specs/2026-12-25-time-faces-design.md`): Division, Calendar, Hourglass, Sand star, Spiral,
-Tower, 24-hour dial, Sun and star clock. What is past is filled, now is amber, what is to come is an outline.
+Tower, 24-hour dial, Sun and star clock, the Sun's day. What is past is filled, now is amber, what is to come is an outline.
 
 - `TimeFaces::draw` hands out `AnalogClock::Part`s, as the dial does, and both faces draw them; nothing is stored per box. The fullest
   one has 214 parts; the always-on drawing takes 41 to 90 ms (the Tower), as long as the fullest dial at most.
 - `FaceConfig::clamp` puts them on the Large template and empties the slots a face has no room for (`slotOffered`).
 - The page's colours have a meaning of their own on them (`FaceConfig::ColourPart`); the portal names them per face and sets their
   defaults when the face is chosen.
-- The comet (Spiral, Tower) steps once a second: a smooth one waits for the current measurement. Only its own box is drawn
-  again (`secondsBox`).
+- The comet (Spiral, Tower) runs outside everything else, ten steps a second (the owner's choice, 2026-12-26): LVGL's timer in
+  `FacePage` draws only its own box again (`cometBox`), 20 ms each in a development build, about 19 % of the time (a dial's
+  seconds hand: 15 %). It follows LVGL's clock, kept between the second that `update()` brings and the next.
+- The tower's steps are tiled, one lit pixel in four (`AnalogClock::Tiles`): the owner saw large grey areas shimmer there, on the
+  active and the always-on face.
+- The passed boxes of Division and Calendar come out of the dark towards now, over the whole row.
+- The Sun's day: the Sun on its orbit of 24 hours, solar noon at the top as on Full arcs, the bright dots as long as the day; the
+  page's digital clock stands inside (`FaceConfig::digits`), smaller when slots are in use.
 - The sand is drawn as grains of 2 x 2 px, four pixels in nine lit, for the battery and against shimmer; its level follows the area.
 - Without a valid time only "--:--" shows. Without a location the 24-hour dial has neither band nor outer ring, and the sun and
   star clock asks for it.

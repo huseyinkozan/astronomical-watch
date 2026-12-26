@@ -28,6 +28,14 @@ public:
     };
     static const int MaxPoints = 24;
 
+    // A dimmed area keeps its lit pixels bright and leaves others dark: this panel shimmers in large dim areas.
+    enum Pattern : uint8_t
+    {
+        Solid,
+        Sand,  // grains of 2 x 2 pixels, four in nine lit
+        Tiles  // every second pixel of every second row, one in four lit
+    };
+
     struct Part
     {
         Kind kind;
@@ -37,7 +45,7 @@ public:
         bool round;          // Line: round ends
         uint8_t size;        // Numeral, Text: 0 small, 1 normal, 2 large (22, 26, 36 px; Text: 18 px small)
         uint8_t fade;        // 0 the full colour to 255 black
-        bool grains;         // Polygon, filled: as sand
+        uint8_t pattern;     // Polygon, filled: Pattern
         int16_t x0;          // Line: the start; others but Polygon: the centre
         int16_t y0;
         int16_t x1;          // Line: the end

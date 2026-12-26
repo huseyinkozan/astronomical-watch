@@ -172,6 +172,12 @@ FaceConfig::ClockPlace FaceConfig::clockPlace( const Page &page )
         // 140 px digits: the largest that keep the margins with every slot in use.
         return { 251, 140, radius, 1, 251, TwoLineDigits };
     }
+    if ( page.clock == SunDayFace ) {
+        // The digits inside the Sun's orbit, as on Full arcs.
+        const float reach = std::hypot( SevenSegment::timeWidth( s_wideDigitHeight ) / 2, s_wideDigitHeight / 2.0f );
+        const bool large = reach + FaceFit::Margin <= sunOrbit( static_cast<float>( radius ) );
+        return { 251, large ? s_wideDigitHeight : 64, radius, 1, 251, static_cast<uint8_t>( large ? WideDigits : MediumDigits ) };
+    }
     return { 251, 122, radius, 1, 251, LargeDigits };
 }
 

@@ -108,7 +108,7 @@ const clockRows = [
    'Saat dakikalarına, dakika saniyelerine açılır.', 'v0.0.13'],
   ['face-calendar', 'From the year to the second', 'Yıldan saniyeye', 'The year opens into the month, the day, the hour, the minute and the second.',
    'Yıl; aya, güne, saate, dakikaya ve saniyeye açılır.', 'v0.0.13'],
-  ['face-hourglass', 'Hourglass', 'Kum saati', 'The glass runs an hour; the circles are the twelve hours.', 'Cam bir saatte boşalır; daireler on iki saattir.', 'v0.0.13'],
+  ['face-hourglass', 'Hourglass', 'Kum saati', 'The glass runs an hour; the flames are the twelve hours.', 'Cam bir saatte boşalır; alevler on iki saattir.', 'v0.0.13'],
   ['face-sand-star', 'Sand star', 'Kum yıldızı', '24 triangles fill from the bottom up, one an hour, from the sand in the middle.',
    '24 üçgen aşağıdan yukarıya, her saat biri, ortadaki kumdan dolar.', 'v0.0.13'],
   ['face-spiral', 'Spiral', 'Sarmal', 'Past and coming hours on a spiral, each where a clock has it; the upright line is midnight. The seconds are a comet.',
@@ -119,6 +119,8 @@ const clockRows = [
    'Günde bir tur atan tek ibre; öğle üstte, gündüz ve gece bir kuşak; dış halkada ezani, İtalyan ya da Japon saatleri.', 'v0.0.13'],
   ['face-sundial', 'Sundial and star clock', 'Güneş ve yıldız saati', 'By day a sundial with the solar time; at night the stars around the pole show the time.',
    'Gündüz güneş zamanını gösteren güneş saati; gece kutup çevresindeki yıldızlar saati gösterir.', 'v0.0.13'],
+  ['face-sun-day', 'The Sun\'s day', 'Güneş\'in günü', 'The Sun on its orbit of 24 hours, highest at the top; the bright part is the day at your place. The time in digits inside.',
+   'Güneş 24 saatlik yörüngesinde, en yüksek anı tepede; parlak kısım bulunduğunuz yerin gündüzüdür. Ortada dijital saat.', 'v0.0.13'],
   [null, 'None', 'Yok', 'No clock: for a face of the arcs and the texts alone.', 'Saat yok: yalnız yaylar ve yazılarla bir yüz için.'],
 ];
 

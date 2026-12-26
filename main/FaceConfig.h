@@ -36,6 +36,7 @@ public:
         TowerFace,
         DayDialFace,  // 24 hours, noon at the top
         SunStarFace,  // a sundial by day, a nocturnal by night
+        SunDayFace,   // the Sun on its orbit of 24 hours, around a digital clock
         ClockTypeCount
     };
 
@@ -325,6 +326,12 @@ public:
     static bool decode( const char *text, Pages &pages );
 
     static bool isTimeFace( const Page &page ) { return page.clock > NoClock && page.clock < ClockTypeCount; }
+
+    // Whether the page shows the time in digits of its `digital` style.
+    static bool digits( const Page &page ) { return page.clock == DigitalClock || page.clock == SunDayFace; }
+
+    // The orbit of the Sun's day in the dial's `radius`: the hours stand outside it.
+    static float sunOrbit( float radius ) { return radius * 147 / 189; }
 
     // Whether the page's clock leaves `slot` free: some time faces take the place of slots.
     static bool slotOffered( const Page &page, int slot );

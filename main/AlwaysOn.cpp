@@ -421,7 +421,7 @@ static void addDialPart( void *context, const AnalogClock::Part &part )
         break;
     case AnalogClock::Polygon:
         if ( face.pointCount + part.pointCount <= AlwaysOn::MaxPoints ) {
-            addShape( face, AlwaysOn::PolygonShape, colour, target.cx, target.cy, part.grains ? 1 : 0, part.width, face.pointCount,
+            addShape( face, AlwaysOn::PolygonShape, colour, target.cx, target.cy, part.pattern, part.width, face.pointCount,
                       part.pointCount );
             memcpy( face.points[face.pointCount], part.points, part.pointCount * sizeof( part.points[0] ) );
             face.pointCount += part.pointCount;
@@ -498,7 +498,7 @@ static void addTimeFace( AlwaysOn::Face &face, const AlwaysOn::Look &look, const
     }
     DialTarget target = { face, look.page, FaceConfig::CentreX, place.centreY };
     TimeFaces::draw( look.page, place.analogRadius, input, addDialPart, &target );
-    if ( !input.timeValid ) {
+    if ( !input.timeValid && !FaceConfig::digits( look.page ) ) {
         addNote( face, "--:--", target.cx, target.cy );
     } else if ( !TimeFaces::ready( look.page, input ) ) {
         addNote( face, Language::text( Language::SetLocation ), target.cx, target.cy );
@@ -745,9 +745,10 @@ const AlwaysOn::Face &AlwaysOn::layout( const Look &look, const Rtc::DateTime &t
     char dialText[24] = "";
     // FaceConfig::DigitSet follows AOD_SIZE_*.
     const int size = place.digitSet <= AOD_SIZE_TWO_LINES ? static_cast<int>( place.digitSet ) : static_cast<int>( AOD_SIZE_LARGE );
-    if ( page.clock == FaceConfig::DigitalClock && page.digital < 2 ) {
+    if ( FaceConfig::digits( page ) && page.digital < 2 ) {
         addClock( face, aodStyles[size * 2 + page.digital], place.centreY, time, timeSet );
-    } else if ( page.clock == FaceConfig::AnalogClock ) {
+    }
+    if ( page.clock == FaceConfig::AnalogClock ) {
         addAnalog( face, page, place, time, timeSet );
     } else if ( FaceConfig::isTimeFace( page ) ) {
         addTimeFace( face, look, place, time, utcNow, timeSet, dialText, sizeof( dialText ) );
@@ -1065,8 +1066,11 @@ static void drawShape( uint16_t *pixels, int bandTop, int rows, int left, int wi
             }
             const int last = x0 + static_cast<int>( lroundf( to ) );
             for ( int x = x0 + static_cast<int>( lroundf( from ) ); x <= last; ++x ) {
-                // Sand: grains of 2 x 2 pixels, in place on the screen.
-                if ( shape.radius != 0 ? ( x % 3 != 2 && y % 3 != 2 ) : ( !grey || greyPixel( x, y, false, false ) ) ) {
+                // In place on the screen.
+                const bool lit = shape.radius == AnalogClock::Sand ? x % 3 != 2 && y % 3 != 2
+                                 : shape.radius == AnalogClock::Tiles ? x % 2 == 0 && y % 2 == 0
+                                                                      : !grey || greyPixel( x, y, false, false );
+                if ( lit ) {
                     putPixel( pixels, bandTop, rows, left, width, x, y, colour );
                 }
             }

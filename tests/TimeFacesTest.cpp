@@ -13,6 +13,7 @@
 #include "Dates.h"
 #include "FaceFit.h"
 #include "Language.h"
+#include "SevenSegment.h"
 #include "TimeFaces.h"
 
 static int s_checks = 0;
@@ -57,6 +58,7 @@ static TimeFaces::Input inputAt( int hour, int minute, int second = 0, bool seco
     input.hour = hour;
     input.minute = minute;
     input.second = second;
+    input.cometSecond = static_cast<float>( second );
     input.seconds = seconds;
     return input;
 }
@@ -190,9 +192,9 @@ static void sandTests()
     for ( int i = 0; i < 5; ++i ) {
         const Parts parts = partsOf( FaceConfig::HourglassFace, inputAt( hours[i][0], hours[i][1] ) );
         const int passed = countOf( parts, AnalogClock::Disc, s_passed, true );
-        check( "hourglass: a circle filled for each hour that has come",
+        check( "hourglass: a flame for each hour that has come",
                passed == hours[i][2] - 1 && countOf( parts, AnalogClock::Disc, s_now, true ) == 1 &&
-                   countOf( parts, AnalogClock::Circle, s_toCome, false ) == 12 - hours[i][2] );
+                   countOf( parts, AnalogClock::Disc, s_amount, true ) == hours[i][2] && countOf( parts, AnalogClock::Disc, s_toCome, true ) == 12 - hours[i][2] );
     }
 
     // The hexagon's sand and the triangle's, in the same measure (whole pixels: up to 5 % in the small one).
@@ -207,7 +209,7 @@ static void sandTests()
             if ( parts[i].kind != AnalogClock::Polygon ) {
                 continue;
             }
-            if ( parts[i].grains ) {
+            if ( parts[i].pattern == AnalogClock::Sand ) {
                 sand[afterOutline ? 1 : 0] = areaOf( parts[i] );
             } else if ( parts[i].width == 2 ) {
                 ( afterOutline ? fullHexagon : fullTriangle ) = areaOf( parts[i] );
@@ -263,7 +265,7 @@ static void turningTests()
         }
         angles = angles && present == 1;
         parts = partsOf( FaceConfig::TowerFace, inputAt( hour, minute % 60, 30, false ) );
-        steps = steps && countOf( parts, AnalogClock::Sector, s_passed, true ) == hour % 12 &&
+        steps = steps && countOf( parts, AnalogClock::Polygon, s_passed, true ) == hour % 12 &&
                 countOf( parts, AnalogClock::Sector, s_amount, true ) == 1 && countOf( parts, AnalogClock::Sector, s_toCome, false ) == 11 - hour % 12;
         torches = torches && countOf( parts, AnalogClock::Line, s_amount, false ) == 2 * ( minute % 60 + 1 ) &&
                   countOf( parts, AnalogClock::Disc, s_toCome, true ) == 59 - minute % 60;
@@ -291,7 +293,7 @@ static void turningTests()
     for ( int f = 0; f < 2; ++f ) {
         for ( int second = 0; second < 60; ++second ) {
             int box[4] = {};
-            covered = covered && TimeFaces::secondsBox( facePage( faces[f] ), s_radius, second, box );
+            covered = covered && TimeFaces::cometBox( facePage( faces[f] ), s_radius, static_cast<float>( second ), box );
             for ( int before = 0; before < 2; ++before ) {
                 const Parts parts = partsOf( faces[f], inputAt( 10, 10, ( second + 60 - before ) % 60 ) );
                 AnalogClock::Part last = {};
@@ -480,6 +482,54 @@ static void sunStarTests()
     check( "sun and star: sidereal time by night", dialTimeOf( page, 0, skyInput( 41.0082, 28.9784, 180, utc( 2026, 6, 21, 21, 0 ) ) ).substr( 0, 5 ) == "Star " );
 }
 
+static void sunDayTests()
+{
+    static const double latitudes[4] = { 41.0082, -35, 2, 78 };
+    bool sun = true;
+    bool day = true;
+    bool noon = true;
+    for ( int l = 0; l < 4; ++l ) {
+        for ( int month = 1; month <= 12; ++month ) {
+            for ( int hour = 0; hour < 24; hour += 5 ) {
+                const TimeFaces::Input input = skyInput( latitudes[l], 28.9784, 180, utc( 2026, month, 15, hour, 20 ) );
+                const Parts parts = partsOf( FaceConfig::SunDayFace, input );
+                int lit = 0;
+                AnalogClock::Part body = {};
+                for ( size_t i = 0; i < parts.size(); ++i ) {
+                    const AnalogClock::Part &p = parts[i];
+                    lit += p.kind == AnalogClock::Disc && p.radius == 2 && p.colour == s_amount ? 1 : 0;
+                    if ( ( p.kind == AnalogClock::Disc || p.kind == AnalogClock::Circle ) && p.radius == 12 ) {
+                        body = p;
+                    }
+                }
+                // Noon at the top: the Sun's place is the solar time.
+                sun = sun && body.radius == 12 && ( body.kind == AnalogClock::Disc ) == input.sunUp &&
+                      std::fabs( std::remainder( turnOf( body.x0, body.y0 ) - ( input.solarSeconds / 86400.0f - 0.5f ), 1.0f ) ) < 0.003f;
+                // Three dots of its 120 are 36 minutes; the Sun itself hides up to eight.
+                const float length = input.sunKnown ? input.sunset - input.sunrise + ( input.sunset < input.sunrise ? 24 : 0 ) : ( input.sunUp ? 24 : 0 );
+                day = day && lit <= length * 5 + 2 && lit >= length * 5 - 9;
+                noon = noon && textsOf( parts, 0 ).size() == 8;
+            }
+        }
+    }
+    check( "Sun's day: the Sun at its solar time", sun );
+    check( "Sun's day: as many bright dots as the day is long", day );
+    check( "Sun's day: every third hour", noon );
+    // Without a location the hours alone.
+    check( "Sun's day: the hours without a location", countOf( partsOf( FaceConfig::SunDayFace, inputAt( 10, 10 ) ), AnalogClock::Text, FaceConfig::DigitColour, true ) == 8 );
+    // The digits stay inside the orbit, also with every slot in use.
+    FaceConfig::Page page = facePage( FaceConfig::SunDayFace );
+    for ( int used = 0; used < 2; ++used ) {
+        for ( int slot = 0; slot < FaceConfig::SlotCount; ++slot ) {
+            page.items[slot] = static_cast<uint8_t>( used );
+        }
+        const FaceConfig::ClockPlace place = FaceConfig::clockPlace( page );
+        const float corner = hypotf( SevenSegment::timeWidth( place.digitHeight ) / 2, place.digitHeight / 2.0f );
+        printf( "Sun's day: radius %d, digits %d px\n", place.analogRadius, place.digitHeight );
+        check( "Sun's day: the digits inside the orbit", corner + 4 <= FaceConfig::sunOrbit( place.analogRadius ) );
+    }
+}
+
 // The always-on face takes only computeBodies at a new day: a day later all is known as from computeDay.
 static void newDayTests()
 {
@@ -544,9 +594,10 @@ static void overlapTests()
             for ( int hour = 0; hour < 24; hour += 3 ) {
                 const TimeFaces::Input input = skyInput( latitudes[l], 0, 0, utc( 2026, month, 21, hour, 10 ) );
                 for ( int r = 0; r < 3; ++r ) {
-                    for ( int ring = 0; ring < FaceConfig::OuterRingCount + 1; ++ring ) {
-                        // The last one: the sun and star clock.
-                        FaceConfig::Page page = facePage( ring < FaceConfig::OuterRingCount ? FaceConfig::DayDialFace : FaceConfig::SunStarFace );
+                    for ( int ring = 0; ring < FaceConfig::OuterRingCount + 2; ++ring ) {
+                        // The last ones: the sun and star clock and the Sun's day.
+                        FaceConfig::Page page = facePage( ring < FaceConfig::OuterRingCount ? FaceConfig::DayDialFace
+                                                          : ring == FaceConfig::OuterRingCount ? FaceConfig::SunStarFace : FaceConfig::SunDayFace );
                         page.outerRing = static_cast<uint8_t>( ring % FaceConfig::OuterRingCount );
                         TextBoxes texts = {};
                         TimeFaces::draw( page, radii[r], input, collectText, &texts );
@@ -646,6 +697,7 @@ int main()
     turningTests();
     dayDialTests();
     sunStarTests();
+    sunDayTests();
     newDayTests();
     overlapTests();
     limitTests();

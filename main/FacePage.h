@@ -40,10 +40,14 @@ private:
     static void onDrawSegments( lv_event_t *event );
     static void onDrawBackground( lv_event_t *event );
     static void onDrawAnalog( lv_event_t *event );
+    static void onCometTimer( lv_timer_t *timer );
     static void onDrawArcs( lv_event_t *event );
     void placeSky();
     bool secondsHand() const;
     TimeFaces::Input dialInput() const;
+    void invalidateDial( const int box[4] );
+    void followSecond( int second );
+    float cometSecond() const;
     static void onDrawWeekday( lv_event_t *event );
     static void onDrawTimeIcon( lv_event_t *event );
     static void onDrawWifiIcon( lv_event_t *event );
@@ -77,6 +81,7 @@ private:
     int m_hour = -1;  // the time the clock objects show
     int m_minute = -1;
     int m_second = -1;
+    uint32_t m_minuteTick = 0;  // LVGL's tick at the comet's second 0
     int m_weekdayShown = -1;  // 0 Monday
     // The clock's and the arcs' place on this page (FaceConfig::clockPlace).
     FaceConfig::ClockPlace m_place = { 251, 122, 140, 1, 251, FaceConfig::LargeDigits };
