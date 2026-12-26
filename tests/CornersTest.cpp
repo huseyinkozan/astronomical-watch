@@ -233,6 +233,22 @@ int main()
         check( "minute at 19:15", one( FaceConfig::MinuteGauge, 0, at( 0, 19, 15 ) ), Corners::Clock, 0, 250 );
         check( "second on the always-on face: empty", one( FaceConfig::SecondGauge, 0, at( 0, 19, 15 ) + 30, true ), Corners::Empty, 0, 0 );
         check( "second on the active face", one( FaceConfig::SecondGauge, 0, at( 0, 19, 15 ) + 30 ), Corners::Clock, 0, 500 );
+        context.ramUsed = 72;
+        context.cpuLoad = 90;
+        context.temperature = 40;
+        context.temperatureValid = true;
+        check( "RAM", one( FaceConfig::RamGauge, 0, at( 0, 12, 0 ) ), Corners::System, 0, 720 );
+        check( "CPU: high", one( FaceConfig::CpuGauge, 0, at( 0, 12, 0 ) ), Corners::SystemHigh, 0, 900 );
+        check( "temperature", one( FaceConfig::TemperatureGauge, 0, at( 0, 12, 0 ) ), Corners::System, 0, 500 );
+        for ( int item = FaceConfig::RamGauge; item <= FaceConfig::TemperatureGauge; ++item ) {
+            check( "the chip's state on the always-on face: empty", one( item, 0, at( 0, 12, 0 ), true ), Corners::Empty, 0, 0 );
+        }
+        context.temperature = 85;
+        check( "temperature: high, at most full", one( FaceConfig::TemperatureGauge, 0, at( 0, 12, 0 ) ), Corners::SystemHigh, 0, 1000 );
+        context.ramUsed = -1;
+        context.temperatureValid = false;
+        check( "RAM: not read", one( FaceConfig::RamGauge, 0, at( 0, 12, 0 ) ), Corners::Empty, 0, 0 );
+        check( "temperature: not read", one( FaceConfig::TemperatureGauge, 0, at( 0, 12, 0 ) ), Corners::Empty, 0, 0 );
         context.timeoutLeft = 600;
         check( "display timeout: the share left", one( FaceConfig::TimeoutGauge, 0, at( 0, 12, 0 ) ), Corners::Timeout, 0, 600 );
         check( "always-on: the power-off's share left", one( FaceConfig::TimeoutGauge, 0, at( 0, 12, 0 ), true ), Corners::Timeout, 0, 600 );

@@ -141,7 +141,9 @@ portal, the same on every page (`FaceConfig::GaugeItem`, kept after the pages: t
 the Moon's pass or phase, the next prayer time, sunrise, sunset, moonrise or moonset from the previous one,
 the week, the month, the Hijri month, the year, a day counter (since it was saved, yearly, the last 30 or 100
 days), the Sun's altitude, the hour, the minute or the second, which stays empty on the always-on face, the
-tide (`Tide`: cyan rising, blue falling, empty without the interval), or the display timeout's time left,
+tide (`Tide`: cyan rising, blue falling, empty without the interval), the internal RAM in use, both cores' load or the
+chip's temperature from 0 to 80 °C (`SystemLoad`: violet, red from 90 % or 65 °C, read only while shown; empty on the always-on
+face, where the chip sleeps; the battery's current is not measurable on this board), or the display timeout's time left,
 which the always-on face turns into the time left until the power-off without motion, `Motion::offShareLeft`).
 `main/Corners.*` computes them (host-tested rules), `main/CornerView.*` draws them on LVGL's top layer,
 `AlwaysOn` with its own bitmaps. The defaults: top left the day (yellow, sunrise to sunset) or the night

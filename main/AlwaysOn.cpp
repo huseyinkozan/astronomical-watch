@@ -835,7 +835,7 @@ int AlwaysOn::gaugeColour( Corners::Kind kind )
     // By Corners::Kind; orange and the Moon's dark grey have no idle-mode colour.
     static const int colours[] = { -1,     Yellow, Blue,  Green, Yellow, Red,   White, White, White,
                                    Yellow, White,  Yellow, White, Green,  Blue,  Yellow, White, White, Red, Yellow, White,
-                                   Cyan,   Blue };
+                                   Cyan,   Blue,   Magenta, Red };
     static_assert( sizeof( colours ) / sizeof( colours[0] ) == Corners::KindCount, "an idle colour per kind" );
     return colours[kind];
 }

@@ -52,6 +52,8 @@ public:
         CycleKind,      // the menstrual cycle (CornerView colours it by phase while unlocked)
         TideRising,     // the tide's level while the water rises
         TideFalling,    // and while it falls
+        System,         // the RAM, the CPU, the chip's temperature
+        SystemHigh,     // 90 % or more, 65 degrees or more
         KindCount
     };
 
@@ -110,6 +112,11 @@ public:
         int cycleDay;     // the cycle's day, 0: none logged
         int cycleLength;  // its mean length (or 28)
         Tide::State tide;  // the tide now (Tide::at); not valid without the interval set
+        // The chip's own state (SystemLoad), nothing on the always-on face, where the chip sleeps.
+        int ramUsed;  // percent, < 0: not read
+        int cpuLoad;  // the same
+        float temperature;  // degrees Celsius
+        bool temperatureValid;
         bool alwaysOn;
     };
 

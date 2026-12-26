@@ -1,5 +1,5 @@
 set(srcs "BatteryLimit.cpp" "NightRed.cpp" "BatteryLog.cpp" "EventLog.cpp" "Peripherals.cpp" "DeepSleep.cpp" "Axp2101.cpp" "Rtc.cpp" "Display.cpp" "CornerView.cpp" "PageMarks.cpp" "StackPage.cpp" "ClockPages.cpp" "ToolPages.cpp" "ToolParts.cpp" "EmergencyCard.cpp" "CycleLog.cpp" "CycleStore.cpp" "Cycle.cpp" "Hayiz.cpp" "Tide.cpp" "CycleDraw.cpp" "CyclePages.cpp" "CycleParts.cpp" "Tally.cpp" "Morse.cpp" "Calculator.cpp" "Units.cpp" "Keypad.cpp" "Tilt.cpp" "ObservingPages.cpp" "Astrolabe.cpp" "SkyParts.cpp" "OpticsParts.cpp" "NavParts.cpp" "Almanac.cpp" "Aiming.cpp" "Magnetic.cpp" "Observing.cpp" "Messier.cpp" "Optics.cpp" "Timers.cpp" "WorldClock.cpp" "DayCounters.cpp" "Zones.cpp" "Dates.cpp" "PartOrder.cpp" "Language.cpp" "Corners.cpp" "Panel.cpp"
-         "AlwaysOn.cpp" "AodGlyphs.c" "CornerTable.c" "Motion.cpp" "Settings.cpp" "Astronomy.cpp" "Hijri.cpp" "HolyDays.cpp" "Regatta.cpp" "Sky.cpp" "Planets.cpp" "PlanetPages.cpp" "SkyPages.cpp" "TablePart.cpp" "Styles.cpp" "Selection.cpp" "ListPicker.cpp" "ListPickerRules.cpp" "RaiseDetect.cpp" "RaiseWake.cpp" "RaiseTestPart.cpp" "PowerOffWindow.cpp" "TableText.cpp" "FaceConfig.cpp" "FaceFit.cpp" "FaceTap.cpp" "FaceStore.cpp" "FacePage.cpp" "FaceText.cpp" "FaceTable.cpp" "SevenSegment.cpp" "AnalogClock.cpp" "TimeFaces.cpp" "Constellations.c" "MilkyWay.cpp" "Sound.cpp" "Alarms.cpp" "AlarmStore.cpp" "Ringer.cpp" "Melody.cpp" "AlarmIcons.cpp" "main.cpp"
+         "AlwaysOn.cpp" "AodGlyphs.c" "CornerTable.c" "Motion.cpp" "Settings.cpp" "Astronomy.cpp" "Hijri.cpp" "HolyDays.cpp" "Regatta.cpp" "Sky.cpp" "Planets.cpp" "PlanetPages.cpp" "SkyPages.cpp" "TablePart.cpp" "Styles.cpp" "Selection.cpp" "ListPicker.cpp" "ListPickerRules.cpp" "RaiseDetect.cpp" "RaiseWake.cpp" "RaiseTestPart.cpp" "PowerOffWindow.cpp" "TableText.cpp" "FaceConfig.cpp" "FaceFit.cpp" "FaceTap.cpp" "FaceStore.cpp" "FacePage.cpp" "FaceText.cpp" "FaceTable.cpp" "SevenSegment.cpp" "AnalogClock.cpp" "TimeFaces.cpp" "SystemLoad.cpp" "Constellations.c" "MilkyWay.cpp" "Sound.cpp" "Alarms.cpp" "AlarmStore.cpp" "Ringer.cpp" "Melody.cpp" "AlarmIcons.cpp" "main.cpp"
          "fonts/jetbrains_mono_14.c" "fonts/jetbrains_mono_16.c" "fonts/jetbrains_mono_18.c"
          "fonts/jetbrains_mono_26.c" "fonts/jetbrains_mono_48.c"
          "fonts/jetbrains_mono_light_110.c" "fonts/jetbrains_mono_light_90.c" "fonts/jetbrains_mono_light_64.c" "fonts/jetbrains_mono_light_80.c" "fonts/jetbrains_mono_light_189.c"
@@ -8,7 +8,7 @@ set(srcs "BatteryLimit.cpp" "NightRed.cpp" "BatteryLog.cpp" "EventLog.cpp" "Peri
 # reads the configuration. Without WATCH_SETUP_PORTAL no source uses them.
 set(requires esp_driver_gpio esp_driver_i2c esp_driver_spi esp_driver_usb_serial_jtag
              esp_lcd esp_timer nvs_flash espressif__esp_lcd_touch esp_driver_i2s espressif__esp_codec_dev esp_app_format
-             esp_wifi esp_netif esp_event esp_http_server lwip espcoredump app_update spi_flash)
+             esp_wifi esp_netif esp_event esp_http_server lwip espcoredump esp_driver_tsens app_update spi_flash)
 
 # Setup portal (Kconfig WATCH_SETUP_PORTAL).
 if(CONFIG_WATCH_SETUP_PORTAL)

@@ -87,6 +87,8 @@ const gaugeRows = [
   ['Menstrual cycle', 'Adet döngüsü', 'The cycle\'s days, the period and the fertile days in colour; grey while the cycle page is locked.', 'Döngünün günleri, adet ve doğurgan günler renkli; döngü sayfası kilitliyken gri.'],
   ['Tide', 'Gelgit', 'The tide\'s level from the Moon: cyan while the water rises, blue while it falls. It tells when the water is high or low, not how high; needs the tide interval in the portal.',
    'Ay\'dan hesaplanan gelgit seviyesi: su yükselirken camgöbeği, alçalırken mavi. Suyun ne zaman yüksek ya da alçak olduğunu gösterir, ne kadar olduğunu değil; portalda gelgit gecikmesi gerekir.', 'v0.0.11'],
+  ['Memory, processor load, chip temperature', 'Bellek, işlemci yükü, çip sıcaklığı', 'The memory in use, how busy the processor is, or its temperature from 0 to 80 °C; red when high. Empty on the always-on face, where the processor sleeps.',
+   'Kullanılan bellek, işlemcinin ne kadar meşgul olduğu ya da 0 ile 80 °C arasında sıcaklığı; yükselince kırmızı. İşlemcinin uyuduğu bekleme yüzünde boş kalır.', 'v0.0.13'],
 ];
 
 const templateRows = [

@@ -255,6 +255,19 @@ static Corners::Gauge gaugeOf( int item, int parameter, const Corners::Input &in
             gauge = { 0, context.tide.level, context.tide.rising ? Corners::TideRising : Corners::TideFalling, false };
         }
         return gauge;
+    case FaceConfig::RamGauge:
+    case FaceConfig::CpuGauge: {
+        const int percent = item == FaceConfig::RamGauge ? context.ramUsed : context.cpuLoad;
+        if ( !context.alwaysOn && percent >= 0 ) {
+            gauge = { 0, share( percent, 100 ), percent >= 90 ? Corners::SystemHigh : Corners::System, false };
+        }
+        return gauge;
+    }
+    case FaceConfig::TemperatureGauge:
+        if ( !context.alwaysOn && context.temperatureValid ) {
+            gauge = { 0, share( context.temperature, 80 ), context.temperature >= 65 ? Corners::SystemHigh : Corners::System, false };
+        }
+        return gauge;
     case FaceConfig::DayCounterGauge:
         if ( counterShare( context, parameter, t, passed ) ) {
             gauge = { 0, passed, Corners::Counter, false };

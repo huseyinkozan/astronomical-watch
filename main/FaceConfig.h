@@ -291,6 +291,9 @@ public:
         TimeoutGauge,      // the display timeout's time left; always-on: until the power-off without motion
         CycleGauge,        // the menstrual cycle from its start to its mean length (CyclePages)
         TideGauge,         // the tide's level (Tide): cyan rising, blue falling; empty without the interval
+        RamGauge,          // the internal RAM in use; these three on the active face only (SystemLoad)
+        CpuGauge,          // both cores' load
+        TemperatureGauge,  // the chip's, 0 to 80 degrees Celsius
         GaugeItemCount
     };
     enum CounterFill : uint8_t

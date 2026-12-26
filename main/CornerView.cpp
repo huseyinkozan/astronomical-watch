@@ -45,7 +45,9 @@ static const uint32_t s_activeColours[] = { 0x000000, 0xFFD040, 0x5078FF, 0x40D0
                                             // The cycle, neutral grey (its phase colours below).
                                             0x969696,
                                             // The tide: cyan rising, blue falling.
-                                            0x40D0E0, 0x4080E0 };
+                                            0x40D0E0, 0x4080E0,
+                                            // The chip's state violet, red when high.
+                                            0xB080FF, 0xFF4030 };
 static_assert( sizeof( s_activeColours ) / sizeof( s_activeColours[0] ) == Corners::KindCount, "a colour per kind" );
 
 static float clamp01( float value )

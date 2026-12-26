@@ -39,6 +39,7 @@
 #include "Settings.h"
 #include "nvs.h"
 #include "Sound.h"
+#include "SystemLoad.h"
 #include "Fonts.h"
 #include "DayCounters.h"
 #include "AlarmStore.h"
@@ -1091,6 +1092,7 @@ static void updateDisplay()
         context.counterSavedDays[i] = s_faceTable.counterSavedDays[i];
         context.counterValid[i] = s_faceTable.counterNames[i][0] != '\0';
     }
+    SystemLoad::read( s_facePages.gauges, context );
     Corners::compute( corners, context, s_facePages.gauges, s_facePages.gaugeParameters, gauges );
     // The red night mode from civil dusk to civil dawn; never without a location.
     const bool red = s_hostNightRed ||

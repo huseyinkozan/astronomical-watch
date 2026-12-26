@@ -41,6 +41,9 @@ CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
 # (v0.0.3: the core dump got stuck and a watchdog reset the watch).
 CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK=y
 
+# The idle tasks' run time, for the corner gauge of the CPU's load (SystemLoad).
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
+
 # A crash stores a core dump in flash, read later over USB with `idf.py coredump-info` (the watch
 # runs on the wrist without a console). Not checked at boot: that would lengthen every minute
 # wake; the event log checks it only after a reset.
