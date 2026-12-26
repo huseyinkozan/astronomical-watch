@@ -609,7 +609,8 @@ const orderLists = [
   // The launcher's pages (Display.cpp, Page); a page is not hidden, only its parts.
   { title: ['Order of the pages', 'Sayfaların sırası'], order: 'pagesOrder',
     names: [['Clock', 'Saat'], ['Information', 'Bilgi'], ['Planets', 'Gezegen'], ['Settings', 'Ayar'],
-            ['Tools', 'Araçlar'], observingParts.length > 0 ? ['Observing', 'Gözlem'] : null] },
+            ['Tools', 'Araçlar'], observingParts.length > 0 ? ['Observing', 'Gözlem'] : null,
+            ['Cycle', 'Döngü'], ['Calendar', 'Takvim']] },
   { title: ['Clock page', 'Saat sayfası'], order: 'clockOrder', hidden: 'clockHidden',
     names: [['World clock', 'Dünya saati'], ['Stopwatch', 'Kronometre'], ['Timer', 'Geri sayım'],
             ['Gregorian calendar', 'Miladi takvim'], ['Hijri calendar', 'Hicri takvim'], ['Day counters', 'Gün sayaçları'], ['Alarms', 'Alarmlar']] },
@@ -631,6 +632,9 @@ const orderLists = [
   { title: ['Cycle page', 'Döngü sayfası'], order: 'cycleOrder', hidden: 'cycleHidden',
     names: [['Cycle', 'Döngü'], ['Calendar', 'Takvim'], ['History', 'Geçmiş'], ['With the Moon', 'Ay ile'],
             ['Pregnancy', 'Gebelik'], ['Hayz (Diyanet)', 'Hayız (Diyanet)'], ['Cycle settings', 'Döngü ayarları']] },
+  { title: ['Calendar page', 'Takvim sayfası'], order: 'calendarOrder', hidden: 'calendarHidden',
+    names: [['Today', 'Bugün'], ['Animal calendar', 'Hayvanlı takvim'], ['Planetary hours', 'Gezegen saatleri'],
+            ['Old hours', 'Eski saatler'], ['Folk calendar', 'Halk takvimi']] },
 ];
 // As PartOrder::decode: an order saved before parts were added keeps its places, the new parts follow.
 function decodeOrder(value, count) {

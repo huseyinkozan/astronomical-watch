@@ -65,10 +65,8 @@ static void timeLeft( const char *name, int64_t seconds, int maxCharacters, char
 // `maxCharacters`; empty when unknown.
 static void planet( Language::Text format, int planet, int maxCharacters, char *out, int size )
 {
-    static const Language::Text names[7] = { Language::PlanetSaturn, Language::PlanetJupiter, Language::PlanetMars, Language::Sun,
-                                             Language::PlanetVenus, Language::PlanetMercury, Language::Moon };
-    if ( planet >= Corners::Saturn && planet <= Corners::Moon ) {
-        const char *name = Language::text( names[planet - 1] );
+    const char *name = Language::planet( planet );
+    if ( name[0] != '\0' ) {
         snprintf( out, size, Language::text( format ), name );
         if ( out[FaceText::fit( out, 1, maxCharacters )] != '\0' ) {
             snprintf( out, size, "%s", name );

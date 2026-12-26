@@ -549,6 +549,37 @@ static const char *s_texts[][2] = {
     { "Set the location\nin the setup portal", "Konumu kurulum\nsayfasında girin" },
     { "H: %s", "S: %s" },
     { "D: %s", "G: %s" },
+    // The calendar page: a row has 23 letters for its name and value.
+    { "Calendar", "Takvim" },
+    { "Today", "Bugün" },
+    { "Animal calendar", "Hayvanlı takvim" },
+    { "Planetary hours", "Gezegen saatleri" },
+    { "Old hours", "Eski saatler" },
+    { "Folk calendar", "Halk takvimi" },
+    { "Hijri", "Hicri" },
+    { "Rumi", "Rumi" },
+    { "Iran", "İran" },
+    { "Hebrew", "İbrani" },
+    { "Chinese", "Çin" },
+    { "Indian", "Hint" },
+    { "Ethiopia", "Etiyopya" },
+    { "Julian day", "Jülyen gün" },
+    { "month %d day %d", "%d. ay %d. gün" },
+    { "leap %d day %d", "artık %d. ay %d. gün" },
+    { "Turkic (old)", "Türk (eski)" },
+    { "Turkic (new)", "Türk (yeni)" },
+    { "Hour", "Saat" },
+    { "Italian", "İtalyan" },
+    { "Babylonian", "Babil" },
+    { "Seasonal", "Mevsimlik" },
+    { "Japanese", "Japon" },
+    { "Chinese, Turkic", "Çin, Türk" },
+    { "Decimal", "Onluk" },
+    { "Day %d", "%2d. gündüz" },
+    { "Night %d", "%2d. gece" },
+    { "day %d", "%d. gün" },
+    { "Old month", "Eski ay" },
+    { "today", "bugün" },
 };
 // One pair per text: a missing one would shift every text after it.
 static_assert( sizeof( s_texts ) / sizeof( s_texts[0] ) == Language::TextCount, "a text pair per Language::Text" );
@@ -609,6 +640,71 @@ static const char *s_dayLetters[2][7] = { { "M", "T", "W", "T", "F", "S", "S" },
 const char *Language::dayLetter( int weekday )
 {
     return s_dayLetters[s_language][clampIndex( weekday, 7 )];
+}
+
+// In the order of Corners::Planet.
+const char *Language::planet( int planet )
+{
+    static const Text names[7] = { PlanetSaturn, PlanetJupiter, PlanetMars, Sun, PlanetVenus, PlanetMercury, Moon };
+    return planet >= 1 && planet <= 7 ? text( names[planet - 1] ) : "";
+}
+
+// By Language::MonthNames.
+static const char *s_calendarMonths[2][Language::MonthNamesCount][13] = {
+    { { "Muharram", "Safar", "Rabi I", "Rabi II", "Jumada I", "Jumada II", "Rajab", "Shaban", "Ramadan", "Shawwal", "Dhu Qadah",
+        "Dhu Hijjah", "" },
+      { "Farvardin", "Ordibehesht", "Khordad", "Tir", "Mordad", "Shahrivar", "Mehr", "Aban", "Azar", "Dey", "Bahman", "Esfand", "" },
+      { "Tishrei", "Cheshvan", "Kislev", "Tevet", "Shevat", "Adar", "Adar II", "Nisan", "Iyar", "Sivan", "Tammuz", "Av", "Elul" },
+      { "Chaitra", "Vaishakha", "Jyaistha", "Ashadha", "Shravana", "Bhadra", "Ashwin", "Kartika", "Agrahayana", "Pausha", "Magha",
+        "Phalguna", "" },
+      { "Meskerem", "Tikimt", "Hidar", "Tahsas", "Tir", "Yekatit", "Megabit", "Miyazya", "Ginbot", "Sene", "Hamle", "Nehase",
+        "Pagume" },
+      // Folk names, the same in both languages.
+      { "Zemheri", "Gücük", "Mart", "Abrul", "Mayıs", "Kiraz", "Orak", "Harman", "İlkgüz", "Ortagüz", "Koç", "Karakış", "" } },
+    { { "Muharrem", "Safer", "R.evvel", "R.ahir", "C.evvel", "C.ahir", "Recep", "Şaban", "Ramazan", "Şevval", "Zilkade", "Zilhicce",
+        "" },
+      { "Ferverdin", "Ordibeheşt", "Hordad", "Tir", "Mordad", "Şehriver", "Mihr", "Aban", "Azer", "Dey", "Behmen", "Esfend", "" },
+      { "Tişri", "Heşvan", "Kislev", "Tevet", "Şevat", "Adar", "Adar II", "Nisan", "İyar", "Sivan", "Tammuz", "Av", "Elul" },
+      { "Chaitra", "Vaishakha", "Jyaistha", "Ashadha", "Shravana", "Bhadra", "Ashwin", "Kartika", "Agrahayana", "Pausha", "Magha",
+        "Phalguna", "" },
+      { "Meskerem", "Tikimt", "Hidar", "Tahsas", "Tir", "Yekatit", "Megabit", "Miyazya", "Ginbot", "Sene", "Hamle", "Nehase",
+        "Pagume" },
+      { "Zemheri", "Gücük", "Mart", "Abrul", "Mayıs", "Kiraz", "Orak", "Harman", "İlkgüz", "Ortagüz", "Koç", "Karakış", "" } } };
+
+const char *Language::calendarMonth( MonthNames names, int month )
+{
+    return s_calendarMonths[s_language][names][clampIndex( month - 1, 13 )];
+}
+
+static const char *s_yearAnimals[2][12] = {
+    { "Rat", "Ox", "Tiger", "Rabbit", "Dragon", "Snake", "Horse", "Sheep", "Monkey", "Rooster", "Dog", "Pig" },
+    { "Sıçan", "Sığır", "Pars", "Tavşan", "Ejder", "Yılan", "At", "Koyun", "Maymun", "Tavuk", "Köpek", "Domuz" } };
+
+const char *Language::yearAnimal( int animal )
+{
+    return s_yearAnimals[s_language][clampIndex( animal, 12 )];
+}
+
+void Language::elementAnimal( char *text, size_t size, int element, int animal )
+{
+    static const char *elements[2][5] = { { "Wood", "Fire", "Earth", "Metal", "Water" }, { "Ağaç", "Ateş", "Toprak", "Metal", "Su" } };
+    // Turkish joins the two with a possessive ending.
+    static const char *turkish[12] = { "Sıçanı", "Sığırı", "Parsı", "Tavşanı", "Ejderi", "Yılanı",
+                                       "Atı",    "Koyunu", "Maymunu", "Tavuğu",  "Köpeği", "Domuzu" };
+    snprintf( text, size, "%s %s", elements[s_language][clampIndex( element, 5 )],
+              s_language == Turkish ? turkish[clampIndex( animal, 12 )] : yearAnimal( animal ) );
+}
+
+// By Calendars::FolkItem, at most 13 letters.
+static const char *s_folkItems[2][17] = {
+    { "Hizir days", "Kasim days", "Solstice", "Dog days", "Vintage", "Indian summer", "Zemheri", "Hamsin", "Cemre: air", "Cemre: water",
+      "Storks return", "Cemre: earth", "Vine pruning", "Crones' cold", "Nowruz", "Sitte-i sevir", "Hidirellez" },
+    { "Hızır günleri", "Kasım günleri", "Gün dönümü", "Eyyamıbahur", "Bağ bozumu", "Pastırma yazı", "Zemheri", "Hamsin", "Cemre: hava",
+      "Cemre: su", "Leylekler", "Cemre: toprak", "Bağ budama", "Kocakarı", "Nevruz", "Sitte-i sevir", "Hıdırellez" } };
+
+const char *Language::folkItem( int item )
+{
+    return s_folkItems[s_language][clampIndex( item, 17 )];
 }
 
 // Alarms::Event, short enough for a row with an offset ("Gün batımı -120").

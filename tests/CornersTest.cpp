@@ -394,6 +394,34 @@ int main()
             }
         }
     }
+    // From hour to hour through a day and two nights: no gap, the numbers and the planets in turn.
+    {
+        const Corners::Input in = Corners::fromSky( Sky::computeDay( dayNumber( 2026, 6, 21 ), offsetMinutes, istanbul, Hijri::Diyanet ) );
+        const int64_t offset = offsetMinutes * 60;
+        Corners::PlanetHour hour = {};
+        bool good = Corners::planetHour( in, in.sun.times[1], offset, hour ) && hour.number == 1 && !hour.day;
+        for ( int i = 1; i < 48 && good; ++i ) {
+            const Corners::PlanetHour before = hour;
+            good = Corners::planetHour( in, before.end, offset, hour ) && hour.start == before.end && hour.end > hour.start &&
+                   hour.number == before.number % 12 + 1 && hour.day == ( hour.number == 1 ? !before.day : before.day ) &&
+                   hour.planet == before.planet % 7 + 1;
+            Corners::PlanetHour back = {};
+            good = good && Corners::planetHour( in, hour.start - 1, offset, back ) && back.start == before.start;
+        }
+        ++s_checks;
+        if ( !good ) {
+            ++s_failures;
+            printf( "FAIL the planetary hours in turn, at %s %d\n", hour.day ? "day" : "night", hour.number );
+        }
+        // Mock-up, 21 June 2026 19:19: the 11th hour of the day, the Moon's, from 18:08.
+        ++s_checks;
+        const int64_t now = static_cast<int64_t>( dayNumber( 2026, 6, 21 ) ) * 86400 + 19 * 3600 + 19 * 60 - offset;
+        if ( !Corners::planetHour( in, now, offset, hour ) || !hour.day || hour.number != 11 || hour.planet != Corners::Moon ||
+             ( hour.start + offset ) % 86400 / 60 != 18 * 60 + 8 ) {
+            ++s_failures;
+            printf( "FAIL the planetary hour of the scene: %d, planet %d\n", hour.number, hour.planet );
+        }
+    }
     ++s_checks;
     if ( Corners::planetOfDay( 0 ) != Corners::Moon || Corners::planetOfDay( 5 ) != Corners::Saturn || Corners::planetOfDay( 6 ) != Corners::Sun ||
          Corners::planetOfHour( {}, 0, 0 ) != Corners::UnknownPlanet ) {

@@ -100,6 +100,7 @@ enum Page
                     // emergency card (ToolPages)
     ObservingPage,  // polar alignment ... nautical almanac, astrolabe, aiming (ObservingPages)
     CyclePage,      // the menstrual cycle, locked by an optional PIN (CyclePages)
+    CalendarPage,   // other calendars, the animals, planetary and old hours (CalendarPages)
     PageCount
 };
 
@@ -136,6 +137,8 @@ static const Language::Text s_observingParts[ObservingPages::PartCount] = {
 static const Language::Text s_cycleParts[CyclePages::PartCount] = {
     Language::PartCycleSpiral, Language::PartCycleCalendar, Language::PartCycleHistory, Language::PartCycleMoon,
     Language::PartPregnancy,   Language::PartHayiz,         Language::PartCycleSettings };
+static const Language::Text s_calendarParts[CalendarPages::PartCount] = {
+    Language::PartToday, Language::PartAnimals, Language::PartPlanetHours, Language::PartOldHours, Language::PartFolk };
 static const Language::Text s_settingsParts[SettingsPartCount] = {
     Language::PartSettings, Language::PartMoreSettings, Language::PartSetupInfo,
 #if CONFIG_WATCH_SETUP_PORTAL
@@ -159,7 +162,8 @@ static const PageEntry s_pageEntries[PageCount] = {
     { Language::ToolsPageName, s_toolsParts, ToolPages::PartCount, Settings::ToolsOrder, Settings::ToolsHidden },
     { Language::ObservingPageName, s_observingParts, ObservingPages::PartCount, Settings::ObservingOrder,
       Settings::ObservingHidden },
-    { Language::CyclePageName, s_cycleParts, CyclePages::PartCount, Settings::CycleOrder, Settings::CycleHidden } };
+    { Language::CyclePageName, s_cycleParts, CyclePages::PartCount, Settings::CycleOrder, Settings::CycleHidden },
+    { Language::CalendarPageName, s_calendarParts, CalendarPages::PartCount, Settings::CalendarOrder, Settings::CalendarHidden } };
 
 // The page and part last opened from the launcher, for the App tile: kept over the always-on
 // wakes in RTC memory and lost at power-off (then the clock page's first part shown; -1).
@@ -234,6 +238,9 @@ struct Shot
     { "cycle-pregnancy", CyclePage, CyclePages::PregnancyPart }, { "cycle-hayiz", CyclePage, CyclePages::HayizPart },
     { "cycle-settings", CyclePage, CyclePages::SettingsPart },
     { "tide", InfoPage, Display::InfoTide },
+    { "calendars", CalendarPage, CalendarPages::TodayPart }, { "animals", CalendarPage, CalendarPages::AnimalsPart },
+    { "planet-hours", CalendarPage, CalendarPages::PlanetHoursPart }, { "old-hours", CalendarPage, CalendarPages::OldHoursPart },
+    { "folk", CalendarPage, CalendarPages::FolkPart },
 };
 [[maybe_unused]] static const int s_shotCount = sizeof( s_shots ) / sizeof( s_shots[0] );
 
@@ -739,6 +746,9 @@ StackPage &Display::stack( int page )
     if ( page == CyclePage ) {
         return m_cycle.stack();
     }
+    if ( page == CalendarPage ) {
+        return m_calendars.stack();
+    }
     return m_settingsPage;
 }
 
@@ -788,6 +798,10 @@ void Display::ensureApp()
         m_cycle.build( m_tiles[AppTile], *m_cycleLog, onCycleChanged, this );
         m_cycle.update( m_localTime.year > 0 ? Dates::dayNumber( m_localTime.year, m_localTime.month, m_localTime.day ) : 0,
                         m_timeValid, m_red );
+        applyOrders();
+    } else if ( page == CalendarPage ) {
+        m_calendars.build( m_tiles[AppTile] );
+        showCalendars();
         applyOrders();
     } else {
         buildSettingsPage();
@@ -855,6 +869,8 @@ void Display::freeApp()
         m_observing.forget();
     } else if ( page == CyclePage ) {
         m_cycle.forget();
+    } else if ( page == CalendarPage ) {
+        m_calendars.forget();
     } else if ( page == InfoPage ) {
         m_info.forget();
         m_sky.forget();
@@ -1359,6 +1375,13 @@ void Display::applySetup()
     }
 }
 
+void Display::showCalendars()
+{
+    if ( m_haveSky && m_appPage == CalendarPage ) {
+        m_calendars.show( { m_now.time, m_offsetMinutes, m_hijri, m_located, Corners::fromSky( m_day ) } );
+    }
+}
+
 void Display::showSky( const Sky::Day &day, const Sky::Now &now, const Astronomy::Observer &observer,
                        int utcOffsetMinutes, const FaceTable &table, bool located )
 {
@@ -1378,6 +1401,7 @@ void Display::showSky( const Sky::Day &day, const Sky::Now &now, const Astronomy
     m_offsetMinutes = utcOffsetMinutes;
     m_haveSky = true;
     m_located = located;
+    showCalendars();
     m_moonPercent = static_cast<int>( day.phase.illumination * 100 + 0.5 );
     m_waxing = day.phase.elongation < 180;
     m_face.setMoon( m_moonPercent, m_waxing );

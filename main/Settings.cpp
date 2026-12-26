@@ -122,6 +122,8 @@ static const ItemInfo s_items[Settings::ItemCount] = {
     { "raise_wake", 0, 4, { 0, 1, 2, 3 }, 0, 0 },
     { "power_sound", 1, 2, { 1, 0 }, 0, 0 },
     { "hijri_sunset", 1, 2, { 1, 0 }, 0, 0 },
+    { "cal_order", 0, 0, {}, 0, 16777215 },
+    { "cal_hidden", 0, 0, {}, 0, 255 },
 };
 
 static int indexOf( const ItemInfo &info, int value )

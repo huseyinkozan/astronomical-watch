@@ -83,6 +83,8 @@ public:
         RaiseWake,       // a raised wrist shows the time: 0 off, 1 low, 2 medium, 3 high sensitivity
         PowerSound,      // 1: a short sound at power-on and at the power-off by a held PWR (Ringer::chime)
         HijriSunset,     // 1: the Hijri day begins at sunset, 0: at midnight (FaceTable::hijri)
+        CalendarOrder,   // the calendar page's parts (PartOrder)
+        CalendarHidden,
         ItemCount
     };
 

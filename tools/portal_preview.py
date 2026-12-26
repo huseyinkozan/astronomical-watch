@@ -31,7 +31,7 @@ STATE = {
     'bootCounter': 1,
     'scopeFocal': 1000, 'scopeAperture': 125, 'ep1Focal': 250, 'ep1Field': 52, 'ep2Focal': 100, 'ep2Field': 52,
     'ep3Focal': 0, 'ep3Field': 52, 'ep4Focal': 0, 'ep4Field': 52, 'camFocal': 24, 'camFNumber': 28, 'camSensor': 1,
-    'baseShutter': 7, 'ndStops': 10, 'trailMinutes': 60, 'trailInterval': 30, 'satLon': 420, 'tideInterval': -1, 'raiseWake': 0, 'powerSound': 1, 'hijriSunset': 1,
+    'baseShutter': 7, 'ndStops': 10, 'trailMinutes': 60, 'trailInterval': 30, 'satLon': 420, 'tideInterval': -1, 'raiseWake': 0, 'powerSound': 1, 'hijriSunset': 1, 'calendarOrder': 0, 'calendarHidden': 0,
     'version': 'preview', 'battery': 80, 'usb': 0, 'updateMin': 30, 'coreDump': 0,
     'zone': 'Europe/Istanbul', 'place': 'Istanbul',
     'cities': [['London', 'Europe/London'], ['New York', 'America/New_York']],
