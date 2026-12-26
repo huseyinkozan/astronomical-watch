@@ -3,14 +3,15 @@
 #include "Fonts.h"
 #include "Language.h"
 #include "Panel.h"
+#include "Screen.h"
 #include "Styles.h"
 
-static const int s_centreY = 215;
+static const int s_centreY = Screen::fit( 215, 150 );
 static const int s_ringSize = 212;  // with a black rim of 8 px outside the ring
 static const int s_ringWidth = 12;
 static const int s_symbolSize = 64;
 static const int s_symbolWidth = 7;
-static const int s_textTop = 326;
+static const int s_textTop = Screen::fit( 326, 266 );
 static const int s_textStep = 38;
 
 static lv_obj_t *createArc( lv_obj_t *parent, int size, int width )

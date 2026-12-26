@@ -8,6 +8,7 @@
 #include "Almanac.h"
 #include "Fonts.h"
 #include "Language.h"
+#include "Screen.h"
 #include "Selection.h"
 #include "Magnetic.h"
 #include "Styles.h"
@@ -39,9 +40,9 @@ static const int s_hintRow = 7;
 static const uint32_t s_dimColour = 0x5A5A5A;
 static const int64_t s_dayS = 86400;
 // The tap areas: the almanac's whole part; the aiming part's title row and the row under it.
-static const int s_tapTop = 40;
-static const int s_titleTapHeight = 54;
-static const int s_satelliteTapHeight = 46;
+static const int s_tapTop = Screen::fit( 40, 24 );
+static const int s_titleTapHeight = Screen::fit( 54, 44 );
+static const int s_satelliteTapHeight = Screen::fit( 46, 40 );
 
 static const Language::Text s_bodyNames[Almanac::BodyCount] = { Language::Sun, Language::Moon,
                                                                 Language::PlanetVenus, Language::PlanetMars,
@@ -57,9 +58,9 @@ static TablePart::Layout layout( bool almanac )
         result.kinds[i] = i >= first && i <= 6 ? TablePart::OneValue : TablePart::Line;
     }
     // As the eyepiece and photo parts (OpticsParts).
-    result.top = 52;
+    result.top = Screen::fit( 52, 30 );
     result.titleGap = 0;
-    result.pitch = 46;
+    result.pitch = Screen::fit( 46, 40 );
     result.nameX = 40;
     // The almanac's values are the longer ("K 23° 26.2'"), the aiming part's names.
     result.nameWidth = almanac ? 150 : 220;

@@ -8,9 +8,10 @@
 #include "Language.h"
 #include "ListPickerRules.h"
 #include "Panel.h"
+#include "Screen.h"
 #include "Styles.h"
 
-// Mock F: rows of 52 px, 7 px apart, between the name (to y 44) and Cancel (from y 404).
+// Mock F: rows of 52 px, 7 px apart, between the name (to y 44) and Cancel (from y 404); five of them in the turned picture.
 // A list with a text wider than this (font 26) takes the 18 px font ("Yıldız izi olmadan", a
 // satellite with its longitude); the check's room on the left moves the present value's text right.
 static const int s_textRoom = 220;
@@ -26,13 +27,13 @@ static bool fits( const char *text )
     return characters * lv_font_get_glyph_width( &jetbrains_mono_26, 'M', 0 ) <= s_textRoom;
 }
 static const int s_listTop = 44;
-static const int s_listHeight = 354;
+static const int s_listHeight = Screen::fit( 354, 295 );
 static const int s_rowHeight = 52;
 static const int s_rowPitch = 59;
 static const int s_rowWidth = 306;
-static const int s_cancelTop = 406;
+static const int s_cancelTop = Screen::fit( 406, 348 );
 static const int s_cancelWidth = 170;
-static const int s_cancelHeight = 50;
+static const int s_cancelHeight = Screen::fit( 50, 46 );
 
 // The back chevron's tap zone, as the pages' (Display::addBackButton): the left edge's middle.
 static const int s_backWidth = 40;

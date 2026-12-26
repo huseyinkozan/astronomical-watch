@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "CycleLayout.h"
 #include "CycleStore.h"
 #include "Dates.h"
 #include "Fonts.h"
@@ -37,11 +38,6 @@ static int64_t clockSeconds()
 }
 static const int64_t s_normalShowUs = 4000000;
 static const int64_t s_confirmUs = 3000000;
-// The "?" that opens the legend, at the spiral part's top right inside the corner gauge.
-static const int s_helpX = 342;
-static const int s_helpY = 76;
-// The keypad under the PIN's title and dots.
-static const int s_keypadY = 150;
 
 void CyclePages::build( lv_obj_t *tile, CycleLog &log, void ( *onChange )( void *user ), void *user )
 {
@@ -53,6 +49,9 @@ void CyclePages::build( lv_obj_t *tile, CycleLog &log, void ( *onChange )( void 
     for ( int i = 0; i < PartCount; ++i ) {
         lv_obj_t *part = m_stack.part( i );
         lv_obj_set_style_pad_all( part, 0, 0 );
+        // The whole screen: the drawings keep to their own column (CycleLayout).
+        lv_obj_set_x( part, 0 );
+        lv_obj_set_width( part, Panel::WIDTH );
         lv_obj_t *object = lv_obj_create( part );
         lv_obj_remove_style_all( object );
         lv_obj_set_size( object, Panel::WIDTH, Panel::HEIGHT );
@@ -387,7 +386,8 @@ void CyclePages::onOverlayTouch( lv_event_t *event )
 void CyclePages::tapPart( int part, const lv_point_t &point )
 {
     // With the clock before the newest entry only the settings part's delete row works.
-    const bool deleteRow = part == SettingsPart && point.y >= 80 + 5 * 64 && point.y < 80 + 6 * 64;
+    const bool deleteRow = part == SettingsPart && point.y >= CycleLayout::RowTop + 5 * CycleLayout::RowStep &&
+                           point.y < CycleLayout::RowTop + 6 * CycleLayout::RowStep;
     if ( !unlocked() || !m_timeValid || ( !interactive() && !deleteRow ) ) {
         return;
     }
@@ -397,12 +397,12 @@ void CyclePages::tapPart( int part, const lv_point_t &point )
         float angle = 0;
         spiralPoint( 0, 0, x, y, angle );
         // Today's box, or the day's number in the middle (the larger target): today's entry.
-        const bool middle = abs( point.x - Panel::WIDTH / 2 ) <= 55 && abs( point.y - 236 ) <= 55;
+        const bool middle = abs( point.x - CycleLayout::SpiralX ) <= 55 && abs( point.y - CycleLayout::SpiralY ) <= 55;
         if ( middle || ( abs( point.x - x ) <= 22 && abs( point.y - y ) <= 22 ) ) {
             openEntry( m_today );
-        } else if ( abs( point.x - s_helpX ) <= 24 && abs( point.y - s_helpY ) <= 24 ) {
+        } else if ( abs( point.x - CycleLayout::HelpX ) <= 24 && abs( point.y - CycleLayout::HelpY ) <= 24 ) {
             openOverlay( LegendOverlay );
-        } else if ( point.y >= 440 ) {
+        } else if ( Screen::Landscape ? point.x >= CycleLayout::TextLeft : point.y >= 440 ) {
             m_normalUntilUs = esp_timer_get_time() + s_normalShowUs;
             openOverlay( NormalOverlay );
         }
@@ -412,10 +412,10 @@ void CyclePages::tapPart( int part, const lv_point_t &point )
             openEntry( day );
         }
     } else if ( part == SettingsPart ) {
-        // The rows from y 80, 64 px apart: PIN, change PIN, adolescent, first period, earlier
+        // The rows: PIN, change PIN, adolescent, first period, earlier
         // fasts, delete.
-        const int row = ( point.y - 80 ) / 64;
-        if ( point.y < 80 || row > 5 ) {
+        const int row = ( point.y - CycleLayout::RowTop ) / CycleLayout::RowStep;
+        if ( point.y < CycleLayout::RowTop || row > 5 ) {
             return;
         }
         if ( row == 0 ) {
@@ -502,22 +502,22 @@ void CyclePages::tapOverlay( const lv_point_t &point )
         return;
     }
     // The four flow keys, the intercourse and make-up fast keys, OK (CycleParts.cpp's layout).
-    if ( point.y >= 134 && point.y <= 222 ) {
-        const int key = ( point.x - 44 ) / 82;
-        if ( key >= 0 && key < 4 && point.x >= 44 ) {
+    if ( point.y >= CycleLayout::FlowTop && point.y <= CycleLayout::FlowBottom ) {
+        const int key = ( point.x - CycleLayout::FlowLeft ) / CycleLayout::FlowStep;
+        if ( key >= 0 && key < 4 && point.x >= CycleLayout::FlowLeft ) {
             m_entryValue = static_cast<uint8_t>( ( m_entryValue & ~CycleLog::FlowMask ) | key );
         }
-    } else if ( point.y >= 276 && point.y <= 350 ) {
+    } else if ( point.y >= CycleLayout::MarkTop && point.y <= CycleLayout::MarkBottom ) {
         const bool teen = m_state.teen;
         if ( point.x < Panel::WIDTH / 2 && !teen ) {
             m_entryValue ^= CycleLog::Intercourse;
         } else if ( point.x >= Panel::WIDTH / 2 && m_hayizShown ) {
             m_entryValue ^= CycleLog::MadeUpFast;
         }
-    } else if ( point.y >= 390 && point.y <= 450 && point.x < Panel::WIDTH / 2 ) {
+    } else if ( point.y >= CycleLayout::DoneTop && point.y <= CycleLayout::DoneBottom && point.x < Panel::WIDTH / 2 ) {
         closeOverlay();
         return;
-    } else if ( point.y >= 390 && point.y <= 450 ) {
+    } else if ( point.y >= CycleLayout::DoneTop && point.y <= CycleLayout::DoneBottom ) {
         // A log emptied meanwhile (the portal's delete) starts again at today.
         m_log->advance( m_today );
         m_log->set( m_entryDay, m_entryValue );
@@ -525,7 +525,7 @@ void CyclePages::tapOverlay( const lv_point_t &point )
         closeOverlay();
         save();
         return;
-    } else if ( point.y < 46 ) {
+    } else if ( point.y < Screen::fit( 46, 40 ) ) {
         closeOverlay();
         return;
     }
@@ -547,12 +547,12 @@ void CyclePages::openInput( Input input )
     m_pinWrong = false;
     m_pinHeader = lv_obj_create( m_overlay );
     lv_obj_remove_style_all( m_pinHeader );
-    lv_obj_set_size( m_pinHeader, Panel::WIDTH, s_keypadY - 4 );
+    lv_obj_set_size( m_pinHeader, Panel::WIDTH, CycleLayout::KeypadY - 4 );
     lv_obj_set_pos( m_pinHeader, 0, 0 );
     lv_obj_set_clickable( m_pinHeader, false );
     lv_obj_add_event_cb( m_pinHeader, onOverlayDraw, LV_EVENT_DRAW_MAIN, this );
     m_calculator = Calculator();
-    m_keypad.build( m_overlay, ( Panel::WIDTH - Keypad::Width ) / 2, s_keypadY, m_calculator, onKey, this );
+    m_keypad.build( m_overlay, ( Panel::WIDTH - Keypad::Width ) / 2, CycleLayout::KeypadY, m_calculator, onKey, this );
     if ( input == CheckPin ) {
         const int count = static_cast<int>( lv_obj_get_child_count( m_tile ) );
         for ( int i = 0; i < count; ++i ) {

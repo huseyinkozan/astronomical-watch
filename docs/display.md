@@ -22,6 +22,31 @@ is held (its direction chosen) mirrors the picture along it instead of ending ac
 also in the portal; both directions turn it around): the panel's own MADCTL bits, the touch points mirrored to
 match (docs/hardware.md, Display).
 
+## The turned picture (a build variant)
+
+For the new case (`docs/case.md`) the picture lies along the arm, 502 x 410. The owner's choice (2026-12-26): a build
+of its own with its own install file (`configs/landscape`, `CONFIG_WATCH_LANDSCAPE`), not a setting; the upright
+build stays as it is.
+
+```bash
+idf.py -B build-turned -D SDKCONFIG=build-turned/sdkconfig \
+       -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;configs/landscape" build
+```
+
+- The panel cannot swap its axes (MADCTL has only MX and MY), so the picture is turned in software: LVGL's display
+  rotation band by band in active mode, `Panel::draw` on the always-on face. Picture (x, y) is panel (y, 501 - x).
+  A swipe's frame takes 116 ms instead of 109 (development build at -O2), the heap has 10 KB less.
+- `lv_display_set_rotation` needs the LVGL lock: without it the start crashed now and then.
+- 270 degrees (the strap the other way round) is the turned build with Settings::Mirror 3; no option of its own. The
+  mirror setting stays in the picture's terms, `applyMirror` swaps the panel's bits.
+- `Motion` gives its readings in the picture's axes, so Raise, the level and the sights need to know nothing of it.
+- The face page's texts keep their slots; only the default faces have fewer of them.
+- Pages: a part keeps its 410 px width as a column in the middle (`StackPage::PartWidth`); heights that differ are
+  written as `Screen::fit( upright, turned )`. The keypad's keys are 50 px high instead of 58, the tables' rows 34
+  apart instead of 38; the converter's hint and the astrolabe's are left out. The cycle page draws on the whole
+  screen, its shared places in `CycleLayout.h`, the spiral on the left and its texts on the right.
+- A new page or part is checked in both builds.
+
 ## Red night mode
 
 Red night mode (Settings::NightMode, Auto by default, on the settings page and in the portal): from civil dusk

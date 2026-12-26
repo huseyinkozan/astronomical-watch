@@ -8,6 +8,7 @@
 #include "Dates.h"
 #include "Fonts.h"
 #include "Language.h"
+#include "Screen.h"
 #include "Styles.h"
 #include "esp_attr.h"
 // The layer's clip area: the list draws only the rows the band shows.
@@ -23,11 +24,11 @@ RTC_DATA_ATTR static bool s_inverted = true;
 
 // Reticle (part coordinates): its centre and the ring the star sits on.
 static const int s_reticleX = 205;
-static const int s_reticleY = 200;
+static const int s_reticleY = Screen::fit( 200, 164 );
 static const int s_ringPx = 116;
 static const int s_numberPx = 92;
-static const int s_tapTop = 40;
-static const int s_tapHeight = 400;
+static const int s_tapTop = Screen::fit( 40, 28 );
+static const int s_tapHeight = Screen::fit( 400, 360 );
 // The night's bar: 16:00 to 08:00 local over 300 px.
 static const int s_barX = 50;
 static const int s_barY = 96;
@@ -38,8 +39,8 @@ static const int s_barHours = 16;
 // The Milky Way computation waits until the part has slid in.
 static const int s_milkyDelayMs = 400;
 // Deep-sky list: under the title, rows of two lines.
-static const int s_listTop = 80;
-static const int s_listHeight = 378;
+static const int s_listTop = Screen::fit( 80, 64 );
+static const int s_listHeight = Screen::fit( 378, 316 );
 static const int s_rowX = 40;
 static const int s_rowWidth = 330;
 static const int s_rowPitch = 80;
@@ -114,9 +115,9 @@ void SkyParts::build( lv_obj_t *polar, lv_obj_t *milkyWay, lv_obj_t *deepSky, St
     lv_obj_set_size( tap, LV_PCT( 100 ), s_tapHeight );
     lv_obj_set_scrollable( tap, false );
     lv_obj_add_event_cb( tap, onPolarTap, LV_EVENT_CLICKED, this );
-    m_poleRows[0] = label( polar, lv_color_white(), 336 );
-    m_poleRows[1] = label( polar, s_grey, 370 );
-    m_poleRows[2] = label( polar, s_dim, 404 );
+    m_poleRows[0] = label( polar, lv_color_white(), Screen::fit( 336, 292 ) );
+    m_poleRows[1] = label( polar, s_grey, Screen::fit( 370, 322 ) );
+    m_poleRows[2] = label( polar, s_dim, Screen::fit( 404, 352 ) );
 
     // Milky Way window.
     m_milkyTitle = label( milkyWay, s_grey, 44 );
@@ -134,7 +135,7 @@ void SkyParts::build( lv_obj_t *polar, lv_obj_t *milkyWay, lv_obj_t *deepSky, St
     m_entries = static_cast<Messier::Entry *>( lv_malloc( sizeof( Messier::Entry ) * Messier::Count ) );
     m_entryCount = 0;
     m_listMinute = -1;
-    m_deepTitle = label( deepSky, s_grey, 44 );
+    m_deepTitle = label( deepSky, s_grey, Screen::fit( 44, 30 ) );
     m_deepNone = label( deepSky, s_grey, 200 );
     m_list = lv_obj_create( deepSky );
     lv_obj_remove_style_all( m_list );

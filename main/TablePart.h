@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Screen.h"
 #include "TableText.h"
 #include "lvgl.h"
 
@@ -16,6 +17,11 @@ public:
         OneValue,   // the name, then one value over both value columns
         Line,       // one centred line over the whole width
     };
+
+    // The centred tables: from one row to the next, and the tallest one (the title and nine rows),
+    // clear of the lower corners.
+    static const int Pitch = Screen::fit( 38, 34 );
+    static const int MaxHeight = 32 + 9 * Pitch;
 
     struct Layout
     {

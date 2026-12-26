@@ -17,4 +17,10 @@ public:
     static constexpr int Width = 410;
     static constexpr int Height = 502;
 #endif
+
+    // A place or size on a page: `upright`, or `turned` in the turned picture.
+    static constexpr int fit( int upright, int turned )
+    {
+        return Landscape ? turned : upright;
+    }
 };

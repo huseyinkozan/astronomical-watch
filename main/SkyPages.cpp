@@ -1,4 +1,5 @@
 #include "SkyPages.h"
+#include "Screen.h"
 #include "Styles.h"
 #include "Fonts.h"
 #include "Language.h"
@@ -11,14 +12,15 @@
 #include <ctime>
 
 static const int s_compassCentreX = 205;
-static const int s_compassCentreY = 230;
+static const int s_compassCentreY = Screen::fit( 230, 198 );
 static const int s_arrowLength = 110;
 
 
 // The columns of today's label rows: a 160 px name and two 105 px values, centred. A long place
 // may wrap onto a second line while the column stays within the tallest table (the title and
 // nine rows), clear of the lower corners.
-static const TablePart::Layout s_tableLayout = { nullptr, 0, {}, -1, 38, 38, 20, 160, 180, 105, 0, 32 + 9 * 38 };
+static const TablePart::Layout s_tableLayout = { nullptr, 0, {}, -1, TablePart::Pitch, TablePart::Pitch, 20, 160, 180, 105, 0,
+                                                 TablePart::MaxHeight };
 static const uint32_t s_amberRgb = 0xFFB040;
 // The prayer table's rows after the six times.
 static const int s_kerahatRow = Sky::PrayerCount;
@@ -125,15 +127,15 @@ void SkyPages::build( lv_obj_t *sunPage, lv_obj_t *twilightPage, lv_obj_t *praye
         TablePart::Layout layout = tableLayout( Language::text( Language::PartTide ), 6, tideKinds );
         // The title where the other parts have theirs (under the page's name), the curve below
         // it clear of the upper corner gauges, the rows below the curve.
-        layout.top = 60;
-        layout.titleGap = 160;
+        layout.top = Screen::fit( 60, 28 );
+        layout.titleGap = Screen::fit( 160, 138 );
         layout.pitch = 34;
         m_tide.text().setColours( 5, TableText::Grey, TableText::Grey );
         m_tide.build( tidePage, layout );
         m_tideCurve = lv_obj_create( tidePage );
         lv_obj_remove_style_all( m_tideCurve );
-        lv_obj_set_pos( m_tideCurve, 40, 98 );
-        lv_obj_set_size( m_tideCurve, 330, 112 );
+        lv_obj_set_pos( m_tideCurve, 40, Screen::fit( 98, 62 ) );
+        lv_obj_set_size( m_tideCurve, 330, Screen::fit( 112, 100 ) );
         lv_obj_set_clickable( m_tideCurve, false );
         lv_obj_add_event_cb( m_tideCurve, onDrawTideCurve, LV_EVENT_DRAW_MAIN, this );
         m_tideMessage = lv_label_create( tidePage );
@@ -221,7 +223,7 @@ void SkyPages::build( lv_obj_t *sunPage, lv_obj_t *twilightPage, lv_obj_t *praye
     lv_obj_t *heading = lv_label_create( compassPage );
     Styles::text( heading, &jetbrains_mono_26, lv_color_hex( 0xA0A0A0 ) );
     lv_label_set_text( heading, Language::text( Language::SunCompass ) );
-    lv_obj_align( heading, LV_ALIGN_TOP_MID, 0, 40 );
+    lv_obj_align( heading, LV_ALIGN_TOP_MID, 0, Screen::fit( 40, 28 ) );
     m_compassArrow = lv_line_create( compassPage );
     lv_obj_set_style_line_width( m_compassArrow, 8, 0 );
     lv_obj_set_style_line_color( m_compassArrow, lv_color_white(), 0 );
@@ -232,7 +234,7 @@ void SkyPages::build( lv_obj_t *sunPage, lv_obj_t *twilightPage, lv_obj_t *praye
     m_compassText = lv_label_create( compassPage );
     Styles::text( m_compassText, &jetbrains_mono_26, lv_color_hex( 0xA0A0A0 ) );
     Styles::centred( m_compassText );
-    lv_obj_align( m_compassText, LV_ALIGN_BOTTOM_MID, 0, -40 );
+    lv_obj_align( m_compassText, LV_ALIGN_BOTTOM_MID, 0, Screen::fit( -40, -18 ) );
 }
 
 // An event's local time in a cell.

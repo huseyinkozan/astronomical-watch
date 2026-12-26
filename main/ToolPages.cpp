@@ -10,6 +10,7 @@
 #include "Morse.h"
 #include "Panel.h"
 #include "Ringer.h"
+#include "Screen.h"
 #include "Styles.h"
 #include "Units.h"
 #include "esp_attr.h"
@@ -75,12 +76,12 @@ RTC_DATA_ATTR static Calculator s_calculator;
 
 // The display over the keys (parts' coordinates: 12 px above the screen's, StackPage::HeaderPad):
 // the value in 48 px with its right edge at x 360, under it the angle unit and the text typed,
-// whose descenders ("(") end above the keys (screen y 140).
-static const int s_displayRight = 360 - Panel::WIDTH;
-static const int s_valueY = 36;
-static const int s_textY = 88;
+// whose descenders ("(") end above the keys (screen y 140, 116 turned).
+static const int s_displayRight = 360 - StackPage::PartWidth;
+static const int s_valueY = Screen::fit( 36, 20 );
+static const int s_textY = Screen::fit( 88, 68 );
 static const int s_keypadX = 40;
-static const int s_keypadY = 128;
+static const int s_keypadY = Screen::fit( 128, 104 );
 // Characters that fit: 48 px between the upper corner gauges, 26 px right of "DEG".
 static const int s_valueChars = 11;
 static const int s_textChars = 15;
@@ -96,9 +97,11 @@ RTC_DATA_ATTR static int s_kind = Units::AngleTime;
 RTC_DATA_ATTR static int s_kindUnit[Units::CategoryCount] = { Units::Degrees, Units::AstronomicalUnits, Units::Celsius };
 RTC_DATA_ATTR static double s_kindValue[Units::CategoryCount] = { 187.5625, 1, 20 };
 // The rows: up to four values of 17 characters with their unit under them.
-static const int s_rowTop = 92;
-static const int s_rowStep = 74;
-static const int s_rowHeight = 70;
+static const int s_modeTop = Screen::fit( 36, 30 );  // the title buttons, of the level too
+static const int s_modeBottom = Screen::fit( 84, 74 );
+static const int s_rowTop = Screen::fit( 92, 80 );
+static const int s_rowStep = Screen::fit( 74, 71 );
+static const int s_rowHeight = Screen::fit( 70, 66 );
 static const int s_rowChars = 17;
 
 // The spirit level's modes and the sighting's inputs (metres above the eye, metres away), kept
@@ -115,11 +118,10 @@ static const Language::Text s_levelModeNames[LevelModeCount] = { Language::Level
 RTC_DATA_ATTR static int s_levelMode = LevelBubble;
 RTC_DATA_ATTR static double s_sightDistance = 20;
 RTC_DATA_ATTR static double s_sightHeight = 10;
-// The level's rings (part coordinates): centred at x 205, y 222, the outer one (45 degrees)
-// 110 px; the bubble 15 px.
+// The level's rings (part coordinates): the centre, the outer ring (45 degrees), the bubble.
 static const int s_dialX = 205;
-static const int s_dialY = 222;
-static const int s_dialRadius = 110;
+static const int s_dialY = Screen::fit( 222, 184 );
+static const int s_dialRadius = Screen::fit( 110, 102 );
 static const int s_bubbleRadius = 15;
 static const lv_color_t s_bubbleColour = LV_COLOR_MAKE( 0x40, 0xE0, 0x70 );
 static const lv_color_t s_bandColour = LV_COLOR_MAKE( 0x60, 0x40, 0x10 );
@@ -306,7 +308,10 @@ void ToolPages::onTick( lv_timer_t *timer )
 
 void ToolPages::buildTorch( lv_obj_t *part )
 {
-    // The whole screen, over the part's padding for the page name.
+    // The whole screen, over the part's padding for the page name and its narrower column.
+    lv_obj_set_x( part, 0 );
+    lv_obj_set_width( part, Panel::WIDTH );
+    const int left = ( Panel::WIDTH - StackPage::PartWidth ) / 2;
     lv_obj_set_style_pad_top( part, 0, 0 );
     m_torch = lv_obj_create( part );
     lv_obj_remove_style_all( m_torch );
@@ -321,18 +326,18 @@ void ToolPages::buildTorch( lv_obj_t *part )
     // The colour as the title, stepped by a tap like the other parts' titles: a held finger
     // hid the text under it. Where the stacked pages show their first row (screen y, the part has
     // no header padding here).
-    m_torchTitle = lv_obj_get_child( button( m_torch, s_left, StackPage::HeaderPad + 36, s_right, StackPage::HeaderPad + 84,
+    m_torchTitle = lv_obj_get_child( button( m_torch, left + s_left, StackPage::HeaderPad + 36, left + s_right, StackPage::HeaderPad + 84,
                                              "", onTorchTitle, this ), 0 );
     // Black text on the colour (an own style: it changes with the SOS flashes).
     m_torchHint = lv_label_create( m_torch );
     lv_obj_set_style_text_font( m_torchHint, &jetbrains_mono_26, 0 );
     lv_obj_set_style_text_align( m_torchHint, LV_TEXT_ALIGN_CENTER, 0 );
     lv_label_set_text( m_torchHint, Language::text( Language::TorchHint ) );
-    lv_obj_align( m_torchHint, LV_ALIGN_TOP_MID, 0, 150 );
+    lv_obj_align( m_torchHint, LV_ALIGN_TOP_MID, 0, Screen::fit( 150, 130 ) );
     m_torchStatus = lv_label_create( m_torch );
     lv_obj_set_style_text_font( m_torchStatus, &jetbrains_mono_26, 0 );
     lv_label_set_text( m_torchStatus, "" );
-    lv_obj_align( m_torchStatus, LV_ALIGN_TOP_MID, 0, 410 );
+    lv_obj_align( m_torchStatus, LV_ALIGN_TOP_MID, 0, Screen::fit( 410, 340 ) );
     showTorch();
 }
 
@@ -531,31 +536,33 @@ void ToolPages::buildCounter( lv_obj_t *part )
     lv_obj_t *area = lv_obj_create( part );
     lv_obj_remove_style_all( area );
     lv_obj_set_pos( area, s_left, 30 );
-    lv_obj_set_size( area, s_right - s_left, 170 );
+    lv_obj_set_size( area, s_right - s_left, Screen::fit( 170, 146 ) );
     lv_obj_set_scrollable( area, false );
     lv_obj_add_event_cb( area, onCountPressed, LV_EVENT_LONG_PRESSED, this );
     m_count = lv_label_create( part );
     lv_obj_set_style_text_font( m_count, &jetbrains_mono_light_90, 0 );
     lv_obj_align( m_count, LV_ALIGN_TOP_MID, 0, 30 );
     lv_obj_set_clickable( m_count, false );
-    m_goal = label( part, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, 0, 138, "" );
-    m_rate = label( part, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, 0, 170, "" );
+    m_goal = label( part, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, 0, Screen::fit( 138, 112 ), "" );
+    m_rate = label( part, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, 0, Screen::fit( 170, 142 ), "" );
 
     m_plusOne = lv_obj_create( part );
-    lv_obj_set_pos( m_plusOne, s_left, 210 );
-    lv_obj_set_size( m_plusOne, s_right - s_left, 104 );
+    lv_obj_set_pos( m_plusOne, s_left, Screen::fit( 210, 182 ) );
+    lv_obj_set_size( m_plusOne, s_right - s_left, Screen::fit( 104, 74 ) );
     lv_obj_set_scrollable( m_plusOne, false );
     lv_obj_set_press_lock( m_plusOne, false );
     Styles::accent( m_plusOne );
     lv_obj_add_event_cb( m_plusOne, onCounterButton, LV_EVENT_CLICKED, this );
     label( m_plusOne, &jetbrains_mono_48, lv_color_hex( Styles::Amber ), LV_ALIGN_CENTER, 0, 0, "+1" );
 
-    m_undo = button( part, s_left, 324, 150, 388, "", onCounterButton, this );
+    const int undoTop = Screen::fit( 324, 264 );
+    const int undoBottom = Screen::fit( 388, 316 );
+    m_undo = button( part, s_left, undoTop, 150, undoBottom, "", onCounterButton, this );
     lv_obj_add_event_cb( m_undo, onDrawUndo, LV_EVENT_DRAW_POST, nullptr );
-    m_target = button( part, 160, 324, s_right, 388, "", onCounterButton, this );
+    m_target = button( part, 160, undoTop, s_right, undoBottom, "", onCounterButton, this );
     m_targetLabel = lv_obj_get_child( m_target, 0 );
-    label( part, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, 398, Language::text( Language::CounterHint ) );
-    m_bootHint = label( part, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, 428, "BOOT: +1" );
+    label( part, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, Screen::fit( 398, 320 ), Language::text( Language::CounterHint ) );
+    m_bootHint = label( part, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, Screen::fit( 428, 350 ), "BOOT: +1" );
     showCounter();
 }
 
@@ -693,21 +700,21 @@ void ToolPages::buildRandom( lv_obj_t *part )
     // The drawing (dice, the coin's ring) and the tap area that rolls.
     m_randomArea = lv_obj_create( part );
     lv_obj_remove_style_all( m_randomArea );
-    lv_obj_set_pos( m_randomArea, 0, 40 );
-    lv_obj_set_size( m_randomArea, Panel::WIDTH, 260 );
+    lv_obj_set_pos( m_randomArea, 0, Screen::fit( 40, 28 ) );
+    lv_obj_set_size( m_randomArea, StackPage::PartWidth, Screen::fit( 260, 216 ) );
     lv_obj_set_scrollable( m_randomArea, false );
     lv_obj_add_event_cb( m_randomArea, onDrawRandom, LV_EVENT_DRAW_MAIN, this );
     lv_obj_add_event_cb( m_randomArea, onRandomEvent, LV_EVENT_CLICKED, this );
-    m_number = label( part, &jetbrains_mono_light_90, lv_color_white(), LV_ALIGN_TOP_MID, 0, 116, "" );
-    m_coin = label( part, &jetbrains_mono_48, lv_color_white(), LV_ALIGN_TOP_MID, 0, 140, "" );
+    m_number = label( part, &jetbrains_mono_light_90, lv_color_white(), LV_ALIGN_TOP_MID, 0, Screen::fit( 116, 96 ), "" );
+    m_coin = label( part, &jetbrains_mono_48, lv_color_white(), LV_ALIGN_TOP_MID, 0, Screen::fit( 140, 106 ), "" );
     const char *names[RandomModeCount] = { Language::text( Language::RandomDice ),
                                            Language::text( Language::RandomCoin ), "1-100" };
     for ( int i = 0; i < RandomModeCount; ++i ) {
         const int x = 30 + i * 123;
-        m_modes[i] = button( part, x, 316, x + 104, 380, names[i], onRandomEvent, this );
+        m_modes[i] = button( part, x, Screen::fit( 316, 252 ), x + 104, Screen::fit( 380, 306 ), names[i], onRandomEvent, this );
     }
-    label( part, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, 396, Language::text( Language::RandomHint ) );
-    m_diceHint = label( part, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, 426, Language::text( Language::DiceHint ) );
+    label( part, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, Screen::fit( 396, 314 ), Language::text( Language::RandomHint ) );
+    m_diceHint = label( part, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, Screen::fit( 426, 346 ), Language::text( Language::DiceHint ) );
     showRandom();
 }
 
@@ -895,22 +902,25 @@ void ToolPages::onCalculatorKey( void *user, Calculator::Key key )
 
 void ToolPages::buildConverter( lv_obj_t *part )
 {
-    m_kind = button( part, s_left, 36, s_right, 84, "", onConverterEvent, this );
+    m_kind = button( part, s_left, s_modeTop, s_right, s_modeBottom, "", onConverterEvent, this );
     m_kindLabel = lv_obj_get_child( m_kind, 0 );
     for ( int i = 0; i < 4; ++i ) {
         const int y = s_rowTop + i * s_rowStep;
         m_rows[i] = button( part, s_left, y, s_right, y + s_rowHeight, "", onConverterEvent, this );
         m_rowValues[i] = lv_obj_get_child( m_rows[i], 0 );
-        lv_obj_align( m_rowValues[i], LV_ALIGN_TOP_LEFT, 16, 4 );
-        m_rowUnits[i] = label( m_rows[i], &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_LEFT, 16, 34, "" );
+        lv_obj_align( m_rowValues[i], LV_ALIGN_TOP_LEFT, 16, Screen::fit( 4, 1 ) );
+        m_rowUnits[i] = label( m_rows[i], &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_LEFT, 16, Screen::fit( 34, 29 ), "" );
     }
-    lv_obj_t *hint = label( part, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, 390, Language::text( Language::ConvHint ) );
-    Styles::centred( hint );
+    // The turned picture has no room for it under four rows.
+    if ( !Screen::Landscape ) {
+        lv_obj_t *hint = label( part, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, 390, Language::text( Language::ConvHint ) );
+        Styles::centred( hint );
+    }
 
     // The entry: the calculator's display and keys over the whole part, hidden until a row is tapped.
     m_entry = lv_obj_create( part );
     lv_obj_remove_style_all( m_entry );
-    lv_obj_set_size( m_entry, Panel::WIDTH, Panel::HEIGHT - StackPage::HeaderPad );
+    lv_obj_set_size( m_entry, StackPage::PartWidth, Panel::HEIGHT - StackPage::HeaderPad );
     lv_obj_set_scrollable( m_entry, false );
     lv_obj_set_style_bg_color( m_entry, lv_color_black(), 0 );
     lv_obj_set_style_bg_opa( m_entry, LV_OPA_COVER, 0 );
@@ -1088,7 +1098,7 @@ static void formatTilt( double degrees, char *text, int size )
 
 void ToolPages::buildLevel( lv_obj_t *part )
 {
-    m_levelMode = button( part, s_left, 36, s_right, 84, "", onLevelEvent, this );
+    m_levelMode = button( part, s_left, s_modeTop, s_right, s_modeBottom, "", onLevelEvent, this );
     m_levelModeLabel = lv_obj_get_child( m_levelMode, 0 );
 
     // The level: the rings drawn by one object, the bubble moved over them (LVGL redraws only
@@ -1106,33 +1116,33 @@ void ToolPages::buildLevel( lv_obj_t *part )
     lv_obj_set_style_border_width( m_bubble, 3, 0 );
     lv_obj_set_style_border_color( m_bubble, s_bubbleColour, 0 );
     lv_obj_set_clickable( m_bubble, false );
-    m_levelAngles = label( part, &jetbrains_mono_26, lv_color_white(), LV_ALIGN_TOP_MID, 0, 340, "" );
-    m_levelSlope = label( part, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, 0, 374, "" );
-    m_levelHint = label( part, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, 408, Language::text( Language::LevelHint ) );
+    m_levelAngles = label( part, &jetbrains_mono_26, lv_color_white(), LV_ALIGN_TOP_MID, 0, Screen::fit( 340, 290 ), "" );
+    m_levelSlope = label( part, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, 0, Screen::fit( 374, 320 ), "" );
+    m_levelHint = label( part, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, Screen::fit( 408, 350 ), Language::text( Language::LevelHint ) );
 
     // Sighting: the edge's altitude (a tap holds it), the value entered and the answer.
     m_sightArea = lv_obj_create( part );
     lv_obj_remove_style_all( m_sightArea );
-    lv_obj_set_pos( m_sightArea, s_left, 92 );
-    lv_obj_set_size( m_sightArea, s_right - s_left, 108 );
+    lv_obj_set_pos( m_sightArea, s_left, Screen::fit( 92, 80 ) );
+    lv_obj_set_size( m_sightArea, s_right - s_left, Screen::fit( 108, 80 ) );
     lv_obj_set_scrollable( m_sightArea, false );
     lv_obj_add_event_cb( m_sightArea, onLevelEvent, LV_EVENT_PRESSED, this );
     lv_obj_add_event_cb( m_sightArea, onLevelEvent, LV_EVENT_CLICKED, this );
-    m_sightAngle = label( part, &jetbrains_mono_48, lv_color_white(), LV_ALIGN_TOP_MID, 0, 104, "" );
-    m_sightAngleLabel = label( part, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, 0, 160, "" );
-    m_sightInput = button( part, s_left, 206, s_right, 276, "", onLevelEvent, this );
+    m_sightAngle = label( part, &jetbrains_mono_48, lv_color_white(), LV_ALIGN_TOP_MID, 0, Screen::fit( 104, 76 ), "" );
+    m_sightAngleLabel = label( part, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, 0, Screen::fit( 160, 128 ), "" );
+    m_sightInput = button( part, s_left, Screen::fit( 206, 164 ), s_right, Screen::fit( 276, 234 ), "", onLevelEvent, this );
     m_sightInputValue = lv_obj_get_child( m_sightInput, 0 );
     lv_obj_align( m_sightInputValue, LV_ALIGN_TOP_LEFT, 16, 4 );
     m_sightInputLabel = label( m_sightInput, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_LEFT, 16, 34, "" );
-    m_sightResult = label( part, &jetbrains_mono_48, lv_color_hex( Styles::Amber ), LV_ALIGN_TOP_MID, 0, 290, "" );
-    m_sightResultLabel = label( part, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, 0, 346, "" );
-    m_sightHint = label( part, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, 386, Language::text( Language::SightHint ) );
+    m_sightResult = label( part, &jetbrains_mono_48, lv_color_hex( Styles::Amber ), LV_ALIGN_TOP_MID, 0, Screen::fit( 290, 236 ), "" );
+    m_sightResultLabel = label( part, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, 0, Screen::fit( 346, 288 ), "" );
+    m_sightHint = label( part, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, Screen::fit( 386, 322 ), Language::text( Language::SightHint ) );
     Styles::centred( m_sightHint );
 
     // The entry of the distance or the height, over the whole part as the converter's.
     m_levelEntry = lv_obj_create( part );
     lv_obj_remove_style_all( m_levelEntry );
-    lv_obj_set_size( m_levelEntry, Panel::WIDTH, Panel::HEIGHT - StackPage::HeaderPad );
+    lv_obj_set_size( m_levelEntry, StackPage::PartWidth, Panel::HEIGHT - StackPage::HeaderPad );
     lv_obj_set_scrollable( m_levelEntry, false );
     lv_obj_set_style_bg_color( m_levelEntry, lv_color_black(), 0 );
     lv_obj_set_style_bg_opa( m_levelEntry, LV_OPA_COVER, 0 );

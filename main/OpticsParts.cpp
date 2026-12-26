@@ -6,6 +6,7 @@
 
 #include "Language.h"
 #include "Optics.h"
+#include "Screen.h"
 #include "Styles.h"
 #include "esp_attr.h"
 
@@ -25,7 +26,7 @@ static const int s_rowCount = 8;
 static const int s_hintRow = 7;
 static const uint32_t s_dimColour = 0x5A5A5A;
 // The photo part's tap area: its title and inputs.
-static const int s_titleTapHeight = 92;
+static const int s_titleTapHeight = Screen::fit( 92, 84 );
 
 static const Settings::Item s_eyepieceFocals[4] = { Settings::Eyepiece1Focal, Settings::Eyepiece2Focal,
                                                     Settings::Eyepiece3Focal, Settings::Eyepiece4Focal };
@@ -42,9 +43,9 @@ static TablePart::Layout layout( bool eyepiece )
         result.kinds[i] = i >= 2 && i <= lastValue ? TablePart::OneValue : TablePart::Line;
     }
     // Lower than the other parts' titles: the first line is the longest ("Teleskop 1000 mm f/6.3").
-    result.top = 52;
+    result.top = Screen::fit( 52, 30 );
     result.titleGap = 0;
-    result.pitch = 46;
+    result.pitch = Screen::fit( 46, 40 );
     result.nameX = 40;
     // The eyepiece's names are longer, the photo's values ("17dk 04sn").
     result.nameWidth = eyepiece ? 205 : 188;
@@ -57,7 +58,7 @@ static lv_obj_t *tapArea( lv_obj_t *part, int height, lv_event_cb_t onTap, void 
 {
     lv_obj_t *area = lv_obj_create( part );
     lv_obj_remove_style_all( area );
-    lv_obj_set_pos( area, 0, 40 );
+    lv_obj_set_pos( area, 0, Screen::fit( 40, 24 ) );
     lv_obj_set_size( area, LV_PCT( 100 ), height );
     lv_obj_set_scrollable( area, false );
     lv_obj_add_event_cb( area, onTap, LV_EVENT_CLICKED, user );

@@ -3,6 +3,7 @@
 #include "Dates.h"
 #include "Fonts.h"
 #include "Language.h"
+#include "Screen.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -31,7 +32,8 @@ static void buildTable( TablePart &table, lv_obj_t *part, Language::Text title, 
 {
     // The name's and the value's boxes share the whole width: their lengths differ from row to row,
     // and together they fit (23 letters).
-    TablePart::Layout layout = { Language::text( title ), rows, {}, -1, 38, 38, 20, 370, 20, 185, 0, 32 + 9 * 38 };
+    TablePart::Layout layout = { Language::text( title ), rows, {}, -1, TablePart::Pitch, TablePart::Pitch, 20, 370, 20, 185, 0,
+                                 TablePart::MaxHeight };
     for ( int i = 0; i < rows; ++i ) {
         layout.kinds[i] = TablePart::OneValue;
     }
@@ -200,7 +202,8 @@ void CalendarPages::onDrawAnimals( lv_event_t *event )
     const int left = area.x1;
     // The part starts under the page's name; the places are the screen's.
     const int top = area.y1 - StackPage::HeaderPad;
-    drawText( layer, left, top + 72, 410, Language::text( Language::PartAnimals ), TableText::Grey, LV_TEXT_ALIGN_CENTER );
+    const int centreY = top + Screen::fit( 264, 226 );
+    drawText( layer, left, top + Screen::fit( 72, 52 ), StackPage::PartWidth, Language::text( Language::PartAnimals ), TableText::Grey, LV_TEXT_ALIGN_CENTER );
     if ( self->m_animalValues[0][0] == '\0' ) {
         return;
     }
@@ -208,8 +211,8 @@ void CalendarPages::onDrawAnimals( lv_event_t *event )
     // The Rat on top, clockwise, clear of the back button's arrow; the two Turkic years framed, the hour white.
     for ( int i = 0; i < 12; ++i ) {
         const float angle = static_cast<float>( i * 30 - 90 ) * static_cast<float>( M_PI ) / 180;
-        const int x = left + 205 + static_cast<int>( std::lround( 148 * std::cos( angle ) ) );
-        const int y = top + 264 + static_cast<int>( std::lround( 155 * std::sin( angle ) ) );
+        const int x = left + 205 + static_cast<int>( std::lround( Screen::fit( 148, 158 ) * std::cos( angle ) ) );
+        const int y = centreY + static_cast<int>( std::lround( Screen::fit( 155, 138 ) * std::sin( angle ) ) );
         const char *name = Language::yearAnimal( i );
         uint32_t colour = i == self->m_hour ? TableText::White : TableText::Grey;
         if ( i == self->m_oldTurkic || i == self->m_newTurkic ) {
@@ -231,7 +234,7 @@ void CalendarPages::onDrawAnimals( lv_event_t *event )
                                                       Language::HourRow };
     const uint32_t colours[AnimalRows] = { oldColour, s_amber, TableText::White, TableText::White };
     for ( int i = 0; i < AnimalRows; ++i ) {
-        const int y = top + 214 + i * 33;
+        const int y = centreY - 50 + i * 33;
         drawText( layer, left + 102, y, 206, Language::text( names[i] ), TableText::Grey, LV_TEXT_ALIGN_LEFT );
         drawText( layer, left + 102, y, 206, self->m_animalValues[i], colours[i], LV_TEXT_ALIGN_RIGHT );
     }

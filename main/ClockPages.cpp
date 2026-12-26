@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "Dates.h"
+#include "Screen.h"
 #include "Styles.h"
 #include "Fonts.h"
 #include "Language.h"
@@ -23,6 +24,16 @@ static const lv_color_t s_holyGreen = LV_COLOR_MAKE( 0x50, 0xD0, 0x70 );
 static const int s_left = 52;
 static const int s_right = 358;
 static const int s_tickMs = 50;
+// The stopwatch's and the timer's lower buttons, and the timer's row over them.
+static const int s_buttonTop = Screen::fit( 318, 268 );
+static const int s_buttonBottom = Screen::fit( 398, 344 );
+static const int s_addTop = Screen::fit( 224, 194 );
+static const int s_addBottom = Screen::fit( 292, 258 );
+static const int s_titleY = Screen::fit( 34, 28 );
+// The months: the weekdays' row, the first week's row and the weeks' distance.
+static const int s_weekdaysY = Screen::fit( 84, 64 );
+static const int s_weeksY = Screen::fit( 128, 102 );
+static const int s_weekStep = Screen::fit( 46, 36 );
 
 
 static lv_obj_t *label( lv_obj_t *parent, const lv_font_t *font, lv_color_t colour, lv_align_t align, int x, int y,
@@ -38,7 +49,7 @@ static lv_obj_t *label( lv_obj_t *parent, const lv_font_t *font, lv_color_t colo
 
 static lv_obj_t *title( lv_obj_t *part, const char *text )
 {
-    return label( part, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, 0, 34, text );
+    return label( part, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, 0, s_titleY, text );
 }
 
 // A button like the settings rows: black with a mid-grey outline, lit while pressed. Returns
@@ -89,58 +100,59 @@ void ClockPages::build( lv_obj_t *tile )
 
     lv_obj_t *world = m_stack.part( WorldPart );
     title( world, Language::text( Language::WorldClock ) );
-    label( world, &jetbrains_mono_26, lv_color_white(), LV_ALIGN_TOP_LEFT, s_left, 76, Language::text( Language::Here ) );
-    m_homeDate = label( world, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_RIGHT, s_right - Panel::WIDTH, 76, "" );
-    m_homeTime = label( world, &jetbrains_mono_48, lv_color_white(), LV_ALIGN_TOP_LEFT, s_left, 104, "" );
-    m_homeZone = label( world, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_RIGHT, s_right - Panel::WIDTH, 120, "" );
+    label( world, &jetbrains_mono_26, lv_color_white(), LV_ALIGN_TOP_LEFT, s_left, Screen::fit( 76, 60 ), Language::text( Language::Here ) );
+    m_homeDate = label( world, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_RIGHT, s_right - StackPage::PartWidth, Screen::fit( 76, 60 ), "" );
+    m_homeTime = label( world, &jetbrains_mono_48, lv_color_white(), LV_ALIGN_TOP_LEFT, s_left, Screen::fit( 104, 88 ), "" );
+    m_homeZone = label( world, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_RIGHT, s_right - StackPage::PartWidth, Screen::fit( 120, 104 ), "" );
     lv_obj_t *line = lv_obj_create( world );
     lv_obj_remove_style_all( line );
-    lv_obj_set_pos( line, s_left, 166 );
+    lv_obj_set_pos( line, s_left, Screen::fit( 166, 150 ) );
     lv_obj_set_size( line, s_right - s_left, 1 );
     lv_obj_set_style_bg_opa( line, LV_OPA_COVER, 0 );
     lv_obj_set_style_bg_color( line, lv_color_hex( 0x303030 ), 0 );
-    m_cityHint = label( world, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, 230, Language::text( Language::CitiesHint ) );
+    m_cityHint = label( world, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, Screen::fit( 230, 214 ), Language::text( Language::CitiesHint ) );
     lv_obj_set_style_text_align( m_cityHint, LV_TEXT_ALIGN_CENTER, 0 );
     for ( int i = 0; i < WorldClock::ShownCities; ++i ) {
-        const int y = 180 + i * 72;
+        const int y = Screen::fit( 180 + i * 72, 160 + i * 66 );
         m_cityNames[i] = label( world, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_LEFT, s_left, y, "" );
         // Left of the time: long names end in dots.
         lv_obj_set_width( m_cityNames[i], 150 );
         lv_label_set_long_mode( m_cityNames[i], LV_LABEL_LONG_MODE_DOTS );
         m_cityDiffs[i] = label( world, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_LEFT, s_left, y + 28, "" );
-        m_cityTimes[i] = label( world, &jetbrains_mono_48, lv_color_white(), LV_ALIGN_TOP_RIGHT, s_right - Panel::WIDTH,
+        m_cityTimes[i] = label( world, &jetbrains_mono_48, lv_color_white(), LV_ALIGN_TOP_RIGHT, s_right - StackPage::PartWidth,
                                 y + 2, "" );
     }
 
     lv_obj_t *stopwatch = m_stack.part( StopwatchPart );
     title( stopwatch, Language::text( Language::Stopwatch ) );
-    m_stopwatchTime = label( stopwatch, &jetbrains_mono_48, lv_color_white(), LV_ALIGN_TOP_MID, 0, 84, "" );
-    m_stopwatchSince = label( stopwatch, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, 0, 142, "" );
+    m_stopwatchTime = label( stopwatch, &jetbrains_mono_48, lv_color_white(), LV_ALIGN_TOP_MID, 0, Screen::fit( 84, 60 ), "" );
+    m_stopwatchSince = label( stopwatch, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, 0, Screen::fit( 142, 118 ), "" );
     for ( int i = 0; i < Timers::LapCount; ++i ) {
-        m_lapNames[i] = label( stopwatch, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_LEFT, s_left, 190 + i * 36, "" );
-        m_lapTimes[i] = label( stopwatch, &jetbrains_mono_26, lv_color_white(), LV_ALIGN_TOP_RIGHT, s_right - Panel::WIDTH,
-                               190 + i * 36, "" );
+        const int y = Screen::fit( 190 + i * 36, 154 + i * 34 );
+        m_lapNames[i] = label( stopwatch, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_LEFT, s_left, y, "" );
+        m_lapTimes[i] = label( stopwatch, &jetbrains_mono_26, lv_color_white(), LV_ALIGN_TOP_RIGHT, s_right - StackPage::PartWidth,
+                               y, "" );
     }
-    m_stopwatchLeft = button( stopwatch, s_left, 318, 200, 398, "", onStopwatchButton, this );
-    m_stopwatchRight = button( stopwatch, 210, 318, s_right, 398, "", onStopwatchButton, this );
+    m_stopwatchLeft = button( stopwatch, s_left, s_buttonTop, 200, s_buttonBottom, "", onStopwatchButton, this );
+    m_stopwatchRight = button( stopwatch, 210, s_buttonTop, s_right, s_buttonBottom, "", onStopwatchButton, this );
 
     lv_obj_t *timer = m_stack.part( TimerPart );
     // The title is a button: a tap switches between the countdown and the regatta start.
-    m_timerTitle = button( timer, 105, 30, 305, 70, "", onTimerButton, this );
+    m_timerTitle = button( timer, 105, Screen::fit( 30, 26 ), 305, Screen::fit( 70, 64 ), "", onTimerButton, this );
     m_timerMode = Selection::createSelector( lv_obj_get_parent( m_timerTitle ), Language::text( Language::TimerShort ),
                                              Language::text( Language::Regatta ), 0, &jetbrains_mono_18, 30 );
     lv_obj_center( m_timerMode );
     // The selector draws its own frame: the button keeps only its tap area.
     lv_obj_set_style_border_width( lv_obj_get_parent( m_timerTitle ), 0, 0 );
     m_timerTime = label( timer, &jetbrains_mono_light_90, lv_color_white(), LV_ALIGN_TOP_MID, 0, 72, "" );
-    m_timerInfo = label( timer, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, 0, 182, "" );
+    m_timerInfo = label( timer, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, 0, Screen::fit( 182, 152 ), "" );
     static const char *s_add[3] = { "+1", "+5", "+10" };
     for ( int i = 0; i < 3; ++i ) {
-        m_timerButtons[i] = button( timer, s_left + i * 104, 224, s_left + 96 + i * 104, 292, s_add[i], onTimerButton, this );
+        m_timerButtons[i] = button( timer, s_left + i * 104, s_addTop, s_left + 96 + i * 104, s_addBottom, s_add[i], onTimerButton, this );
     }
-    m_timerButtons[3] = button( timer, s_left, 318, 200, 398, Language::text( Language::Reset ), onTimerButton, this );
-    m_timerButtons[4] = button( timer, 210, 318, s_right, 398, "", onTimerButton, this );
-    m_timerButtons[5] = button( timer, s_left, 224, s_right, 292, Language::text( Language::Sync ), onTimerButton, this );
+    m_timerButtons[3] = button( timer, s_left, s_buttonTop, 200, s_buttonBottom, Language::text( Language::Reset ), onTimerButton, this );
+    m_timerButtons[4] = button( timer, 210, s_buttonTop, s_right, s_buttonBottom, "", onTimerButton, this );
+    m_timerButtons[5] = button( timer, s_left, s_addTop, s_right, s_addBottom, Language::text( Language::Sync ), onTimerButton, this );
     // Until the first tick: the mode's title and buttons.
     Selection::setSelector( m_timerMode, m_timers.regatta() ? 1 : 0 );
     for ( int i = 0; i < 3; ++i ) {
@@ -152,25 +164,25 @@ void ClockPages::build( lv_obj_t *tile )
     buildCalendar( m_hijri, m_stack.part( HijriPart ) );
     lv_label_set_text( m_hijri.title, "..." );
     // Two lines below the Hijri month, where the Gregorian calendar has one.
-    m_holyLine = label( m_stack.part( HijriPart ), &jetbrains_mono_26, lv_color_white(), LV_ALIGN_TOP_MID, 0, 396, "" );
-    lv_obj_align( m_hijri.footer, LV_ALIGN_TOP_MID, 0, 426 );
+    m_holyLine = label( m_stack.part( HijriPart ), &jetbrains_mono_26, lv_color_white(), LV_ALIGN_TOP_MID, 0, Screen::fit( 396, 316 ), "" );
+    lv_obj_align( m_hijri.footer, LV_ALIGN_TOP_MID, 0, Screen::fit( 426, 348 ) );
 
     lv_obj_t *days = m_stack.part( DaysPart );
     title( days, Language::text( Language::Days ) );
-    m_counterHint = label( days, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, 200, Language::text( Language::DaysHint ) );
+    m_counterHint = label( days, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, Screen::fit( 200, 180 ), Language::text( Language::DaysHint ) );
     lv_obj_set_style_text_align( m_counterHint, LV_TEXT_ALIGN_CENTER, 0 );
     for ( int i = 0; i < DayCounters::MaxCounters; ++i ) {
-        m_counterNames[i] = label( days, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_LEFT, s_left, 90 + i * 74, "" );
-        m_counterValues[i] = label( days, &jetbrains_mono_26, lv_color_white(), LV_ALIGN_TOP_RIGHT, s_right - Panel::WIDTH,
-                                    118 + i * 74, "" );
+        m_counterNames[i] = label( days, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_LEFT, s_left, Screen::fit( 90 + i * 74, 72 + i * 72 ), "" );
+        m_counterValues[i] = label( days, &jetbrains_mono_26, lv_color_white(), LV_ALIGN_TOP_RIGHT, s_right - StackPage::PartWidth,
+                                    Screen::fit( 118 + i * 74, 100 + i * 72 ), "" );
     }
 
     lv_obj_t *alarms = m_stack.part( AlarmsPart );
     title( alarms, Language::text( Language::AlarmsPartName ) );
-    m_alarmHint = label( alarms, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, 180, Language::text( Language::AlarmsHint ) );
+    m_alarmHint = label( alarms, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, Screen::fit( 180, 160 ), Language::text( Language::AlarmsHint ) );
     lv_obj_set_style_text_align( m_alarmHint, LV_TEXT_ALIGN_CENTER, 0 );
     for ( int i = 0; i < Alarms::MaxAlarms; ++i ) {
-        const int y = 76 + i * 70;
+        const int y = Screen::fit( 76 + i * 70, 64 + i * 64 );
         // The whole row is the tap area; a finger sliding off it cancels the tap.
         lv_obj_t *row = lv_obj_create( alarms );
         lv_obj_remove_style_all( row );
@@ -186,12 +198,13 @@ void ClockPages::build( lv_obj_t *tile )
         m_alarmRows[i] = row;
         m_alarmNames[i] = label( alarms, &jetbrains_mono_26, lv_color_white(), LV_ALIGN_TOP_LEFT, s_left, y, "" );
         m_alarmNext[i] = label( alarms, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_LEFT, s_left, y + 28, "" );
-        m_alarmStates[i] = label( alarms, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_RIGHT, s_right - Panel::WIDTH, y + 28, "" );
+        m_alarmStates[i] = label( alarms, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_RIGHT, s_right - StackPage::PartWidth, y + 28, "" );
         m_alarmSwitches[i] = Selection::createSwitch( alarms, false );
         lv_obj_set_pos( m_alarmSwitches[i], s_right - Selection::SwitchWidth, y + 14 );
         lv_obj_set_hidden( m_alarmSwitches[i], true );
     }
-    lv_obj_t *note = label( alarms, &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0, 364,
+    lv_obj_t *note = label( alarms, Screen::Landscape ? &jetbrains_mono_18 : &jetbrains_mono_26, s_dim, LV_ALIGN_TOP_MID, 0,
+                            Screen::fit( 364, 324 ),
                             Language::text( Language::AlarmBatteryNote ) );
     lv_obj_set_style_text_align( note, LV_TEXT_ALIGN_CENTER, 0 );
     showAlarms();
@@ -239,10 +252,10 @@ StackPage &ClockPages::stack()
 void ClockPages::buildCalendar( Calendar &calendar, lv_obj_t *part )
 {
     calendar.part = part;
-    calendar.title = label( part, &jetbrains_mono_26, lv_color_white(), LV_ALIGN_TOP_MID, 0, 34, "" );
+    calendar.title = label( part, &jetbrains_mono_26, lv_color_white(), LV_ALIGN_TOP_MID, 0, s_titleY, "" );
     calendar.grid = lv_obj_create( part );
     lv_obj_remove_style_all( calendar.grid );
-    lv_obj_set_size( calendar.grid, Panel::WIDTH, Panel::HEIGHT );
+    lv_obj_set_size( calendar.grid, StackPage::PartWidth, Panel::HEIGHT );
     lv_obj_set_scrollable( calendar.grid, false );
     lv_obj_set_user_data( calendar.grid, &calendar );
     lv_obj_add_event_cb( calendar.grid, onDrawCalendar, LV_EVENT_DRAW_MAIN, this );
@@ -250,10 +263,12 @@ void ClockPages::buildCalendar( Calendar &calendar, lv_obj_t *part )
     lv_obj_add_event_cb( calendar.grid, onCalendarTouch, LV_EVENT_PRESSED, this );
     lv_obj_add_event_cb( calendar.grid, onCalendarTouch, LV_EVENT_CLICKED, this );
     // At the bottom, where the page marks show while the pages are swiped: here a sideways swipe
-    // moves the month.
-    label( part, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, -70, 458, "<" );
-    label( part, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, 70, 458, ">" );
-    calendar.footer = label( part, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, 0, 410, "" );
+    // moves the month. The turned picture has room for them only beside the month's name.
+    const int arrowX = Screen::fit( 70, 176 );
+    const int arrowY = Screen::fit( 458, s_titleY );
+    label( part, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, -arrowX, arrowY, "<" );
+    label( part, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, arrowX, arrowY, ">" );
+    calendar.footer = label( part, &jetbrains_mono_26, s_grey, LV_ALIGN_TOP_MID, 0, Screen::fit( 410, 338 ), "" );
 }
 
 void ClockPages::onDrawCalendar( lv_event_t *event )
@@ -273,7 +288,7 @@ void ClockPages::onDrawCalendar( lv_event_t *event )
     text.align = LV_TEXT_ALIGN_CENTER;
     for ( int column = 0; column < 7; ++column ) {
         const int x = coords.x1 + 61 + column * 48;
-        const lv_area_t area = { x - 24, coords.y1 + 84, x + 24, coords.y1 + 84 + 30 };
+        const lv_area_t area = { x - 24, coords.y1 + s_weekdaysY, x + 24, coords.y1 + s_weekdaysY + 30 };
         text.color = column < 5 ? s_grey : s_amber;
         text.text = Language::dayInitials( column );
         lv_draw_label( layer, &text, &area );
@@ -282,7 +297,7 @@ void ClockPages::onDrawCalendar( lv_event_t *event )
         const int cell = calendar.firstWeekday + day - 1;
         const int column = cell % 7;
         const int x = coords.x1 + 61 + column * 48;
-        const int y = coords.y1 + 128 + cell / 7 * 46;
+        const int y = coords.y1 + s_weeksY + cell / 7 * s_weekStep;
         lv_draw_rect_dsc_t ring;
         lv_draw_rect_dsc_init( &ring );
         ring.radius = LV_RADIUS_CIRCLE;
@@ -330,13 +345,13 @@ int ClockPages::dayAt( const Calendar &calendar, const lv_point_t &point )
 {
     lv_area_t coords = {};
     lv_obj_get_coords( calendar.grid, &coords );
-    // The cells of onDrawCalendar: 48 px columns centred from x 61, 46 px rows from y 121.
+    // The cells of onDrawCalendar: 48 px columns centred from x 61, the rows from 7 px over the numbers.
     const int dx = point.x - coords.x1 - 61 + 24;
-    const int dy = point.y - coords.y1 - 121;
+    const int dy = point.y - coords.y1 - s_weeksY + 7;
     if ( dx < 0 || dy < 0 || dx >= 7 * 48 ) {
         return 0;
     }
-    const int day = dy / 46 * 7 + dx / 48 - calendar.firstWeekday + 1;
+    const int day = dy / s_weekStep * 7 + dx / 48 - calendar.firstWeekday + 1;
     return day >= 1 && day <= calendar.length ? day : 0;
 }
 
