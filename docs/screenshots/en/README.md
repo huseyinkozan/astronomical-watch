@@ -151,10 +151,13 @@ Other ways to see the time, each beside its always-on face.
 </tr>
 <tr>
 <th colspan="2">The Sun's day</th>
+<th colspan="2">The Sun's day, the Earth</th>
 </tr>
 <tr>
 <td><img src="face-sun-day.png" width="130" alt="face-sun-day"></td>
 <td><img src="always-on-sun-day.png" width="130" alt="always-on-sun-day"></td>
+<td><img src="face-sun-day-earth.png" width="130" alt="face-sun-day-earth"></td>
+<td><img src="always-on-sun-day-earth.png" width="130" alt="always-on-sun-day-earth"></td>
 </tr>
 </table>
 
