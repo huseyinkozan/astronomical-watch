@@ -54,8 +54,10 @@ static const ItemInfo s_items[Settings::ItemCount] = {
     // -10: measured on the first board (docs/hardware.md, PCF85063A); the portal corrects it.
     { "rtc_offset", -10, 0, {}, -64, 63 },
     { "rtc_set_min", 0, 0, {}, 0, 70000000 },
-    { "clock_order", 0, 0, {}, 0, 16777215 },
-    { "clock_hidden", 0, 0, {}, 0, 255 },
+    // The Gregorian and Hijri months moved from the clock page to the calendar page (2026-12-26): new
+    // keys for the orders and masks of both, as for the information page below.
+    { "clock_order2", 0, 0, {}, 0, 16777215 },
+    { "clock_hidden2", 0, 0, {}, 0, 255 },
     // The information page lost its battery and about parts to the settings page and got the tide
     // (2026-11-23): new keys, so that an order or mask saved for the old parts is not read; the
     // tide after the Moon and hidden (Display::InfoPart).
@@ -74,9 +76,11 @@ static const ItemInfo s_items[Settings::ItemCount] = {
     { "mirror", 0, 0, {}, 0, 3 },
     { "plan_order", 0, 0, {}, 0, 16777215 },
     { "plan_hidden", 0, 0, {}, 0, 255 },
-    // Clock, information, tools, observing, planets, settings (Display.cpp, Page: the pages added
-    // later have the higher numbers, so that saved orders keep their places).
-    { "pages_order", 0 | 1 << 3 | 4 << 6 | 5 << 9 | 2 << 12 | 3 << 15, 0, {}, 0, 16777215 },
+    // Clock, calendar, information, tools, observing, planets, settings, cycle (Display.cpp, Page: the
+    // pages added later have the higher numbers, so that saved orders keep their places). A new key
+    // with the calendar page's second place: the portal saves the order with every save, changed or
+    // not, so the old key would keep the old default on every watch set up before.
+    { "pages_order2", 0 | 7 << 3 | 1 << 6 | 4 << 9 | 5 << 12 | 2 << 15 | 3 << 18 | 6 << 21, 0, {}, 0, 16777215 },
     // Torch, calculator, unit converter, spirit level, counter, random (ToolPages::Part: the parts
     // added later have the higher numbers), then the metronome and the emergency card (PartOrder
     // puts them last); the metronome hidden, the card hidden by Display while it is empty. A mask
@@ -122,8 +126,8 @@ static const ItemInfo s_items[Settings::ItemCount] = {
     { "raise_wake", 0, 4, { 0, 1, 2, 3 }, 0, 0 },
     { "power_sound", 1, 2, { 1, 0 }, 0, 0 },
     { "hijri_sunset", 1, 2, { 1, 0 }, 0, 0 },
-    { "cal_order", 0, 0, {}, 0, 16777215 },
-    { "cal_hidden", 0, 0, {}, 0, 255 },
+    { "cal_order2", 0, 0, {}, 0, 16777215 },
+    { "cal_hidden2", 0, 0, {}, 0, 255 },
 };
 
 static int indexOf( const ItemInfo &info, int value )

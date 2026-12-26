@@ -42,7 +42,11 @@ static void buildTable( TablePart &table, lv_obj_t *part, Language::Text title, 
 
 void CalendarPages::build( lv_obj_t *tile )
 {
+    m_tile = tile;
     m_stack.build( tile, PartCount, Language::text( Language::CalendarPageName ) );
+    // After StackPage's handler: it takes the vertical swipes, this one the sideways ones.
+    lv_obj_add_event_cb( tile, onGesture, LV_EVENT_GESTURE, this );
+    m_months.build( m_stack.part( GregorianPart ), m_stack.part( HijriPart ) );
     static const Language::Text calendars[Rows] = { Language::CalendarHijri,  Language::CalendarRumi,   Language::CalendarIran,
                                                     Language::CalendarHebrew, Language::CalendarChinese, Language::CalendarIndian,
                                                     Language::CalendarEthiopian, Language::JulianDayRow };
@@ -71,6 +75,11 @@ void CalendarPages::build( lv_obj_t *tile )
 
 void CalendarPages::forget()
 {
+    if ( m_tile != nullptr ) {
+        lv_obj_remove_event_cb_with_user_data( m_tile, onGesture, this );
+        m_tile = nullptr;
+    }
+    m_months.forget();
     m_stack.forget();
     m_today.forget();
     m_planetHours.forget();
@@ -83,6 +92,32 @@ void CalendarPages::forget()
 StackPage &CalendarPages::stack()
 {
     return m_stack;
+}
+
+MonthCalendars &CalendarPages::months()
+{
+    return m_months;
+}
+
+bool CalendarPages::swipesSideways() const
+{
+    return m_stack.current() == GregorianPart || m_stack.current() == HijriPart;
+}
+
+void CalendarPages::onGesture( lv_event_t *event )
+{
+    CalendarPages *self = static_cast<CalendarPages *>( lv_event_get_user_data( event ) );
+    const lv_dir_t direction = lv_indev_get_gesture_dir( lv_indev_active() );
+    if ( direction != LV_DIR_LEFT && direction != LV_DIR_RIGHT ) {
+        return;
+    }
+    // A swipe to the left brings the next month, as a page would come in from the right.
+    const int step = direction == LV_DIR_LEFT ? 1 : -1;
+    if ( self->m_stack.current() == GregorianPart ) {
+        self->m_months.stepGregorian( step );
+    } else if ( self->m_stack.current() == HijriPart ) {
+        self->m_months.stepHijri( step );
+    }
 }
 
 void CalendarPages::show( const Moment &moment )

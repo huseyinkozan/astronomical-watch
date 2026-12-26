@@ -147,9 +147,9 @@ public:
     // always-on face's level of the moment (day or night), a touch brings it back (main.cpp).
     void setIdleDim( bool dim );
 
-    // The clock page's Hijri calendar: a month it asked for (ClockPages::takeHijriRequest), and
+    // The Hijri calendar: a month it asked for (MonthCalendars::takeHijriRequest), and
     // the month computed by the main task.
-    bool takeHijriRequest( ClockPages::HijriRequest &request );
+    bool takeHijriRequest( MonthCalendars::HijriRequest &request );
 
     // What the setup portal set and the pages do not show (main: place, coordinates, time zone,
     // UTC offset, next clock change, Hijri method, when the clock was set); the place also goes
@@ -279,7 +279,7 @@ private:
     static void onPageChanged( lv_event_t *event );
     static void onPagesScrolled( lv_event_t *event );
     // A part change on the opened page: a clock page part that takes sideways swipes itself
-    // (ClockPages::swipesSideways) stops the page swipe while it is shown, the QR code part
+    // (CalendarPages::swipesSideways) stops the page swipe while it is shown, the QR code part
     // dims the panel, and the part is the one to open next time.
     static void onAppPartChanged( lv_event_t *event );
     void updatePageSwipe();

@@ -21,9 +21,8 @@ Try it in the browser and install it from there: **https://huseyinkozan.gitlab.i
   icon and a day's curve
 - Prayer times by Diyanet's method; solar, ezani and sidereal time, the qibla time
 - Planets: the solar system, the sky, rise and set, distances
-- Clock page: world clock, stopwatch, countdown (with a regatta start), Gregorian and Hijri
-  calendars with Diyanet's religious days, day counters, alarms
-- Calendar page: the date in eight calendars (Hijri, Rumi, Iranian, Hebrew, Chinese, Indian, Ethiopian, Julian day),
+- Clock page: world clock, stopwatch, countdown (with a regatta start), day counters, alarms
+- Calendar page: Gregorian and Hijri months with Diyanet's religious days, the date in eight calendars (Hijri, Rumi, Iranian, Hebrew, Chinese, Indian, Ethiopian, Julian day),
   the animal calendars of the Turks and the Chinese, planetary hours, old hours, the folk calendar of Anatolia
 - Tools: torch (red, amber, white, SOS), calculator, unit converter, spirit level with a
   height and distance sight, counter, dice and coin, metronome, emergency card

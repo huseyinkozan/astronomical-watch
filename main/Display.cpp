@@ -89,11 +89,11 @@ enum Tile
 static_assert( TileCount == Display::TileCount, "Display.h sizes m_tiles for the tiles" );
 
 // The stacked pages; the App tile holds one of them at a time. The numbers are kept in the saved
-// order of the launcher (Settings::PagesOrder, whose default puts tools and observing after the
-// information page): a new page comes last.
+// order of the launcher (Settings::PagesOrder, whose default puts the calendar page
+// second, tools and observing after the information page): a new page comes last.
 enum Page
 {
-    ClockPage,      // world clock, timers and calendars, one over the other (ClockPages)
+    ClockPage,      // world clock, timers, day counters and alarms, one over the other (ClockPages)
     InfoPage,       // the information parts, one over the other (InfoPart)
     PlanetsPage,    // the solar system, the sky, rise and set, distances (PlanetPages)
     SettingsPage,   // the settings, and under them the setup portal
@@ -101,7 +101,7 @@ enum Page
                     // emergency card (ToolPages)
     ObservingPage,  // polar alignment ... nautical almanac, astrolabe, aiming (ObservingPages)
     CyclePage,      // the menstrual cycle, locked by an optional PIN (CyclePages)
-    CalendarPage,   // other calendars, the animals, planetary and old hours (CalendarPages)
+    CalendarPage,   // the months, other calendars, the animals, planetary and old hours (CalendarPages)
     PageCount
 };
 
@@ -122,8 +122,7 @@ enum SettingsPart
 
 // The launcher's rows: each page's name, then its parts' names (in part number order).
 static const Language::Text s_clockParts[ClockPages::PartCount] = {
-    Language::WorldClock, Language::Stopwatch, Language::Timer, Language::PartCalendar, Language::PartHijriCalendar,
-    Language::Days, Language::AlarmsPartName };
+    Language::WorldClock, Language::Stopwatch, Language::Timer, Language::Days, Language::AlarmsPartName };
 static const Language::Text s_infoParts[Display::InfoCount] = {
     Language::Sun, Language::Twilight, Language::PrayerTimes, Language::Moon, Language::SunCompass, Language::Time,
     Language::PartTide };
@@ -139,7 +138,8 @@ static const Language::Text s_cycleParts[CyclePages::PartCount] = {
     Language::PartCycleSpiral, Language::PartCycleCalendar, Language::PartCycleHistory, Language::PartCycleMoon,
     Language::PartPregnancy,   Language::PartHayiz,         Language::PartCycleSettings };
 static const Language::Text s_calendarParts[CalendarPages::PartCount] = {
-    Language::PartToday, Language::PartAnimals, Language::PartPlanetHours, Language::PartOldHours, Language::PartFolk };
+    Language::PartCalendar, Language::PartHijriCalendar, Language::PartToday, Language::PartAnimals, Language::PartFolk,
+    Language::PartPlanetHours, Language::PartOldHours };
 static const Language::Text s_settingsParts[SettingsPartCount] = {
     Language::PartSettings, Language::PartMoreSettings, Language::PartSetupInfo,
 #if CONFIG_WATCH_SETUP_PORTAL
@@ -204,8 +204,8 @@ struct Shot
 [[maybe_unused]] static const Shot s_shots[] = {
     { "face", FaceShot, -1 },
     { "world", ClockPage, ClockPages::WorldPart }, { "stopwatch", ClockPage, ClockPages::StopwatchPart },
-    { "timer", ClockPage, ClockPages::TimerPart }, { "gregorian", ClockPage, ClockPages::GregorianPart },
-    { "hijri", ClockPage, ClockPages::HijriPart }, { "days", ClockPage, ClockPages::DaysPart },
+    { "timer", ClockPage, ClockPages::TimerPart }, { "gregorian", CalendarPage, CalendarPages::GregorianPart },
+    { "hijri", CalendarPage, CalendarPages::HijriPart }, { "days", ClockPage, ClockPages::DaysPart },
     { "sun", InfoPage, Display::InfoSun }, { "twilight", InfoPage, Display::InfoTwilight },
     { "prayer", InfoPage, Display::InfoPrayer },
     { "moon", InfoPage, Display::InfoMoon }, { "compass", InfoPage, Display::InfoCompass },
@@ -1404,7 +1404,7 @@ void Display::showSky( const Sky::Day &day, const Sky::Now &now, const Astronomy
     m_hijri = day.hijri;
     int hijriSecond = 0;
     table.hijri( today, now.time, m_hijri, hijriSecond );
-    m_clock.setHijriEvening( table.hijriEvening( today, now.time ) );
+    m_calendars.months().setHijriEvening( table.hijriEvening( today, now.time ) );
     m_sky.show( day, now, m_hijri, utcOffsetMinutes );
     m_sky.showTide( day, located ? m_settings->value( Settings::TideInterval ) : Tide::Off, now.time, utcOffsetMinutes );
     m_day = day;
@@ -1696,10 +1696,10 @@ void Display::onFaceClicked( lv_event_t *event )
     input.countdownRunning = self->m_clock.countdownEndMs() > 0;
     const FaceTap::Target target = FaceTap::at( input, self->m_pressX, self->m_pressY );
     // By FaceTap::Target: the stacked page and its part.
-    static const int s_pages[] = { -1, InfoPage, InfoPage, InfoPage, SettingsPage, InfoPage, PlanetsPage, ClockPage, ClockPage,
-                                   ClockPage, ClockPage, ClockPage, ClockPage, ClockPage, SettingsPage, SettingsPage, ToolsPage, CyclePage, InfoPage };
+    static const int s_pages[] = { -1, InfoPage, InfoPage, InfoPage, SettingsPage, InfoPage, PlanetsPage, ClockPage, CalendarPage,
+                                   CalendarPage, ClockPage, ClockPage, ClockPage, ClockPage, SettingsPage, SettingsPage, ToolsPage, CyclePage, InfoPage };
     static const int s_parts[] = { -1, InfoSun, InfoMoon, InfoPrayer, SettingsBattery, InfoTime, PlanetPages::SkyPart,
-                                   ClockPages::WorldPart, ClockPages::GregorianPart, ClockPages::HijriPart,
+                                   ClockPages::WorldPart, CalendarPages::GregorianPart, CalendarPages::HijriPart,
                                    ClockPages::DaysPart, ClockPages::AlarmsPart, ClockPages::StopwatchPart,
                                    ClockPages::TimerPart, SettingsRows,
 #if CONFIG_WATCH_SETUP_PORTAL
@@ -1802,7 +1802,7 @@ void Display::onPickerChanged( void *user )
 void Display::updatePageSwipe()
 {
     const bool app = m_appReady && activeTile() == AppTile;
-    const bool sideways = ( m_appPage == ClockPage && m_clock.swipesSideways() ) ||
+    const bool sideways = ( m_appPage == CalendarPage && m_calendars.swipesSideways() ) ||
                           ( m_appPage == ObservingPage && m_observing.swipesSideways() ) ||
                           ( m_appPage == CyclePage && m_cycle.swipesSideways() );
     lv_obj_set_scrollable( m_pages, !( app && sideways ) && !m_picker.isOpen() );
@@ -1913,6 +1913,9 @@ void Display::update( const Rtc::DateTime &time, int utcOffsetMinutes, const Bat
     fields.tm_sec = time.second;
     const int64_t utcSeconds = static_cast<int64_t>( mktime( &fields ) ) - utcOffsetMinutes * 60;
     m_clock.update( utcSeconds, utcOffsetMinutes, time );
+    if ( time.month != 0 ) {
+        m_calendars.months().update( Dates::dayNumber( time.year, time.month, time.day ) );
+    }
     m_tools.update( timeValid ? utcSeconds : 0 );
     if ( m_appPage == CyclePage ) {
         m_cycle.update( Dates::dayNumber( time.year, time.month, time.day ), timeValid, m_red );
@@ -2008,12 +2011,12 @@ void Display::setCities( const WorldClock &worldClock )
     bsp_display_unlock();
 }
 
-bool Display::takeHijriRequest( ClockPages::HijriRequest &request )
+bool Display::takeHijriRequest( MonthCalendars::HijriRequest &request )
 {
     if ( !m_started || !bsp_display_lock( s_lockTimeoutMs ) ) {
         return false;
     }
-    const bool wanted = m_clock.takeHijriRequest( request );
+    const bool wanted = m_calendars.months().takeHijriRequest( request );
     bsp_display_unlock();
     return wanted;
 }
@@ -2023,7 +2026,7 @@ void Display::showHijriMonth( const Hijri::Month &month, int today, int method, 
     if ( !m_started || !bsp_display_lock( s_lockTimeoutMs ) ) {
         return;
     }
-    m_clock.showHijriMonth( month, today, method, next );
+    m_calendars.months().showHijriMonth( month, today, method, next );
     bsp_display_unlock();
 }
 
@@ -2154,6 +2157,7 @@ void Display::setScene( bool scene )
         return;
     }
     m_clock.setScene( scene );
+    m_calendars.months().setScene( scene );
     bsp_display_unlock();
 }
 
@@ -2208,6 +2212,8 @@ bool Display::pressClockButton( const char *name )
         pressed = m_observing.press( name );
     } else if ( m_appPage == CyclePage ) {
         pressed = m_cycle.press( name );
+    } else if ( m_appPage == CalendarPage ) {
+        pressed = m_calendars.months().press( name );
     } else {
         pressed = m_clock.press( name );
     }

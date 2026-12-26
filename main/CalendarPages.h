@@ -5,12 +5,14 @@
 #include "Calendars.h"
 #include "Corners.h"
 #include "Hijri.h"
+#include "MonthCalendars.h"
 #include "StackPage.h"
 #include "TablePart.h"
 #include "TimeFaces.h"
 #include "lvgl.h"
 
-// The calendar page (docs/superpowers/specs/2026-12-26-calendars-design.md): the date in eight
+// The calendar page (docs/superpowers/specs/2026-12-26-calendars-design.md): the Gregorian and Hijri
+// months (MonthCalendars), the date in eight
 // calendars, the animals of the years and the hour, the planetary hours, old ways to count the
 // hours, and the folk calendar. Display calls it with the display lock held.
 class CalendarPages
@@ -18,11 +20,13 @@ class CalendarPages
 public:
     enum Part
     {
+        GregorianPart,
+        HijriPart,
         TodayPart,
         AnimalsPart,
-        PlanetHoursPart,
-        OldHoursPart,
         FolkPart,
+        PlanetHoursPart,
+        OldHoursPart,  // last: the parts are numbered in the saved orders (PartOrder)
         PartCount
     };
 
@@ -41,6 +45,10 @@ public:
     void forget();
 
     StackPage &stack();
+    MonthCalendars &months();
+
+    // A month is shown, which takes the sideways swipes itself: Display stops the page swipe.
+    bool swipesSideways() const;
 
     void show( const Moment &moment );
 
@@ -48,6 +56,7 @@ private:
     static const int Rows = 8;
     static const int AnimalRows = 4;
 
+    static void onGesture( lv_event_t *event );
     static void onDrawAnimals( lv_event_t *event );
     void showToday( const Moment &moment, const TimeFaces::Input &time, int day );
     void showAnimals( int day, int minuteOfDay );
@@ -56,6 +65,8 @@ private:
     void showFolk( int day );
 
     StackPage m_stack;
+    lv_obj_t *m_tile = nullptr;
+    MonthCalendars m_months;
     TablePart m_today;
     TablePart m_planetHours;
     TablePart m_oldHours;

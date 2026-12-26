@@ -55,7 +55,7 @@ opacity; `Display::narrowLauncherRows`, in the list's scroll event; the owner's 
 
 ## Stacked pages
 
-The stacked pages: clock (world clock, stopwatch, countdown, Gregorian and Hijri calendars, day counters,
+The stacked pages: clock (world clock, stopwatch, countdown, day counters,
 alarms; `main/ClockPages.*`), information (sun, twilight, prayer times, moon, tide, compass, time; the tide
 after the Moon and hidden by default; the battery and about parts moved to the settings page for it,
 2026-11-23: a page holds at most eight parts, `PartOrder`'s 3-bit fields; the Info order and mask and the
@@ -72,7 +72,8 @@ NVS store but the event log, the portal's password and the RTC's rate correction
 tools, observing and the cycle page (their own files), and the calendar page (below).
 
 The `Page` numbers are kept in the saved launcher order, so new pages come last in the enum; the default order
-puts tools and observing after information.
+is clock, calendar, information, tools, observing, planets, settings, cycle. The portal saves the orders with every
+save, changed or not: a new default reaches the watches set up before only with a new NVS key (`pages_order2`).
 
 ## Going back, swipes and page header
 
@@ -90,7 +91,10 @@ bending up to them; their parts start `StackPage::HeaderPad` lower.
 
 ## Calendars
 
-On a calendar a sideways swipe steps the month, so the page swipe stops there ("<" ">" at the bottom say so;
+The Gregorian and Hijri months (`main/MonthCalendars.*`) are the calendar page's first two parts, and the page is the
+second one of the launcher (the owner's choice of 2026-12-26: they were parts of the clock page before; the orders and
+masks of both pages got new NVS keys for it). With all seven parts built the page leaves 105 KB of internal heap, with
+the portal on 46 KB (the clock page 28 KB; development build, 2026-12-26). On a month a sideways swipe steps the month, so the page swipe stops there ("<" ">" at the bottom say so;
 BOOT still goes back); a tap chooses a day, marked on both calendars until the next wake (the Hijri month of a
 day chosen on the Gregorian one is computed then). The Hijri calendar marks Diyanet's religious days with a
 green dot (`main/HolyDays.*`, host-tested against Diyanet's 2026 calendar: the kandils on their evenings,
@@ -99,9 +103,9 @@ Ashura) and names the next one with the days left; below it the Ramadan count in
 method. main.cpp searches the next one with the watch's Hijri method once a day, and again at sunset when the Hijri day begins there, when the calendar asks for a
 month (up to `HolyDays::MaxMonths` months; RTC memory).
 
-The calendar page (`main/CalendarPages.*`, the last page of the launcher; eight pages are `PartOrder`'s limit): the date in eight
+The calendar page (`main/CalendarPages.*`; its `Page` number is the last one, eight pages are `PartOrder`'s limit), after the two months: the date in eight
 calendars; the animal calendar, a ring with both Turkic years framed, the old one red while the two differ (22 December to 20 March);
-the planetary hours; old ways to count the hours; the folk calendar of Anatolia, what lasts now in amber. A row has 22 letters for its name
+the folk calendar of Anatolia, what lasts now in amber; the planetary hours; old ways to count the hours. A row has 22 letters for its name
 and value together: long month names are cut (`Language::calendarDate`, host-tested), and the folk calendar shows the days left only below 100. Rows that need the Sun
 show "--" without a location or a sunrise. Everything is computed from the shown second in the active mode; there is no wake or task for it. The rules are in
 `docs/astronomy.md`, their sources in `docs/sources.md`.

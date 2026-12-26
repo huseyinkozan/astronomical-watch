@@ -21,8 +21,8 @@ const features = [
   ['Prayer times by Diyanet\'s method, the qibla time, solar, ezani and sidereal time',
    'Diyanet yöntemiyle namaz vakitleri, kıble saati, güneş, ezani ve yıldız zamanı'],
   ['Planets: the solar system, the sky, rise and set, distances', 'Gezegenler: Güneş sistemi, gökyüzü, doğuş ve batış, uzaklıklar'],
-  ['Clock page: world clock, stopwatch, countdown with a regatta start, Gregorian and Hijri calendars, day counters, alarms at clock times or sky events',
-   'Saat sayfası: dünya saati, kronometre, regata startlı geri sayım, Miladi ve Hicri takvim, gün sayaçları, saatte ya da gök olayında alarmlar'],
+  ['Clock page: world clock, stopwatch, countdown with a regatta start, day counters, alarms at clock times or sky events',
+   'Saat sayfası: dünya saati, kronometre, regata startlı geri sayım, gün sayaçları, saatte ya da gök olayında alarmlar'],
   ['Tools: torch with SOS, calculator, unit converter, spirit level, counter, dice, metronome, emergency card',
    'Araçlar: SOS\'lu fener, hesap makinesi, birim çevirici, su terazisi, sayaç, zar, metronom, acil durum kartı'],
   ['Observing: astrolabe, polar alignment, Milky Way window, deep-sky finder, eyepiece and photo calculators, nautical almanac, dish and panel aiming',
@@ -33,8 +33,8 @@ const features = [
   ['Setup page over the watch\'s own Wi-Fi; English and Turkish', 'Saatin kendi Wi-Fi\'ı üzerinden kurulum sayfası; İngilizce ve Türkçe'],
   ['Tide: an approximate tide from the Moon and the coast\'s interval, as a corner gauge, a wave icon and the day\'s curve',
    'Gelgit: Ay\'dan ve kıyının gecikmesinden yaklaşık gelgit; köşe göstergesi, dalga simgesi ve günün eğrisi', 'v0.0.11'],
-  ['Calendar page: the date in eight calendars, the animal calendars of the Turks and the Chinese, planetary hours, old hours, the folk calendar of Anatolia',
-   'Takvim sayfası: sekiz takvimde tarih, Türklerin ve Çinlilerin hayvanlı takvimleri, gezegen saatleri, eski saatler, Anadolu halk takvimi', 'v0.0.13'],
+  ['Calendar page: Gregorian and Hijri months, the date in eight calendars, the animal calendars of the Turks and the Chinese, planetary hours, old hours, the folk calendar of Anatolia',
+   'Takvim sayfası: Miladi ve Hicri aylar, sekiz takvimde tarih, Türklerin ve Çinlilerin hayvanlı takvimleri, gezegen saatleri, eski saatler, Anadolu halk takvimi', 'v0.0.13'],
 ];
 
 // Features, parts and face items newer than the latest release (their third or fourth field: the
@@ -74,8 +74,10 @@ const guide = [
 // (main/Language.cpp) and their screenshots (docs/screenshots/*/README.md).
 const pages = [
   { name: ['Clock', 'Saat'], parts: [['1-world', 'World clock', 'Dünya saati'], ['2-stopwatch', 'Stopwatch', 'Kronometre'],
-    ['3-timer', 'Timer', 'Geri sayım'], ['4-gregorian', 'Calendar', 'Miladi takvim'], ['5-hijri', 'Hijri calendar', 'Hicri takvim'],
-    ['6-days', 'Day counters', 'Gün sayaçları'], ['24-alarms', 'Alarms', 'Alarmlar']] },
+    ['3-timer', 'Timer', 'Geri sayım'], ['6-days', 'Day counters', 'Gün sayaçları'], ['24-alarms', 'Alarms', 'Alarmlar']] },
+  { name: ['Calendar', 'Takvim'], parts: [['4-gregorian', 'Calendar', 'Miladi takvim'], ['5-hijri', 'Hijri calendar', 'Hicri takvim'],
+    ['51-calendars', 'Today', 'Bugün'], ['52-animals', 'Animal calendar', 'Hayvanlı takvim'], ['55-folk', 'Folk calendar', 'Halk takvimi'],
+    ['53-planet-hours', 'Planetary hours', 'Gezegen saatleri'], ['54-old-hours', 'Old hours', 'Eski saatler']] },
   { name: ['Info', 'Bilgi'], parts: [['7-sun', 'Sun', 'Güneş'], ['8-twilight', 'Twilight', 'Alacakaranlık'],
     ['9-prayer', 'Prayer times', 'Namaz vakitleri'], ['10-moon', 'Moon', 'Ay'], ['50-tide', 'Tide', 'Gelgit', 'v0.0.11'], ['11-compass', 'Sun compass', 'Güneş pusulası'],
     ['12-time', 'Time', 'Zaman']] },
@@ -94,9 +96,6 @@ const pages = [
   { name: ['Cycle', 'Döngü'], parts: [['43-cycle', 'Cycle', 'Döngü'], ['44-cycle-calendar', 'Calendar', 'Takvim'],
     ['45-cycle-history', 'History', 'Geçmiş'], ['46-cycle-moon', 'With the Moon', 'Ay ile'], ['47-cycle-pregnancy', 'Pregnancy', 'Gebelik'],
     ['48-cycle-hayiz', 'Hayz', 'Hayız'], ['49-cycle-settings', 'Cycle settings', 'Döngü ayarları']] },
-  { name: ['Calendar', 'Takvim'], parts: [['51-calendars', 'Today', 'Bugün', 'v0.0.13'], ['52-animals', 'Animal calendar', 'Hayvanlı takvim', 'v0.0.13'],
-    ['53-planet-hours', 'Planetary hours', 'Gezegen saatleri', 'v0.0.13'], ['54-old-hours', 'Old hours', 'Eski saatler', 'v0.0.13'],
-    ['55-folk', 'Folk calendar', 'Halk takvimi', 'v0.0.13']] },
 ];
 const W = 410;
 const H = 502;
@@ -335,11 +334,6 @@ function draw(slide) {
   hint.hidden = !(state.tile === 2 && viewCount() > 1);
   hint.textContent = (language === 'tr' ? 'Görünüm: ' : 'View: ') + (state.view + 1) + '/' + viewCount() + '\n'
     + (language === 'tr' ? 'Sıradakini görmek için ekrana tıklayın.' : 'Click the screen for the next one.');
-  if (state.tile === 0 && face.aod === false) {
-    hint.hidden = false;
-    hint.textContent = language === 'tr' ? 'Bu örneğin bekleme yüzünün resmi burada yok; saatte onun da bekleme yüzü vardır.'
-      : 'No picture of this example\'s always-on face here; on the watch it has one too.';
-  }
 }
 
 function move(direction) {
@@ -379,7 +373,7 @@ function back() {
 
 function power() {
   // Active mode ends on the always-on face of the page shown; a press wakes it again.
-  state.aod = !state.aod && faces[faceShot()].aod !== false;
+  state.aod = !state.aod;
   state.tile = 0;
   draw();
 }
