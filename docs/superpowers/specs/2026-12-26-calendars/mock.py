@@ -23,7 +23,7 @@ def animals(hour,lines,boxes):
         d.text((x,y),s,boxes.get(k,W if k==hour else G),f(18),'mm')
     for q,(l,v,c) in enumerate(lines): d.text((116,196+q*33),l,G,f(18),'lm'); d.text((296,196+q*33),v,c,f(18),'rm')
     return i
-def rows(h): return [('21 Mart','At',A),('22 Aralık',h,(230,120,120) if h!='At' else A),('Çin','Ateş Atı',W)]
+def rows(h): return [('Türk (eski)',h,(230,120,120) if h!='At' else A),('Türk (yeni)','At',A),('Çin','Ateş Atı',W)]
 b=animals(10,rows('At')+[('Saat','Köpek',W)],{6:A})
 b2=animals(6,rows('Koyun')+[('Saat','At',W)],{6:A,7:(230,120,120)})
 h1=table('Halk takvimi',[('Hızır günleri','47. gün',W),('Eski ay','8 Kiraz',W),('Gün dönümü','bugün',A),('Eyyamıbahur','1 Ağu  41',W),('Bağ bozumu','19 Eki 120',W),('Kasım günleri','8 Kas 140',W),('Pastırma yazı','11 Kas 143',W),('Zemheri','22 Ara 184',W)])

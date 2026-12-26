@@ -31,15 +31,15 @@ saved with seven pages keeps its order and gets the new page at its end.
    | Row | Rule | Day begins |
    |---|---|---|
    | Hijri | the watch's method | the setting |
-   | Rumi | Julian day and month, year = Gregorian year - 584 (Julian year from 1 March; from 1 January since 1918) | midnight |
+   | Rumi | Julian day and month, the year 584 less, changing on 1 March (14 March), as wall calendars print it | midnight |
    | Iran | year from the March equinox before or after noon in Tehran | midnight |
    | Hebrew | the fixed arithmetic calendar | sunset |
    | Chinese | month and day by Beijing's new moons, leap month marked | midnight |
    | Indian | the national Saka calendar | midnight |
    | Ethiopian | 12 months of 30 days and 5 or 6 days | midnight |
    | Julian day | the day number that begins at noon UTC | noon UTC |
-2. **Animal calendar**: a ring of the twelve animals. In the middle the year's animal by three year starts, each in its row: 21 March (the later Turkic
-   one), 22 December (the older one), the Chinese new year with its element; and the animal of the double hour (Rat 23 to 1). The two Turkic
+2. **Animal calendar**: a ring of the twelve animals. In the middle the year's animal by three year starts, each in its row: "Turkic (old)" from
+   22 December, "Turkic (new)" from 21 March, "Chinese" from its new year, with its element (the help gives the dates); and the animal of the double hour (Rat 23 to 1). The two Turkic
    years are framed on the ring; they differ from 22 December to 20 March.
 3. **Planetary hours**: the hour now, the two before and the five after it, with beginning and planet. Needs a location.
 4. **Old hours**: ezani, Italian, Babylonian, seasonal, Japanese, Chinese and Turkic double hour, Ethiopian, decimal. Rows that need the Sun show
@@ -86,7 +86,4 @@ saved with seven pages keeps its order and gets the new page at its end.
 
 ## Sources
 
-- Folk calendar: the study of Uzunkopru's folk calendar and temperature (dergipark.org.tr, article 864528, its table of almanac dates); K. Ozen, Sivas folk
-  calendar (kutluozen.com); B. Tezcan Aksu (dergipark.org.tr, article 490546), who gives the cemres by their Rumi dates, for the old months and the vintage.
-  Left out, as the sources disagree: koc katimi (5 October to 20 November) and the storms.
-- Year starts of the animal calendar: Aksu. The double hours: van Dalen, Kennedy, Saiyid 1997 (Tusi's Zij-i Ilkhani).
+`docs/sources.md`, with what the sources disagree on and what was left out for it.

@@ -52,6 +52,7 @@ the owner's decisions, constraints and reasons that the code does not say.
 | Sun and Moon, Hijri, prayer times, tide, time zones, alarms | `docs/astronomy.md` |
 | Setup portal, its Wi-Fi, firmware update through it | `docs/portal.md` |
 | Host commands over USB, event log, core dumps, the site | `docs/development.md` |
+| Where a calendar, an hour system or a time face comes from | `docs/sources.md` |
 | The new 3D-printed case (a design on paper) | `docs/case.md` |
 | Pins, registers, measurements (100 KB: never whole, only the sections needed) | `docs/hardware.md`, with the `hardware-work` skill |
 | Why a feature was designed so (history, may be outdated) | `docs/superpowers/specs/`, `plans/` |
@@ -171,6 +172,8 @@ estimates (`docs/power.md`, Power evaluation).
 - `README.md`: human-facing and concise (purpose, features, screenshots, install, hardware, build);
   no status or roadmap (the release notes and the git history keep them).
 - `docs/*.md`: the decisions and constraints of each part; `docs/hardware.md`: hardware facts with sources.
+- `docs/sources.md`: the sources of calendars, hours and time faces, a row in the change that adds one; research notes in `research/` are
+  not committed.
 - `CLAUDE.md`: only rules needed in every session, under 200 lines. A detail of one part goes into its file under
   `docs/`, a procedure into a skill (`.claude/skills/`).
 
