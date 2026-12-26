@@ -88,7 +88,8 @@ public:
         LatinMarks,          // the numerals
         ArabicMarks,
         RomanMarks,
-        HexMarks,  // 0 at the top, to 9, A, B
+        HexMarks,      // 0 at the top, to 9, A, B
+        DozenalMarks,  // the same with base 12's own digits, a turned 2 and 3
         MarksCount
     };
 

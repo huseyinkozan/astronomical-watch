@@ -188,7 +188,7 @@ def twoLines(style):
 NUMERALS = [[str(hour) for hour in range(1, 13)],
             ['١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '١٠', '١١', '١٢'],
             ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'],
-            list('123456789AB0')]
+            list('123456789AB0'), list('123456789↊↋0')]
 NUMERAL_SIZES = [22, 26, 36]  # AnalogClock::Part::size, the active face's fonts
 DIGIT_SIZES = [18, 36]  # the small and the large digits of the time faces
 
@@ -203,7 +203,8 @@ def inked(path, size, text):
 def dialNumeral(system, size, text):
     # The Roman ones are wide: 26 px at most, the long ones 22 px.
     size = (22 if len(text) > 2 else min(size, 26)) if system == 2 else size
-    return inked('NotoSansArabic-Regular.ttf' if system == 1 else 'JetBrainsMono-Regular.ttf', size, text)
+    path = 'NotoSansArabic-Regular.ttf' if system == 1 else 'NotoSansSymbols-Regular.ttf' if text in '↊↋' else 'JetBrainsMono-Regular.ttf'
+    return inked(path, size, text)
 
 
 # --- Output ----------------------------------------------------------------------------------
@@ -306,7 +307,7 @@ def main():
                      'const AodGlyph aodSmall[AOD_SMALL_COUNT] = {\n    ' + smallGlyphs + '\n};\n\n'
                      f'const int aodSmallAdvance = {advance};\n'
                      f'const int aodSmallHeight = {lineHeight};\n\n'
-                     'const AodGlyph aodNumerals[4][3][12] = {\n    ' + numerals + '\n};\n\n'
+                     'const AodGlyph aodNumerals[5][3][12] = {\n    ' + numerals + '\n};\n\n'
                      'const AodGlyph aodSigns[12] = { ' + signs + ' };\n\n'
                      'const AodGlyph aodAnimals[12] = { ' + animals + ' };\n\n'
                      'const AodGlyph aodDigits[2][11] = {\n    ' + digits + '\n};\n'

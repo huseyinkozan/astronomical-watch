@@ -795,11 +795,12 @@ static void drawInk( lv_layer_t *layer, const char *text, uint32_t letter, const
 
 static void drawNumeral( const DialTarget &target, const AnalogClock::Part &part, lv_color_t colour )
 {
-    static const char *const s_numerals[4][12] = {
+    static const char *const s_numerals[5][12] = {
         { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12" },
         { "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩", "١٠", "١١", "١٢" },
         { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII" },
         { "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "0" },
+        { "1", "2", "3", "4", "5", "6", "7", "8", "9", "↊", "↋", "0" },
     };
     const int system = target.page->marks - FaceConfig::LatinMarks;
     const char *text = s_numerals[system][part.value - 1];
@@ -811,7 +812,12 @@ static void drawNumeral( const DialTarget &target, const AnalogClock::Part &part
     } else if ( part.size == 2 && !roman ) {
         font = &dial_36;
     }
-    const uint32_t letter = arabic ? 0x660 + ( part.value < 10 ? part.value : 1 ) : static_cast<uint32_t>( text[0] );
+    // Base 12's ten and eleven are only in the dial's fonts.
+    const bool turned = target.page->marks == FaceConfig::DozenalMarks && ( part.value == 10 || part.value == 11 );
+    if ( turned && part.size == 1 ) {
+        font = &dial_26;
+    }
+    const uint32_t letter = turned ? 0x218A + part.value - 10 : arabic ? 0x660 + ( part.value < 10 ? part.value : 1 ) : static_cast<uint32_t>( text[0] );
     drawInk( target.layer, text, letter, font, target.cx + part.x0, target.cy + part.y0, colour );
 }
 

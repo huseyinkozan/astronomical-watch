@@ -23,7 +23,8 @@ Mock-ups: `round2-rest.png`, `round2-sun.png` (`mock2.py`). These take the place
 ## Third round (the owner, 2026-12-26)
 
 - The comet at 200 ms a step was tried for the battery and stuttered: back to 100 ms.
-- The analog dial gets hexadecimal hours: 0 at the top, then 1 to 9, A, B.
+- The analog dial gets hexadecimal hours (0 at the top, then 1 to 9, A, B) and the same with base 12's own digits for ten and
+  eleven, ↊ and ↋ (Unicode 218A and 218B, Isaac Pitman's turned 2 and 3).
 - The Sun's day: the digits can be switched off, as they hide that the Sun is the hand.
 - Proposed, not decided: the Earth in the middle (`round3-earth.png`, `mock3.py`), seen from above the north pole with the wearer's
   meridian upwards, so that the Sun really goes round it clockwise and stands above the wearer at solar noon; the lit half faces

@@ -55,7 +55,7 @@ template's. No arcs, Milky Way or planets.
 An analog clock is composed of parts chosen one by one (design:
 `docs/superpowers/specs/2026-12-26-analog-dial-design.md`): the hands (baton, sword, dauphine, leaf, pencil,
 baton with a filled arrow; or one hand; a seconds hand on the active face only), the outer ring, one kind of indicator
-at the hours (lines, dots, shapes, zodiac signs, constellations, or Latin, Arabic, Roman or hexadecimal numerals), the hours it stands at (12, 4 or 1), a colour
+at the hours (lines, dots, shapes, zodiac signs, constellations, or Latin, Arabic, Roman, hexadecimal or dozenal numerals), the hours it stands at (12, 4 or 1), a colour
 for each part from a palette of 15, and a background for the dial and for the page. `AnalogClock::draw` computes the
 parts once, host-tested, and both faces draw them. Its rules:
 

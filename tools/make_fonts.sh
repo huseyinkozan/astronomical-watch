@@ -25,10 +25,11 @@ done
 # The twelve animals of the Japanese hours: a subset of Noto Sans CJK JP (pyftsubset NotoSansCJK-Regular.ttc --font-number=0).
 animals=0x536F,0x8FB0,0x5DF3,0x5348,0x672A,0x7533,0x9149,0x620C,0x4EA5,0x5B50,0x4E11,0x5BC5
 arabic="--font tools/fonts/NotoSansArabic-Regular.ttf --range 0x660-0x669"
-npx -y lv_font_conv@1.5.3 $arabic --font tools/fonts/NotoSansSymbols-Regular.ttf --range 0x2648-0x2653 \
+npx -y lv_font_conv@1.5.3 $arabic --font tools/fonts/NotoSansSymbols-Regular.ttf --range 0x218A-0x218B,0x2648-0x2653 \
     --font tools/fonts/NotoSansCJK-Animals.otf --range "$animals" --size 26 --bpp 4 --no-compress \
     --format lvgl --lv-include lvgl.h --lv-font-name dial_26 -o main/fonts/dial_26.c
 npx -y lv_font_conv@1.5.3 --font "$font" --range 0x30-0x39,0x49,0x56,0x58 $arabic --size 22 --bpp 4 --no-compress \
     --format lvgl --lv-include lvgl.h --lv-font-name dial_22 -o main/fonts/dial_22.c
-npx -y lv_font_conv@1.5.3 --font "$font" --range 0x30-0x3A,0x41-0x42 $arabic --size 36 --bpp 4 --no-compress \
+npx -y lv_font_conv@1.5.3 --font "$font" --range 0x30-0x3A,0x41-0x42 $arabic \
+    --font tools/fonts/NotoSansSymbols-Regular.ttf --range 0x218A-0x218B --size 36 --bpp 4 --no-compress \
     --format lvgl --lv-include lvgl.h --lv-font-name dial_36 -o main/fonts/dial_36.c

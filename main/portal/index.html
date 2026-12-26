@@ -744,7 +744,7 @@ const dialMarks = [['None', 'Yok'], ['Thick, short', 'Kalın kısa'], ['Thick, l
   ['Thin, long', 'İnce uzun'], ['Dot', 'Nokta'], ['Round', 'Yuvarlak'], ['Diamond', 'Baklava'], ['Triangle', 'Üçgen'],
   ['Zodiac signs', 'Burç simgeleri'], ['Constellations', 'Takımyıldızlar'],
   ['Numerals 1 2 3', 'Rakamlar 1 2 3'], ['Numerals ١ ٢ ٣', 'Rakamlar ١ ٢ ٣'], ['Numerals I II III', 'Rakamlar I II III'],
-  ['Hexadecimal 0 to B', 'Onaltılık 0–B']];
+  ['Hexadecimal 0 to B', 'Onaltılık 0–B'], ['Base twelve 0 to ↋', 'On ikilik 0–↋']];
 const dialPositions = [['All 12', '12 saat'], ['12-3-6-9', '12-3-6-9'], ['12 only', 'Yalnız 12']];
 const RingAt = 22, MarksAt = 23, PositionsAt = 25, ColoursAt = 26, ZodiacSignMarks = 9, LatinMarks = 11;
 // The clocks (FaceConfig::ClockType).
@@ -1011,7 +1011,7 @@ function drawDialSketch(g, k, v, clockY, r) {
   const texts = [['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'],
     ['١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '١٠', '١١', '١٢'],
     ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'],
-    [...'123456789AB0']][v[MarksAt] - LatinMarks];
+    [...'123456789AB0'], [...'123456789↊↋0']][v[MarksAt] - LatinMarks];
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   for (let hour = 1; hour <= 12; hour++) {
