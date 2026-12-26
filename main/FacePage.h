@@ -6,6 +6,7 @@
 #include "MilkyWay.h"
 #include "Planets.h"
 #include "Sky.h"
+#include "TimeFaces.h"
 #include "lvgl.h"
 
 // The watch face of active mode: one face page (FaceConfig) on the face tile, its clock and
@@ -39,9 +40,14 @@ private:
     static void onDrawSegments( lv_event_t *event );
     static void onDrawBackground( lv_event_t *event );
     static void onDrawAnalog( lv_event_t *event );
+    static void onCometTimer( lv_timer_t *timer );
     static void onDrawArcs( lv_event_t *event );
     void placeSky();
     bool secondsHand() const;
+    TimeFaces::Input dialInput() const;
+    void invalidateDial( const int box[4] );
+    void followSecond( int second );
+    float cometSecond() const;
     static void onDrawWeekday( lv_event_t *event );
     static void onDrawTimeIcon( lv_event_t *event );
     static void onDrawWifiIcon( lv_event_t *event );
@@ -53,9 +59,9 @@ private:
 
     lv_obj_t *m_root = nullptr;
     lv_obj_t *m_mono = nullptr;      // HH:MM (Two lines: HH above MM) in JetBrains Mono
-    lv_obj_t *m_noTime = nullptr;    // "--:--" in the analog dial while the clock was never set
+    lv_obj_t *m_noTime = nullptr;    // in place of the dial: "--:--" while the clock was never set, or what it needs
     lv_obj_t *m_segments = nullptr;  // HH:MM in seven segments (onDrawSegments)
-    lv_obj_t *m_analog = nullptr;    // the analog clock (onDrawAnalog)
+    lv_obj_t *m_analog = nullptr;    // the analog clock or the time face (onDrawAnalog)
     lv_obj_t *m_arcs = nullptr;      // the orbits or the paths and the Milky Way (onDrawArcs)
     lv_obj_t *m_skyMoon = nullptr;   // the Moon on its orbit or path
     lv_obj_t *m_texts[FaceConfig::TextSlotCount] = {};
@@ -75,6 +81,7 @@ private:
     int m_hour = -1;  // the time the clock objects show
     int m_minute = -1;
     int m_second = -1;
+    uint32_t m_minuteTick = 0;  // LVGL's tick at the comet's second 0
     int m_weekdayShown = -1;  // 0 Monday
     // The clock's and the arcs' place on this page (FaceConfig::clockPlace).
     FaceConfig::ClockPlace m_place = { 251, 122, 140, 1, 251, FaceConfig::LargeDigits };

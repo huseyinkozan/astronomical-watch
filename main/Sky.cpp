@@ -81,8 +81,7 @@ static Astronomy::Event sunAtBearing( const Astronomy::SunDay &sun, double beari
     return event;
 }
 
-Sky::Day Sky::computeDay( int day, int utcOffsetMinutes, const Astronomy::Observer &observer, Hijri::Method method,
-                          int ishaAngle )
+Sky::Day Sky::computeBodies( int day, int utcOffsetMinutes, const Astronomy::Observer &observer, int ishaAngle )
 {
     Day result = {};
     result.day = day;
@@ -96,6 +95,20 @@ Sky::Day Sky::computeDay( int day, int utcOffsetMinutes, const Astronomy::Observ
     result.moonBefore = Astronomy::moonDay( result.localMidnight - s_dayS, observer );
     result.moonAfter = Astronomy::moonDay( result.localMidnight + s_dayS, observer );
     result.phase = Astronomy::moonPhase( result.localMidnight + s_dayS / 2 );
+    // Mean solar noon at the observer's longitude on this date, against the Sun's transit.
+    if ( result.sun.noon.occurs ) {
+        const int64_t meanNoon = static_cast<int64_t>( day ) * s_dayS + s_dayS / 2 -
+                                 static_cast<int64_t>( std::lround( observer.longitude * 240.0 ) );
+        result.equationOfTime = static_cast<int>( meanNoon - result.sun.noon.time );
+    }
+    result.prayers = prayerTimes( day, observer, ishaAngle );
+    return result;
+}
+
+Sky::Day Sky::computeDay( int day, int utcOffsetMinutes, const Astronomy::Observer &observer, Hijri::Method method,
+                          int ishaAngle )
+{
+    Day result = computeBodies( day, utcOffsetMinutes, observer, ishaAngle );
     for ( int i = 0; i < ::Tide::TransitCount; ++i ) {
         int64_t transit = 0;
         const int64_t midnight = result.localMidnight + ( i - 1 ) * s_dayS;
@@ -105,15 +118,8 @@ Sky::Day Sky::computeDay( int day, int utcOffsetMinutes, const Astronomy::Observ
     result.hijri = Hijri::date( day, utcOffsetMinutes, observer, method );
     result.crescent = Hijri::crescent( day, utcOffsetMinutes, observer );
     result.nextSeason = Astronomy::nextSeason( result.localMidnight, result.season );
-    // Mean solar noon at the observer's longitude on this date, against the Sun's transit.
-    if ( result.sun.noon.occurs ) {
-        const int64_t meanNoon = static_cast<int64_t>( day ) * s_dayS + s_dayS / 2 -
-                                 static_cast<int64_t>( std::lround( observer.longitude * 240.0 ) );
-        result.equationOfTime = static_cast<int>( meanNoon - result.sun.noon.time );
-    }
     result.qiblaBearing = qiblaBearing( observer );
     result.qibla = sunAtBearing( result.sun, result.qiblaBearing, observer );
-    result.prayers = prayerTimes( day, observer, ishaAngle );
     result.isoWeek = Dates::isoWeek( day );
     result.dayOfYear = Dates::dayOfYear( day );
 
@@ -231,6 +237,7 @@ Sky::Now Sky::computeNow( int64_t time, const Day &day, const Astronomy::Observe
         now.secondsToSunEvent = static_cast<int>( rising - time );
     }
     const int64_t solar = time + static_cast<int64_t>( std::lround( observer.longitude * 240.0 ) ) + day.equationOfTime;
+    now.equationOfTime = day.equationOfTime;
     now.solarSeconds = static_cast<int>( ( solar % s_dayS + s_dayS ) % s_dayS );
     double sidereal = std::fmod( Astronomy::greenwichSiderealTime( time ) + observer.longitude, 360.0 );
     if ( sidereal < 0 ) {

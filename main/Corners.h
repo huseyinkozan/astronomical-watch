@@ -52,6 +52,8 @@ public:
         CycleKind,      // the menstrual cycle (CornerView colours it by phase while unlocked)
         TideRising,     // the tide's level while the water rises
         TideFalling,    // and while it falls
+        System,         // the RAM, the CPU, the chip's temperature
+        SystemHigh,     // 90 % or more, 65 degrees or more
         KindCount
     };
 
@@ -110,6 +112,11 @@ public:
         int cycleDay;     // the cycle's day, 0: none logged
         int cycleLength;  // its mean length (or 28)
         Tide::State tide;  // the tide now (Tide::at); not valid without the interval set
+        // The chip's own state (SystemLoad), nothing on the always-on face, where the chip sleeps.
+        int ramUsed;  // percent, < 0: not read
+        int cpuLoad;  // the same
+        float temperature;  // degrees Celsius
+        bool temperatureValid;
         bool alwaysOn;
     };
 
@@ -167,6 +174,25 @@ public:
     // Whether the Sun is down at `now` (the always-on face's night brightness), whatever the
     // corners show; false without the sky.
     static bool night( const Input &input, int64_t now );
+
+    // The planets of the ancient astronomers in their order, the slowest first.
+    enum Planet
+    {
+        UnknownPlanet,
+        Saturn,
+        Jupiter,
+        Mars,
+        Sun,
+        Venus,
+        Mercury,
+        Moon
+    };
+    // The weekday's planet (0 Monday).
+    static Planet planetOfDay( int weekday );
+    // The planetary hour's: twelve hours from sunrise to sunset and twelve to the next sunrise, the
+    // planets in turn; the first hour's is the day's own, so the weekdays got their names. Unknown
+    // without a rise and a set around `now`. `local`: the same moment on the watch's clock.
+    static Planet planetOfHour( const Input &input, int64_t now, int64_t local );
 
     // Whether the Sun is below -6 degrees at `now` (civil twilight over): the red night mode;
     // false without the sky and in light nights.

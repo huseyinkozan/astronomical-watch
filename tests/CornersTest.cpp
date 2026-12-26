@@ -233,6 +233,22 @@ int main()
         check( "minute at 19:15", one( FaceConfig::MinuteGauge, 0, at( 0, 19, 15 ) ), Corners::Clock, 0, 250 );
         check( "second on the always-on face: empty", one( FaceConfig::SecondGauge, 0, at( 0, 19, 15 ) + 30, true ), Corners::Empty, 0, 0 );
         check( "second on the active face", one( FaceConfig::SecondGauge, 0, at( 0, 19, 15 ) + 30 ), Corners::Clock, 0, 500 );
+        context.ramUsed = 72;
+        context.cpuLoad = 90;
+        context.temperature = 40;
+        context.temperatureValid = true;
+        check( "RAM", one( FaceConfig::RamGauge, 0, at( 0, 12, 0 ) ), Corners::System, 0, 720 );
+        check( "CPU: high", one( FaceConfig::CpuGauge, 0, at( 0, 12, 0 ) ), Corners::SystemHigh, 0, 900 );
+        check( "temperature", one( FaceConfig::TemperatureGauge, 0, at( 0, 12, 0 ) ), Corners::System, 0, 500 );
+        for ( int item = FaceConfig::RamGauge; item <= FaceConfig::TemperatureGauge; ++item ) {
+            check( "the chip's state on the always-on face: empty", one( item, 0, at( 0, 12, 0 ), true ), Corners::Empty, 0, 0 );
+        }
+        context.temperature = 85;
+        check( "temperature: high, at most full", one( FaceConfig::TemperatureGauge, 0, at( 0, 12, 0 ) ), Corners::SystemHigh, 0, 1000 );
+        context.ramUsed = -1;
+        context.temperatureValid = false;
+        check( "RAM: not read", one( FaceConfig::RamGauge, 0, at( 0, 12, 0 ) ), Corners::Empty, 0, 0 );
+        check( "temperature: not read", one( FaceConfig::TemperatureGauge, 0, at( 0, 12, 0 ) ), Corners::Empty, 0, 0 );
         context.timeoutLeft = 600;
         check( "display timeout: the share left", one( FaceConfig::TimeoutGauge, 0, at( 0, 12, 0 ) ), Corners::Timeout, 0, 600 );
         check( "always-on: the power-off's share left", one( FaceConfig::TimeoutGauge, 0, at( 0, 12, 0 ), true ), Corners::Timeout, 0, 600 );
@@ -351,6 +367,37 @@ int main()
             ++s_failures;
             printf( "FAIL dark: without the sky\n" );
         }
+    }
+
+    // The planetary hours: the weekday's planet rules the first hour after sunrise, and the planets in
+    // turn make the next sunrise's the next weekday's; the hours before sunrise are the day before's.
+    for ( int d = 0; d < 7; ++d ) {
+        const int date = dayNumber( 2026, 6, 21 ) + d;
+        const Sky::Day s = Sky::computeDay( date, offsetMinutes, istanbul, Hijri::Diyanet );
+        const Corners::Input in = Corners::fromSky( s );
+        const int64_t rise = s.sun.riseSet.rising.time;
+        const int64_t set = s.sun.riseSet.setting.time;
+        const int weekday = ( 6 + d ) % 7;  // 21 June is a Sunday
+        const int64_t ahead = offsetMinutes * 60;
+        const int today = Corners::planetOfDay( weekday );
+        const int yesterday = Corners::planetOfDay( ( weekday + 6 ) % 7 );
+        const int64_t length = ( set - rise ) / 12;
+        const int64_t times[5] = { rise + 60, rise + length + 60, set - 60, set + 60, rise - 60 };
+        const int planets[5] = { today, today % 7 + 1, ( today - 1 + 11 ) % 7 + 1, ( today - 1 + 12 ) % 7 + 1, ( yesterday - 1 + 23 ) % 7 + 1 };
+        for ( int i = 0; i < 5; ++i ) {
+            ++s_checks;
+            const int planet = Corners::planetOfHour( in, times[i], times[i] + ahead );
+            if ( planet != planets[i] ) {
+                ++s_failures;
+                printf( "FAIL planetary hour, day %d, %d: %d, expected %d\n", d, i, planet, planets[i] );
+            }
+        }
+    }
+    ++s_checks;
+    if ( Corners::planetOfDay( 0 ) != Corners::Moon || Corners::planetOfDay( 5 ) != Corners::Saturn || Corners::planetOfDay( 6 ) != Corners::Sun ||
+         Corners::planetOfHour( {}, 0, 0 ) != Corners::UnknownPlanet ) {
+        ++s_failures;
+        printf( "FAIL the weekdays' planets\n" );
     }
 
     // An orbit's places over the horizon: from the rise clockwise to the set, also through 360.

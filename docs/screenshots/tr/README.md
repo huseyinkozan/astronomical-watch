@@ -39,6 +39,128 @@ Yan yana üç ekran: ön yüz, sayfa listesi (başlatıcı) ve oradan son açıl
 </tr>
 </table>
 
+## Analog kadranlar
+
+Kurulum sayfasında parçalardan kurulan kadranlardan örnekler; yanlarında bekleme yüzleri.
+
+<table>
+<tr>
+<th colspan="2">Kalın çizgiler, kılıç ibreler</th>
+<th colspan="2">Latin rakamları, oklu ibreler</th>
+<th colspan="2">Arap rakamları, yaprak ibreler</th>
+</tr>
+<tr>
+<td><img src="face-dial-diver.png" width="130" alt="face-dial-diver"></td>
+<td><img src="always-on-dial-diver.png" width="130" alt="always-on-dial-diver"></td>
+<td><img src="face-dial-latin.png" width="130" alt="face-dial-latin"></td>
+<td><img src="always-on-dial-latin.png" width="130" alt="always-on-dial-latin"></td>
+<td><img src="face-dial-arabic.png" width="130" alt="face-dial-arabic"></td>
+<td><img src="always-on-dial-arabic.png" width="130" alt="always-on-dial-arabic"></td>
+</tr>
+<tr>
+<th colspan="2">Roma rakamları, dauphine ibreler</th>
+<th colspan="2">Dört rakam, kalem ibreler</th>
+<th colspan="2">İnce çizgiler, halkasız</th>
+</tr>
+<tr>
+<td><img src="face-dial-roman.png" width="130" alt="face-dial-roman"></td>
+<td><img src="always-on-dial-roman.png" width="130" alt="always-on-dial-roman"></td>
+<td><img src="face-dial-quarters.png" width="130" alt="face-dial-quarters"></td>
+<td><img src="always-on-dial-quarters.png" width="130" alt="always-on-dial-quarters"></td>
+<td><img src="face-dial-dress.png" width="130" alt="face-dial-dress"></td>
+<td><img src="always-on-dial-dress.png" width="130" alt="always-on-dial-dress"></td>
+</tr>
+<tr>
+<th colspan="2">Üçgenler, kalem ibreler</th>
+<th colspan="2">Burç simgeleri</th>
+<th colspan="2">Takımyıldızlar</th>
+</tr>
+<tr>
+<td><img src="face-dial-pilot.png" width="130" alt="face-dial-pilot"></td>
+<td><img src="always-on-dial-pilot.png" width="130" alt="always-on-dial-pilot"></td>
+<td><img src="face-dial-zodiac.png" width="130" alt="face-dial-zodiac"></td>
+<td><img src="always-on-dial-zodiac.png" width="130" alt="always-on-dial-zodiac"></td>
+<td><img src="face-dial-constellations.png" width="130" alt="face-dial-constellations"></td>
+<td><img src="always-on-dial-constellations.png" width="130" alt="always-on-dial-constellations"></td>
+</tr>
+<tr>
+<th colspan="2">Tek ibre</th>
+</tr>
+<tr>
+<td><img src="face-dial-one-hand.png" width="130" alt="face-dial-one-hand"></td>
+<td><img src="always-on-dial-one-hand.png" width="130" alt="always-on-dial-one-hand"></td>
+</tr>
+</table>
+
+## Zaman yüzleri
+
+Zamanı görmenin başka yolları; yanlarında bekleme yüzleri.
+
+<table>
+<tr>
+<th colspan="2">Zamanın bölünmesi</th>
+<th colspan="2">Yıldan saniyeye</th>
+<th colspan="2">Kum saati</th>
+</tr>
+<tr>
+<td><img src="face-division.png" width="130" alt="face-division"></td>
+<td><img src="always-on-division.png" width="130" alt="always-on-division"></td>
+<td><img src="face-calendar.png" width="130" alt="face-calendar"></td>
+<td><img src="always-on-calendar.png" width="130" alt="always-on-calendar"></td>
+<td><img src="face-hourglass.png" width="130" alt="face-hourglass"></td>
+<td><img src="always-on-hourglass.png" width="130" alt="always-on-hourglass"></td>
+</tr>
+<tr>
+<th colspan="2">Kum yıldızı</th>
+<th colspan="2">Sarmal</th>
+<th colspan="2">Kule merdiveni</th>
+</tr>
+<tr>
+<td><img src="face-sand-star.png" width="130" alt="face-sand-star"></td>
+<td><img src="always-on-sand-star.png" width="130" alt="always-on-sand-star"></td>
+<td><img src="face-spiral.png" width="130" alt="face-spiral"></td>
+<td><img src="always-on-spiral.png" width="130" alt="always-on-spiral"></td>
+<td><img src="face-tower.png" width="130" alt="face-tower"></td>
+<td><img src="always-on-tower.png" width="130" alt="always-on-tower"></td>
+</tr>
+<tr>
+<th colspan="2">24 saat kadranı</th>
+<th colspan="2">24 saat kadranı, ezani saat</th>
+<th colspan="2">24 saat kadranı, İtalyan saati</th>
+</tr>
+<tr>
+<td><img src="face-day-dial.png" width="130" alt="face-day-dial"></td>
+<td><img src="always-on-day-dial.png" width="130" alt="always-on-day-dial"></td>
+<td><img src="face-day-dial-ezani.png" width="130" alt="face-day-dial-ezani"></td>
+<td><img src="always-on-day-dial-ezani.png" width="130" alt="always-on-day-dial-ezani"></td>
+<td><img src="face-day-dial-italian.png" width="130" alt="face-day-dial-italian"></td>
+<td><img src="always-on-day-dial-italian.png" width="130" alt="always-on-day-dial-italian"></td>
+</tr>
+<tr>
+<th colspan="2">24 saat kadranı, Japon saati</th>
+<th colspan="2">Güneş saati (gündüz)</th>
+<th colspan="2">Yıldız saati (gece)</th>
+</tr>
+<tr>
+<td><img src="face-day-dial-japanese.png" width="130" alt="face-day-dial-japanese"></td>
+<td><img src="always-on-day-dial-japanese.png" width="130" alt="always-on-day-dial-japanese"></td>
+<td><img src="face-sundial.png" width="130" alt="face-sundial"></td>
+<td><img src="always-on-sundial.png" width="130" alt="always-on-sundial"></td>
+<td><img src="face-star-clock.png" width="130" alt="face-star-clock"></td>
+<td><img src="always-on-star-clock.png" width="130" alt="always-on-star-clock"></td>
+</tr>
+<tr>
+<th colspan="2">Güneş'in günü</th>
+<th colspan="2">Güneş'in günü, Dünya</th>
+</tr>
+<tr>
+<td><img src="face-sun-day.png" width="130" alt="face-sun-day"></td>
+<td><img src="always-on-sun-day.png" width="130" alt="always-on-sun-day"></td>
+<td><img src="face-sun-day-earth.png" width="130" alt="face-sun-day-earth"></td>
+<td><img src="always-on-sun-day-earth.png" width="130" alt="always-on-sun-day-earth"></td>
+</tr>
+</table>
+
 ## Sayfalar
 
 <table>

@@ -36,7 +36,9 @@
 
 static const char *TAG = "display";
 
-static const int s_lockTimeoutMs = 100;
+// Longer than a redraw of the whole screen (up to 180 ms): with 100 ms a page saved on the setup page was often not shown,
+// as the save had just asked for one. A change that finds the display locked longer is dropped.
+static const int s_lockTimeoutMs = 500;
 
 // LVGL draw buffer: 40 lines (the BSP uses 100). LVGL waits for the transfer of one band before
 // drawing the next into it. With sw_rotate esp_lvgl_port allocates a second buffer of the same
@@ -2043,9 +2045,12 @@ void Display::onFlushStart( lv_event_t *event )
             column += count;
         }
         puts( line );
+        // Sending takes a while (a band of a face with many edges over 5 s); let the idle task run
+        // so that the task watchdog stays quiet.
+        if ( row % 8 == 7 || row == lv_area_get_height( area ) - 1 ) {
+            vTaskDelay( 1 );
+        }
     }
-    // Sending a band takes a while; let the idle task run so that the task watchdog stays quiet.
-    vTaskDelay( 1 );
 #endif
 }
 

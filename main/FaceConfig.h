@@ -27,6 +27,16 @@ public:
         DigitalClock,
         AnalogClock,
         NoClock,
+        // The time faces (docs/superpowers/specs/2026-12-25-time-faces-design.md), drawn by TimeFaces.
+        DivisionFace,
+        CalendarFace,
+        HourglassFace,
+        SandStarFace,
+        SpiralFace,
+        TowerFace,
+        DayDialFace,  // 24 hours, noon at the top
+        SunStarFace,  // a sundial by day, a nocturnal by night
+        SunDayFace,   // the Sun on its orbit of 24 hours, around a digital clock
         ClockTypeCount
     };
 
@@ -34,11 +44,13 @@ public:
     {
         MonoDigits,
         SevenSegment,
+        NoDigits,      // these two on the Sun's day only
+        EarthPicture,  // the Earth in the digits' place
         DigitalStyleCount
     };
 
     // The analog dial (docs/superpowers/specs/2026-12-26-analog-dial-design.md): its hands, outer
-    // ring, hour marks and numerals, drawn by AnalogClock.
+    // ring and one kind of hour mark, drawn by AnalogClock.
     enum Hands : uint8_t
     {
         Baton,
@@ -69,30 +81,36 @@ public:
         ThinShort,
         ThinLong,
         DotMarks,
-        RoundMarks,    // with numerals, a circle around each
-        DiamondMarks,  // with numerals, a diamond around each
+        RoundMarks,
+        DiamondMarks,
         TriangleMarks,
-        ZodiacSigns,         // in the numerals' place, always all twelve
+        ZodiacSigns,         // always all twelve
         ConstellationMarks,  // the same
+        LatinMarks,          // the numerals
+        ArabicMarks,
+        RomanMarks,
+        HexMarks,      // 0 at the top, to 9, A, B
+        DozenalMarks,  // the same with base 12's own digits, a turned 2 and 3
         MarksCount
     };
 
-    enum Numerals : uint8_t
-    {
-        NoNumerals,
-        LatinNumerals,
-        ArabicNumerals,
-        RomanNumerals,
-        NumeralsCount
-    };
-
-    // The hours with a mark and a numeral.
+    // The hours with a mark or a numeral.
     enum Positions : uint8_t
     {
         AllHours,
         Quarters,
         TwelveOnly,
         PositionsCount
+    };
+
+    // The 24-hour dial's outer ring.
+    enum OuterRing : uint8_t
+    {
+        NoOuterRing,
+        EzaniRing,     // 12 at sunset, twice
+        ItalianRing,   // 24 at sunset
+        JapaneseRing,  // six parts of the day, six of the night
+        OuterRingCount
     };
 
     enum Palette : uint8_t
@@ -116,11 +134,12 @@ public:
         PaletteCount
     };
 
+    // On a time face: to come, passed, digits, now, now's amount (sand, torches), the comet.
     enum ColourPart
     {
         RingColour,
         MarkColour,
-        NumeralColour,
+        DigitColour,  // the time faces' digits
         HourColour,
         MinuteColour,
         SecondColour,
@@ -180,6 +199,9 @@ public:
         HourText,
         MinuteText,
         EmergencyText,  // the emergency card's blood type (red; a tap opens the card)
+        DialTime,       // the time in the page's own count (TimeFaces::dialTime)
+        PlanetOfHour,   // Corners::planetOfHour
+        PlanetOfDay,    // of the weekday: Monday the Moon, Tuesday Mars, ...
         TextItemCount
     };
 
@@ -240,7 +262,7 @@ public:
         uint8_t alwaysOn;               // a bit per slot: also on the always-on face
         uint8_t ring;                   // Ring
         uint8_t marks;                  // Marks
-        uint8_t numerals;               // Numerals
+        uint8_t outerRing;              // OuterRing
         uint8_t positions;              // Positions
         uint8_t colours[ColourPartCount];  // Palette
     };
@@ -270,6 +292,9 @@ public:
         TimeoutGauge,      // the display timeout's time left; always-on: until the power-off without motion
         CycleGauge,        // the menstrual cycle from its start to its mean length (CyclePages)
         TideGauge,         // the tide's level (Tide): cyan rising, blue falling; empty without the interval
+        RamGauge,          // the internal RAM in use; these three on the active face only (SystemLoad)
+        CpuGauge,          // both cores' load
+        TemperatureGauge,  // the chip's, 0 to 80 degrees Celsius
         GaugeItemCount
     };
     enum CounterFill : uint8_t
@@ -299,7 +324,7 @@ public:
 
     // Pages separated by ';', each as NumbersPerPage decimal numbers separated by ',': layout,
     // clock, digital, hands, flags, the eight items, the eight parameters, alwaysOn, ring, marks,
-    // numerals, positions, the eight colours; then '/' and the gauges' eight. Returns the length,
+    // outer ring, positions, the eight colours; then '/' and the gauges' eight. Returns the length,
     // -1 when `size` is too small (EncodedSize always fits).
     static const int NumbersPerPage = 34;
     static const int EncodedSize = ( MaxPages * NumbersPerPage + 8 ) * 4 + 1;
@@ -308,6 +333,20 @@ public:
     // The inverse of encode(): false, with `pages` left as it was, for a text that is not such a
     // list; numbers out of their range are clamped.
     static bool decode( const char *text, Pages &pages );
+
+    static bool isTimeFace( const Page &page ) { return page.clock > NoClock && page.clock < ClockTypeCount; }
+
+    // Whether the page shows the time in digits of its `digital` style.
+    static bool digits( const Page &page ) { return page.clock == DigitalClock || ( page.clock == SunDayFace && page.digital < NoDigits ); }
+
+    // The orbit of the Sun's day in the dial's `radius`: the hours stand outside it.
+    static float sunOrbit( float radius ) { return radius * 147 / 189; }
+
+    // The Earth inside it, clear of the Sun.
+    static int earthRadius( float radius ) { return static_cast<int>( radius * 108 / 189 ); }
+
+    // Whether the page's clock leaves `slot` free: some time faces take the place of slots.
+    static bool slotOffered( const Page &page, int slot );
 
     static bool isTimeIcon( int item ) { return item == AlarmDays || item == TimeIcon || item == TimerGlass; }
 
@@ -336,7 +375,7 @@ public:
     static bool wide( const Page &page );
 
     // Whether the Moon's orbit is drawn as the hour and minute scale: Full arcs around an analog
-    // clock without a ring, marks and numerals.
+    // clock without a ring and marks.
     static bool moonOrbitScale( const Page &page );
 
     // The Two lines template's pixels between the hours' and the minutes' digits.

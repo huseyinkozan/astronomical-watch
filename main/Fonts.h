@@ -16,7 +16,8 @@ LV_FONT_DECLARE( jetbrains_mono_light_90 )
 LV_FONT_DECLARE( jetbrains_mono_light_64 )
 LV_FONT_DECLARE( jetbrains_mono_light_80 )   // the arcs' wide layout
 LV_FONT_DECLARE( jetbrains_mono_light_189 )  // Two lines: 140 px digits
-// The analog dial: Arabic digits and the zodiac signs; the numerals inside a frame and the long
-// Roman ones (0-9, I, V, X, Arabic digits). Noto Sans Arabic and Symbols, SIL Open Font License.
+// The analog dial: Arabic digits and the zodiac signs; the small numerals (0-9, I, V, X, Arabic
+// digits); the large ones (0-9, colon, Arabic digits). Noto Sans Arabic and Symbols, SIL Open Font License.
 LV_FONT_DECLARE( dial_26 )
 LV_FONT_DECLARE( dial_22 )
+LV_FONT_DECLARE( dial_36 )

@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 #include "Styles.h"
@@ -12,6 +13,7 @@
 #include "AlarmIcons.h"
 #include "AnalogClock.h"
 #include "Constellations.h"
+#include "Earth.h"
 #include "MilkyWay.h"
 #include "Panel.h"
 #include "SevenSegment.h"
@@ -24,6 +26,15 @@ static const lv_color_t s_red = LV_COLOR_MAKE( 0xFF, 0x40, 0x30 );
 static const lv_color_t s_moonDark = LV_COLOR_MAKE( 0x30, 0x30, 0x38 );
 static const lv_color_t s_moonLit = LV_COLOR_MAKE( 0xE6, 0xE8, 0xF0 );
 static const uint32_t s_slideMs = 250;
+
+// The Earth's picture (drawEarth).
+static uint8_t *s_earth = nullptr;
+
+static void freeEarth()
+{
+    free( s_earth );
+    s_earth = nullptr;
+}
 
 
 // The arc templates (the mock-up's places, docs/superpowers/plans/2026-11-18-face-templates-phase3.md):
@@ -90,6 +101,14 @@ static lv_obj_t *createBox( lv_obj_t *parent, int width, int height )
     return box;
 }
 
+static void boxCentre( lv_obj_t *box, int32_t &cx, int32_t &cy )
+{
+    lv_area_t area;
+    lv_obj_get_coords( box, &area );
+    cx = ( area.x1 + area.x2 + 1 ) / 2;
+    cy = ( area.y1 + area.y2 + 1 ) / 2;
+}
+
 // A Moon picture's pixels: transparent outside the disc, over a page background.
 static void setMoonBuffer( lv_obj_t *canvas, int size )
 {
@@ -100,8 +119,12 @@ static void setMoonBuffer( lv_obj_t *canvas, int size )
     }
 }
 
+// A step of about 2 px at the edge of the screen; at 200 ms the owner saw it stutter.
+static const uint32_t s_cometPeriodMs = 100;
+
 void FacePage::build( lv_obj_t *tile )
 {
+    lv_timer_create( onCometTimer, s_cometPeriodMs, this );
     // Not clickable: presses and swipes go to the tile, which takes the vertical swipe.
     m_root = createBox( tile, Panel::WIDTH, Panel::HEIGHT );
     lv_obj_add_event_cb( m_root, onDrawBackground, LV_EVENT_DRAW_MAIN, this );
@@ -120,7 +143,7 @@ void FacePage::build( lv_obj_t *tile )
     m_analog = createBox( m_root, 1, 1 );
     lv_obj_add_event_cb( m_analog, onDrawAnalog, LV_EVENT_DRAW_MAIN, this );
     m_noTime = createLabel( m_root, &jetbrains_mono_26, lv_color_white() );
-    lv_label_set_text( m_noTime, "--:--" );
+    lv_obj_set_style_text_align( m_noTime, LV_TEXT_ALIGN_CENTER, 0 );
     lv_obj_set_hidden( m_noTime, true );
 
     for ( int i = 0; i < FaceConfig::TextSlotCount; ++i ) {
@@ -204,16 +227,22 @@ void FacePage::apply()
         lv_obj_set_size( m_segments, static_cast<int32_t>( std::ceil( SevenSegment::timeWidth( digitHeight ) ) ), place.digitHeight );
     }
     centreAt( m_segments, FaceConfig::CentreX, place.centreY );
-    lv_obj_set_size( m_analog, 2 * ( place.analogRadius + s_dialMargin ), 2 * ( place.analogRadius + s_dialMargin ) );
+    if ( m_page.clock != FaceConfig::SunDayFace || m_page.digital != FaceConfig::EarthPicture ) {
+        freeEarth();
+    }
+    // A time face may take the whole screen; its box has the same centre.
+    const bool timeFace = FaceConfig::isTimeFace( m_page );
+    const int dialSize = 2 * ( place.analogRadius + s_dialMargin );
+    lv_obj_set_size( m_analog, timeFace ? Panel::WIDTH : dialSize, timeFace ? Panel::HEIGHT : dialSize );
     centreAt( m_analog, FaceConfig::CentreX, place.centreY );
     centreAt( m_noTime, FaceConfig::CentreX, place.centreY );
     lv_obj_set_hidden( m_arcs, m_page.layout != FaceConfig::FullArcs && m_page.layout != FaceConfig::HalfArcs );
     m_skyMinute = -1;
     placeSky();
-    const bool digital = m_page.clock == FaceConfig::DigitalClock;
+    const bool digital = FaceConfig::digits( m_page );
     lv_obj_set_hidden( m_mono, !( digital && m_page.digital == FaceConfig::MonoDigits ) );
     lv_obj_set_hidden( m_segments, !( digital && m_page.digital == FaceConfig::SevenSegment ) );
-    lv_obj_set_hidden( m_analog, m_page.clock != FaceConfig::AnalogClock );
+    lv_obj_set_hidden( m_analog, m_page.clock != FaceConfig::AnalogClock && !timeFace );
     bool moon = false;
     bool weekday = false;
     bool timeIcon = false;
@@ -273,6 +302,47 @@ void FacePage::apply()
     update( m_inputs );
 }
 
+// Draws a part of the dial again: left, top, right, bottom around its centre.
+void FacePage::invalidateDial( const int box[4] )
+{
+    int32_t cx = 0;
+    int32_t cy = 0;
+    boxCentre( m_analog, cx, cy );
+    const lv_area_t area = { cx + box[0], cy + box[1], cx + box[2], cy + box[3] };
+    lv_obj_invalidate_area( m_analog, &area );
+}
+
+// update() brings whole seconds, up to one late: the comet runs on LVGL's clock and is put back between
+// this second and the next when it leaves them.
+void FacePage::followSecond( int second )
+{
+    const uint32_t tick = lv_tick_get();
+    int32_t ahead = static_cast<int32_t>( ( tick - m_minuteTick ) % 60000 ) - second * 1000;
+    ahead += ahead < -30000 ? 60000 : ( ahead >= 30000 ? -60000 : 0 );
+    if ( ahead < 0 ) {
+        m_minuteTick = tick - second * 1000;
+    } else if ( ahead > 999 ) {
+        m_minuteTick = tick - second * 1000 - 999;
+    }
+}
+
+float FacePage::cometSecond() const
+{
+    return static_cast<float>( ( lv_tick_get() - m_minuteTick ) % 60000 ) / 1000;
+}
+
+// Moves the comet of the Spiral and the Tower while the face is on the screen.
+void FacePage::onCometTimer( lv_timer_t *timer )
+{
+    FacePage *face = static_cast<FacePage *>( lv_timer_get_user_data( timer ) );
+    int box[4] = {};
+    if ( face->m_hour < 0 || !face->secondsHand() || !lv_obj_is_visible( face->m_analog ) ||
+         !TimeFaces::cometBox( face->m_page, face->m_place.analogRadius, face->cometSecond(), box ) ) {
+        return;
+    }
+    face->invalidateDial( box );
+}
+
 void FacePage::update( const FaceText::Inputs &inputs )
 {
     const bool alarmsChanged = memcmp( &inputs.alarms, &m_inputs.alarms, sizeof( inputs.alarms ) ) != 0;
@@ -305,6 +375,7 @@ void FacePage::update( const FaceText::Inputs &inputs )
         return;
     }
     const bool timeValid = inputs.timeValid;
+    followSecond( inputs.second );
     // Without a valid time (the clock never set, as after the battery was unplugged) the clock
     // shows dashes, so that the face does not look stuck.
     if ( !timeValid || inputs.hour != m_hour || inputs.minute != m_minute ) {
@@ -314,18 +385,37 @@ void FacePage::update( const FaceText::Inputs &inputs )
         lv_obj_invalidate( m_segments );
         lv_obj_invalidate( m_analog );
     } else if ( secondsHand() && inputs.second != m_second ) {
-        lv_obj_invalidate( m_analog );
+        int box[4] = {};
+        // The box covers a step of one second: after a jump (the clock set) all is drawn again. The comet moves in
+        // onCometTimer().
+        if ( !FaceConfig::isTimeFace( m_page ) || inputs.second != m_second + 1 ) {
+            lv_obj_invalidate( m_analog );
+        } else if ( TimeFaces::secondsBox( m_page, box ) ) {
+            invalidateDial( box );
+        }
     }
     m_hour = timeValid ? inputs.hour : -1;
     m_minute = timeValid ? inputs.minute : -1;
     m_second = timeValid ? inputs.second : -1;
-    lv_obj_set_hidden( m_noTime, timeValid || m_page.clock != FaceConfig::AnalogClock );
+    const TimeFaces::Input dial = dialInput();
+    const bool timeFace = FaceConfig::isTimeFace( m_page );
+    const bool dialShown = timeValid && ( !timeFace || TimeFaces::ready( m_page, dial ) );
+    const char *note = timeValid ? Language::text( Language::SetLocation ) : "--:--";
+    if ( strcmp( lv_label_get_text( m_noTime ), note ) != 0 ) {
+        lv_label_set_text( m_noTime, note );
+    }
+    lv_obj_set_hidden( m_noTime, dialShown || FaceConfig::digits( m_page ) || m_page.clock == FaceConfig::NoClock );
+    char dialText[24];
+    TimeFaces::dialTime( m_page, dial, dialText, sizeof( dialText ) );
+    FaceText::Inputs shown = inputs;
+    shown.dialText = dialText;
+    shown.corners = &m_corners;
 
     char text[64];
     const int advance = lv_font_get_glyph_width( &jetbrains_mono_26, 'M', 0 );
     for ( int i = 0; i < FaceConfig::TextSlotCount; ++i ) {
         const int width = FaceConfig::textWidth( m_page, i );
-        FaceText::text( static_cast<FaceConfig::TextItem>( m_page.items[i] ), m_page.parameters[i], inputs, text,
+        FaceText::text( static_cast<FaceConfig::TextItem>( m_page.items[i] ), m_page.parameters[i], shown, text,
                         sizeof( text ), width / advance );
         // Cut to whole characters: a slot text never runs into the corner gauges. A space left
         // at the end would move the centred text aside.
@@ -430,11 +520,15 @@ void FacePage::setSky( const Corners::Input &corners, const Sky::Now &now, const
 {
     m_corners = corners;
     m_sky = now;
+    const bool moved = observer.latitude != m_observer.latitude || observer.longitude != m_observer.longitude;
     m_observer = observer;
-    if ( located != m_located || now.time / 60 != m_skyMinute ) {
+    if ( located != m_located || moved || now.time / 60 != m_skyMinute ) {
         m_located = located;
         m_skyMinute = now.time / 60;
         placeSky();
+        if ( FaceConfig::isTimeFace( m_page ) ) {
+            lv_obj_invalidate( m_analog );
+        }
     }
 }
 
@@ -550,7 +644,26 @@ static void drawSegment( lv_layer_t *layer, const SevenSegment::Hexagon &hexagon
 
 bool FacePage::secondsHand() const
 {
-    return m_page.clock == FaceConfig::AnalogClock && ( m_page.flags & FaceConfig::SecondsHandFlag ) != 0;
+    return ( m_page.clock == FaceConfig::AnalogClock || FaceConfig::isTimeFace( m_page ) ) && ( m_page.flags & FaceConfig::SecondsHandFlag ) != 0;
+}
+
+// The time face's input from the last update().
+TimeFaces::Input FacePage::dialInput() const
+{
+    TimeFaces::Input input = {};
+    input.timeValid = m_inputs.timeValid;
+    input.year = m_inputs.year;
+    input.month = m_inputs.month;
+    input.day = m_inputs.day;
+    input.hour = m_inputs.hour;
+    input.minute = m_inputs.minute;
+    input.second = m_inputs.second;
+    input.seconds = secondsHand();
+    input.cometSecond = cometSecond();
+    if ( m_located && FaceConfig::isTimeFace( m_page ) ) {
+        TimeFaces::setSky( input, m_corners, m_observer.latitude, m_observer.longitude, m_sky.equationOfTime, m_inputs.now );
+    }
+    return input;
 }
 
 // Whether `box` meets the part of the screen being drawn: LVGL draws the arcs object band by band,
@@ -608,10 +721,41 @@ static void drawSolidLine( lv_layer_t *layer, int x0, int y0, int x1, int y1, in
     lv_draw_line( layer, &line );
 }
 
-// A convex polygon: one rectangle per row, then its smooth edge as lines. LVGL's triangles side by
-// side show their seams.
+// Row `row` lit `dash` pixels and dark `gap`, except every `every`-th row of the screen, which is dark. LVGL
+// counts a level line's dashes from the screen's left edge, so the pattern stays in every partial redraw.
+static void drawDashes( lv_layer_t *layer, const lv_area_t &row, int dash, int gap, int every, lv_color_t colour )
+{
+    if ( row.y1 % every == every - 1 || row.x1 > row.x2 || !inClip( layer, row ) ) {
+        return;
+    }
+    lv_draw_line_dsc_t line;
+    lv_draw_line_dsc_init( &line );
+    line.color = colour;
+    line.width = 1;
+    line.dash_width = dash;
+    line.dash_gap = gap;
+    line.p1.x = row.x1;
+    line.p1.y = row.y1;
+    line.p2.x = row.x2;
+    line.p2.y = row.y1;
+    lv_draw_line( layer, &line );
+}
+
+// A convex polygon: a triangle as it is, else one rectangle per row (LVGL's triangles side by side
+// show their seams), then its smooth edge as lines; or in its pattern.
 static void fillPolygon( const DialTarget &target, const AnalogClock::Part &part, lv_color_t colour )
 {
+    if ( part.pointCount == 3 && part.pattern == AnalogClock::Solid ) {
+        lv_draw_triangle_dsc_t triangle;
+        lv_draw_triangle_dsc_init( &triangle );
+        triangle.color = colour;
+        for ( int i = 0; i < 3; ++i ) {
+            triangle.p[i].x = target.cx + part.points[i][0];
+            triangle.p[i].y = target.cy + part.points[i][1];
+        }
+        lv_draw_triangle( target.layer, &triangle );
+        return;
+    }
     lv_draw_rect_dsc_t fill;
     lv_draw_rect_dsc_init( &fill );
     fill.bg_color = colour;
@@ -630,7 +774,11 @@ static void fillPolygon( const DialTarget &target, const AnalogClock::Part &part
         if ( AnalogClock::polygonRow( part.points, part.pointCount, static_cast<float>( y ), left, right ) ) {
             const lv_area_t row = { target.cx + static_cast<int32_t>( ceilf( left ) ), target.cy + y,
                                     target.cx + static_cast<int32_t>( floorf( right ) ), target.cy + y };
-            if ( row.x1 <= row.x2 ) {
+            if ( part.pattern == AnalogClock::Sand ) {
+                drawDashes( target.layer, row, 2, 1, 3, colour );
+            } else if ( part.pattern == AnalogClock::Tiles ) {
+                drawDashes( target.layer, row, 1, 1, 2, colour );
+            } else if ( row.x1 <= row.x2 ) {
                 lv_draw_rect( target.layer, &fill, &row );
             }
         }
@@ -639,14 +787,15 @@ static void fillPolygon( const DialTarget &target, const AnalogClock::Part &part
 
 // A text centred by its ink on (x, y): the fonts of the numerals and signs have different lines.
 // `letter` is a character as high as the text.
-static void drawInk( lv_layer_t *layer, const char *text, uint32_t letter, const lv_font_t *font, int x, int y, lv_color_t colour )
+static void drawInk( lv_layer_t *layer, const char *text, uint32_t letter, const lv_font_t *font, int x, int y, lv_color_t colour,
+                     int halfWidth = 40 )
 {
     lv_font_glyph_dsc_t glyph = {};
     if ( !lv_font_get_glyph_dsc( font, &glyph, letter, 0 ) ) {
         return;
     }
     const int middle = font->line_height - font->base_line - glyph.ofs_y - glyph.box_h / 2;
-    const lv_area_t box = { x - 40, y - middle, x + 40, y - middle + font->line_height - 1 };
+    const lv_area_t box = { x - halfWidth, y - middle, x + halfWidth, y - middle + font->line_height - 1 };
     if ( !inClip( layer, box ) ) {
         return;
     }
@@ -661,17 +810,29 @@ static void drawInk( lv_layer_t *layer, const char *text, uint32_t letter, const
 
 static void drawNumeral( const DialTarget &target, const AnalogClock::Part &part, lv_color_t colour )
 {
-    static const char *const s_numerals[3][12] = {
+    static const char *const s_numerals[5][12] = {
         { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12" },
         { "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩", "١٠", "١١", "١٢" },
         { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII" },
+        { "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "0" },
+        { "1", "2", "3", "4", "5", "6", "7", "8", "9", "↊", "↋", "0" },
     };
-    const int system = target.page->numerals - FaceConfig::LatinNumerals;
+    const int system = target.page->marks - FaceConfig::LatinMarks;
     const char *text = s_numerals[system][part.value - 1];
-    const bool arabic = target.page->numerals == FaceConfig::ArabicNumerals;
-    const bool longRoman = target.page->numerals == FaceConfig::RomanNumerals && strlen( text ) > 2;
-    const lv_font_t *font = part.small || longRoman ? &dial_22 : ( arabic ? &dial_26 : &jetbrains_mono_26 );
-    const uint32_t letter = arabic ? 0x660 + ( part.value < 10 ? part.value : 1 ) : static_cast<uint32_t>( text[0] );
+    const bool arabic = target.page->marks == FaceConfig::ArabicMarks;
+    const bool roman = target.page->marks == FaceConfig::RomanMarks;
+    const lv_font_t *font = arabic ? &dial_26 : &jetbrains_mono_26;
+    if ( part.size == 0 || ( roman && strlen( text ) > 2 ) ) {
+        font = &dial_22;
+    } else if ( part.size == 2 && !roman ) {
+        font = &dial_36;
+    }
+    // Base 12's ten and eleven are only in the dial's fonts.
+    const bool turned = target.page->marks == FaceConfig::DozenalMarks && ( part.value == 10 || part.value == 11 );
+    if ( turned && part.size == 1 ) {
+        font = &dial_26;
+    }
+    const uint32_t letter = turned ? 0x218A + part.value - 10 : arabic ? 0x660 + ( part.value < 10 ? part.value : 1 ) : static_cast<uint32_t>( text[0] );
     drawInk( target.layer, text, letter, font, target.cx + part.x0, target.cy + part.y0, colour );
 }
 
@@ -700,11 +861,126 @@ static void drawFigure( const DialTarget &target, const AnalogClock::Part &part,
     }
 }
 
+// A piece of a ring, filled or its outline.
+static void drawSector( const DialTarget &target, const AnalogClock::Part &part, lv_color_t colour )
+{
+    lv_draw_arc_dsc_t arc;
+    lv_draw_arc_dsc_init( &arc );
+    arc.color = colour;
+    arc.center.x = target.cx;
+    arc.center.y = target.cy;
+    // LVGL counts from 3 o'clock.
+    arc.start_angle = ( part.from + 270 ) % 360;
+    arc.end_angle = arc.start_angle + part.span;
+    if ( part.width == 0 ) {
+        arc.radius = static_cast<uint16_t>( part.radius );
+        arc.width = part.thickness;
+        lv_draw_arc( target.layer, &arc );
+        return;
+    }
+    const int inner = part.radius - part.thickness;
+    arc.width = part.width;
+    arc.radius = static_cast<uint16_t>( part.radius );
+    lv_draw_arc( target.layer, &arc );
+    arc.radius = static_cast<uint16_t>( inner + part.width );
+    lv_draw_arc( target.layer, &arc );
+    for ( int side = 0; side < 2; ++side ) {
+        const float a = ( part.from + side * part.span ) * static_cast<float>( M_PI ) / 180;
+        drawSolidLine( target.layer, target.cx + static_cast<int>( lroundf( inner * sinf( a ) ) ), target.cy - static_cast<int>( lroundf( inner * cosf( a ) ) ),
+                       target.cx + static_cast<int>( lroundf( part.radius * sinf( a ) ) ),
+                       target.cy - static_cast<int>( lroundf( part.radius * cosf( a ) ) ), part.width, false, colour );
+    }
+}
+
+static void drawBox( const DialTarget &target, const AnalogClock::Part &part, lv_color_t colour )
+{
+    const lv_area_t box = { target.cx + part.x0, target.cy + part.y0, target.cx + part.x1, target.cy + part.y1 };
+    if ( !inClip( target.layer, box ) ) {
+        return;
+    }
+    lv_draw_rect_dsc_t rect;
+    lv_draw_rect_dsc_init( &rect );
+    rect.bg_color = colour;
+    if ( part.width > 0 ) {
+        rect.bg_opa = LV_OPA_TRANSP;
+        rect.border_color = colour;
+        rect.border_width = part.width;
+    }
+    lv_draw_rect( target.layer, &rect, &box );
+}
+
+// The Earth's picture: two bits a pixel, made again when the Sun has moved, in RAM only while a page
+// shows it (about 12 KB).
+static AnalogClock::Part s_earthDrawn = {};
+static const int s_earthPalette = 16;  // bytes: four colours
+
+static void drawEarth( const DialTarget &target, const AnalogClock::Part &part )
+{
+    static const lv_color32_t s_colours[4] = { { 0, 0, 0, 0 }, { 255, 140, 60, 255 }, { 110, 190, 120, 255 }, { 0, 0, 0, 255 } };
+    const int size = 2 * part.radius + 1;
+    const int stride = ( size + 3 ) / 4;
+    const int bytes = s_earthPalette + stride * size;
+    if ( s_earth != nullptr && s_earthDrawn.radius != part.radius ) {
+        freeEarth();
+    }
+    const bool fresh = s_earth == nullptr;
+    if ( fresh ) {
+        s_earth = static_cast<uint8_t *>( malloc( bytes ) );
+        if ( s_earth == nullptr ) {
+            return;
+        }
+    }
+    if ( fresh || s_earthDrawn.from != part.from || s_earthDrawn.span != part.span || s_earthDrawn.thickness != part.thickness ) {
+        s_earthDrawn = part;
+        memcpy( s_earth, s_colours, s_earthPalette );
+        memset( s_earth + s_earthPalette, 0, bytes - s_earthPalette );
+        static Earth earth;
+        earth.set( part.radius, part.thickness / 10.0f, part.from / 360.0f, part.span / 10.0f );
+        for ( int y = 0; y < size; ++y ) {
+            uint8_t *row = s_earth + s_earthPalette + y * stride;
+            for ( int x = 0; x < size; ++x ) {
+                const Earth::Surface surface = earth.at( x - part.radius, y - part.radius );
+                // The sea and the night in the pattern of AnalogClock::Tiles.
+                const bool tile = x % 2 == 0 && y % 2 == 0;
+                int colour = 3;
+                if ( surface == Earth::Space ) {
+                    colour = 0;
+                } else if ( surface == Earth::DayLand || ( surface == Earth::NightLand && tile ) ) {
+                    colour = 2;
+                } else if ( surface == Earth::DaySea && tile ) {
+                    colour = 1;
+                }
+                row[x / 4] |= colour << ( 6 - x % 4 * 2 );
+            }
+        }
+    }
+    static lv_image_dsc_t s_picture;
+    s_picture = {};
+    s_picture.header.magic = LV_IMAGE_HEADER_MAGIC;
+    s_picture.header.cf = LV_COLOR_FORMAT_I2;
+    s_picture.header.w = size;
+    s_picture.header.h = size;
+    s_picture.header.stride = stride;
+    s_picture.data = s_earth;
+    s_picture.data_size = bytes;
+    const lv_area_t box = { target.cx - part.radius, target.cy - part.radius, target.cx + part.radius, target.cy + part.radius };
+    if ( !inClip( target.layer, box ) ) {
+        return;
+    }
+    lv_draw_image_dsc_t image;
+    lv_draw_image_dsc_init( &image );
+    image.src = &s_picture;
+    lv_draw_image( target.layer, &image, &box );
+}
+
 // AnalogClock::DrawPart.
 static void drawDialPart( void *context, const AnalogClock::Part &part )
 {
     const DialTarget &target = *static_cast<const DialTarget *>( context );
-    const lv_color_t colour = lv_color_hex( FaceConfig::rgb( target.page->colours[part.colour] ) );
+    lv_color_t colour = lv_color_hex( FaceConfig::rgb( target.page->colours[part.colour] ) );
+    if ( part.fade > 0 ) {
+        colour = lv_color_mix( lv_color_black(), colour, part.fade );
+    }
     const int x = target.cx + part.x0;
     const int y = target.cy + part.y0;
     switch ( part.kind ) {
@@ -734,7 +1010,7 @@ static void drawDialPart( void *context, const AnalogClock::Part &part )
         if ( part.width == 0 ) {
             fillPolygon( target, part, colour );
         }
-        for ( int i = 0; i < part.pointCount; ++i ) {
+        for ( int i = 0; i < part.pointCount && part.pattern == AnalogClock::Solid; ++i ) {
             const int16_t *a = part.points[i];
             const int16_t *b = part.points[( i + 1 ) % part.pointCount];
             drawSolidLine( target.layer, target.cx + a[0], target.cy + a[1], target.cx + b[0], target.cy + b[1],
@@ -750,29 +1026,35 @@ static void drawDialPart( void *context, const AnalogClock::Part &part )
     case AnalogClock::Figure:
         drawFigure( target, part, colour );
         break;
+    case AnalogClock::Box:
+        drawBox( target, part, colour );
+        break;
+    case AnalogClock::Sector:
+        drawSector( target, part, colour );
+        break;
+    case AnalogClock::Text: {
+        const lv_font_t *const fonts[3] = { &jetbrains_mono_18, &jetbrains_mono_26, &dial_36 };
+        drawInk( target.layer, part.text, '0', fonts[part.size], x, y, colour, 70 );
+        break;
+    }
+    case AnalogClock::Animal: {
+        static const char *const s_animals[12] = { "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥", "子", "丑", "寅" };
+        static const uint16_t s_codes[12] = { 0x536F, 0x8FB0, 0x5DF3, 0x5348, 0x672A, 0x7533, 0x9149, 0x620C, 0x4EA5, 0x5B50, 0x4E11, 0x5BC5 };
+        drawInk( target.layer, s_animals[part.value], s_codes[part.value], &dial_26, x, y, colour );
+        break;
+    }
+    case AnalogClock::Globe:
+        drawEarth( target, part );
+        break;
     }
 }
 
 // Row `y` of a tiled background from x0 to x1: one pixel lit, one dark, on every second row, so that
-// no large area has the low brightness at which this panel shimmers. LVGL counts a level line's
-// dashes from the screen's left edge, so the tiles stay on the even pixels in every partial redraw.
+// no large area has the low brightness at which this panel shimmers.
 static void drawTileRow( lv_layer_t *layer, int x0, int x1, int y, lv_color_t colour )
 {
-    const lv_area_t box = { x0, y, x1, y };
-    if ( y % 2 != 0 || !inClip( layer, box ) ) {
-        return;
-    }
-    lv_draw_line_dsc_t line;
-    lv_draw_line_dsc_init( &line );
-    line.color = colour;
-    line.width = 1;
-    line.dash_width = 1;
-    line.dash_gap = 1;
-    line.p1.x = x0;
-    line.p1.y = y;
-    line.p2.x = x1;
-    line.p2.y = y;
-    lv_draw_line( layer, &line );
+    const lv_area_t row = { x0, y, x1, y };
+    drawDashes( layer, row, 1, 1, 2, colour );
 }
 
 // The page's background, inside the corner gauges.
@@ -822,6 +1104,10 @@ void FacePage::onDrawAnalog( lv_event_t *event )
     // The box is an even number of pixels wide: its middle is a whole pixel.
     DialTarget target = { lv_event_get_layer( event ), &face->m_page, static_cast<int>( area.x1 + area.x2 + 1 ) / 2,
                           static_cast<int>( area.y1 + area.y2 + 1 ) / 2 };
+    if ( FaceConfig::isTimeFace( face->m_page ) ) {
+        TimeFaces::draw( face->m_page, face->m_place.analogRadius, face->dialInput(), drawDialPart, &target );
+        return;
+    }
     drawDialBackground( target, face->m_place.analogRadius + s_dialMargin );
     AnalogClock::draw( face->m_page, face->m_place.analogRadius, face->m_hour >= 0, face->m_hour, face->m_minute, face->m_second,
                        face->secondsHand(), drawDialPart, &target );
@@ -945,14 +1231,6 @@ static void drawIcon( lv_layer_t *layer, AlarmIcons::Icon icon, int32_t cx, int3
             x = end;
         }
     }
-}
-
-static void boxCentre( lv_obj_t *box, int32_t &cx, int32_t &cy )
-{
-    lv_area_t area;
-    lv_obj_get_coords( box, &area );
-    cx = ( area.x1 + area.x2 + 1 ) / 2;
-    cy = ( area.y1 + area.y2 + 1 ) / 2;
 }
 
 // The time icon: the hourglass lit with its sand while a timer runs; else while an alarm is on

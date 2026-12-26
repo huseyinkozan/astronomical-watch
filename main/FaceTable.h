@@ -72,8 +72,8 @@ public:
 
     // On a local day other than the events' first (the always-on face's minute wake): the events
     // of `day` and the next, computed; the Hijri day moved on while the month certainly lasts (29
-    // days), else unknown. The counters and the cities stay.
-    void follow( int day, int utcOffsetMinutes, const Astronomy::Observer &observer, int ishaAngle );
+    // days), else unknown. The counters and the cities stay. True on such a new day.
+    bool follow( int day, int utcOffsetMinutes, const Astronomy::Observer &observer, int ishaAngle );
 
     void setCounter( int index, const char *name, int day, int savedDay = 0 );
     void setCity( int index, const char *name, const Zone &zone );

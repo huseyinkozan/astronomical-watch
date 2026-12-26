@@ -2,6 +2,7 @@
 
 #include <cstdint>
 
+#include "Corners.h"
 #include "FaceConfig.h"
 
 class FaceTable;
@@ -43,6 +44,8 @@ public:
         bool altitudesValid;
         AlarmIconState alarms;
         bool wifiOn;  // the setup portal runs (FaceConfig::WifiIcon)
+        const char *dialText;  // FaceConfig::DialTime (TimeFaces::dialTime), null: none
+        const Corners::Input *corners;  // the Sun's rises and sets for PlanetOfHour, null: none
         bool cycleColour;  // the cycle page is unlocked: its icon in the phase colours
     };
 

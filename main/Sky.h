@@ -84,6 +84,7 @@ public:
         bool sunUp;
         // Seconds of their day: apparent solar time, local mean sidereal time, and the ezani
         // (alaturka) time, which counts 12 hours from sunset (-1: no sunset to count from).
+        int equationOfTime;  // Day::equationOfTime
         int solarSeconds;
         int siderealSeconds;
         int ezaniSeconds;
@@ -100,6 +101,10 @@ public:
     // The prayer times of local day `day` (Diyanet's tables are in local civil time; the date is
     // what matters, the times are UTC).
     static PrayerTimes prayerTimes( int day, const Astronomy::Observer &observer, int ishaAngle = 17 );
+
+    // The part of a day that the corners and the faces take (Corners::fromSky): the Sun, the Moon and the prayer
+    // times. For the always-on face at a new local day (0.7 s in a development build).
+    static Day computeBodies( int day, int utcOffsetMinutes, const Astronomy::Observer &observer, int ishaAngle );
 
     // `ishaAngle`: the Sun's depression for the night prayer, 17 (Turkey) or 16 degrees (the
     // countries where Diyanet uses it, research/prayer-times.md).

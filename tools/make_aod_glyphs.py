@@ -187,8 +187,10 @@ def twoLines(style):
 
 NUMERALS = [[str(hour) for hour in range(1, 13)],
             ['١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '١٠', '١١', '١٢'],
-            ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']]
-NUMERAL_SIZES = [26, 22]  # normal, framed: as the active face's fonts
+            ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'],
+            list('123456789AB0'), list('123456789↊↋0')]
+NUMERAL_SIZES = [22, 26, 36]  # AnalogClock::Part::size, the active face's fonts
+DIGIT_SIZES = [18, 36]  # the small and the large digits of the time faces
 
 
 def inked(path, size, text):
@@ -199,9 +201,10 @@ def inked(path, size, text):
 
 
 def dialNumeral(system, size, text):
-    # The long Roman numerals are small in both sizes.
-    size = 22 if system == 2 and len(text) > 2 else size
-    return inked('NotoSansArabic-Regular.ttf' if system == 1 else 'JetBrainsMono-Regular.ttf', size, text)
+    # The Roman ones are wide: 26 px at most, the long ones 22 px.
+    size = (22 if len(text) > 2 else min(size, 26)) if system == 2 else size
+    path = 'NotoSansArabic-Regular.ttf' if system == 1 else 'NotoSansSymbols-Regular.ttf' if text in '↊↋' else 'JetBrainsMono-Regular.ttf'
+    return inked(path, size, text)
 
 
 # --- Output ----------------------------------------------------------------------------------
@@ -283,6 +286,13 @@ def main():
                                 for size in NUMERAL_SIZES) + ' }' for system, texts in enumerate(NUMERALS))
     signs = ', '.join(writer.glyph(inked('NotoSansSymbols-Regular.ttf', 26, chr(0x2648 + i))) for i in range(12))
 
+    # From sunrise on, as Language::JapaneseHour.
+    animals = ', '.join(writer.glyph(inked('NotoSansCJK-Animals.otf', 26, c)) for c in '卯辰巳午未申酉戌亥子丑寅')
+
+    digitSets = [renderText(font('Regular', size), '0123456789:')[0] for size in DIGIT_SIZES]
+    digits = ',\n    '.join('{ ' + ', '.join(writer.glyph(image) for image in images) + ' }' for images in digitSets)
+    digitAdvances = ', '.join(str(round(font('Regular', size).getlength('0'))) for size in DIGIT_SIZES)
+
     rows = []
     for i in range(0, len(writer.data), 16):
         rows.append('    ' + ' '.join(f'0x{b:02X},' for b in writer.data[i:i + 16]))
@@ -297,8 +307,11 @@ def main():
                      'const AodGlyph aodSmall[AOD_SMALL_COUNT] = {\n    ' + smallGlyphs + '\n};\n\n'
                      f'const int aodSmallAdvance = {advance};\n'
                      f'const int aodSmallHeight = {lineHeight};\n\n'
-                     'const AodGlyph aodNumerals[3][2][12] = {\n    ' + numerals + '\n};\n\n'
-                     'const AodGlyph aodSigns[12] = { ' + signs + ' };\n')
+                     'const AodGlyph aodNumerals[5][3][12] = {\n    ' + numerals + '\n};\n\n'
+                     'const AodGlyph aodSigns[12] = { ' + signs + ' };\n\n'
+                     'const AodGlyph aodAnimals[12] = { ' + animals + ' };\n\n'
+                     'const AodGlyph aodDigits[2][11] = {\n    ' + digits + '\n};\n'
+                     'const int aodDigitAdvance[2] = { ' + digitAdvances + ' };\n')
     print(f'{OUTPUT}: {len(writer.data)} bytes of bitmaps; AOD_STYLE_COUNT must be {len(styles)}, '
           f'AOD_SMALL_COUNT {len(codes)}, advance {advance}, line {lineHeight}')
 

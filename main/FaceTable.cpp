@@ -51,10 +51,10 @@ void FaceTable::build( const Sky::Day &today, int utcOffsetMinutes, const Astron
     addDay( *this, tomorrow.riseSet, Sky::prayerTimes( today.day + 1, observer, ishaAngle ) );
 }
 
-void FaceTable::follow( int day, int utcOffsetMinutes, const Astronomy::Observer &observer, int ishaAngle )
+bool FaceTable::follow( int day, int utcOffsetMinutes, const Astronomy::Observer &observer, int ishaAngle )
 {
     if ( day == eventsDay ) {
-        return;
+        return false;
     }
     count = 0;
     eventsDay = day;
@@ -81,6 +81,7 @@ void FaceTable::follow( int day, int utcOffsetMinutes, const Astronomy::Observer
         hijriDay = 0;
     }
     localDay = day;
+    return true;
 }
 
 void FaceTable::setCounter( int index, const char *name, int day, int savedDay )

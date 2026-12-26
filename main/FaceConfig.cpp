@@ -86,8 +86,21 @@ uint32_t FaceConfig::rgb( int palette )
 
 bool FaceConfig::moonOrbitScale( const Page &page )
 {
-    return page.layout == FullArcs && page.clock == AnalogClock && page.ring == NoRing && page.marks == NoMarks &&
-           page.numerals == NoNumerals;
+    return page.layout == FullArcs && page.clock == AnalogClock && page.ring == NoRing && page.marks == NoMarks;
+}
+
+bool FaceConfig::slotOffered( const Page &page, int slot )
+{
+    switch ( page.clock ) {
+    case DivisionFace:
+        return slot != TopInner && slot != BottomInner;
+    case CalendarFace:
+        return slot == BottomEdge;
+    case SpiralFace:
+        return slot != TopInner;
+    default:
+        return true;
+    }
 }
 
 bool FaceConfig::wide( const Page &page )
@@ -109,11 +122,13 @@ FaceConfig::ClockPlace FaceConfig::clockPlace( const Page &page )
     // horizon (y 232) and above the bottom slots.
     const bool grow = wide( page );
     if ( page.layout == FullArcs ) {
+        // As the Moon's orbit is the hands' scale, they reach closer to it.
+        const float dial = moonOrbitScale( page ) ? 108.0f : 100.0f;
         if ( !grow ) {
-            return { 251, 64, 100, 1, 251, MediumDigits };
+            return { 251, 64, static_cast<int>( dial ), 1, 251, MediumDigits };
         }
         const float scale = std::fmax( 1.0f, ( FaceFit::freeRadius( page, CentreX, 251 ) - s_sunDot ) / 150 );
-        return { 251, s_wideDigitHeight, static_cast<int>( std::lround( 100 * scale ) ), scale, 251, WideDigits };
+        return { 251, s_wideDigitHeight, static_cast<int>( std::lround( dial * scale ) ), scale, 251, WideDigits };
     }
     if ( page.layout == HalfArcs ) {
         if ( !grow ) {
@@ -152,10 +167,16 @@ FaceConfig::ClockPlace FaceConfig::clockPlace( const Page &page )
         return { analog ? dialY : digitsY, digitsFit ? 122 : 64, static_cast<int>( dialRadius ), scale, horizon,
                  static_cast<uint8_t>( digitsFit ? LargeDigits : MediumDigits ) };
     }
-    const int radius = grow ? static_cast<int>( std::fmax( 140.0f, FaceFit::freeRadius( page, CentreX, 251 ) ) ) : 140;
+    const int radius = static_cast<int>( std::fmax( 140.0f, FaceFit::freeRadius( page, CentreX, 251 ) ) );
     if ( page.layout == TwoLines && page.clock != AnalogClock ) {
         // 140 px digits: the largest that keep the margins with every slot in use.
         return { 251, 140, radius, 1, 251, TwoLineDigits };
+    }
+    if ( page.clock == SunDayFace ) {
+        // The digits inside the Sun's orbit, as on Full arcs.
+        const float reach = std::hypot( SevenSegment::timeWidth( s_wideDigitHeight ) / 2, s_wideDigitHeight / 2.0f );
+        const bool large = reach + FaceFit::Margin <= sunOrbit( static_cast<float>( radius ) );
+        return { 251, large ? s_wideDigitHeight : 64, radius, 1, 251, static_cast<uint8_t>( large ? WideDigits : MediumDigits ) };
     }
     return { 251, 122, radius, 1, 251, LargeDigits };
 }
@@ -170,11 +191,17 @@ static bool colourValid( int part, int colour )
     return colour > FaceConfig::NoColour && colour < FaceConfig::PaletteCount;
 }
 
+static int digitalLimit( const FaceConfig::Page &page )
+{
+    return page.clock == FaceConfig::SunDayFace ? FaceConfig::DigitalStyleCount : FaceConfig::NoDigits;
+}
+
 static bool pageValid( const FaceConfig::Page &page )
 {
     if ( page.layout >= FaceConfig::TemplateCount || page.clock >= FaceConfig::ClockTypeCount ||
-         page.digital >= FaceConfig::DigitalStyleCount || page.hands >= FaceConfig::HandsCount ||
-         page.ring >= FaceConfig::RingCount || page.marks >= FaceConfig::MarksCount || page.numerals >= FaceConfig::NumeralsCount ||
+         page.digital >= digitalLimit( page ) || page.hands >= FaceConfig::HandsCount ||
+         page.ring >= FaceConfig::RingCount || page.marks >= FaceConfig::MarksCount || page.outerRing >= FaceConfig::OuterRingCount ||
+         ( FaceConfig::isTimeFace( page ) && page.layout != FaceConfig::Large ) ||
          page.positions >= FaceConfig::PositionsCount ) {
         return false;
     }
@@ -184,6 +211,9 @@ static bool pageValid( const FaceConfig::Page &page )
         }
     }
     for ( int slot = 0; slot < FaceConfig::SlotCount; ++slot ) {
+        if ( page.items[slot] != 0 && !FaceConfig::slotOffered( page, slot ) ) {
+            return false;
+        }
         if ( page.items[slot] >= itemLimit( slot ) || page.parameters[slot] >= parameterLimit( slot, page.items[slot] ) ) {
             return false;
         }
@@ -217,7 +247,7 @@ static void clampPage( FaceConfig::Page &page )
     if ( page.clock >= FaceConfig::ClockTypeCount ) {
         page.clock = 0;
     }
-    if ( page.digital >= FaceConfig::DigitalStyleCount ) {
+    if ( page.digital >= digitalLimit( page ) ) {
         page.digital = 0;
     }
     if ( page.hands >= FaceConfig::HandsCount ) {
@@ -229,8 +259,11 @@ static void clampPage( FaceConfig::Page &page )
     if ( page.marks >= FaceConfig::MarksCount ) {
         page.marks = 0;
     }
-    if ( page.numerals >= FaceConfig::NumeralsCount ) {
-        page.numerals = 0;
+    if ( page.outerRing >= FaceConfig::OuterRingCount ) {
+        page.outerRing = 0;
+    }
+    if ( FaceConfig::isTimeFace( page ) ) {
+        page.layout = FaceConfig::Large;
     }
     if ( page.positions >= FaceConfig::PositionsCount ) {
         page.positions = 0;
@@ -241,7 +274,7 @@ static void clampPage( FaceConfig::Page &page )
         }
     }
     for ( int slot = 0; slot < FaceConfig::SlotCount; ++slot ) {
-        if ( page.items[slot] >= itemLimit( slot ) ) {
+        if ( page.items[slot] >= itemLimit( slot ) || !FaceConfig::slotOffered( page, slot ) ) {
             page.items[slot] = 0;
         }
         if ( page.parameters[slot] >= parameterLimit( slot, page.items[slot] ) ) {
@@ -336,6 +369,14 @@ bool FaceConfig::decode( const char *text, Pages &pages )
         }
         if ( *cursor == '\0' || *cursor == '/' ) {
             break;
+        }
+    }
+    // Development builds before v0.0.13 kept an analog dial's numerals in the outer ring's byte.
+    for ( int i = 0; i < result.count; ++i ) {
+        Page &page = result.pages[i];
+        if ( page.clock == AnalogClock && page.outerRing >= 1 && page.outerRing <= 3 ) {
+            page.marks = page.marks == NoMarks ? static_cast<uint8_t>( LatinMarks + page.outerRing - 1 ) : page.marks;
+            page.outerRing = NoOuterRing;
         }
     }
     // The corner gauges; an older string without them gets the default four (named here: the

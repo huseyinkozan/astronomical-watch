@@ -11,6 +11,9 @@ Try it in the browser and install it from there: **https://huseyinkozan.gitlab.i
 
 - Face pages composed on the setup page: a digital or analog clock, large or among the Sun's and
   the Moon's paths (with the Milky Way and the planets), with lines and corners of information
+- Nine other ways to see the time: the division of time, from the year to the second, an hourglass, a sand star,
+  a spiral, a tower's stairs, a 24-hour dial (ezani, Italian or Japanese hours), a sundial with a star clock,
+  the Sun's day
 - Sun: rise, set, noon, twilights, golden and blue hours, day length, a sun compass
 - Moon: phase, illumination, age, rise and set, the new crescent; the Hijri date
 - Tide: an approximate tide from the Moon and the coast's interval, as a corner gauge, a wave
@@ -87,11 +90,11 @@ sh tests/run_host_tests.sh    # astronomy tests on the computer (g++), against S
 
 MIT, see [LICENSE](LICENSE). Dependencies (ESP-IDF, the Waveshare BSP, LVGL) keep their own
 licenses. The setup page's city list comes from [GeoNames](https://www.geonames.org/) (CC BY 4.0);
-`main/dns_server.*` is ESP-IDF example code (CC0); `main/LandMask.h` is made from
+`main/dns_server.*` is ESP-IDF example code (CC0); `main/LandMask.h` and `main/EarthMap.c` are made from
 [Natural Earth](https://www.naturalearthdata.com/) land (public domain); the Messier table
 (`main/Messier.cpp`) comes from NASA HEASARC's catalogues and the magnetic model
 (`main/Magnetic.cpp`) is NOAA's World Magnetic Model WMM2025 (both public domain). The watch font is
 [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (SIL Open Font License 1.1,
-`tools/fonts/OFL.txt`); the dial's Arabic numerals and zodiac signs come from
-[Noto](https://github.com/notofonts) Sans Arabic and Sans Symbols (the same license, `tools/fonts/OFL-Noto.txt`), and
+`tools/fonts/OFL.txt`); the dial's Arabic numerals, zodiac signs and animals come from
+[Noto](https://github.com/notofonts) Sans Arabic, Sans Symbols and Sans CJK (the same license, `tools/fonts/OFL-Noto.txt`), and
 its constellations from the Yale Bright Star Catalogue (public domain).

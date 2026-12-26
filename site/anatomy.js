@@ -42,7 +42,10 @@ const textItems = [['Date, long', 'Tarih, uzun', 'Sunday 21 June', '21 Haziran P
   ['Weekday', 'Hafta günü', 'Sun', 'Paz'], ['Day of the month', 'Ayın günü', '21', '21'], ['Month', 'Ay adı', 'Jun', 'Haz'],
   ['Hijri day of the month', 'Hicri ayın günü', '5', '5'], ['Hijri month', 'Hicri ay adı', 'Muh', 'Muh'],
   ['Hour (HH)', 'Saat (SS)', '19', '19'], ['Minute (MM)', 'Dakika (DD)', '19', '19'],
-  ['Emergency info: the emergency card\'s blood type, in red; a tap opens the card', 'Acil bilgisi: acil durum kartındaki kan grubu, kırmızı; dokununca kart açılır', 'A Rh+', 'A Rh+']];
+  ['Emergency info: the emergency card\'s blood type, in red; a tap opens the card', 'Acil bilgisi: acil durum kartındaki kan grubu, kırmızı; dokununca kart açılır', 'A Rh+', 'A Rh+'],
+  ['The 24-hour dial\'s or the sun and star clock\'s own time', '24 saat kadranının ya da güneş ve yıldız saatinin kendi zamanı', 'Ezani 10:40', 'Ezani 10:40', 'v0.0.13'],
+  ['Planet of the hour, by the ancient order of the seven planets', 'Saatin gezegeni, yedi gezegenin eski sırasıyla', 'H: Moon', 'S: Ay', 'v0.0.13'],
+  ['Planet of the weekday', 'Haftanın gününün gezegeni', 'D: Sun', 'G: Güneş', 'v0.0.13']];
 
 const cornerIcons = [
   ['moon', 'Moon phase', 'Ay evresi', 'The Moon as it looks now, lit on the side the Sun lights. A tap opens the Moon page.',
@@ -84,6 +87,8 @@ const gaugeRows = [
   ['Menstrual cycle', 'Adet döngüsü', 'The cycle\'s days, the period and the fertile days in colour; grey while the cycle page is locked.', 'Döngünün günleri, adet ve doğurgan günler renkli; döngü sayfası kilitliyken gri.'],
   ['Tide', 'Gelgit', 'The tide\'s level from the Moon: cyan while the water rises, blue while it falls. It tells when the water is high or low, not how high; needs the tide interval in the portal.',
    'Ay\'dan hesaplanan gelgit seviyesi: su yükselirken camgöbeği, alçalırken mavi. Suyun ne zaman yüksek ya da alçak olduğunu gösterir, ne kadar olduğunu değil; portalda gelgit gecikmesi gerekir.', 'v0.0.11'],
+  ['Memory, processor load, chip temperature', 'Bellek, işlemci yükü, çip sıcaklığı', 'The memory in use, how busy the processor is, or its temperature from 0 to 80 °C; red when high. Empty on the always-on face, where the processor sleeps.',
+   'Kullanılan bellek, işlemcinin ne kadar meşgul olduğu ya da 0 ile 80 °C arasında sıcaklığı; yükselince kırmızı. İşlemcinin uyuduğu bekleme yüzünde boş kalır.', 'v0.0.13'],
 ];
 
 const templateRows = [
@@ -100,9 +105,26 @@ const clockRows = [
   ['face-3', 'Digital: seven segment', 'Dijital: yedi parça', 'Digits of seven segments, drawn by the watch.', 'Saatin çizdiği yedi parçalı rakamlar.'],
   ['face-0', 'Analog', 'Analog', 'A dial with hands; a seconds hand on the active face if chosen.',
    'Akrep ve yelkovanlı bir kadran; istenirse etkin yüzde saniye kolu.'],
-  ['face-dial', 'Analog, composed', 'Analog, parçalı',
-   'The dial from parts of your choice: six kinds of hands, the outer ring, the hour marks (also zodiac signs or constellations), Latin, Arabic or Roman numerals, the colours and a background.',
-   'Kadran seçtiğiniz parçalardan: altı çeşit akrep ve yelkovan, dış halka, saat işaretleri (burç simgeleri ya da takımyıldızlar da olur), Latin, Arap ya da Roma rakamları, renkler ve zemin.', 'v0.0.13'],
+  ['face-dial-latin', 'Analog, composed', 'Analog, parçalı',
+   'The dial from parts of your choice: six kinds of hands, the outer ring, the hours (lines, shapes, Latin, Arabic, Roman, hexadecimal or base-twelve numerals, zodiac signs or constellations), the colours and a background.',
+   'Kadran seçtiğiniz parçalardan: altı çeşit akrep ve yelkovan, dış halka, saatler (çizgiler, şekiller, Latin, Arap, Roma, onaltılık ya da on ikilik rakamlar, burç simgeleri ya da takımyıldızlar), renkler ve zemin.', 'v0.0.13'],
+  ['face-division', 'Division of time', 'Zamanın bölünmesi', 'The hour opens into its minutes, the minute into its seconds.',
+   'Saat dakikalarına, dakika saniyelerine açılır.', 'v0.0.13'],
+  ['face-calendar', 'From the year to the second', 'Yıldan saniyeye', 'The year opens into the month, the day, the hour, the minute and the second.',
+   'Yıl; aya, güne, saate, dakikaya ve saniyeye açılır.', 'v0.0.13'],
+  ['face-hourglass', 'Hourglass', 'Kum saati', 'The glass runs an hour; the flames are the twelve hours.', 'Cam bir saatte boşalır; alevler on iki saattir.', 'v0.0.13'],
+  ['face-sand-star', 'Sand star', 'Kum yıldızı', '24 triangles fill from the bottom up, one an hour, from the sand in the middle.',
+   '24 üçgen aşağıdan yukarıya, her saat biri, ortadaki kumdan dolar.', 'v0.0.13'],
+  ['face-spiral', 'Spiral', 'Sarmal', 'Past and coming hours on a spiral, each where a clock has it; the upright line is midnight. The seconds are a comet.',
+   'Geçen ve gelecek saatler bir sarmalda, her biri saatteki yerinde; dik çizgi gece yarısıdır. Saniye bir kuyruklu yıldızdır.', 'v0.0.13'],
+  ['face-tower', 'Tower stairs', 'Kule merdiveni', 'A stair of twelve hours seen from above; a torch is lit each minute. The seconds are a comet.',
+   'On iki saatlik merdivenin yukarıdan görünüşü; her dakika bir meşale yanar. Saniye bir kuyruklu yıldızdır.', 'v0.0.13'],
+  ['face-day-dial', '24-hour dial', '24 saat kadranı', 'One hand a day, noon at the top, day and night as a band; an outer ring for ezani, Italian or Japanese hours.',
+   'Günde bir tur atan tek ibre; öğle üstte, gündüz ve gece bir kuşak; dış halkada ezani, İtalyan ya da Japon saatleri.', 'v0.0.13'],
+  ['face-sundial', 'Sundial and star clock', 'Güneş ve yıldız saati', 'By day a sundial with the solar time; at night the stars around the pole show the time.',
+   'Gündüz güneş zamanını gösteren güneş saati; gece kutup çevresindeki yıldızlar saati gösterir.', 'v0.0.13'],
+  ['face-sun-day', 'The Sun\'s day', 'Güneş\'in günü', 'The Sun on its orbit of 24 hours, highest at the top; the bright part is the day at your place. Inside: the time in digits, or the Earth seen from above the north pole.',
+   'Güneş 24 saatlik yörüngesinde, en yüksek anı tepede; parlak kısım bulunduğunuz yerin gündüzüdür. Ortada dijital saat ya da kuzey kutbunun üstünden görünen Dünya.', 'v0.0.13'],
   [null, 'None', 'Yok', 'No clock: for a face of the arcs and the texts alone.', 'Saat yok: yalnız yaylar ve yazılarla bir yüz için.'],
 ];
 
@@ -196,7 +218,7 @@ function drawAnatomyTable() {
     box.appendChild(paragraph(L2(anatomyText.iconsText)));
     box.appendChild(tableOf([item, example], cornerTexts.map((r) => [r[tr ? 1 : 0], r[tr ? 3 : 2]])));
   } else if (id === 'texts') {
-    box.appendChild(tableOf([item, example], textItems.map((r) => [r[tr ? 1 : 0], r[tr ? 3 : 2]])));
+    box.appendChild(tableOf([item, example], textItems.map((r) => [named(r[tr ? 1 : 0], r[4]), r[tr ? 3 : 2]])));
   } else if (id === 'clock') {
     box.appendChild(tableOf(['', item, what], clockRows.map((r) => [thumbnail(r[0]), r[tr ? 2 : 1], r[tr ? 4 : 3]])));
   } else if (id === 'sunArc') {

@@ -43,7 +43,7 @@ int main( int argc, char **argv )
     const FaceConfig::Page &analog = pages.pages[0];
     check( "defaults: full arcs analog", analog.layout == FaceConfig::FullArcs && analog.clock == FaceConfig::AnalogClock );
     check( "defaults: dial", analog.hands == FaceConfig::Baton && analog.marks == FaceConfig::ThickShort &&
-                                 analog.ring == FaceConfig::NoRing && analog.numerals == FaceConfig::NoNumerals &&
+                                 analog.ring == FaceConfig::NoRing && analog.outerRing == 0 &&
                                  analog.positions == FaceConfig::AllHours );
     const uint8_t dialColours[FaceConfig::ColourPartCount] = { FaceConfig::Grey,  FaceConfig::LightGrey, FaceConfig::White,
                                                                FaceConfig::White, FaceConfig::White,     FaceConfig::Amber,
@@ -87,7 +87,8 @@ int main( int argc, char **argv )
     normal.items[FaceConfig::TopInner] = FaceConfig::ShortDate;
     normal.layout = FaceConfig::Large;
     const FaceConfig::ClockPlace large = FaceConfig::clockPlace( normal );
-    check( "clock: large", large.centreY == 251 && large.digitHeight == 122 && large.analogRadius == 140 &&
+    check( "clock: large", large.centreY == 251 && large.digitHeight == 122 &&
+                               large.analogRadius == static_cast<int>( FaceFit::freeRadius( normal, 205, 251 ) ) && large.analogRadius >= 140 &&
                                large.digitSet == FaceConfig::LargeDigits );
     normal.layout = FaceConfig::FullArcs;
     const FaceConfig::ClockPlace fullPlace = FaceConfig::clockPlace( normal );
@@ -177,7 +178,8 @@ int main( int argc, char **argv )
     check( "two lines: fits with every slot in use", FaceFit::boxFits( twoPage, 205, 251, twoHalfWidth, twoHalfHeight ) );
     FaceConfig::Page twoAnalog = twoPage;
     twoAnalog.clock = FaceConfig::AnalogClock;
-    check( "two lines: analog as on Large", FaceConfig::clockPlace( twoAnalog ).analogRadius == 140 );
+    check( "two lines: analog as on Large", FaceConfig::clockPlace( twoAnalog ).analogRadius ==
+                                             static_cast<int>( FaceFit::freeRadius( twoAnalog, 205, 251 ) ) );
     check( "wide large: digits unchanged", largeWide.digitHeight == 122 && largeWide.digitSet == FaceConfig::LargeDigits );
 
     // Slot widths: the edges between the gauges' ends; an inner slot narrows when a corner of its
@@ -230,6 +232,10 @@ int main( int argc, char **argv )
     FaceConfig::Pages clamped = {};
     check( "decode: out of range", FaceConfig::decode( "0,0,9,0,0,1,2,3,4,5,6,7,8,0,0,0,0,0,0,0,0,255,0,1,0,0,3,2,1,1,1,4,0,0", clamped ) );
     check( "decode: one page", clamped.count == 1 );
+    FaceConfig::Pages numerals = {};
+    check( "decode: numerals of the first dial builds become the hour marks",
+           FaceConfig::decode( "1,1,0,3,1,0,0,0,20,0,0,0,0,0,0,0,0,0,0,0,0,8,3,0,1,0,3,2,1,1,1,4,0,0", numerals ) &&
+               numerals.pages[0].marks == FaceConfig::LatinMarks && numerals.pages[0].outerRing == FaceConfig::NoOuterRing );
     check( "decode: digital style clamped", clamped.pages[0].digital == 0 );
     check( "decode: text slot kept", clamped.pages[0].items[FaceConfig::TopEdge] == 1 );
     check( "decode: corner kept", clamped.pages[0].items[FaceConfig::TopLeft] == 5 );
@@ -274,13 +280,27 @@ int main( int argc, char **argv )
         page.hands = FaceConfig::HandsCount - 1;
         page.ring = FaceConfig::RingCount - 1;
         page.marks = FaceConfig::MarksCount - 1;
-        page.numerals = FaceConfig::NumeralsCount - 1;
         page.positions = FaceConfig::PositionsCount - 1;
         page.flags = 0xFF;
         page.alwaysOn = 0xFF;
         for ( int part = 0; part < FaceConfig::ColourPartCount; ++part ) {
             page.colours[part] = FaceConfig::PaletteCount - 1;
         }
+    }
+    {
+        FaceConfig::Pages none = pages;
+        none.count = 1;
+        none.pages[0].digital = FaceConfig::NoDigits;
+        none.pages[0].clock = FaceConfig::DigitalClock;
+        check( "digits: a digital clock always has them", !FaceConfig::valid( none ) );
+        FaceConfig::Pages sun = none;
+        FaceConfig::clamp( none );
+        check( "digits: none becomes the first style", none.pages[0].digital == FaceConfig::MonoDigits );
+        sun.pages[0].clock = FaceConfig::SunDayFace;
+        FaceConfig::clamp( sun );
+        check( "digits: the Sun's day may go without", sun.pages[0].digital == FaceConfig::NoDigits && FaceConfig::valid( sun ) );
+        sun.pages[0].digital = FaceConfig::EarthPicture;
+        check( "digits: the Earth in their place", FaceConfig::valid( sun ) && !FaceConfig::digits( sun.pages[0] ) );
     }
     check( "dial: the largest values are valid", FaceConfig::valid( dials ) );
     {
@@ -290,7 +310,7 @@ int main( int argc, char **argv )
                                               FaceConfig::decode( encoded, back ) && memcmp( &back, &dials, sizeof( back ) ) == 0 );
     }
     uint8_t FaceConfig::Page::*const settings[5] = { &FaceConfig::Page::hands, &FaceConfig::Page::ring, &FaceConfig::Page::marks,
-                                                     &FaceConfig::Page::numerals, &FaceConfig::Page::positions };
+                                                     &FaceConfig::Page::outerRing, &FaceConfig::Page::positions };
     for ( int i = 0; i < 5; ++i ) {
         FaceConfig::Pages wrong = dials;
         wrong.pages[0].*settings[i] = 200;
@@ -324,10 +344,10 @@ int main( int argc, char **argv )
     FaceConfig::Page scale = pages.pages[0];
     scale.marks = FaceConfig::NoMarks;
     check( "orbit scale: without marks", FaceConfig::moonOrbitScale( scale ) );
-    for ( int i = 1; i < 4; ++i ) {
+    for ( int i = 1; i < 3; ++i ) {
         FaceConfig::Page marked = scale;
         marked.*settings[i] = 1;
-        check( "orbit scale: not with a ring, marks or numerals", !FaceConfig::moonOrbitScale( marked ) );
+        check( "orbit scale: not with a ring or marks", !FaceConfig::moonOrbitScale( marked ) );
     }
     FaceConfig::Page other = scale;
     other.clock = FaceConfig::DigitalClock;

@@ -9,7 +9,7 @@ the horizon, a small clock below and the Milky Way band, turned by the galactic 
 `main/MilkyWay.*`; on both, an option shows the seven planets between the Sun's and the Moon's arcs,
 `Planets::arcPlace`; the places of the bodies in `Corners::arcPlace`, each template's clock in
 `FaceConfig::clockPlace`) with a clock (digital in JetBrains Mono or in seven segments of our own geometry,
-`main/SevenSegment.*`; or analog, composed of parts, see The analog dial) and eight slots in fixed places: four
+`main/SevenSegment.*`; or analog, composed of parts, see The analog dial; or one of nine time faces, on the Large template only) and eight slots in fixed places: four
 text lines (top edge, top, bottom, bottom edge) and the four inner corners, filled from
 catalogues (the corners also icons: the Moon's phase, the weekday ring and the time icon:
 the hourglass while a timer runs, else while an alarm is on the bell inside the ring of the next due alarm's
@@ -54,17 +54,19 @@ template's. No arcs, Milky Way or planets.
 
 An analog clock is composed of parts chosen one by one (design:
 `docs/superpowers/specs/2026-12-26-analog-dial-design.md`): the hands (baton, sword, dauphine, leaf, pencil,
-baton with a filled arrow; or one hand; a seconds hand on the active face only), the outer ring, the hour marks
-(lines, dots, frames, zodiac signs or constellations), the numerals (Latin, Arabic, Roman), the hours they stand at (12, 4 or 1), a colour
+baton with a filled arrow; or one hand; a seconds hand on the active face only), the outer ring, one kind of indicator
+at the hours (lines, dots, shapes, zodiac signs, constellations, or Latin, Arabic, Roman, hexadecimal or dozenal numerals), the hours it stands at (12, 4 or 1), a colour
 for each part from a palette of 15, and a background for the dial and for the page. `AnalogClock::draw` computes the
 parts once, host-tested, and both faces draw them. Its rules:
 
-- Half arcs have no numerals, signs or constellations; the zodiac marks always stand at all 12 places and replace the
-  numerals, in one of two orders: clockwise from 1 o'clock, or as the zodiac wheel (Aries at 9, counter-clockwise).
-- A round or diamond mark frames its numeral, but not a Roman one (VIII is wider than the frame): the marks
-  then stay small on the ring. The middle of a numeral keeps 20 px from the inner end of the marks, a Roman one 25 px. Below a radius of 135 px the frames and the
-  Roman numerals are smaller.
-- On Full arcs, a dial without ring, marks and numerals makes the Moon's orbit the scale (`FaceConfig::moonOrbitScale`):
+- One kind of indicator, as on a real watch: no numeral beside a mark, no numeral in a frame (the owner's choice after
+  wearing it, 2026-12-25). `FaceConfig::Marks` holds the numerals too.
+- What is not used gives its room to the rest: the numerals stand as far out as their glyphs allow, to the ring or, without
+  one, to the dial's edge; their size (22, 26 or 36 px) follows the radius; the hands reach the ring (0.98 of the radius without
+  one), the hour hand 0.62 of that, and become wider on a large dial.
+- Half arcs have no numerals, signs or constellations; the zodiac marks always stand at all 12 places,
+  in one of two orders: clockwise from 1 o'clock, or as the zodiac wheel (Aries at 9, counter-clockwise).
+- On Full arcs, a dial without ring and marks makes the Moon's orbit the scale (`FaceConfig::moonOrbitScale`):
   large dots at the hours, small ones at the minutes, bright from moonrise to moonset.
 - Hands with hollow tips, a disc-tipped seconds hand and the Mercedes and snowflake hands are left out (the owner's
   choice).
@@ -78,9 +80,51 @@ triangles shows its seams). The always-on face maps the palette to the idle-mode
 pixel, and has the numerals and signs as bitmaps (`AodGlyphs.c`); the fullest dial takes 85 ms.
 
 In NVS and in the portal a page is 34 numbers, the bytes of `FaceConfig::Page` in order: template, clock, digits, hands,
-flags, eight items, their eight parameters, the slots shown always-on, ring, marks, numerals, positions, eight colours
-(ring, marks, numerals, hour hand, minute hand, seconds hand, page and dial background). Pages saved up to v0.0.12 had
-22 and are not taken over: the defaults load (the owner's choice).
+flags, eight items, their eight parameters, the slots shown always-on, ring, marks, outer ring (of the 24-hour dial; the
+former numerals), positions, eight colours (ring, marks, digits, hour hand, minute hand, seconds hand, page and dial
+background). Pages saved up to v0.0.12 had 22 and are not taken over: the defaults load (the owner's choice).
+
+### The time faces
+
+Nine clock types show the time by other means than digits and hands (`main/TimeFaces.*`, host-tested; design with its rules and
+mock-ups: `docs/superpowers/specs/2026-12-25-time-faces-design.md`): Division, Calendar, Hourglass, Sand star, Spiral,
+Tower, 24-hour dial, Sun and star clock, the Sun's day. What is past is filled, now is amber, what is to come is an outline.
+
+- `TimeFaces::draw` hands out `AnalogClock::Part`s, as the dial does, and both faces draw them; nothing is stored per box. The fullest
+  one has 214 parts; the always-on drawing takes 41 to 90 ms (the Tower), as long as the fullest dial at most.
+- `FaceConfig::clamp` puts them on the Large template and empties the slots a face has no room for (`slotOffered`).
+- The page's colours have a meaning of their own on them (`FaceConfig::ColourPart`); the portal names them per face and sets their
+  defaults when the face is chosen.
+- The comet (Spiral, Tower) runs outside everything else, ten steps a second (the owner's choice, 2026-12-26: five stuttered on the wrist,
+  and save only an estimated 2 mA of the 36-40 mA of the active mode, under 1 % of the charge a day): LVGL's timer in
+  `FacePage` draws only its own box again (`cometBox`), 20 ms each in a development build, about 19 % of the time (a dial's
+  seconds hand: 15 %). It follows LVGL's clock, kept between the second that `update()` brings and the next.
+- The tower's steps are tiled, one lit pixel in four (`AnalogClock::Tiles`): the owner saw large grey areas shimmer there, on the
+  active and the always-on face.
+- The passed boxes of Division and Calendar come out of the dark towards now, over the whole row.
+- The Sun's day: the Sun on its orbit of 24 hours, solar noon at the top as on Full arcs, the bright dots as long as the day; the
+  page's digital clock stands inside (`FaceConfig::digits`), smaller when slots are in use; `NoDigits` leaves it out, on this
+  face only, as the digits draw the eye away from the Sun.
+- `EarthPicture` puts the Earth there instead (`main/Earth.*`, `EarthMap.c` from `tools/make_earth_map.py`): seen from above the
+  north pole down to 60 S, the wearer's meridian upwards, so that the Sun really goes round it clockwise and stands above the
+  wearer's dot at solar noon; the lit half faces the Sun. The active page keeps it as an indexed picture of 12 KB, only while
+  that page is built, made again once a minute (61 ms in a development build). The always-on face draws the land alone, as single
+  green pixels, denser by day (73 ms in all).
+- The sand is drawn as grains of 2 x 2 px, four pixels in nine lit, for the battery and against shimmer; its level follows the area.
+- Without a valid time only "--:--" shows. Without a location the 24-hour dial has neither band nor outer ring, and the sun and
+  star clock asks for it.
+- They need the Sun's rise and set around now, so the always-on face computes the Sun's and the Moon's day again at the first
+  wake of a new local day (`Sky::computeBodies`, 0.7 s in a development build, once a day). Before, the gauges and arcs also stood still
+  after the second day's sunrise.
+- The sundial is drawn for a latitude of at least 15 degrees: near the equator a horizontal dial's lines fall together. A number that would stand on another is left
+  out, and so are Japanese hours without room (short nights at high latitudes).
+- The text item "The dial's time" (`FaceConfig::DialTime`) gives the time in the face's own count: solar, sidereal, ezani, Italian,
+  or the Japanese hour's animal. Its names are short, as the bottom edge holds eleven characters.
+- The text items "Planet of the hour" and "Planet of the weekday" (`Corners::planetOfHour`, `planetOfDay`) follow the ancient
+  astronomers' seven planets, Saturn, Jupiter, Mars, the Sun, Venus, Mercury, the Moon: twelve hours from sunrise to sunset and
+  twelve to the next sunrise, each with the next planet; the first hour's planet gives the weekday its name. The weekday
+  changes at midnight as everywhere on the watch, the planetary hours count from sunrise. Too long for its slot: the name alone.
+- The animals of the Japanese hours are the only CJK glyphs in the firmware (`tools/fonts/NotoSansCJK-Animals.otf`, a subset).
 
 ## Taps, and the always-on face
 
@@ -102,7 +146,9 @@ portal, the same on every page (`FaceConfig::GaugeItem`, kept after the pages: t
 the Moon's pass or phase, the next prayer time, sunrise, sunset, moonrise or moonset from the previous one,
 the week, the month, the Hijri month, the year, a day counter (since it was saved, yearly, the last 30 or 100
 days), the Sun's altitude, the hour, the minute or the second, which stays empty on the always-on face, the
-tide (`Tide`: cyan rising, blue falling, empty without the interval), or the display timeout's time left,
+tide (`Tide`: cyan rising, blue falling, empty without the interval), the internal RAM in use, both cores' load or the
+chip's temperature from 0 to 80 °C (`SystemLoad`: violet, red from 90 % or 65 °C, read only while shown; empty on the always-on
+face, where the chip sleeps; the battery's current is not measurable on this board), or the display timeout's time left,
 which the always-on face turns into the time left until the power-off without motion, `Motion::offShareLeft`).
 `main/Corners.*` computes them (host-tested rules), `main/CornerView.*` draws them on LVGL's top layer,
 `AlwaysOn` with its own bitmaps. The defaults: top left the day (yellow, sunrise to sunset) or the night
