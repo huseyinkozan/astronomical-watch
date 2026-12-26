@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 mkdir -p build-host
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/AstronomyTest.cpp main/Astronomy.cpp main/Hijri.cpp -o build-host/astronomy_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/HijriTest.cpp main/Hijri.cpp main/Astronomy.cpp -o build-host/hijri_test
+g++ -std=c++17 -O2 -Wall -Wextra -I main tests/CalendarsTest.cpp main/Calendars.cpp -x c++ main/ChineseMonths.c -x none main/Dates.cpp main/Astronomy.cpp -o build-host/calendars_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/HolyDaysTest.cpp main/HolyDays.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp -o build-host/holy_days_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/MelodyTest.cpp main/Melody.cpp -o build-host/melody_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/RegattaTest.cpp main/Regatta.cpp -o build-host/regatta_test
@@ -47,6 +48,7 @@ build-host/cycle_log_test
 build-host/cycle_test
 build-host/hayiz_test
 build-host/holy_days_test
+build-host/calendars_test
 build-host/regatta_test
 build-host/melody_test
 build-host/tide_test
