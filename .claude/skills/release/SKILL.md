@@ -22,7 +22,9 @@ build directory, the full image for a first install over USB. The turned picture
     idf.py -B build-release-landscape -D SDKCONFIG=build-release-landscape/sdkconfig \
            -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;configs/release;configs/landscape" build
 
-All four go on the release pages of GitLab and GitHub with the notes, which say which is which;
-the sites install the upright one only (they look for `astronomical_watch-v`). The sites then take the new full image and version by themselves:
+All four go on the release pages of GitLab and GitHub with the notes, which say which is which
+("Turned picture: for a watch worn turned by 90 degrees on the arm. If in doubt, take the upright
+one."); the sites install the upright one only (they look for `astronomical_watch-v`) and mention
+the turned one once its files are there. The sites then take the new full image and version by themselves:
 GitHub Pages on the release's publication, GitLab Pages at its next pipeline (run it by hand, or
 its schedule); only a new feature needs its text in `site/` (and its pictures, `tools/screenshot.py`).

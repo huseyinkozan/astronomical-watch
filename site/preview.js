@@ -510,6 +510,8 @@ function showRelease() {
   // The download buttons go straight to the release's files.
   const update = latestRelease.files.find((f) => /^astronomical_watch-v[0-9.]+\.bin$/.test(f.name));
   const full = latestRelease.files.find((f) => /^astronomical_watch-v[0-9.]+-full\.bin$/.test(f.name));
+  document.getElementById('landscapeNote').hidden =
+    !latestRelease.files.some((f) => f.name.startsWith('astronomical_watch_landscape-'));
   if (update) {
     document.querySelectorAll('.update-link').forEach((a) => { a.href = update.url; });
     document.querySelectorAll('.update-name').forEach((n) => { n.textContent = update.name; });
