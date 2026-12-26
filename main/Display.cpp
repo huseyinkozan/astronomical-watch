@@ -511,7 +511,7 @@ void Display::buildInfoPage()
                  m_info.part( InfoMoon ), m_info.part( InfoCompass ), m_info.part( InfoTime ), m_info.part( InfoTide ) );
     m_sky.setPlace( m_setupTexts[0] );
     if ( m_haveSky ) {
-        m_sky.show( m_day, m_now, m_offsetMinutes );
+        m_sky.show( m_day, m_now, m_hijri, m_offsetMinutes );
         m_sky.showTide( m_day, m_located ? m_settings->value( Settings::TideInterval ) : Tide::Off, m_now.time,
                         m_offsetMinutes );
     }
@@ -1365,7 +1365,13 @@ void Display::showSky( const Sky::Day &day, const Sky::Now &now, const Astronomy
     if ( !m_started || !bsp_display_lock( s_lockTimeoutMs ) ) {
         return;
     }
-    m_sky.show( day, now, utcOffsetMinutes );
+    const int64_t local = now.time + static_cast<int64_t>( utcOffsetMinutes ) * 60;
+    const int today = static_cast<int>( ( local >= 0 ? local : local - 86399 ) / 86400 );
+    m_hijri = day.hijri;
+    int hijriSecond = 0;
+    table.hijri( today, now.time, m_hijri, hijriSecond );
+    m_clock.setHijriEvening( table.hijriEvening( today, now.time ) );
+    m_sky.show( day, now, m_hijri, utcOffsetMinutes );
     m_sky.showTide( day, located ? m_settings->value( Settings::TideInterval ) : Tide::Off, now.time, utcOffsetMinutes );
     m_day = day;
     m_now = now;

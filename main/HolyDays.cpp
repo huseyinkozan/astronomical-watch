@@ -59,15 +59,18 @@ HolyDays::Day HolyDays::firstFrom( const Hijri::Month &month, int from, int &fou
     return None;
 }
 
-HolyDays::Next HolyDays::next( int today, const Hijri::Month *months, int count )
+HolyDays::Next HolyDays::next( int today, int hijriToday, const Hijri::Month *months, int count )
 {
     Next result = {};
     if ( count > 0 ) {
         const Hijri::Month &current = months[0];
-        if ( current.month == 8 ) {
-            result.ramadanIn = current.firstDay + current.length - today;
-        } else if ( current.month == 9 ) {
-            result.ramadanDay = today - current.firstDay + 1;
+        const int nextMonth = current.firstDay + current.length;
+        if ( current.month == 8 && hijriToday < nextMonth ) {
+            result.ramadanIn = nextMonth - hijriToday;
+        } else if ( current.month == 8 ) {
+            result.ramadanDay = hijriToday - nextMonth + 1;
+        } else if ( current.month == 9 && hijriToday < nextMonth ) {
+            result.ramadanDay = hijriToday - current.firstDay + 1;
         }
     }
     for ( int i = 0; i < count; ++i ) {

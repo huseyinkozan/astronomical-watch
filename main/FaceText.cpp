@@ -76,28 +76,19 @@ static void planet( Language::Text format, int planet, int maxCharacters, char *
     }
 }
 
-// Today's Hijri date from the table; after midnight the next day while the month certainly
-// lasts (every month has at least 29 days). Past the 29th the day is the 30th or the 1st, which
-// only the next sky day tells: `day` 0, shown as an "O" like the new Moon, with the old month.
+// The Hijri date from the table. An unknown day (0) shows as an "O" like the new Moon, with the old
+// month: past a 29th it is the 30th or the 1st, which only the next sky day tells.
 static bool hijriDate( const FaceText::Inputs &in, int &day, int &month, int &year )
 {
-    if ( in.table == nullptr || !in.skyValid || in.table->hijriMonth <= 0 ) {
+    Hijri::Date date = {};
+    int second = 0;
+    if ( in.table == nullptr || !in.skyValid ||
+         !in.table->hijri( Dates::dayNumber( in.year, in.month, in.day ), in.now, date, second ) ) {
         return false;
     }
-    const int today = Dates::dayNumber( in.year, in.month, in.day );
-    const FaceTable &table = *in.table;
-    if ( today < table.localDay ) {
-        return false;
-    }
-    if ( today == table.localDay ) {
-        day = table.hijriDay;
-    } else if ( today == table.localDay + 1 && table.hijriDay > 0 && table.hijriDay < 29 ) {
-        day = table.hijriDay + 1;
-    } else {
-        day = 0;
-    }
-    month = table.hijriMonth;
-    year = table.hijriYear;
+    day = date.day;
+    month = date.month;
+    year = date.year;
     return true;
 }
 

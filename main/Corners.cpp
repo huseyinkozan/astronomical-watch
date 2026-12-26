@@ -323,7 +323,7 @@ static Corners::Gauge gaugeOf( int item, int parameter, const Corners::Input &in
     case FaceConfig::HijriMonthGauge:
         // The month's length is not known here: 30 days (a 29-day month ends a day short).
         if ( context.hijriDay > 0 ) {
-            gauge = { 0, share( ( context.hijriDay - 1 ) * static_cast<double>( s_dayS ) + seconds, 30.0 * s_dayS ),
+            gauge = { 0, share( ( context.hijriDay - 1 ) * static_cast<double>( s_dayS ) + context.hijriSecond, 30.0 * s_dayS ),
                       Corners::HijriCalendar, false };
         }
         break;

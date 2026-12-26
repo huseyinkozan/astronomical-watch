@@ -423,10 +423,11 @@ void ClockPages::showGregorian()
 void ClockPages::showHijriMarks()
 {
     const Hijri::Month &month = m_hijriMonth;
-    const bool holdsToday = m_today >= month.firstDay && m_today < month.firstDay + month.length;
+    const int today = hijriToday();
+    const bool holdsToday = today >= month.firstDay && today < month.firstDay + month.length;
     const bool holdsChosen = m_chosenDay >= month.firstDay && m_chosenDay < month.firstDay + month.length;
     m_hijri.marks = HolyDays::marks( month );
-    fillCalendar( m_hijri, Dates::weekday( month.firstDay ), month.length, holdsToday ? m_today - month.firstDay + 1 : 0,
+    fillCalendar( m_hijri, Dates::weekday( month.firstDay ), month.length, holdsToday ? today - month.firstDay + 1 : 0,
                   holdsChosen ? m_chosenDay - month.firstDay + 1 : 0 );
 }
 
@@ -511,8 +512,9 @@ void ClockPages::showTime()
         m_hijriAnchor = -1;
     }
     // The month is computed when the calendar is seen (the screenshots need it at once).
-    if ( ( m_scene || lv_obj_is_visible( m_hijri.part ) ) && m_hijriAnchor != anchorDay() && !m_hijriWanted ) {
-        m_hijriRequest = { anchorDay(), 0, 0 };
+    const int hijriAnchor = m_chosenDay >= 0 ? m_chosenDay : hijriToday();
+    if ( ( m_scene || lv_obj_is_visible( m_hijri.part ) ) && m_hijriAnchor != hijriAnchor && !m_hijriWanted ) {
+        m_hijriRequest = { hijriAnchor, 0, 0 };
         m_hijriWanted = true;
     }
 }
@@ -607,6 +609,16 @@ bool ClockPages::takeHijriRequest( HijriRequest &request )
     }
     request = m_hijriRequest;
     return true;
+}
+
+void ClockPages::setHijriEvening( bool evening )
+{
+    m_hijriEvening = evening;
+}
+
+int ClockPages::hijriToday() const
+{
+    return m_hijriEvening ? m_today + 1 : m_today;
 }
 
 void ClockPages::showHijriMonth( const Hijri::Month &month, int today, int method, const HolyDays::Next &next )

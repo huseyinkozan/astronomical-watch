@@ -20,7 +20,8 @@ public:
     void setPlace( const char *place );
 
     // `day` is computed once for the local day, `now` every second.
-    void show( const Sky::Day &day, const Sky::Now &now, int utcOffsetMinutes );
+    // `hijri`: the date now, its day 0 when unknown (FaceTable::hijri).
+    void show( const Sky::Day &day, const Sky::Now &now, const Hijri::Date &hijri, int utcOffsetMinutes );
 
     // The tide part (Tide, docs/superpowers/specs/2026-11-23-tide-design.md, D): the local day's
     // curve, its high and low waters, the state now, the Moon's strength and the interval; a

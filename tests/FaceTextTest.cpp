@@ -234,6 +234,7 @@ int main()
     checkText( "follow: Hijri date two days on", text, "7 Muharram 1448" );
     FaceTable monthEnd = table;
     monthEnd.hijriDay = 29;
+    monthEnd.hijriNext = Hijri::dayAfter( { 1448, 1, 29 } );
     monthEnd.follow( day + 1, offset, istanbul, 17 );
     FaceText::Inputs monthEndIn = in;
     monthEndIn.table = &monthEnd;
@@ -245,11 +246,62 @@ int main()
     checkText( "follow: Hijri day corner after day 29", text, "O" );
     FaceTable lastDay = table;
     lastDay.hijriDay = 29;
+    lastDay.hijriNext = Hijri::dayAfter( { 1448, 1, 29 } );
     FaceText::Inputs lastDayIn = in;
     lastDayIn.table = &lastDay;
     lastDayIn.day = 22;
     FaceText::text( FaceConfig::HijriDate, 0, lastDayIn, text, sizeof( text ) );
     checkText( "after midnight past day 29: an O", text, "O Muharram 1448" );
+
+    // The Hijri day from sunset (20:39 on 21 June in Istanbul) or from midnight. The gauge's share of
+    // the month grows all the time, over the sunset and over midnight.
+    struct Moment { int day; int hour; int minute; bool fromSunset; int expected; };
+    static const Moment moments[] = {
+        { 0, 0, 10, true, 5 },   { 0, 20, 30, true, 5 },  { 0, 21, 0, true, 6 },   { 0, 23, 59, true, 6 },
+        { 1, 0, 1, true, 6 },    { 1, 20, 30, true, 6 },  { 1, 21, 0, true, 7 },
+        { 0, 20, 30, false, 5 }, { 0, 21, 0, false, 5 },  { 0, 23, 59, false, 5 }, { 1, 0, 1, false, 6 } };
+    double before = 0;
+    for ( size_t i = 0; i < sizeof( moments ) / sizeof( moments[0] ); ++i ) {
+        const Moment &moment = moments[i];
+        FaceTable evening = table;
+        evening.hijriFromSunset = moment.fromSunset;
+        Hijri::Date date = {};
+        int second = 0;
+        const int64_t now = localToUtc( 2026, 6, 21 + moment.day, moment.hour, moment.minute, offset );
+        check( "evening: a date", evening.hijri( day + moment.day, now, date, second ) );
+        check( "evening: the day", date.day == moment.expected && date.month == 1 && date.year == 1448 );
+        const double share = ( date.day - 1 ) * 86400.0 + second;
+        check( "evening: the gauge does not jump back", share > before || i == 7 );
+        check( "evening: a day's seconds", second >= 0 && second < 86400 + 120 );
+        before = share;
+        // The same on the always-on face, moved on by itself.
+        evening.follow( day + moment.day, offset, istanbul, 17 );
+        check( "evening: followed", evening.hijri( day + moment.day, now, date, second ) && date.day == moment.expected );
+    }
+    // The evening of a 29th: the next date was computed with the sky day; 15 July 2026 is 29 Muharram.
+    const int lastDays[2] = { Dates::dayNumber( 2026, 7, 15 ), Dates::dayNumber( 2026, 8, 13 ) };
+    for ( int i = 0; i < 2; ++i ) {
+        const Sky::Day last = Sky::computeDay( lastDays[i], offset, istanbul, Hijri::LocalCrescent, 17 );
+        const Hijri::Date real = Hijri::date( lastDays[i] + 1, offset, istanbul, Hijri::LocalCrescent );
+        check( "month end: tomorrow's date", last.hijri.day == 29 && last.hijriNext.day == real.day && last.hijriNext.month == real.month );
+        FaceTable end = {};
+        end.build( last, offset, istanbul, 17 );
+        end.hijriFromSunset = true;
+        Hijri::Date date = {};
+        int second = 0;
+        check( "month end: in the evening", end.hijri( lastDays[i], last.localMidnight + 23 * 3600, date, second ) &&
+                                                date.day == real.day && date.month == real.month );
+    }
+    // The polar day has no sunset, and Reykjavik's in June comes after midnight: the day changes at midnight.
+    const Astronomy::Observer north[2] = { { 78.2, 15.6 }, { 64.15, -21.94 } };
+    for ( int i = 0; i < 2; ++i ) {
+        const int northOffset = i == 0 ? 120 : 0;
+        FaceTable polar = {};
+        polar.build( Sky::computeDay( day, northOffset, north[i], Hijri::Diyanet, 17 ), northOffset, north[i], 17 );
+        polar.hijriFromSunset = true;
+        const int64_t midnight = static_cast<int64_t>( day ) * 86400 - northOffset * 60;
+        check( "no sunset before midnight", !polar.hijriEvening( day, midnight + 86399 ) && !polar.hijriEvening( day, midnight + 3600 ) );
+    }
 
     // The default pages' texts fit their slots in both languages, except a name before a number
     // (the next event or prayer, a city, a day counter), which loses letters of its name only: the

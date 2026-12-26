@@ -105,6 +105,7 @@ public:
         double sunAltitude;
         bool sunAltitudeValid;
         int hijriDay;
+        int hijriSecond;  // seconds since that day began, at sunset or at midnight (FaceTable::hijri)
         int counterDays[4];
         int counterSavedDays[4];
         bool counterValid[4];

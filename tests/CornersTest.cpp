@@ -201,6 +201,7 @@ int main()
         context.sunAltitude = 45;
         context.sunAltitudeValid = true;
         context.hijriDay = 16;
+        context.hijriSecond = 43200;
         context.counterDays[0] = today + 10;
         context.counterSavedDays[0] = today - 10;
         context.counterValid[0] = true;

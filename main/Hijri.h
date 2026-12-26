@@ -53,6 +53,10 @@ public:
 
     static Date date( int day, int utcOffsetMinutes, const Astronomy::Observer &observer, Method method );
 
+    // The date a day later without computing: after a 29th, which may be the last of its month, the
+    // day is 0 (unknown) in the same month.
+    static Date dayAfter( const Date &date );
+
     // The month that holds local day `day`: its first civil day and its length (29 or 30), for the
     // month calendar. The next month starts at firstDay + length, the previous one holds
     // firstDay - 1. Two date() calls.

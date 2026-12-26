@@ -160,6 +160,17 @@ Hijri::Date Hijri::tabular( int day )
     return result;
 }
 
+Hijri::Date Hijri::dayAfter( const Date &date )
+{
+    if ( date.day <= 0 || date.day == 29 ) {
+        return { date.year, date.month, 0 };
+    }
+    if ( date.day < 29 ) {
+        return { date.year, date.month, date.day + 1 };
+    }
+    return date.month < 12 ? Date { date.year, date.month + 1, 1 } : Date { date.year + 1, 1, 1 };
+}
+
 Hijri::Month Hijri::month( int day, int utcOffsetMinutes, const Astronomy::Observer &observer, Method method )
 {
     const Date today = date( day, utcOffsetMinutes, observer, method );

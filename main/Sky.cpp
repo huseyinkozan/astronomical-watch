@@ -116,6 +116,9 @@ Sky::Day Sky::computeDay( int day, int utcOffsetMinutes, const Astronomy::Observ
             Almanac::meridianPassage( Almanac::Moon, midnight, observer.longitude, transit ) ? transit : 0;
     }
     result.hijri = Hijri::date( day, utcOffsetMinutes, observer, method );
+    // Computed only after a 29th (half a second): every month has 29 or 30 days.
+    result.hijriNext = result.hijri.day == 29 ? Hijri::date( day + 1, utcOffsetMinutes, observer, method )
+                                              : Hijri::dayAfter( result.hijri );
     result.crescent = Hijri::crescent( day, utcOffsetMinutes, observer );
     result.nextSeason = Astronomy::nextSeason( result.localMidnight, result.season );
     result.qiblaBearing = qiblaBearing( observer );
