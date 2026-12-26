@@ -30,5 +30,5 @@ npx -y lv_font_conv@1.5.3 $arabic --font tools/fonts/NotoSansSymbols-Regular.ttf
     --format lvgl --lv-include lvgl.h --lv-font-name dial_26 -o main/fonts/dial_26.c
 npx -y lv_font_conv@1.5.3 --font "$font" --range 0x30-0x39,0x49,0x56,0x58 $arabic --size 22 --bpp 4 --no-compress \
     --format lvgl --lv-include lvgl.h --lv-font-name dial_22 -o main/fonts/dial_22.c
-npx -y lv_font_conv@1.5.3 --font "$font" --range 0x30-0x3A $arabic --size 36 --bpp 4 --no-compress \
+npx -y lv_font_conv@1.5.3 --font "$font" --range 0x30-0x3A,0x41-0x42 $arabic --size 36 --bpp 4 --no-compress \
     --format lvgl --lv-include lvgl.h --lv-font-name dial_36 -o main/fonts/dial_36.c

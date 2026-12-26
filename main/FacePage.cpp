@@ -108,8 +108,8 @@ static void setMoonBuffer( lv_obj_t *canvas, int size )
     }
 }
 
-// A step of about 2 px at the edge of the screen.
-static const uint32_t s_cometPeriodMs = 100;
+// A step of about 4 px at the edge of the screen; half the redraws of 100 ms (the owner's choice of 2026-12-26).
+static const uint32_t s_cometPeriodMs = 200;
 
 void FacePage::build( lv_obj_t *tile )
 {
@@ -795,10 +795,11 @@ static void drawInk( lv_layer_t *layer, const char *text, uint32_t letter, const
 
 static void drawNumeral( const DialTarget &target, const AnalogClock::Part &part, lv_color_t colour )
 {
-    static const char *const s_numerals[3][12] = {
+    static const char *const s_numerals[4][12] = {
         { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12" },
         { "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩", "١٠", "١١", "١٢" },
         { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII" },
+        { "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "0" },
     };
     const int system = target.page->marks - FaceConfig::LatinMarks;
     const char *text = s_numerals[system][part.value - 1];

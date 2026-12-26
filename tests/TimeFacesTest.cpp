@@ -519,6 +519,10 @@ static void sunDayTests()
     check( "Sun's day: the hours without a location", countOf( partsOf( FaceConfig::SunDayFace, inputAt( 10, 10 ) ), AnalogClock::Text, FaceConfig::DigitColour, true ) == 8 );
     // The digits stay inside the orbit, also with every slot in use.
     FaceConfig::Page page = facePage( FaceConfig::SunDayFace );
+    check( "Sun's day: digits on", FaceConfig::digits( page ) );
+    page.digital = FaceConfig::NoDigits;
+    check( "Sun's day: digits off", !FaceConfig::digits( page ) );
+    page.digital = FaceConfig::MonoDigits;
     for ( int used = 0; used < 2; ++used ) {
         for ( int slot = 0; slot < FaceConfig::SlotCount; ++slot ) {
             page.items[slot] = static_cast<uint8_t>( used );

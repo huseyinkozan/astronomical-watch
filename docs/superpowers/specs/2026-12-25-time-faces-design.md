@@ -20,6 +20,15 @@ Mock-ups: `round2-rest.png`, `round2-sun.png` (`mock2.py`). These take the place
 - A ninth face, the Sun's day: the Sun's orbit alone as a 24-hour dial, highest at the top, day and night in proportion to the place, a
   digital clock in the middle.
 
+## Third round (the owner, 2026-12-26)
+
+- The comet steps every 200 ms instead of 100 ms, for the battery; to be judged on the wrist.
+- The analog dial gets hexadecimal hours: 0 at the top, then 1 to 9, A, B.
+- The Sun's day: the digits can be switched off, as they hide that the Sun is the hand.
+- Proposed, not decided: the Earth in the middle (`round3-earth.png`, `mock3.py`), seen from above the north pole with the wearer's
+  meridian upwards, so that the Sun really goes round it clockwise and stands above the wearer at solar noon; the lit half faces
+  the Sun. Upper row: the whole world down to 60 S; lower row: the northern half as a globe, and the first one always-on.
+
 ## Goals
 
 Eight new clock types for a face page, chosen in the portal like the digital and the analog clock.

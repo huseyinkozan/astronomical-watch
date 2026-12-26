@@ -55,7 +55,7 @@ template's. No arcs, Milky Way or planets.
 An analog clock is composed of parts chosen one by one (design:
 `docs/superpowers/specs/2026-12-26-analog-dial-design.md`): the hands (baton, sword, dauphine, leaf, pencil,
 baton with a filled arrow; or one hand; a seconds hand on the active face only), the outer ring, one kind of indicator
-at the hours (lines, dots, shapes, zodiac signs, constellations, or Latin, Arabic or Roman numerals), the hours it stands at (12, 4 or 1), a colour
+at the hours (lines, dots, shapes, zodiac signs, constellations, or Latin, Arabic, Roman or hexadecimal numerals), the hours it stands at (12, 4 or 1), a colour
 for each part from a palette of 15, and a background for the dial and for the page. `AnalogClock::draw` computes the
 parts once, host-tested, and both faces draw them. Its rules:
 
@@ -95,14 +95,15 @@ Tower, 24-hour dial, Sun and star clock, the Sun's day. What is past is filled, 
 - `FaceConfig::clamp` puts them on the Large template and empties the slots a face has no room for (`slotOffered`).
 - The page's colours have a meaning of their own on them (`FaceConfig::ColourPart`); the portal names them per face and sets their
   defaults when the face is chosen.
-- The comet (Spiral, Tower) runs outside everything else, ten steps a second (the owner's choice, 2026-12-26): LVGL's timer in
+- The comet (Spiral, Tower) runs outside everything else, five steps a second (the owner's choice, 2026-12-26; ten were smooth too, five halve the redraws): LVGL's timer in
   `FacePage` draws only its own box again (`cometBox`), 20 ms each in a development build, about 19 % of the time (a dial's
   seconds hand: 15 %). It follows LVGL's clock, kept between the second that `update()` brings and the next.
 - The tower's steps are tiled, one lit pixel in four (`AnalogClock::Tiles`): the owner saw large grey areas shimmer there, on the
   active and the always-on face.
 - The passed boxes of Division and Calendar come out of the dark towards now, over the whole row.
 - The Sun's day: the Sun on its orbit of 24 hours, solar noon at the top as on Full arcs, the bright dots as long as the day; the
-  page's digital clock stands inside (`FaceConfig::digits`), smaller when slots are in use.
+  page's digital clock stands inside (`FaceConfig::digits`), smaller when slots are in use; `NoDigits` leaves it out, on this
+  face only, as the digits draw the eye away from the Sun.
 - The sand is drawn as grains of 2 x 2 px, four pixels in nine lit, for the battery and against shimmer; its level follows the area.
 - Without a valid time only "--:--" shows. Without a location the 24-hour dial has neither band nor outer ring, and the sun and
   star clock asks for it.

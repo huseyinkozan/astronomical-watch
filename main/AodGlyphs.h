@@ -54,10 +54,10 @@ extern const AodGlyph aodSmall[AOD_SMALL_COUNT];
 extern const int aodSmallAdvance;
 extern const int aodSmallHeight;
 
-// The analog dial's numerals, each one bitmap cut to its ink: Latin, Arabic, Roman
+// The analog dial's numerals, each one bitmap cut to its ink: Latin, Arabic, Roman, hexadecimal
 // (FaceConfig::Marks from LatinMarks), at 22, 26 and 36 px (AnalogClock::Part::size), 1 to 12; the
 // zodiac signs, Aries to Pisces.
-extern const AodGlyph aodNumerals[3][3][12];
+extern const AodGlyph aodNumerals[4][3][12];
 extern const AodGlyph aodSigns[12];
 // The Japanese hours' animals from sunrise on, Rabbit to Tiger.
 extern const AodGlyph aodAnimals[12];

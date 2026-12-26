@@ -187,7 +187,8 @@ def twoLines(style):
 
 NUMERALS = [[str(hour) for hour in range(1, 13)],
             ['١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '١٠', '١١', '١٢'],
-            ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']]
+            ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'],
+            list('123456789AB0')]
 NUMERAL_SIZES = [22, 26, 36]  # AnalogClock::Part::size, the active face's fonts
 DIGIT_SIZES = [18, 36]  # the small and the large digits of the time faces
 
@@ -305,7 +306,7 @@ def main():
                      'const AodGlyph aodSmall[AOD_SMALL_COUNT] = {\n    ' + smallGlyphs + '\n};\n\n'
                      f'const int aodSmallAdvance = {advance};\n'
                      f'const int aodSmallHeight = {lineHeight};\n\n'
-                     'const AodGlyph aodNumerals[3][3][12] = {\n    ' + numerals + '\n};\n\n'
+                     'const AodGlyph aodNumerals[4][3][12] = {\n    ' + numerals + '\n};\n\n'
                      'const AodGlyph aodSigns[12] = { ' + signs + ' };\n\n'
                      'const AodGlyph aodAnimals[12] = { ' + animals + ' };\n\n'
                      'const AodGlyph aodDigits[2][11] = {\n    ' + digits + '\n};\n'

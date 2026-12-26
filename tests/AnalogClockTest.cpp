@@ -250,7 +250,7 @@ static void zodiacTests()
 // The box of a numeral's always-on bitmap around the dial's centre: left, top, right, bottom.
 static void inkBox( const AnalogClock::Part &part, int system, int box[4] )
 {
-    const AodGlyph &glyph = system < 3 ? aodNumerals[system][part.size][part.value - 1] : aodSigns[part.value];
+    const AodGlyph &glyph = system < 4 ? aodNumerals[system][part.size][part.value - 1] : aodSigns[part.value];
     box[0] = part.x0 - glyph.width / 2;
     box[1] = part.y0 - glyph.height / 2;
     box[2] = box[0] + glyph.width;
@@ -262,11 +262,11 @@ static void inkBox( const AnalogClock::Part &part, int system, int box[4] )
 static void numeralTests()
 {
     const float insides[FaceConfig::RingCount] = { 1.0f, 0.94f, 0.965f, 0.93f, 0.985f, 0.94f };
-    for ( int system = 0; system < 4; ++system ) {
+    for ( int system = 0; system < 5; ++system ) {
         for ( int ring = 0; ring < FaceConfig::RingCount; ++ring ) {
             FaceConfig::Page page = dialPage();
             page.ring = static_cast<uint8_t>( ring );
-            page.marks = static_cast<uint8_t>( system < 3 ? FaceConfig::LatinMarks + system : FaceConfig::ZodiacSigns );
+            page.marks = static_cast<uint8_t>( system < 4 ? FaceConfig::LatinMarks + system : FaceConfig::ZodiacSigns );
             for ( int r = 100; r <= 189; ++r ) {
                 const Parts all = partsOf( page, 0, 0, 0, r, false );
                 Parts parts;

@@ -743,7 +743,8 @@ const dialRings = [['None', 'Yok'], ['Ticks', 'Çizgi'], ['Dots', 'Nokta'], ['Ra
 const dialMarks = [['None', 'Yok'], ['Thick, short', 'Kalın kısa'], ['Thick, long', 'Kalın uzun'], ['Thin, short', 'İnce kısa'],
   ['Thin, long', 'İnce uzun'], ['Dot', 'Nokta'], ['Round', 'Yuvarlak'], ['Diamond', 'Baklava'], ['Triangle', 'Üçgen'],
   ['Zodiac signs', 'Burç simgeleri'], ['Constellations', 'Takımyıldızlar'],
-  ['Numerals 1 2 3', 'Rakamlar 1 2 3'], ['Numerals ١ ٢ ٣', 'Rakamlar ١ ٢ ٣'], ['Numerals I II III', 'Rakamlar I II III']];
+  ['Numerals 1 2 3', 'Rakamlar 1 2 3'], ['Numerals ١ ٢ ٣', 'Rakamlar ١ ٢ ٣'], ['Numerals I II III', 'Rakamlar I II III'],
+  ['Hexadecimal 0 to B', 'Onaltılık 0–B']];
 const dialPositions = [['All 12', '12 saat'], ['12-3-6-9', '12-3-6-9'], ['12 only', 'Yalnız 12']];
 const RingAt = 22, MarksAt = 23, PositionsAt = 25, ColoursAt = 26, ZodiacSignMarks = 9, LatinMarks = 11;
 // The clocks (FaceConfig::ClockType).
@@ -751,6 +752,7 @@ const clockTypes = [['Digital', 'Dijital'], ['Analog', 'Analog'], ['None', 'Yok'
   ['From the year to the second', 'Yıldan saniyeye'], ['Hourglass', 'Kum saati'], ['Sand star', 'Kum yıldızı'], ['Spiral', 'Sarmal'],
   ['Tower stairs', 'Kule merdiveni'], ['24-hour dial', '24 saat kadranı'], ['Sundial and star clock', 'Güneş ve yıldız saati'], ["The Sun's day", "Güneş'in günü"]];
 const Division = 3, Calendar = 4, Hourglass = 5, SandStar = 6, Spiral = 7, Tower = 8, DayDial = 9, SunStar = 10, SunDay = 11;
+const NoDigits = 2;  // FaceConfig::DigitalStyle, the Sun's day only
 const isTimeFace = (v) => v[1] >= Division;
 const outerRings = [['None', 'Yok'], ['Ezani (12 at sunset)', 'Ezani (gün batımında 12)'], ['Italian (24 at sunset)', 'İtalyan (gün batımında 24)'],
   ['Japanese (animals)', 'Japon (hayvanlar)']];
@@ -780,8 +782,8 @@ const timeFaces = {
     'Gündüz güneş zamanını gösteren güneş saati; gece kutup çevresindeki yıldızlar saatin zamanını gösterir (konum gerekir).',
     [['Thin lines', 'İnce çizgiler'], ['Hour lines, small stars', 'Saat çizgileri, küçük yıldızlar'], ['Numbers', 'Sayılar'], ['Bright stars', 'Parlak yıldızlar'],
       ['Shadow, pointer', 'Gölge, gösterge']]],
-  [SunDay]: ['The Sun on its orbit of 24 hours, highest at the top; the bright part is the day (needs the location). The time in digits inside.',
-    'Güneş 24 saatlik yörüngesinde, en yüksek anı tepede; parlak kısım gündüzdür (konum gerekir). Ortada dijital saat.',
+  [SunDay]: ['The Sun on its orbit of 24 hours, highest at the top; the bright part is the day (needs the location). The time in digits inside, if you like.',
+    'Güneş 24 saatlik yörüngesinde, en yüksek anı tepede; parlak kısım gündüzdür (konum gerekir). İsterseniz ortada dijital saat.',
     [['Night hours', 'Gece saatleri'], null, ['Day hours', 'Gündüz saatleri'], null, ['Sun, orbit', 'Güneş, yörünge']]],
 };
 const hasSeconds = (v) => [Division, Calendar, Spiral, Tower].includes(v[1]);
@@ -791,6 +793,7 @@ const slotOffered = (v, slot) => v[1] === Division ? slot !== 1 && slot !== 2 : 
 function chooseClock(v, clock) {
   const wasTimeFace = isTimeFace(v);
   v[1] = clock;
+  if (v[2] === NoDigits) v[2] = 0;
   v[OuterRingAt] = 0;
   if (clock === 1 || isTimeFace(v)) v[4] |= SecondsHand;
   if (isTimeFace(v) || wasTimeFace) {
@@ -1007,7 +1010,8 @@ function drawDialSketch(g, k, v, clockY, r) {
   }
   const texts = [['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'],
     ['١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '١٠', '١١', '١٢'],
-    ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']][v[MarksAt] - LatinMarks];
+    ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'],
+    [...'123456789AB0']][v[MarksAt] - LatinMarks];
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   for (let hour = 1; hour <= 12; hour++) {
@@ -1107,11 +1111,13 @@ function drawTimeSketch(g, k, v) {
       if (i % 5 === 0) dot(at(i / 60, 176), 1, up ? 2 : 0);
     }
     dot(at(0.26, 147), 4.5, 4);
-    g.fillStyle = '#fff';
-    g.font = '18px monospace';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText('19:19', 205 * k, 251 * k);
+    if (v[2] !== NoDigits) {
+      g.fillStyle = '#fff';
+      g.font = '18px monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('19:19', 205 * k, 251 * k);
+    }
   } else {
     // The sundial.
     for (let i = -6; i <= 6; i++) {
@@ -1247,7 +1253,8 @@ function drawTimeFaceEditor(page, v) {
   }
   if (v[1] === SunDay) {
     page.appendChild(labelOf(t('Digits', 'Rakamlar')));
-    page.appendChild(selectOf([['JetBrains Mono', 'JetBrains Mono'], ['Seven segment', 'Yedi parça']], 2, v[2], (n) => { v[2] = n; }));
+    page.appendChild(selectOf([['JetBrains Mono', 'JetBrains Mono'], ['Seven segment', 'Yedi parça'], ['None', 'Yok']], 3, v[2],
+                              (n) => { v[2] = n; drawSketch(sketch, v); }));
   }
   if (v[1] === DayDial) {
     page.appendChild(labelOf(t('Outer ring', 'Dış halka')));

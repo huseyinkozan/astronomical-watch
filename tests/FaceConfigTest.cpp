@@ -287,6 +287,19 @@ int main( int argc, char **argv )
             page.colours[part] = FaceConfig::PaletteCount - 1;
         }
     }
+    {
+        FaceConfig::Pages none = pages;
+        none.count = 1;
+        none.pages[0].digital = FaceConfig::NoDigits;
+        none.pages[0].clock = FaceConfig::DigitalClock;
+        check( "digits: a digital clock always has them", !FaceConfig::valid( none ) );
+        FaceConfig::Pages sun = none;
+        FaceConfig::clamp( none );
+        check( "digits: none becomes the first style", none.pages[0].digital == FaceConfig::MonoDigits );
+        sun.pages[0].clock = FaceConfig::SunDayFace;
+        FaceConfig::clamp( sun );
+        check( "digits: the Sun's day may go without", sun.pages[0].digital == FaceConfig::NoDigits && FaceConfig::valid( sun ) );
+    }
     check( "dial: the largest values are valid", FaceConfig::valid( dials ) );
     {
         char encoded[FaceConfig::EncodedSize];

@@ -44,6 +44,7 @@ public:
     {
         MonoDigits,
         SevenSegment,
+        NoDigits,  // the Sun's day only
         DigitalStyleCount
     };
 
@@ -87,6 +88,7 @@ public:
         LatinMarks,          // the numerals
         ArabicMarks,
         RomanMarks,
+        HexMarks,  // 0 at the top, to 9, A, B
         MarksCount
     };
 
@@ -328,7 +330,7 @@ public:
     static bool isTimeFace( const Page &page ) { return page.clock > NoClock && page.clock < ClockTypeCount; }
 
     // Whether the page shows the time in digits of its `digital` style.
-    static bool digits( const Page &page ) { return page.clock == DigitalClock || page.clock == SunDayFace; }
+    static bool digits( const Page &page ) { return page.clock == DigitalClock || ( page.clock == SunDayFace && page.digital != NoDigits ); }
 
     // The orbit of the Sun's day in the dial's `radius`: the hours stand outside it.
     static float sunOrbit( float radius ) { return radius * 147 / 189; }

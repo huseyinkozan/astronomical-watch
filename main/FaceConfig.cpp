@@ -191,10 +191,15 @@ static bool colourValid( int part, int colour )
     return colour > FaceConfig::NoColour && colour < FaceConfig::PaletteCount;
 }
 
+static int digitalLimit( const FaceConfig::Page &page )
+{
+    return page.clock == FaceConfig::SunDayFace ? FaceConfig::DigitalStyleCount : FaceConfig::NoDigits;
+}
+
 static bool pageValid( const FaceConfig::Page &page )
 {
     if ( page.layout >= FaceConfig::TemplateCount || page.clock >= FaceConfig::ClockTypeCount ||
-         page.digital >= FaceConfig::DigitalStyleCount || page.hands >= FaceConfig::HandsCount ||
+         page.digital >= digitalLimit( page ) || page.hands >= FaceConfig::HandsCount ||
          page.ring >= FaceConfig::RingCount || page.marks >= FaceConfig::MarksCount || page.outerRing >= FaceConfig::OuterRingCount ||
          ( FaceConfig::isTimeFace( page ) && page.layout != FaceConfig::Large ) ||
          page.positions >= FaceConfig::PositionsCount ) {
@@ -242,7 +247,7 @@ static void clampPage( FaceConfig::Page &page )
     if ( page.clock >= FaceConfig::ClockTypeCount ) {
         page.clock = 0;
     }
-    if ( page.digital >= FaceConfig::DigitalStyleCount ) {
+    if ( page.digital >= digitalLimit( page ) ) {
         page.digital = 0;
     }
     if ( page.hands >= FaceConfig::HandsCount ) {

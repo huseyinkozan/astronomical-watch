@@ -745,7 +745,7 @@ const AlwaysOn::Face &AlwaysOn::layout( const Look &look, const Rtc::DateTime &t
     char dialText[24] = "";
     // FaceConfig::DigitSet follows AOD_SIZE_*.
     const int size = place.digitSet <= AOD_SIZE_TWO_LINES ? static_cast<int>( place.digitSet ) : static_cast<int>( AOD_SIZE_LARGE );
-    if ( FaceConfig::digits( page ) && page.digital < 2 ) {
+    if ( FaceConfig::digits( page ) ) {
         addClock( face, aodStyles[size * 2 + page.digital], place.centreY, time, timeSet );
     }
     if ( page.clock == FaceConfig::AnalogClock ) {
