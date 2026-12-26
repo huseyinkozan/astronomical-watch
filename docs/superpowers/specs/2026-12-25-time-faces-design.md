@@ -22,7 +22,7 @@ Mock-ups: `round2-rest.png`, `round2-sun.png` (`mock2.py`). These take the place
 
 ## Third round (the owner, 2026-12-26)
 
-- The comet steps every 200 ms instead of 100 ms, for the battery; to be judged on the wrist.
+- The comet at 200 ms a step was tried for the battery and stuttered: back to 100 ms.
 - The analog dial gets hexadecimal hours: 0 at the top, then 1 to 9, A, B.
 - The Sun's day: the digits can be switched off, as they hide that the Sun is the hand.
 - Proposed, not decided: the Earth in the middle (`round3-earth.png`, `mock3.py`), seen from above the north pole with the wearer's

@@ -108,8 +108,8 @@ static void setMoonBuffer( lv_obj_t *canvas, int size )
     }
 }
 
-// A step of about 4 px at the edge of the screen; half the redraws of 100 ms (the owner's choice of 2026-12-26).
-static const uint32_t s_cometPeriodMs = 200;
+// A step of about 2 px at the edge of the screen; at 200 ms the owner saw it stutter.
+static const uint32_t s_cometPeriodMs = 100;
 
 void FacePage::build( lv_obj_t *tile )
 {

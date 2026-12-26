@@ -95,7 +95,8 @@ Tower, 24-hour dial, Sun and star clock, the Sun's day. What is past is filled, 
 - `FaceConfig::clamp` puts them on the Large template and empties the slots a face has no room for (`slotOffered`).
 - The page's colours have a meaning of their own on them (`FaceConfig::ColourPart`); the portal names them per face and sets their
   defaults when the face is chosen.
-- The comet (Spiral, Tower) runs outside everything else, five steps a second (the owner's choice, 2026-12-26; ten were smooth too, five halve the redraws): LVGL's timer in
+- The comet (Spiral, Tower) runs outside everything else, ten steps a second (the owner's choice, 2026-12-26: five stuttered on the wrist,
+  and save only an estimated 2 mA of the 36-40 mA of the active mode, under 1 % of the charge a day): LVGL's timer in
   `FacePage` draws only its own box again (`cometBox`), 20 ms each in a development build, about 19 % of the time (a dial's
   seconds hand: 15 %). It follows LVGL's clock, kept between the second that `update()` brings and the next.
 - The tower's steps are tiled, one lit pixel in four (`AnalogClock::Tiles`): the owner saw large grey areas shimmer there, on the
