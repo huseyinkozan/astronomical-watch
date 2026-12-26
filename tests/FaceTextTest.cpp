@@ -234,6 +234,13 @@ int main()
     checkText( "follow: Hijri date two days on", text, "7 Muharram 1448" );
     FaceTable monthEnd = table;
     monthEnd.hijriDay = 29;
+    // Sydney, local crescent, 27 February 2028: a month of 31 days. The evening of the 30th is not yet the
+    // next month's.
+    {
+        const Sky::Day sydney = Sky::computeDay( Dates::dayNumber( 2028, 2, 27 ), 660, { -33.87, 151.21 }, Hijri::LocalCrescent );
+        const Hijri::Date next = Hijri::date( Dates::dayNumber( 2028, 2, 28 ), 660, { -33.87, 151.21 }, Hijri::LocalCrescent );
+        check( "a month of 31 days", sydney.hijri.day == 30 && next.day == 31 && sydney.hijriNext.day == 31 );
+    }
     monthEnd.hijriNext = Hijri::dayAfter( { 1448, 1, 29 } );
     monthEnd.follow( day + 1, offset, istanbul, 17 );
     FaceText::Inputs monthEndIn = in;

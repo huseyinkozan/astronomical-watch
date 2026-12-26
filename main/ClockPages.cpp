@@ -469,7 +469,12 @@ void ClockPages::update( int64_t utcSeconds, int utcOffsetMinutes, const Rtc::Da
         m_baseMs = utcSeconds * 1000 + 500;
         m_baseUs = esp_timer_get_time();
     }
-    m_today = Dates::dayNumber( localTime.year, localTime.month, localTime.day );
+    const int today = Dates::dayNumber( localTime.year, localTime.month, localTime.day );
+    if ( today != m_today ) {
+        // Midnight: the evening is over, before Display tells it again (setHijriEvening).
+        m_hijriEvening = false;
+    }
+    m_today = today;
     m_utcSeconds = utcSeconds;
     showTime();
 }

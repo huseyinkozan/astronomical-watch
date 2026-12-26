@@ -45,6 +45,10 @@ public:
         MonthNamesCount
     };
     static const char *calendarMonth( MonthNames names, int month );
+    // "10 Meskerem 2020" beside the calendar's `name` in a row of the page, whose 370 px hold 22 letters
+    // with a gap: a month too long for it is cut, "10 Meske. 2020".
+    static const int CalendarRowLetters = 22;
+    static void calendarDate( char *text, size_t size, const char *name, MonthNames names, int day, int month, int year );
     static const char *yearAnimal( int animal );  // 0 the Rat, by their names in the Turkic calendar
     static void elementAnimal( char *text, size_t size, int element, int animal );  // Fire Horse, Ateş Atı
     static const char *folkItem( int item );  // Calendars::FolkItem

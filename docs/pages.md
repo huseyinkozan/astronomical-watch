@@ -96,13 +96,13 @@ day chosen on the Gregorian one is computed then). The Hijri calendar marks Diya
 green dot (`main/HolyDays.*`, host-tested against Diyanet's 2026 calendar: the kandils on their evenings,
 Regaip the Thursday before Rajab's first Friday, Ramadan's first day, both bayrams, the Hijri new year,
 Ashura) and names the next one with the days left; below it the Ramadan count in Shaban and Ramadan, else the
-method. main.cpp searches the next one with the watch's Hijri method once a day when the calendar asks for a
+method. main.cpp searches the next one with the watch's Hijri method once a day, and again at sunset when the Hijri day begins there, when the calendar asks for a
 month (up to `HolyDays::MaxMonths` months; RTC memory).
 
 The calendar page (`main/CalendarPages.*`, the last page of the launcher; eight pages are `PartOrder`'s limit): the date in eight
 calendars; the animal calendar, a ring with both Turkic years framed, the old one red while the two differ (22 December to 20 March);
-the planetary hours; old ways to count the hours; the folk calendar of Anatolia, what lasts now in amber. A row has 23 letters for its name
-and value together: long month names are cut short (`Language::calendarMonth`), and the folk calendar shows the days left only below 100. Rows that need the Sun
+the planetary hours; old ways to count the hours; the folk calendar of Anatolia, what lasts now in amber. A row has 22 letters for its name
+and value together: long month names are cut (`Language::calendarDate`, host-tested), and the folk calendar shows the days left only below 100. Rows that need the Sun
 show "--" without a location or a sunrise. Everything is computed from the shown second in the active mode; there is no wake or task for it. The rules are in
 `docs/astronomy.md`, their sources in `docs/sources.md`.
 

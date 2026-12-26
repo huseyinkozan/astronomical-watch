@@ -109,7 +109,9 @@ void CalendarPages::show( const Moment &moment )
 
 static void setDate( TablePart &table, int row, Language::MonthNames names, const Calendars::Date &date )
 {
-    setText( table, row, 1, "%d %s %d", date.day, Language::calendarMonth( names, date.month ), date.year );
+    char text[TableText::CellSize];
+    Language::calendarDate( text, sizeof( text ), table.text().text( row, 0 ), names, date.day, date.month, date.year );
+    table.text().set( row, 1, text );
 }
 
 void CalendarPages::showToday( const Moment &moment, const TimeFaces::Input &time, int day )
@@ -128,8 +130,6 @@ void CalendarPages::showToday( const Moment &moment, const TimeFaces::Input &tim
     const Calendars::Date hebrew = Calendars::hebrew( evening ? day + 1 : day );
     if ( hebrew.month == 6 && hebrew.leap ) {
         setText( m_today, 3, 1, "%d Adar I %d", hebrew.day, hebrew.year );
-    } else if ( hebrew.month == 7 ) {
-        setText( m_today, 3, 1, "%d Adar II %d", hebrew.day, hebrew.year );
     } else {
         setDate( m_today, 3, Language::HebrewMonths, hebrew );
     }
@@ -244,13 +244,14 @@ void CalendarPages::showPlanetHours( const Moment &moment )
     Corners::PlanetHour hour = {};
     // From the hour now back to the first row, then on row by row.
     int64_t time = moment.now;
-    bool known = moment.located;
-    for ( int i = 0; i < nowRow && known; ++i ) {
-        known = Corners::planetHour( moment.corners, time, offset, hour );
-        time = hour.start - 1;
+    int first = nowRow;
+    while ( first > 0 && moment.located && Corners::planetHour( moment.corners, time, offset, hour ) &&
+            Corners::planetHour( moment.corners, hour.start - 1, offset, hour ) ) {
+        time = hour.start;
+        --first;
     }
     for ( int row = 0; row < Rows; ++row ) {
-        known = known && Corners::planetHour( moment.corners, time, offset, hour );
+        const bool known = moment.located && row >= first && Corners::planetHour( moment.corners, time, offset, hour );
         setRowColour( m_planetHours, row, known && row == nowRow );
         if ( !known ) {
             m_planetHours.text().set( row, 0, "--" );

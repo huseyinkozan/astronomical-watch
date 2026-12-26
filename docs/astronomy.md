@@ -16,7 +16,7 @@ Hijri months start by local crescent visibility (Odeh's criterion at the watch's
 
 The Hijri day begins at sunset (the default, the owner's choice of 2026-12-26) or at midnight (`Settings::HijriSunset`). `FaceTable::hijri` gives the date
 now to both faces, the Moon part, the Hijri calendar with its Ramadan count and the calendar page: from sunset until midnight tomorrow's date,
-which is computed with the day, as only then is it known what follows a 29th. Without a location, or on a day whose sunset is not between noon and
+which is computed with the day from a 28th on (by the local crescent a month can have 28 or 31 days at some southern and high latitudes). Without a location, or on a day whose sunset is not between noon and
 midnight, the day begins at midnight. The civil date, the weekday and its planet, alarms, day counters, the cycle page and the religious days (which Diyanet
 dates by the civil evening) do not move.
 

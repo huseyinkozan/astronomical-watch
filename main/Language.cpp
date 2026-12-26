@@ -560,14 +560,14 @@ static const char *s_texts[][2] = {
     { "Rumi", "Rumi" },
     { "Iran", "İran" },
     { "Hebrew", "İbrani" },
-    { "Chinese", "Çin" },
-    { "Indian", "Hint" },
+    { "China", "Çin" },
+    { "India", "Hint" },
     { "Ethiopia", "Etiyopya" },
     { "Julian day", "Jülyen gün" },
     { "month %d day %d", "%d. ay %d. gün" },
-    { "leap %d day %d", "artık %d. ay %d. gün" },
-    { "Turkic (old)", "Türk (eski)" },
-    { "Turkic (new)", "Türk (yeni)" },
+    { "leap %d day %d", "artık %d.ay %d.gün" },
+    { "Turkic old", "Türk (eski)" },
+    { "Turkic new", "Türk (yeni)" },
     { "Hour", "Saat" },
     { "Italian", "İtalyan" },
     { "Babylonian", "Babil" },
@@ -575,8 +575,8 @@ static const char *s_texts[][2] = {
     { "Japanese", "Japon" },
     { "Chinese, Turkic", "Çin, Türk" },
     { "Decimal", "Onluk" },
-    { "Day %d", "%2d. gündüz" },
-    { "Night %d", "%2d. gece" },
+    { "Day %d", "Gündüz %d" },
+    { "Night %d", "Gece %d" },
     { "day %d", "%d. gün" },
     { "Old month", "Eski ay" },
     { "today", "bugün" },
@@ -674,6 +674,36 @@ static const char *s_calendarMonths[2][Language::MonthNamesCount][13] = {
 const char *Language::calendarMonth( MonthNames names, int month )
 {
     return s_calendarMonths[s_language][names][clampIndex( month - 1, 13 )];
+}
+
+// The letters of a UTF-8 text.
+static int letters( const char *text )
+{
+    int count = 0;
+    for ( ; *text != '\0'; ++text ) {
+        count += ( *text & 0xC0 ) != 0x80 ? 1 : 0;
+    }
+    return count;
+}
+
+void Language::calendarDate( char *text, size_t size, const char *name, MonthNames names, int day, int month, int year )
+{
+    const char *monthName = calendarMonth( names, month );
+    snprintf( text, size, "%d %s %d", day, monthName, year );
+    const int over = letters( name ) + letters( text ) - CalendarRowLetters;
+    if ( over <= 0 ) {
+        return;
+    }
+    // The month's first letters and a dot.
+    const int kept = letters( monthName ) - over - 1;
+    int bytes = 0;
+    for ( int count = 0; monthName[bytes] != '\0'; ++bytes ) {
+        count += ( monthName[bytes] & 0xC0 ) != 0x80 ? 1 : 0;
+        if ( count > kept ) {
+            break;
+        }
+    }
+    snprintf( text, size, "%d %.*s. %d", day, bytes, monthName, year );
 }
 
 static const char *s_yearAnimals[2][12] = {

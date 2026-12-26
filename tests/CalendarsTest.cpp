@@ -1,10 +1,12 @@
 // Host test of main/Calendars.cpp (docs/sources.md). Build and run: sh tests/run_host_tests.sh
 
 #include <cstdio>
+#include <cstring>
 
 #include "Astronomy.h"
 #include "Calendars.h"
 #include "Dates.h"
+#include "Language.h"
 
 static int s_checks = 0;
 static int s_failures = 0;
@@ -199,12 +201,80 @@ static void folkTests()
     }
 }
 
+static int letters( const char *text )
+{
+    int count = 0;
+    for ( ; *text != '\0'; ++text ) {
+        count += ( *text & 0xC0 ) != 0x80 ? 1 : 0;
+    }
+    return count;
+}
+
+// The page's rows: the calendar's name and its date keep a gap, every day of fifteen years, in both languages.
+static void widthTests()
+{
+    char text[64];
+    int longest = 0;
+    for ( int language = 0; language < 2; ++language ) {
+        Language::set( language );
+        for ( int day = Dates::dayNumber( 2026, 12, 26 ); day < Dates::dayNumber( 2041, 12, 26 ); ++day ) {
+            const Calendars::Date dates[4] = { Calendars::persian( day ), Calendars::hebrew( day ), Calendars::indian( day ),
+                                               Calendars::ethiopian( day ) };
+            const Language::Text rows[4] = { Language::CalendarIran, Language::CalendarHebrew, Language::CalendarIndian,
+                                             Language::CalendarEthiopian };
+            const Language::MonthNames names[4] = { Language::PersianMonths, Language::HebrewMonths, Language::IndianMonths,
+                                                    Language::EthiopianMonths };
+            for ( int i = 0; i < 4; ++i ) {
+                Language::calendarDate( text, sizeof( text ), Language::text( rows[i] ), names[i], dates[i].day, dates[i].month, dates[i].year );
+                const int length = letters( Language::text( rows[i] ) ) + letters( text );
+                longest = length > longest ? length : longest;
+            }
+            Calendars::Date chinese = {};
+            Calendars::chinese( day, chinese );
+            snprintf( text, sizeof( text ), Language::text( chinese.leap ? Language::ChineseLeapFmt : Language::ChineseDateFmt ),
+                      chinese.month, chinese.day );
+            const int length = letters( Language::text( Language::CalendarChinese ) ) + letters( text );
+            longest = length > longest ? length : longest;
+        }
+        for ( int month = 1; month <= 12; ++month ) {
+            Language::calendarDate( text, sizeof( text ), Language::text( Language::CalendarHijri ), Language::HijriMonths, 29, month, 1450 );
+            const int length = letters( Language::text( Language::CalendarHijri ) ) + letters( text );
+            longest = length > longest ? length : longest;
+        }
+        for ( int planet = 1; planet <= 7; ++planet ) {
+            snprintf( text, sizeof( text ), Language::text( Language::DayHourFmt ), 12 );
+            const int length = letters( text ) + letters( Language::planet( planet ) ) + 6;
+            longest = length > longest ? length : longest;
+        }
+        // The middle of the animals' ring: 206 px of 11 px a letter.
+        int ring = 0;
+        for ( int animal = 0; animal < 12; ++animal ) {
+            const int turkic = letters( Language::text( Language::TurkicOldRow ) ) + letters( Language::yearAnimal( animal ) );
+            ring = turkic > ring ? turkic : ring;
+            for ( int element = 0; element < 5; ++element ) {
+                Language::elementAnimal( text, sizeof( text ), element, animal );
+                const int length = letters( Language::text( Language::CalendarChinese ) ) + letters( text );
+                ring = length > ring ? length : ring;
+            }
+        }
+        check( "the ring's rows fit", ring <= 18, true );
+    }
+    check( "the rows fit", longest <= Language::CalendarRowLetters, true );
+    Language::set( 0 );
+    Language::calendarDate( text, sizeof( text ), "Ethiopia", Language::EthiopianMonths, 10, 1, 2020 );
+    check( "a month is cut", strcmp( text, "10 Meske. 2020" ), 0 );
+    Language::set( 1 );
+    Language::calendarDate( text, sizeof( text ), "Etiyopya--", Language::PersianMonths, 10, 6, 1405 );
+    check( "a month is cut at a letter", strcmp( text, "10 Şeh. 1405" ), 0 );
+}
+
 int main()
 {
     dateTests();
     continuityTest();
     animalTests();
     folkTests();
+    widthTests();
     printf( "Calendars: %d checks, %d failures\n", s_checks, s_failures );
     return s_failures == 0 ? 0 : 1;
 }
