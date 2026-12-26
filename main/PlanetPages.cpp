@@ -1,6 +1,7 @@
 #include "PlanetPages.h"
 #include "Fonts.h"
 #include "Language.h"
+#include "Screen.h"
 
 #include <cmath>
 #include <cstdio>
@@ -24,7 +25,7 @@ const uint32_t s_grey = 0xA0A0A0;
 // so that all eight fit and the inner ones stay apart (the owner's choice over a square root).
 const double s_meanDistance[Planets::BodyCount] = { 0.387, 0.723, 1.0, 1.524, 5.203, 9.537, 19.19, 30.07 };
 const double s_innerOrbitPx = 30;
-const double s_outerOrbitPx = 180;
+const double s_outerOrbitPx = Screen::fit( 180, 170 );
 
 double orbitRadius( int body )
 {
@@ -32,8 +33,8 @@ double orbitRadius( int body )
     return s_innerOrbitPx + scale * std::log( s_meanDistance[body] / s_meanDistance[Planets::Mercury] );
 }
 // The sky: the sphere seen from the south, as a circle; its centre where the orbits' is.
-const double s_skyRadius = 160;
-const int s_centreY = 253;  // in the part, below its top padding: 265 on the screen
+const double s_skyRadius = Screen::fit( 160, 150 );
+const int s_centreY = Screen::fit( 253, 208 );  // in the part, below its top padding: 12 more on the screen
 
 // The planets in the tables, in Planets::Body order without the Earth.
 const int s_planetCount = 7;
@@ -55,7 +56,8 @@ uint32_t dimmed( uint32_t rgb )
 TablePart::Layout tableLayout( const char *title )
 {
     // As the information page's tables: a 160 px name and two 105 px values, centred.
-    TablePart::Layout layout = { title, 1 + s_planetCount, {}, -1, 38, 38, 20, 160, 180, 105, 0, 32 + 9 * 38 };
+    TablePart::Layout layout = { title, 1 + s_planetCount, {}, -1, TablePart::Pitch, TablePart::Pitch, 20, 160, 180, 105,
+                                 0, TablePart::MaxHeight };
     for ( int i = 0; i < 1 + s_planetCount; ++i ) {
         layout.kinds[i] = TablePart::TwoValues;
     }

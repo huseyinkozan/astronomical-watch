@@ -1,4 +1,5 @@
 #include "FaceTap.h"
+#include "Screen.h"
 
 #include <cmath>
 
@@ -23,15 +24,17 @@ int distance2( int x1, int y1, int x2, int y2 )
     return ( x1 - x2 ) * ( x1 - x2 ) + ( y1 - y2 ) * ( y1 - y2 );
 }
 
+const int s_w = Screen::Width;
+const int s_h = Screen::Height;
 const int s_bodyRadius = 26;
 const int s_cornerHalf = 32;  // the corner icons' 64 px boxes
 // Each corner gauge's L, by corner: along the side edge, then along the top or bottom edge.
 const Box s_gaugeZones[4][2] = { { { 0, 0, 34, 150 }, { 34, 0, 120, 38 } },
-                                 { { 376, 0, 410, 150 }, { 290, 0, 376, 38 } },
-                                 { { 0, 352, 34, 502 }, { 34, 464, 120, 502 } },
-                                 { { 376, 352, 410, 502 }, { 290, 464, 376, 502 } } };
-const Box s_textZones[FaceConfig::TextSlotCount] = { { 120, 8, 290, 42 }, { 100, 43, 310, 78 },
-                                                     { 100, 424, 310, 459 }, { 120, 460, 290, 495 } };
+                                 { { s_w - 34, 0, s_w, 150 }, { s_w - 120, 0, s_w - 34, 38 } },
+                                 { { 0, s_h - 150, 34, s_h }, { 34, s_h - 38, 120, s_h } },
+                                 { { s_w - 34, s_h - 150, s_w, s_h }, { s_w - 120, s_h - 38, s_w - 34, s_h } } };
+const Box s_textZones[FaceConfig::TextSlotCount] = {
+    { 120, 8, s_w - 120, 42 }, { 100, 43, s_w - 100, 78 }, { 100, s_h - 78, s_w - 100, s_h - 43 }, { 120, s_h - 42, s_w - 120, s_h - 7 } };
 // The ring between the arcs, around the arcs' centre, and the clock's zone around its centre: of a
 // normal face, larger on a wide one (FaceConfig::ClockPlace).
 const int s_ringInner = 95;

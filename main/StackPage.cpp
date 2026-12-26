@@ -53,7 +53,8 @@ void StackPage::build( lv_obj_t *tile, int count, const char *title )
     for ( int i = 0; i < m_count; ++i ) {
         lv_obj_t *part = lv_obj_create( tile );
         lv_obj_remove_style_all( part );
-        lv_obj_set_size( part, Panel::WIDTH, Panel::HEIGHT );
+        lv_obj_set_pos( part, ( Panel::WIDTH - PartWidth ) / 2, 0 );
+        lv_obj_set_size( part, PartWidth, Panel::HEIGHT );
         lv_obj_set_scrollable( part, false );
         // Not clickable: presses and swipes go to the tile (the rows in it still take taps).
         lv_obj_set_clickable( part, false );

@@ -15,10 +15,13 @@ public:
     static const int MaxParts = PageMarks::MaxCount;
     // The parts' contents start this much lower than without the page name (their top padding).
     static const int HeaderPad = 12;
+    // The parts keep the upright picture's width; in the turned one they are a column in its
+    // middle, clear of the corners.
+    static const int PartWidth = 410;
 
     void build( lv_obj_t *tile, int count, const char *title );
 
-    // The container of part `index`, full screen, for its contents.
+    // The container of part `index`, for its contents: PartWidth wide, as high as the screen.
     lv_obj_t *part( int index ) const;
 
     // `direction`: 1 after a swipe up (the part comes in from below), -1 after a swipe down, 0 at once.

@@ -5,15 +5,16 @@
 
 #include "Fonts.h"
 #include "Language.h"
-#include "Panel.h"
+#include "Screen.h"
+#include "StackPage.h"
 #include "Styles.h"
 #include "esp_timer.h"
 
 // Mock G: the title button, the dial (2 px per degree) with the screen-up mark at its middle and
 // the look cone above it, the line and the hint below.
 static const int s_tickMs = 40;  // 25 updates a second, as the spirit level
-static const int s_dialTop = 100;
-static const int s_dialHeight = 270;
+static const int s_dialTop = Screen::fit( 100, 72 );
+static const int s_dialHeight = Screen::fit( 270, 240 );
 static const int s_pxPerDeg = 2;
 static const int s_lookTiltDeg = 30;
 static const int s_outerDeg = 45;
@@ -40,7 +41,7 @@ void RaiseTestPart::build( lv_obj_t *part, lv_obj_t *tile, Settings &settings, M
     lv_obj_t *button = lv_button_create( part );
     Styles::button( button );
     lv_obj_set_size( button, 240, 44 );
-    lv_obj_set_pos( button, ( Panel::WIDTH - 240 ) / 2, 50 );
+    lv_obj_set_pos( button, ( StackPage::PartWidth - 240 ) / 2, Screen::fit( 50, 30 ) );
     lv_obj_set_press_lock( button, false );
     lv_obj_add_event_cb( button, onTitle, LV_EVENT_CLICKED, this );
     m_title = lv_label_create( button );
@@ -50,19 +51,19 @@ void RaiseTestPart::build( lv_obj_t *part, lv_obj_t *tile, Settings &settings, M
     m_dial = lv_obj_create( part );
     lv_obj_remove_style_all( m_dial );
     lv_obj_set_pos( m_dial, 0, s_dialTop );
-    lv_obj_set_size( m_dial, Panel::WIDTH, s_dialHeight );
+    lv_obj_set_size( m_dial, StackPage::PartWidth, s_dialHeight );
     lv_obj_set_clickable( m_dial, false );
     lv_obj_set_scrollable( m_dial, false );
     lv_obj_add_event_cb( m_dial, onDrawDial, LV_EVENT_DRAW_MAIN, this );
 
     m_line = lv_label_create( part );
-    lv_obj_set_width( m_line, Panel::WIDTH );
+    lv_obj_set_width( m_line, StackPage::PartWidth );
     lv_obj_set_style_text_align( m_line, LV_TEXT_ALIGN_CENTER, 0 );
-    lv_obj_set_pos( m_line, 0, 372 );
+    lv_obj_set_pos( m_line, 0, Screen::fit( 372, 314 ) );
     lv_obj_t *hint = lv_label_create( part );
     Styles::text( hint, &jetbrains_mono_16, lv_color_hex( 0x5A5A5A ) );
     lv_label_set_text( hint, Language::text( Language::RaiseTestHint ) );
-    lv_obj_align( hint, LV_ALIGN_TOP_MID, 0, 410 );
+    lv_obj_align( hint, LV_ALIGN_TOP_MID, 0, Screen::fit( 410, 350 ) );
 
     m_timer = lv_timer_create( onTick, s_tickMs, this );
     lv_timer_pause( m_timer );

@@ -99,6 +99,7 @@ private:
 
     // CycleParts.cpp: one per part, into `layer` of the part's object at `area`.
     void drawSpiral( lv_layer_t *layer, const lv_area_t &area ) const;
+    void drawSpiralTexts( lv_layer_t *layer ) const;
     void drawCalendar( lv_layer_t *layer, const lv_area_t &area ) const;
     void drawHistory( lv_layer_t *layer, const lv_area_t &area ) const;
     void drawMoon( lv_layer_t *layer, const lv_area_t &area ) const;

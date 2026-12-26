@@ -73,6 +73,9 @@ GitHub), each with two files:
 - `astronomical_watch-<version>.bin`: later updates from a phone, no computer needed: start the
   setup portal on the watch (Settings, Wi-Fi setup) and follow its "Software update" page.
 
+Releases after v0.0.13 also carry `astronomical_watch_landscape-…`, the same two files with the picture turned by
+90°, for a watch worn lengthwise along the arm in a case of its own. If in doubt, take the ones above.
+
 ## Hardware
 
 Waveshare ESP32-S3-Touch-AMOLED-2.06 (ESP32-S3, 410 × 502 AMOLED, AXP2101, PCF85063, QMI8658).

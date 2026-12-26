@@ -8,6 +8,7 @@
 #include "Fonts.h"
 #include "Language.h"
 #include "Panel.h"
+#include "Screen.h"
 #include "Styles.h"
 #include "esp_attr.h"
 #include "esp_log.h"
@@ -38,28 +39,29 @@ static const Language::Text s_modeNames[ModeCount] = { Language::AstroDial, Lang
 // Kept over the always-on wakes (lost at power-off).
 RTC_DATA_ATTR static int s_mode = DialMode;
 
-// Dial (part coordinates): the limit circle centred at x 205, y 246 with 146 px, inside the
+// Dial (part coordinates): the limit circle centred at x 205, inside the
 // corner gauges and under the title.
 static const int s_dialX = 205;
-static const int s_dialY = 246;
-static const int s_dialPx = 146;
+static const int s_dialY = Screen::fit( 246, 217 );
+static const int s_dialPx = Screen::fit( 146, 132 );
 static const int s_dialMinutesPerPx = 4;
 static const int s_dialMaxMinutes = 24 * 60;
 static const int s_axisPx = 20;
 // Quadrant: its pivot and radius; the arc from the horizontal to the vertical.
-static const int s_pivotX = 96;
-static const int s_pivotY = 300;
-static const int s_quadrantPx = 196;
+static const int s_pivotX = Screen::fit( 96, 125 );
+static const int s_pivotY = Screen::fit( 300, 236 );
+static const int s_quadrantPx = Screen::fit( 196, 150 );
 // Sundial: the hour lines' foot and length, the labels a little further out.
 static const int s_sundialX = 205;
-static const int s_sundialY = 318;
+static const int s_sundialY = Screen::fit( 318, 272 );
 static const int s_sundialPx = 150;
 static const int s_labelPx = 172;
 // Analemma: the equator's line and the scales.
 static const int s_analemmaX = 205;
-static const int s_analemmaY = 225;
+static const int s_analemmaY = Screen::fit( 225, 184 );
+static const int s_analemmaHalf = Screen::fit( 120, 106 );  // half the drawing's height
 static const double s_pxPerMinute = 6.0;
-static const double s_pxPerDegree = 4.6;
+static const double s_pxPerDegree = Screen::Landscape ? 4.0 : 4.6;
 
 static double toRadians( double degrees )
 {
@@ -166,12 +168,12 @@ void ObservingPages::build( lv_obj_t *tile, Settings &settings, Motion *motion )
                           onDrawQuadrant, this );
     m_area = lv_obj_create( part );
     lv_obj_remove_style_all( m_area );
-    lv_obj_set_pos( m_area, s_left, 92 );
-    lv_obj_set_size( m_area, s_right - s_left, 300 );
+    lv_obj_set_pos( m_area, s_left, Screen::fit( 92, 82 ) );
+    lv_obj_set_size( m_area, s_right - s_left, Screen::fit( 300, 206 ) );
     lv_obj_set_scrollable( m_area, false );
     lv_obj_add_event_cb( m_area, onEvent, LV_EVENT_PRESSED, this );
     lv_obj_add_event_cb( m_area, onEvent, LV_EVENT_CLICKED, this );
-    m_angle = label( part, &jetbrains_mono_48, lv_color_white(), 308, "" );
+    m_angle = label( part, &jetbrains_mono_48, lv_color_white(), Screen::fit( 308, 232 ), "" );
     m_sundial = drawing( part, s_sundialX - s_labelPx - 20, s_sundialY - s_labelPx - 20, 2 * s_labelPx + 40,
                          s_labelPx + 40, onDrawSundial, this );
     static const char *hours[5] = { "6", "9", "12", "15", "18" };
@@ -181,7 +183,7 @@ void ObservingPages::build( lv_obj_t *tile, Settings &settings, Motion *motion )
         lv_obj_set_style_translate_x( m_hourLabels[i], lv_pct( -50 ), 0 );
         lv_obj_set_style_translate_y( m_hourLabels[i], lv_pct( -50 ), 0 );
     }
-    m_analemma = drawing( part, s_analemmaX - 120, s_analemmaY - 120, 240, 240, onDrawAnalemma, this );
+    m_analemma = drawing( part, s_analemmaX - 120, s_analemmaY - s_analemmaHalf, 240, 2 * s_analemmaHalf, onDrawAnalemma, this );
     for ( int i = 0; i < 3; ++i ) {
         m_rows[i] = label( part, &jetbrains_mono_26, lv_color_white(), 0, "" );
     }
@@ -368,11 +370,12 @@ void ObservingPages::showMode()
     lv_obj_set_hidden( m_analemma, s_mode != AnalemmaMode );
     // The rows under the drawing: their places per mode, -1 hidden.
     static const int rowY[ModeCount][4] = {
-        { 398, -1, -1, 430 },   // dial: the time; the hint
-        { 368, -1, -1, 402 },   // alidade: the answer; the hint (two lines)
-        { 368, -1, -1, 402 },
-        { 344, 376, -1, -1 },   // sundial: solar time, clock
-        { 350, 382, 414, -1 },  // analemma: equation of time, declination, noon altitude
+        { Screen::fit( 398, 350 ), -1, -1, Screen::fit( 430, -1 ) },  // dial: the time; the hint
+        { Screen::fit( 368, 288 ), -1, -1, Screen::fit( 402, 322 ) },  // alidade: the answer; the hint (two lines)
+        { Screen::fit( 368, 288 ), -1, -1, Screen::fit( 402, 322 ) },
+        { Screen::fit( 344, 298 ), Screen::fit( 376, 330 ), -1, -1 },  // sundial: solar time, clock
+        // Analemma: equation of time, declination, noon altitude.
+        { Screen::fit( 350, 286 ), Screen::fit( 382, 315 ), Screen::fit( 414, 344 ), -1 },
     };
     lv_obj_t *rows[4] = { m_rows[0], m_rows[1], m_rows[2], m_hint };
     for ( int i = 0; i < 4; ++i ) {

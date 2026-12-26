@@ -58,9 +58,9 @@ static const float s_notchGap = 18;  // degrees between two notches
 // from the screen's edges.
 static const int s_shift = 8;
 // The arc templates, as on the active face (FacePage.cpp).
-static const int s_orbitY = 251;
+static const int s_orbitY = FaceConfig::ClockY;
 static const float s_orbitRadius[2] = { 150, 122 };  // the Sun, the Moon
-static const int s_horizonY = 232;
+static const int s_horizonY = FaceConfig::HorizonY;
 static const float s_pathRadius[2] = { 150, 105 };
 static const float s_planetOrbitRadius = 136;  // the planets, between the Sun and the Moon
 static const float s_planetPathRadius = 127;

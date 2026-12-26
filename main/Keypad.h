@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Calculator.h"
+#include "Screen.h"
 #include "lvgl.h"
 
 // The calculator's keys (Calculator's pads: 5 rows of 4, C and = in amber), drawn by one object
@@ -12,9 +13,9 @@ class Keypad
 {
 public:
     // About 78 x 58 px a key (the mock-ups), 6 px apart: inside the corner gauges from x 40 to
-    // 370 and down to 454 on the screen.
+    // 370 and down to 454 on the screen; lower keys in the turned picture, down to 390.
     static const int KeyWidth = 78;
-    static const int KeyHeight = 58;
+    static const int KeyHeight = Screen::fit( 58, 50 );
     static const int Gap = 6;
     static const int Width = Calculator::Columns * ( KeyWidth + Gap ) - Gap;
     static const int Height = Calculator::Rows * ( KeyHeight + Gap ) - Gap;

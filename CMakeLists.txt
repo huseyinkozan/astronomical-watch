@@ -14,4 +14,19 @@ execute_process(COMMAND git describe --always --dirty --exclude wom-validator
                 OUTPUT_STRIP_TRAILING_WHITESPACE
                 ERROR_QUIET)
 
-project(astronomical_watch)
+# The turned picture's build has a project name of its own: its files are named after it, and the
+# portal's update refuses an image of the other build (Portal.cpp compares the names). The option is
+# not known before project(), so the name follows the list given with -D SDKCONFIG_DEFAULTS.
+if("${SDKCONFIG_DEFAULTS}" MATCHES "configs/landscape")
+    project(astronomical_watch_landscape)
+else()
+    project(astronomical_watch)
+endif()
+
+# An sdkconfig of the other build in the directory: stop rather than give a wrong name.
+idf_build_get_property(sdkconfig_cmake SDKCONFIG_CMAKE)
+include(${sdkconfig_cmake})
+if(CONFIG_WATCH_LANDSCAPE AND NOT CMAKE_PROJECT_NAME STREQUAL "astronomical_watch_landscape"
+   OR NOT CONFIG_WATCH_LANDSCAPE AND NOT CMAKE_PROJECT_NAME STREQUAL "astronomical_watch")
+    message(FATAL_ERROR "CONFIG_WATCH_LANDSCAPE of this build's sdkconfig and SDKCONFIG_DEFAULTS disagree")
+endif()

@@ -7,6 +7,7 @@
 #include "Fonts.h"
 #include "Language.h"
 #include "Ringer.h"
+#include "Screen.h"
 #include "Styles.h"
 #include "esp_attr.h"
 #include "esp_log.h"
@@ -92,26 +93,28 @@ static int64_t periodUs()
 void ToolParts::build( lv_obj_t *metronome, lv_obj_t *card, const EmergencyCard &emergency )
 {
     m_tempo = label( metronome, &jetbrains_mono_light_90, lv_color_white(), 30, "" );
-    label( metronome, &jetbrains_mono_26, s_grey, 136, Language::text( Language::BeatsPerMinute ) );
+    label( metronome, &jetbrains_mono_26, s_grey, Screen::fit( 136, 104 ), Language::text( Language::BeatsPerMinute ) );
     // The dots, and the tap that steps the beats in a bar.
     m_dots = lv_obj_create( metronome );
     lv_obj_remove_style_all( m_dots );
-    lv_obj_set_pos( m_dots, s_left, 176 );
-    lv_obj_set_size( m_dots, s_right - s_left, 60 );
+    lv_obj_set_pos( m_dots, s_left, Screen::fit( 176, 140 ) );
+    lv_obj_set_size( m_dots, s_right - s_left, Screen::fit( 60, 48 ) );
     lv_obj_set_scrollable( m_dots, false );
     // A swipe that starts on the dots leaves them: no tap.
     lv_obj_set_press_lock( m_dots, false );
     lv_obj_add_event_cb( m_dots, onDrawDots, LV_EVENT_DRAW_MAIN, this );
     lv_obj_add_event_cb( m_dots, onKeyEvent, LV_EVENT_SHORT_CLICKED, this );
-    m_minus = key( metronome, s_left, 248, 146, 312, "-", onKeyEvent, this );
-    m_cpr = key( metronome, 158, 248, 252, 312, Language::text( Language::MetronomeCpr ), onKeyEvent, this );
-    m_plus = key( metronome, 264, 248, s_right, 312, "+", onKeyEvent, this );
+    const int keyTop = Screen::fit( 248, 194 );
+    const int keyBottom = Screen::fit( 312, 248 );
+    m_minus = key( metronome, s_left, keyTop, 146, keyBottom, "-", onKeyEvent, this );
+    m_cpr = key( metronome, 158, keyTop, 252, keyBottom, Language::text( Language::MetronomeCpr ), onKeyEvent, this );
+    m_plus = key( metronome, 264, keyTop, s_right, keyBottom, "+", onKeyEvent, this );
     // A long press steps by 5, repeated while held.
     lv_obj_add_event_cb( m_minus, onKeyEvent, LV_EVENT_LONG_PRESSED_REPEAT, this );
     lv_obj_add_event_cb( m_plus, onKeyEvent, LV_EVENT_LONG_PRESSED_REPEAT, this );
     m_startStop = lv_obj_create( metronome );
-    lv_obj_set_pos( m_startStop, s_left, 324 );
-    lv_obj_set_size( m_startStop, s_right - s_left, 64 );
+    lv_obj_set_pos( m_startStop, s_left, Screen::fit( 324, 256 ) );
+    lv_obj_set_size( m_startStop, s_right - s_left, Screen::fit( 64, 54 ) );
     lv_obj_set_scrollable( m_startStop, false );
     lv_obj_set_press_lock( m_startStop, false );
     Styles::accent( m_startStop );
@@ -119,8 +122,8 @@ void ToolParts::build( lv_obj_t *metronome, lv_obj_t *card, const EmergencyCard 
     m_startLabel = lv_label_create( m_startStop );
     Styles::text( m_startLabel, &jetbrains_mono_26, lv_color_hex( Styles::Amber ) );
     lv_obj_center( m_startLabel );
-    label( metronome, &jetbrains_mono_26, s_dim, 398, Language::text( Language::MetronomeHint ) );
-    m_status = label( metronome, &jetbrains_mono_26, s_dim, 428, "" );
+    label( metronome, &jetbrains_mono_26, s_dim, Screen::fit( 398, 318 ), Language::text( Language::MetronomeHint ) );
+    m_status = label( metronome, &jetbrains_mono_26, s_dim, Screen::fit( 428, 350 ), "" );
     m_litDot = -1;
     m_shownSeconds = -1;
     showMetronome();
@@ -133,12 +136,12 @@ void ToolParts::build( lv_obj_t *metronome, lv_obj_t *card, const EmergencyCard 
     }
     // A centred column: long values wrap in their cells, the later rows cut first.
     layout.top = -1;
-    layout.pitch = 36;
+    layout.pitch = Screen::fit( 36, 34 );
     layout.nameX = 40;
     layout.nameWidth = 115;
     layout.valueX = 160;
     layout.valueWidth = 105;
-    layout.maxHeight = 384;
+    layout.maxHeight = Screen::fit( 384, 338 );
     m_cardTable.build( card, layout );
     m_cardTable.text().setColours( CardTitleRow, s_cardRed, s_cardRed );
     m_cardTable.text().setColours( CardPhoneRow, Styles::Amber, Styles::Amber );

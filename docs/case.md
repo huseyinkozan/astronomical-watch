@@ -14,7 +14,7 @@ nothing is printed or tried yet**. Sizes are in mm and come from the measurement
 
 - **Turned by 90 degrees.** The long side lies along the arm, with the 12 o'clock end (the antenna) towards the hand, and
   the case grows towards the elbow. On a small wrist the stock size round the wrist looks and feels bulky. The text
-  has to run along the arm, so the firmware needs a landscape picture.
+  has to run along the arm, so the firmware needs a landscape picture (a build variant, `docs/display.md`).
 - **One-piece shell.** The cell goes in first through the opening for the screen; the screen drops in like a lid and two
   screws hold it from the back.
 - **Cell:** one Sertec 601230 (6 × 12 × 32 with its protection circuit, 200 mAh on the label), lying flat across the

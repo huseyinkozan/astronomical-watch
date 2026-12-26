@@ -40,7 +40,7 @@ static void freeEarth()
 // The arc templates (the mock-up's places, docs/superpowers/plans/2026-11-18-face-templates-phase3.md):
 // the orbits around the centre, the paths over the horizon.
 static const float s_orbitRadius[2] = { 150, 122 };  // the Sun, the Moon
-static const int s_horizonY = 232;
+static const int s_horizonY = FaceConfig::HorizonY;
 static const int s_horizonLeft = 40;
 static const float s_pathRadius[2] = { 150, 105 };
 static const float s_bandClip = 160;  // the band shows inside this half disc

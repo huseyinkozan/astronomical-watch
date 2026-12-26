@@ -4,6 +4,7 @@
 
 #include "esp_lcd_panel_io.h"
 #include "esp_lcd_panel_ops.h"
+#include "Screen.h"
 #include "sdkconfig.h"
 
 // Direct access to the CO5300 panel for the always-on face, without the BSP: the BSP resets the
@@ -12,8 +13,11 @@
 class Panel
 {
 public:
-    static const int WIDTH = 410;
-    static const int HEIGHT = 502;
+    // The panel itself, and the picture the application draws on it.
+    static const int PanelWidth = 410;
+    static const int PanelHeight = 502;
+    static const int WIDTH = Screen::Width;
+    static const int HEIGHT = Screen::Height;
 
     // Releases the pin holds and opens the QSPI bus and the panel without a reset or init
     // commands, so the image stays and only changed areas need drawing.

@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include "Screen.h"
 #include "Styles.h"
 #include "Fonts.h"
 #include "Panel.h"
@@ -179,9 +180,9 @@ static const int s_listTop = 44;
 static const int s_listPad = 8;
 static const int s_launcherNameHeight = 44;
 static const int s_launcherRowGap = 8;
-static const int s_launcherNameX = 36;
+static const int s_launcherNameX = Screen::fit( 36, 82 );
 static const int s_launcherNameLine = 32;  // the 26 px font's line height
-static const int s_launcherRowX = 52;
+static const int s_launcherRowX = Screen::fit( 52, 98 );
 // A finger that moved this far along the list meant to drag it, not to tap a row: LVGL starts
 // the scroll only after s_scrollLimitPx, and below that a slow drag ended on the same row was a
 // tap that opened it.
@@ -307,11 +308,14 @@ static void applyMirror( int mirror )
     if ( s_panelIo == nullptr ) {
         return;
     }
-    const uint8_t madctl = static_cast<uint8_t>( ( ( mirror & 1 ) ? 0x40 : 0 ) | ( ( mirror & 2 ) ? 0x80 : 0 ) );
+    // The turned picture's left-right is the panel's top-bottom, and the other way round.
+    const bool panelX = ( mirror & ( Screen::Landscape ? 2 : 1 ) ) != 0;
+    const bool panelY = ( mirror & ( Screen::Landscape ? 1 : 2 ) ) != 0;
+    const uint8_t madctl = static_cast<uint8_t>( ( panelX ? 0x40 : 0 ) | ( panelY ? 0x80 : 0 ) );
     esp_lcd_panel_io_tx_param( s_panelIo, ( 0x02 << 24 ) | ( 0x36 << 8 ), &madctl, 1 );
     if ( s_touch != nullptr ) {
-        esp_lcd_touch_set_mirror_x( s_touch, ( mirror & 1 ) != 0 );
-        esp_lcd_touch_set_mirror_y( s_touch, ( mirror & 2 ) != 0 );
+        esp_lcd_touch_set_mirror_x( s_touch, panelX );
+        esp_lcd_touch_set_mirror_y( s_touch, panelY );
     }
 }
 
@@ -380,6 +384,13 @@ static lv_display_t *startLvgl( lv_indev_t *&touch )
         return nullptr;
     }
     lv_display_add_event_cb( display, roundArea, LV_EVENT_INVALIDATE_AREA, nullptr );
+#if CONFIG_WATCH_LANDSCAPE
+    // esp_lvgl_port turns each band in its second buffer (sw_rotate); LVGL turns the touch points.
+    // The LVGL task already runs: without the lock both freed the same event list at times.
+    lvgl_port_lock( 0 );
+    lv_display_set_rotation( display, LV_DISPLAY_ROTATION_90 );
+    lvgl_port_unlock();
+#endif
 
     esp_lcd_touch_handle_t touchHandle = nullptr;
     const esp_err_t touchErr = bsp_touch_new( nullptr, &touchHandle );
@@ -574,7 +585,7 @@ void Display::buildSettingsPage()
                                                                Language::ClockSet };
     // Names from x 30, values right-aligned in 220 px ending 30 px from the edge; a long value
     // ends in dots (13 letters of 16 px).
-    TablePart::Layout layout = { Language::text( Language::SetupTitle ), SetupInfoRows, {}, 76, 40, 36, 30, 350, 160, 110, 13, 0 };
+    TablePart::Layout layout = { Language::text( Language::SetupTitle ), SetupInfoRows, {}, Screen::fit( 76, 40 ), 40, 36, 30, 350, 160, 110, 13, 0 };
     for ( int i = 0; i < SetupInfoRows; ++i ) {
         layout.kinds[i] = TablePart::OneValue;
         m_setupTable.text().set( i, 0, Language::text( s_setupNames[i] ) );
@@ -1475,11 +1486,11 @@ void Display::updateRed()
 
 // The bar of the brightness control runs over this many pixels: dragging its length covers 0 to
 // 100 %.
-static const int s_barTop = 140;
+static const int s_barTop = Screen::fit( 140, 94 );
 static const int s_barHeight = 222;  // also the length of the always-on level's bar
-static const int s_faceBoxY = 118;
-static const int s_aodBoxY = 280;
-static const int s_aodBarY = 436;
+static const int s_faceBoxY = Screen::fit( 118, 46 );
+static const int s_aodBoxY = Screen::fit( 280, 196 );
+static const int s_aodBarY = Screen::fit( 436, 352 );
 
 // A box with a value in large digits and its name under it, hidden.
 lv_obj_t *Display::createLevelBox( lv_obj_t *layer, int y, lv_obj_t *&value, lv_obj_t *&title )
@@ -1544,7 +1555,7 @@ void Display::buildBrightnessControl()
 
     m_brightnessBox = createLevelBox( layer, s_faceBoxY, m_brightnessValue, m_brightnessTitle );
     m_aodBox = createLevelBox( layer, s_aodBoxY, m_aodValue, m_aodTitle );
-    m_brightnessBar = createLevelBar( layer, 352, s_barTop, 18, s_barHeight );
+    m_brightnessBar = createLevelBar( layer, Screen::fit( 352, 412 ), s_barTop, 18, s_barHeight );
     m_aodBar = createLevelBar( layer, Panel::WIDTH / 2 - 10 - s_barHeight / 2, s_aodBarY, s_barHeight, 18 );
 }
 
@@ -2059,7 +2070,7 @@ void Display::onFlushStart( lv_event_t *event )
     const uint16_t *pixels = reinterpret_cast<const uint16_t *>( band->data );
     const int width = lv_area_get_width( area );
     // Runs of one colour as "<RGB565 hex>*<count>", comma-separated: the screen is mostly black.
-    static char line[24 + 11 * BSP_LCD_H_RES];
+    static char line[24 + 11 * Panel::WIDTH];
     for ( int row = 0; row < lv_area_get_height( area ); ++row ) {
         const uint16_t *rowPixels = pixels + row * width;
         int length = snprintf( line, sizeof( line ), "SHOT %d %d ", static_cast<int>( area->y1 ) + row,
@@ -2226,7 +2237,7 @@ void Display::capture( int page, bool asShown )
     // The jump to the page counts as a swipe; the pictures show the pages at rest.
     m_pageMarks.setVisible( false );
     lv_display_trigger_activity( nullptr );
-    printf( "SHOT BEGIN %d %d %d %s\n", page, BSP_LCD_H_RES, BSP_LCD_V_RES, shot.name );
+    printf( "SHOT BEGIN %d %d %d %s\n", page, Panel::WIDTH, Panel::HEIGHT, shot.name );
     // The LVGL task draws the whole screen at its next refresh: rendering needs its larger stack
     // (the main task's overflowed). onRefreshReady() ends the capture.
     m_capturing = true;

@@ -7,6 +7,7 @@
 
 #include "Astronomy.h"
 #include "CycleDraw.h"
+#include "CycleLayout.h"
 #include "CyclePages.h"
 #include "Dates.h"
 #include "Fonts.h"
@@ -17,8 +18,16 @@
 #include "esp_timer.h"
 
 static const double s_synodic = 29.530589;
-static const int s_cx = Panel::WIDTH / 2;
-static const int s_cy = 236;
+static const int s_left = CycleLayout::Left;
+static const int s_end = CycleLayout::End;
+static const int s_cx = CycleLayout::SpiralX;
+static const int s_cy = CycleLayout::SpiralY;
+// The spiral: the radius at today, its growth a turn, the marks beside its boxes, the Moon's ring.
+static const int s_spiralPx = Screen::fit( 112, 100 );
+static const int s_turnPx = Screen::fit( 52, 46 );
+static const int s_markPx = Screen::fit( 18, 16 );
+static const int s_arrowPx = Screen::fit( 62, 54 );  // where the arrow to today starts
+static const int s_moonPx = Screen::fit( 182, 162 );
 
 static lv_color_t white()
 {
@@ -50,7 +59,13 @@ static void text( lv_layer_t *layer, const lv_font_t *font, lv_color_t colour, l
 
 static void centred( lv_layer_t *layer, const lv_font_t *font, lv_color_t colour, int y, const char *string )
 {
-    text( layer, font, colour, LV_TEXT_ALIGN_CENTER, 20, y, Panel::WIDTH - 21, y + font->line_height, string );
+    text( layer, font, colour, LV_TEXT_ALIGN_CENTER, s_left + 20, y, s_end - 21, y + font->line_height, string );
+}
+
+// Centred on the spiral.
+static void middle( lv_layer_t *layer, const lv_font_t *font, lv_color_t colour, int y, const char *string )
+{
+    text( layer, font, colour, LV_TEXT_ALIGN_CENTER, s_cx - 185, y, s_cx + 184, y + font->line_height, string );
 }
 
 static void outline( lv_layer_t *layer, int x1, int y1, int x2, int y2, lv_color_t colour, int width, int radius,
@@ -89,10 +104,10 @@ static void shortDate( int day, char *out, size_t size )
 
 void CyclePages::spiralPoint( int t, float offset, int &x, int &y, float &angle ) const
 {
-    // One turn a Moon month: today at its phase's angle (new moon at the top), 52 px out a turn.
+    // One turn a Moon month: today at its phase's angle (new moon at the top), s_turnPx out a turn.
     const float start = static_cast<float>( -90 + m_moonAge / s_synodic * 360 );
     angle = start + static_cast<float>( ( t + 0.5 ) * 360 / s_synodic );
-    const float r = static_cast<float>( 112 + ( t + 0.5 ) * 52 / s_synodic ) + offset;
+    const float r = static_cast<float>( s_spiralPx + ( t + 0.5 ) * s_turnPx / s_synodic ) + offset;
     const float a = angle * static_cast<float>( M_PI ) / 180.0f;
     x = s_cx + static_cast<int>( lroundf( r * cosf( a ) ) );
     y = s_cy + static_cast<int>( lroundf( r * sinf( a ) ) );
@@ -110,13 +125,15 @@ static int cycleDayOf( const Cycle::State &s, int day )
 void CyclePages::drawSpiral( lv_layer_t *layer, const lv_area_t &area ) const
 {
     const Cycle::State &s = m_state;
-    // The legend's "?", top right (CyclePages.cpp, s_helpX/Y).
-    outline( layer, 342 - 14, 76 - 14, 342 + 14, 76 + 14, textGrey(), 2, LV_RADIUS_CIRCLE, lv_color_black(), false );
-    text( layer, &jetbrains_mono_18, textGrey(), LV_TEXT_ALIGN_CENTER, 342 - 14, 76 - 11, 342 + 14, 76 + 13, "?" );
+    // The legend's "?", top right (CycleLayout).
+    const int helpX = CycleLayout::HelpX;
+    const int helpY = CycleLayout::HelpY;
+    outline( layer, helpX - 14, helpY - 14, helpX + 14, helpY + 14, textGrey(), 2, LV_RADIUS_CIRCLE, lv_color_black(), false );
+    text( layer, &jetbrains_mono_18, textGrey(), LV_TEXT_ALIGN_CENTER, helpX - 14, helpY - 11, helpX + 14, helpY + 13, "?" );
     // The Moon's phases around it, fixed: one turn is one Moon month.
     for ( int i = 0; i < 30; ++i ) {
         const float a = static_cast<float>( ( -90 + i * 12 ) * M_PI / 180 );
-        CycleDraw::moon( layer, s_cx + static_cast<int>( 182 * cosf( a ) ), s_cy + static_cast<int>( 182 * sinf( a ) ), 5,
+        CycleDraw::moon( layer, s_cx + static_cast<int>( s_moonPx * cosf( a ) ), s_cy + static_cast<int>( s_moonPx * sinf( a ) ), 5,
                          i / 30.0, lv_color_hex( 0xBEBEC8 ), lv_color_hex( 0x232328 ) );
     }
     const int start = s.count > 0 ? s.periods[s.count - 1].start : 0;
@@ -132,7 +149,7 @@ void CyclePages::drawSpiral( lv_layer_t *layer, const lv_area_t &area ) const
         const int day = m_today + t;
         const float a0 = static_cast<float>( -90 + m_moonAge / s_synodic * 360 + t * 360 / s_synodic ) + 1.6f;
         const float a1 = a0 + static_cast<float>( 360 / s_synodic ) - 3.2f;
-        const int r = static_cast<int>( 112 + ( t + 0.5 ) * 52 / s_synodic );
+        const int r = static_cast<int>( s_spiralPx + ( t + 0.5 ) * s_turnPx / s_synodic );
         CycleDraw::dayBox( layer, s_cx, s_cy, r, a0, a1, t <= 0, faded( CycleDraw::grey(), share ) );
         int x = 0;
         int y = 0;
@@ -141,21 +158,21 @@ void CyclePages::drawSpiral( lv_layer_t *layer, const lv_area_t &area ) const
         if ( t <= 0 ) {
             const int flow = m_log->flow( day );
             if ( flow > 0 ) {
-                spiralPoint( t, -18, x, y, angle );
+                spiralPoint( t, -s_markPx, x, y, angle );
                 CycleDraw::drop( layer, x, y, CycleDraw::flowScale( flow ), faded( CycleDraw::red(), share ), false );
             }
         } else if ( s.nextEarly > 0 && start > 0 ) {
             const int n = day - start;
             if ( n >= s.nextEarly && n <= s.nextLate ) {
                 const bool middle = abs( n - s.nextMean ) <= 1;
-                spiralPoint( t, -18, x, y, angle );
+                spiralPoint( t, -s_markPx, x, y, angle );
                 const lv_color_t colour = middle ? CycleDraw::dimRed() : faded( CycleDraw::dimRed(), 0.7f );
                 CycleDraw::drop( layer, x, y, 1.0f, faded( colour, share ), m_night );
             }
         }
         const bool fertile = cycleDay > 0 && s.fertileFirst > 0 && cycleDay >= s.fertileFirst && cycleDay <= s.fertileLast &&
                              ( s.nextMean == 0 || day - start < s.nextMean );
-        spiralPoint( t, 18, x, y, angle );
+        spiralPoint( t, s_markPx, x, y, angle );
         // The adolescent mode shows no intercourse marks (a log may keep older ones).
         if ( !s.teen && t <= 0 && ( m_log->get( day ) & CycleLog::Intercourse ) ) {
             const lv_color_t colour = fertile ? CycleDraw::blue() : CycleDraw::grey();
@@ -175,34 +192,38 @@ void CyclePages::drawSpiral( lv_layer_t *layer, const lv_area_t &area ) const
     lv_draw_line_dsc_init( &line );
     line.color = white();
     line.width = 2;
-    line.p1.x = s_cx + static_cast<int>( 62 * cosf( a ) );
-    line.p1.y = s_cy + static_cast<int>( 62 * sinf( a ) );
-    line.p2.x = s_cx + static_cast<int>( 88 * cosf( a ) );
-    line.p2.y = s_cy + static_cast<int>( 88 * sinf( a ) );
+    line.p1.x = s_cx + static_cast<int>( s_arrowPx * cosf( a ) );
+    line.p1.y = s_cy + static_cast<int>( s_arrowPx * sinf( a ) );
+    line.p2.x = s_cx + static_cast<int>( ( s_arrowPx + 26 ) * cosf( a ) );
+    line.p2.y = s_cy + static_cast<int>( ( s_arrowPx + 26 ) * sinf( a ) );
     lv_draw_line( layer, &line );
     lv_draw_triangle_dsc_t head;
     lv_draw_triangle_dsc_init( &head );
     head.color = white();
     const float side = a + static_cast<float>( M_PI ) / 2;
-    head.p[0].x = s_cx + static_cast<int>( 96 * cosf( a ) );
-    head.p[0].y = s_cy + static_cast<int>( 96 * sinf( a ) );
-    head.p[1].x = s_cx + static_cast<int>( 86 * cosf( a ) + 5 * cosf( side ) );
-    head.p[1].y = s_cy + static_cast<int>( 86 * sinf( a ) + 5 * sinf( side ) );
-    head.p[2].x = s_cx + static_cast<int>( 86 * cosf( a ) - 5 * cosf( side ) );
-    head.p[2].y = s_cy + static_cast<int>( 86 * sinf( a ) - 5 * sinf( side ) );
+    head.p[0].x = s_cx + static_cast<int>( ( s_arrowPx + 34 ) * cosf( a ) );
+    head.p[0].y = s_cy + static_cast<int>( ( s_arrowPx + 34 ) * sinf( a ) );
+    head.p[1].x = s_cx + static_cast<int>( ( s_arrowPx + 24 ) * cosf( a ) + 5 * cosf( side ) );
+    head.p[1].y = s_cy + static_cast<int>( ( s_arrowPx + 24 ) * sinf( a ) + 5 * sinf( side ) );
+    head.p[2].x = s_cx + static_cast<int>( ( s_arrowPx + 24 ) * cosf( a ) - 5 * cosf( side ) );
+    head.p[2].y = s_cy + static_cast<int>( ( s_arrowPx + 24 ) * sinf( a ) - 5 * sinf( side ) );
     lv_draw_triangle( layer, &head );
 
     char line1[24];
     if ( s.cycleDay > 0 ) {
         snprintf( line1, sizeof( line1 ), "%d.", s.cycleDay );
-        centred( layer, &jetbrains_mono_48, white(), s_cy - 34, line1 );
-        centred( layer, &jetbrains_mono_18, textGrey(), s_cy + 16, Language::text( Language::CycleDay ) );
+        middle( layer, &jetbrains_mono_48, white(), s_cy - 34, line1 );
+        middle( layer, &jetbrains_mono_18, textGrey(), s_cy + 16, Language::text( Language::CycleDay ) );
     } else {
-        centred( layer, &jetbrains_mono_16, textGrey(), s_cy - 10, Language::text( Language::CycleNoPeriod ) );
+        middle( layer, &jetbrains_mono_16, textGrey(), s_cy - 10, Language::text( Language::CycleNoPeriod ) );
     }
     shortDate( m_today, line1, sizeof( line1 ) );
-    centred( layer, &jetbrains_mono_18, white(), s_cy + 40, line1 );
+    middle( layer, &jetbrains_mono_18, white(), s_cy + 40, line1 );
 
+    if ( Screen::Landscape ) {
+        drawSpiralTexts( layer );
+        return;
+    }
     // Below: 90+ days without a period or the carry-a-pad hint, the estimate's warning, the next
     // period's range with a drop.
     if ( s.warnings & Cycle::NoPeriod90 ) {
@@ -237,6 +258,38 @@ void CyclePages::drawSpiral( lv_layer_t *layer, const lv_area_t &area ) const
     (void)area;
 }
 
+// The turned picture's texts, on the spiral's right: the next period's range, the estimate's
+// warning, then 90+ days without a period or the carry-a-pad hint.
+void CyclePages::drawSpiralTexts( lv_layer_t *layer ) const
+{
+    const Cycle::State &s = m_state;
+    const int left = CycleLayout::TextLeft;
+    const int right = 484;
+    const int start = s.count > 0 ? s.periods[s.count - 1].start : 0;
+    if ( s.nextEarly > 0 && start > 0 ) {
+        char from[12];
+        char to[12];
+        char range[32];
+        shortDate( start + s.nextEarly, from, sizeof( from ) );
+        shortDate( start + s.nextLate, to, sizeof( to ) );
+        snprintf( range, sizeof( range ), "%s -\n%s", from, to );
+        CycleDraw::drop( layer, left + 8, 160, 1.6f, CycleDraw::red(), false );
+        text( layer, &jetbrains_mono_18, CycleDraw::red(), LV_TEXT_ALIGN_LEFT, left + 26, 140, right, 182, range );
+    } else {
+        text( layer, &jetbrains_mono_16, CycleDraw::red(), LV_TEXT_ALIGN_CENTER, left, 130, right, 188,
+              Language::text( Language::CycleTapToday ) );
+    }
+    text( layer, &jetbrains_mono_14, CycleDraw::amber(), LV_TEXT_ALIGN_CENTER, left, 196, right, 290,
+          Language::text( Language::CycleEstimate ) );
+    if ( s.warnings & Cycle::NoPeriod90 ) {
+        text( layer, &jetbrains_mono_14, CycleDraw::amber(), LV_TEXT_ALIGN_CENTER, left, 300, right - 12, 350,
+              Language::text( Language::CycleNoPeriod90 ) );
+    } else if ( s.carryPad ) {
+        text( layer, &jetbrains_mono_14, CycleDraw::amber(), LV_TEXT_ALIGN_CENTER, left, 300, right - 12, 350,
+              Language::text( Language::CycleCarryPad ) );
+    }
+}
+
 // ---- The calendar ----
 
 static void shownMonth( int today, int step, int &year, int &month )
@@ -260,9 +313,10 @@ int CyclePages::calendarDayAt( const lv_point_t &point ) const
     int month = 0;
     shownMonth( m_today, m_monthStep, year, month );
     const int first = Dates::dayNumber( year, month, 1 );
-    const int column = ( point.x - 36 ) / 48;
-    const int row = ( point.y - 112 ) / 56;
-    if ( point.x < 36 || column > 6 || point.y < 112 || row > 5 ) {
+    const int top = CycleLayout::DayY - 20;
+    const int column = ( point.x - CycleLayout::DayX + 24 ) / CycleLayout::DayStepX;
+    const int row = ( point.y - top ) / CycleLayout::DayStepY;
+    if ( point.x < CycleLayout::DayX - 24 || column > 6 || point.y < top || row > 5 ) {
         return 0;
     }
     const int date = row * 7 + column - Dates::weekday( first ) + 1;
@@ -277,10 +331,10 @@ void CyclePages::drawCalendar( lv_layer_t *layer, const lv_area_t &area ) const
     shownMonth( m_today, m_monthStep, year, month );
     char title[32];
     snprintf( title, sizeof( title ), "%s %d", Language::monthName( month ), year );
-    centred( layer, &jetbrains_mono_26, white(), 48, title );
+    centred( layer, &jetbrains_mono_26, white(), Screen::fit( 48, 40 ), title );
     for ( int column = 0; column < 7; ++column ) {
-        const int x = 60 + column * 48;
-        text( layer, &jetbrains_mono_18, textGrey(), LV_TEXT_ALIGN_CENTER, x - 24, 88, x + 24, 110,
+        const int x = CycleLayout::DayX + column * CycleLayout::DayStepX;
+        text( layer, &jetbrains_mono_18, textGrey(), LV_TEXT_ALIGN_CENTER, x - 24, CycleLayout::DayY - Screen::fit( 44, 34 ), x + 24, CycleLayout::DayY - Screen::fit( 22, 12 ),
               Language::dayInitials( column ) );
     }
     const int first = Dates::dayNumber( year, month, 1 );
@@ -290,10 +344,10 @@ void CyclePages::drawCalendar( lv_layer_t *layer, const lv_area_t &area ) const
     for ( int date = 1; date <= length; ++date ) {
         const int day = first + date - 1;
         const int cell = offset + date - 1;
-        const int x = 60 + cell % 7 * 48;
-        const int y = 132 + cell / 7 * 56;
+        const int x = CycleLayout::DayX + cell % 7 * CycleLayout::DayStepX;
+        const int y = CycleLayout::DayY + cell / 7 * CycleLayout::DayStepY;
         if ( day == m_today ) {
-            outline( layer, x - 22, y - 16, x + 22, y + 34, white(), 2, 0, lv_color_black(), false );
+            outline( layer, x - 22, y - 16, x + 22, y + Screen::fit( 34, 30 ), white(), 2, 0, lv_color_black(), false );
         }
         char number[12];
         snprintf( number, sizeof( number ), "%d", date );
@@ -318,33 +372,39 @@ void CyclePages::drawCalendar( lv_layer_t *layer, const lv_area_t &area ) const
         if ( ( value & CycleLog::MadeUpFast ) && count < 3 ) {
             kinds[count++] = 5;
         }
+        const int markY = y + Screen::fit( 22, 19 );
         int mx = x - 7 * ( count - 1 );
         for ( int k = 0; k < count; ++k ) {
             switch ( kinds[k] ) {
             case 1:
-                CycleDraw::drop( layer, mx, y + 22, CycleDraw::flowScale( value & CycleLog::FlowMask ) * 0.85f,
+                CycleDraw::drop( layer, mx, markY, CycleDraw::flowScale( value & CycleLog::FlowMask ) * 0.85f,
                                  CycleDraw::red(), false );
                 break;
             case 2:
-                CycleDraw::drop( layer, mx, y + 22, 0.85f, CycleDraw::dimRed(), m_night );
+                CycleDraw::drop( layer, mx, markY, 0.85f, CycleDraw::dimRed(), m_night );
                 break;
             case 3:
-                CycleDraw::spermEgg( layer, mx, y + 22, 0, fertile ? CycleDraw::blue() : CycleDraw::grey() );
+                CycleDraw::spermEgg( layer, mx, markY, 0, fertile ? CycleDraw::blue() : CycleDraw::grey() );
                 break;
             case 4:
-                CycleDraw::egg( layer, mx, y + 22, cycleDay == s.ovulationDay,
+                CycleDraw::egg( layer, mx, markY, cycleDay == s.ovulationDay,
                                 day <= m_today ? CycleDraw::blue() : CycleDraw::dimBlue() );
                 break;
             default:
                 // A make-up fast: a small crescent.
-                CycleDraw::moon( layer, mx, y + 22, 5, 0.12, CycleDraw::amber(), lv_color_black() );
+                CycleDraw::moon( layer, mx, markY, 5, 0.12, CycleDraw::amber(), lv_color_black() );
                 break;
             }
             mx += 14;
         }
     }
-    text( layer, &jetbrains_mono_26, textGrey(), LV_TEXT_ALIGN_CENTER, s_cx - 90, 458, s_cx - 50, 490, "<" );
-    text( layer, &jetbrains_mono_26, textGrey(), LV_TEXT_ALIGN_CENTER, s_cx + 50, 458, s_cx + 90, 490, ">" );
+    // The month's arrows: at the bottom, or beside its name in the turned picture.
+    const int arrowX = Screen::fit( 70, 176 );
+    const int arrowY = Screen::fit( 458, 40 );
+    text( layer, &jetbrains_mono_26, textGrey(), LV_TEXT_ALIGN_CENTER, CycleLayout::Centre - arrowX - 20, arrowY,
+          CycleLayout::Centre - arrowX + 20, arrowY + 32, "<" );
+    text( layer, &jetbrains_mono_26, textGrey(), LV_TEXT_ALIGN_CENTER, CycleLayout::Centre + arrowX - 20, arrowY,
+          CycleLayout::Centre + arrowX + 20, arrowY + 32, ">" );
     (void)area;
 }
 
@@ -353,26 +413,26 @@ void CyclePages::drawCalendar( lv_layer_t *layer, const lv_area_t &area ) const
 void CyclePages::drawHistory( lv_layer_t *layer, const lv_area_t &area ) const
 {
     const Cycle::State &s = m_state;
-    const int x0 = 64;
+    const int x0 = s_left + 64;
     const float px = 7.2f;
     static const int s_marks[6] = { 1, 8, 15, 22, 29, 36 };
     for ( int i = 0; i < 6; ++i ) {
         char number[12];
         snprintf( number, sizeof( number ), "%d", s_marks[i] );
         const int x = x0 + static_cast<int>( ( s_marks[i] - 1 ) * px );
-        text( layer, &jetbrains_mono_14, textGrey(), LV_TEXT_ALIGN_LEFT, x - 2, 52, x + 30, 70, number );
+        text( layer, &jetbrains_mono_14, textGrey(), LV_TEXT_ALIGN_LEFT, x - 2, Screen::fit( 52, 42 ), x + 30, Screen::fit( 70, 60 ), number );
     }
     const int rows = s.count < 8 ? s.count : 8;
     uint16_t warnings = 0;
     for ( int r = 0; r < rows; ++r ) {
         const Cycle::Period &p = s.periods[s.count - rows + r];
         const bool current = r == rows - 1;
-        const int y = 84 + r * 34;
+        const int y = Screen::fit( 84 + r * 34, 64 + r * 29 );
         int year = 0;
         int month = 0;
         int date = 0;
         Dates::civil( p.start, year, month, date );
-        text( layer, &jetbrains_mono_16, textGrey(), LV_TEXT_ALIGN_LEFT, 14, y - 1, 62, y + 19, Language::shortMonth( month ) );
+        text( layer, &jetbrains_mono_16, textGrey(), LV_TEXT_ALIGN_LEFT, s_left + 14, y - 1, s_left + 62, y + 19, Language::shortMonth( month ) );
         const int length = current ? s.cycleDay : p.cycleLength;
         const int drawn = length < 40 ? length : 40;
         for ( int d = 1; d <= drawn; ++d ) {
@@ -408,13 +468,14 @@ void CyclePages::drawHistory( lv_layer_t *layer, const lv_area_t &area ) const
     }
     if ( s.complete > 0 ) {
         char value[32];
+        const int meanY = Screen::fit( 360, 300 );
         snprintf( value, sizeof( value ), Language::text( Language::HistoryDays ), s.meanLength );
-        text( layer, &jetbrains_mono_18, textGrey(), LV_TEXT_ALIGN_LEFT, 40, 360, 200, 384, Language::text( Language::HistoryMean ) );
-        text( layer, &jetbrains_mono_18, white(), LV_TEXT_ALIGN_RIGHT, 200, 360, Panel::WIDTH - 40, 384, value );
+        text( layer, &jetbrains_mono_18, textGrey(), LV_TEXT_ALIGN_LEFT, s_left + 40, meanY, s_left + 200, meanY + 24, Language::text( Language::HistoryMean ) );
+        text( layer, &jetbrains_mono_18, white(), LV_TEXT_ALIGN_RIGHT, s_left + 200, meanY, s_end - 40, meanY + 24, value );
         snprintf( value, sizeof( value ), "%d-%d (±%.1f)", s.shortest, s.longest, s.spread );
-        text( layer, &jetbrains_mono_18, textGrey(), LV_TEXT_ALIGN_LEFT, 40, 386, 200, 410, Language::text( Language::HistorySpread ) );
-        text( layer, &jetbrains_mono_18, white(), LV_TEXT_ALIGN_RIGHT, 160, 386, Panel::WIDTH - 40, 410, value );
-        centred( layer, &jetbrains_mono_18, white(), 412,
+        text( layer, &jetbrains_mono_18, textGrey(), LV_TEXT_ALIGN_LEFT, s_left + 40, meanY + 23, s_left + 200, meanY + 47, Language::text( Language::HistorySpread ) );
+        text( layer, &jetbrains_mono_18, white(), LV_TEXT_ALIGN_RIGHT, s_left + 160, meanY + 23, s_end - 40, meanY + 47, value );
+        centred( layer, &jetbrains_mono_18, white(), meanY + 46,
                  Language::text( s.irregular ? Language::HistoryIrregular : Language::HistoryRegular ) );
     }
     // The warnings found, the first two, and whom to see.
@@ -431,8 +492,8 @@ void CyclePages::drawHistory( lv_layer_t *layer, const lv_area_t &area ) const
                 ++shown;
             }
         }
-        centred( layer, &jetbrains_mono_14, CycleDraw::amber(), 440, line );
-        centred( layer, &jetbrains_mono_14, CycleDraw::amber(), 458,
+        centred( layer, &jetbrains_mono_14, CycleDraw::amber(), Screen::fit( 440, 368 ), line );
+        centred( layer, &jetbrains_mono_14, CycleDraw::amber(), Screen::fit( 458, 384 ),
                  Language::text( s.teen ? Language::WarnDoctorTeen : Language::WarnDoctor ) );
     }
     (void)area;
@@ -443,25 +504,25 @@ void CyclePages::drawHistory( lv_layer_t *layer, const lv_area_t &area ) const
 void CyclePages::drawMoon( lv_layer_t *layer, const lv_area_t &area ) const
 {
     const Cycle::State &s = m_state;
-    const int x0 = 50;
+    const int x0 = s_left + 50;
     const float px = 10.3f;
     // The new moon of the current Moon month, then seven before it.
     const double lastNew = m_today + 0.5 - m_moonAge;
     static const int s_phaseDays[5] = { 0, 7, 15, 22, 29 };
     for ( int i = 0; i < 5; ++i ) {
-        CycleDraw::moon( layer, x0 + static_cast<int>( s_phaseDays[i] * px ), 58, 7, s_phaseDays[i] / s_synodic,
+        CycleDraw::moon( layer, x0 + static_cast<int>( s_phaseDays[i] * px ), Screen::fit( 58, 50 ), 7, s_phaseDays[i] / s_synodic,
                          lv_color_hex( 0xBEBEC8 ), lv_color_hex( 0x232328 ) );
     }
     for ( int row = 0; row < 8; ++row ) {
         const double rowStart = lastNew - ( 7 - row ) * s_synodic;
-        const int y = 92 + row * 34;
+        const int y = Screen::fit( 92 + row * 34, 68 + row * 28 );
         outline( layer, x0, y + 9, x0 + static_cast<int>( s_synodic * px ), y + 9, CycleDraw::dimGrey(), 0, 0,
                  CycleDraw::dimGrey(), true );
         int year = 0;
         int month = 0;
         int date = 0;
         Dates::civil( static_cast<int>( rowStart ), year, month, date );
-        text( layer, &jetbrains_mono_16, textGrey(), LV_TEXT_ALIGN_LEFT, 6, y - 1, 48, y + 19, Language::shortMonth( month ) );
+        text( layer, &jetbrains_mono_16, textGrey(), LV_TEXT_ALIGN_LEFT, s_left + 6, y - 1, s_left + 48, y + 19, Language::shortMonth( month ) );
         for ( int i = 0; i < s.count; ++i ) {
             const double offset = s.periods[i].start + 0.5 - rowStart;
             if ( offset >= 0 && offset < s_synodic ) {
@@ -470,9 +531,9 @@ void CyclePages::drawMoon( lv_layer_t *layer, const lv_area_t &area ) const
             }
         }
     }
-    centred( layer, &jetbrains_mono_16, textGrey(), 374, Language::text( Language::MoonRowText ) );
-    centred( layer, &jetbrains_mono_16, textGrey(), 396, Language::text( Language::MoonDotText ) );
-    text( layer, &jetbrains_mono_16, CycleDraw::amber(), LV_TEXT_ALIGN_CENTER, 40, 428, Panel::WIDTH - 40, 480,
+    centred( layer, &jetbrains_mono_16, textGrey(), Screen::fit( 374, 298 ), Language::text( Language::MoonRowText ) );
+    centred( layer, &jetbrains_mono_16, textGrey(), Screen::fit( 396, 318 ), Language::text( Language::MoonDotText ) );
+    text( layer, &jetbrains_mono_16, CycleDraw::amber(), LV_TEXT_ALIGN_CENTER, s_left + 40, Screen::fit( 428, 342 ), s_end - 40, Screen::fit( 480, 400 ),
           Language::text( Language::MoonNote ) );
     (void)area;
 }
@@ -483,23 +544,24 @@ void CyclePages::drawPregnancy( lv_layer_t *layer, const lv_area_t &area ) const
 {
     const Cycle::State &s = m_state;
     const int start = s.count > 0 ? s.periods[s.count - 1].start : 0;
-    const int x0 = 30;
-    const float cw = ( Panel::WIDTH - 60 ) / 32.0f;
+    const int x0 = s_left + 30;
+    const int up = Screen::fit( 0, 30 );  // the bar and its marks higher
+    const float cw = ( s_end - s_left - 60 ) / 32.0f;
     if ( start > 0 ) {
         for ( int day = 1; day <= 32; ++day ) {
             const int x = x0 + static_cast<int>( ( day - 1 ) * cw );
             const bool passed = day <= s.cycleDay;
-            outline( layer, x + 1, 110, x + static_cast<int>( cw ) - 1, 130, CycleDraw::grey(), passed ? 0 : 1, 0,
+            outline( layer, x + 1, 110 - up, x + static_cast<int>( cw ) - 1, 130 - up, CycleDraw::grey(), passed ? 0 : 1, 0,
                      CycleDraw::grey(), passed );
             const int cx = x + static_cast<int>( cw / 2 );
             const int flow = m_log->flow( start + day - 1 );
             if ( passed && flow > 0 ) {
-                CycleDraw::drop( layer, cx, 148, 0.7f, CycleDraw::red(), false );
+                CycleDraw::drop( layer, cx, 148 - up, 0.7f, CycleDraw::red(), false );
             } else if ( !passed && s.nextEarly > 0 && day - 1 >= s.nextEarly && day - 1 <= s.nextLate ) {
-                CycleDraw::drop( layer, cx, 148, 0.7f, CycleDraw::dimRed(), m_night );
+                CycleDraw::drop( layer, cx, 148 - up, 0.7f, CycleDraw::dimRed(), m_night );
             }
             if ( s.fertileFirst > 0 && day >= s.fertileFirst && day <= s.fertileLast ) {
-                CycleDraw::egg( layer, cx, 94, day == s.ovulationDay, passed ? CycleDraw::blue() : CycleDraw::dimBlue() );
+                CycleDraw::egg( layer, cx, 94 - up, day == s.ovulationDay, passed ? CycleDraw::blue() : CycleDraw::dimBlue() );
             }
         }
         const int tx = x0 + static_cast<int>( ( s.cycleDay - 0.5f ) * cw );
@@ -507,45 +569,46 @@ void CyclePages::drawPregnancy( lv_layer_t *layer, const lv_area_t &area ) const
             lv_draw_triangle_dsc_t arrow;
             lv_draw_triangle_dsc_init( &arrow );
             arrow.color = white();
-            arrow.p[0] = { tx, 162 };
-            arrow.p[1] = { tx - 6, 174 };
-            arrow.p[2] = { tx + 6, 174 };
+            arrow.p[0] = { tx, 162 - up };
+            arrow.p[1] = { tx - 6, 174 - up };
+            arrow.p[2] = { tx + 6, 174 - up };
             lv_draw_triangle( layer, &arrow );
         }
     }
-    int y = 196;
+    const int rowStep = Screen::fit( 40, 34 );
+    int y = Screen::fit( 196, 160 );
     char from[12];
     char to[12];
     char value[32];
     if ( s.teen ) {
-        text( layer, &jetbrains_mono_18, CycleDraw::amber(), LV_TEXT_ALIGN_CENTER, 36, y, Panel::WIDTH - 36, y + 80,
+        text( layer, &jetbrains_mono_18, CycleDraw::amber(), LV_TEXT_ALIGN_CENTER, s_left + 36, y, s_end - 36, y + 80,
               Language::text( Language::PregTeen ) );
         y += 92;
     } else if ( start > 0 && s.fertileFirst > 0 ) {
         shortDate( start + s.fertileFirst - 1, from, sizeof( from ) );
         shortDate( start + s.fertileLast - 1, to, sizeof( to ) );
         snprintf( value, sizeof( value ), "%s-%s", from, to );
-        CycleDraw::egg( layer, 48, y + 12, false, CycleDraw::blue() );
-        text( layer, &jetbrains_mono_18, textGrey(), LV_TEXT_ALIGN_LEFT, 66, y, 220, y + 24, Language::text( Language::PregFertile ) );
-        text( layer, &jetbrains_mono_18, white(), LV_TEXT_ALIGN_RIGHT, 150, y, Panel::WIDTH - 36, y + 24, value );
-        y += 40;
+        CycleDraw::egg( layer, s_left + 48, y + 12, false, CycleDraw::blue() );
+        text( layer, &jetbrains_mono_18, textGrey(), LV_TEXT_ALIGN_LEFT, s_left + 66, y, s_left + 220, y + 24, Language::text( Language::PregFertile ) );
+        text( layer, &jetbrains_mono_18, white(), LV_TEXT_ALIGN_RIGHT, s_left + 150, y, s_end - 36, y + 24, value );
+        y += rowStep;
         if ( s.ovulationDay > 0 ) {
             shortDate( start + s.ovulationDay - 1, value, sizeof( value ) );
-            CycleDraw::egg( layer, 48, y + 12, true, CycleDraw::blue() );
-            text( layer, &jetbrains_mono_18, textGrey(), LV_TEXT_ALIGN_LEFT, 66, y, 220, y + 24, Language::text( Language::PregOvulation ) );
-            text( layer, &jetbrains_mono_18, white(), LV_TEXT_ALIGN_RIGHT, 150, y, Panel::WIDTH - 36, y + 24, value );
-            y += 40;
+            CycleDraw::egg( layer, s_left + 48, y + 12, true, CycleDraw::blue() );
+            text( layer, &jetbrains_mono_18, textGrey(), LV_TEXT_ALIGN_LEFT, s_left + 66, y, s_left + 220, y + 24, Language::text( Language::PregOvulation ) );
+            text( layer, &jetbrains_mono_18, white(), LV_TEXT_ALIGN_RIGHT, s_left + 150, y, s_end - 36, y + 24, value );
+            y += rowStep;
         }
     }
     if ( start > 0 && s.nextEarly > 0 ) {
         shortDate( start + s.nextEarly, from, sizeof( from ) );
         shortDate( start + s.nextLate, to, sizeof( to ) );
         snprintf( value, sizeof( value ), "%s-%s", from, to );
-        CycleDraw::drop( layer, 48, y + 12, 1.0f, CycleDraw::red(), false );
-        text( layer, &jetbrains_mono_18, textGrey(), LV_TEXT_ALIGN_LEFT, 66, y, 220, y + 24, Language::text( Language::PregNext ) );
-        text( layer, &jetbrains_mono_18, white(), LV_TEXT_ALIGN_RIGHT, 150, y, Panel::WIDTH - 36, y + 24, value );
+        CycleDraw::drop( layer, s_left + 48, y + 12, 1.0f, CycleDraw::red(), false );
+        text( layer, &jetbrains_mono_18, textGrey(), LV_TEXT_ALIGN_LEFT, s_left + 66, y, s_left + 220, y + 24, Language::text( Language::PregNext ) );
+        text( layer, &jetbrains_mono_18, white(), LV_TEXT_ALIGN_RIGHT, s_left + 150, y, s_end - 36, y + 24, value );
     }
-    text( layer, &jetbrains_mono_16, CycleDraw::amber(), LV_TEXT_ALIGN_CENTER, 34, 340, Panel::WIDTH - 34, 470,
+    text( layer, &jetbrains_mono_16, CycleDraw::amber(), LV_TEXT_ALIGN_CENTER, s_left + 34, Screen::fit( 340, 276 ), s_end - 34, Screen::fit( 470, 396 ),
           Language::text( Language::PregWarning ) );
     (void)area;
 }
@@ -554,8 +617,8 @@ void CyclePages::drawPregnancy( lv_layer_t *layer, const lv_area_t &area ) const
 
 static void row( lv_layer_t *layer, int y, const char *name, const char *value, lv_color_t colour )
 {
-    text( layer, &jetbrains_mono_26, textGrey(), LV_TEXT_ALIGN_LEFT, 40, y, Panel::WIDTH - 40, y + 32, name );
-    text( layer, &jetbrains_mono_26, colour, LV_TEXT_ALIGN_RIGHT, 140, y, Panel::WIDTH - 40, y + 32, value );
+    text( layer, &jetbrains_mono_26, textGrey(), LV_TEXT_ALIGN_LEFT, s_left + 40, y, s_end - 40, y + 32, name );
+    text( layer, &jetbrains_mono_26, colour, LV_TEXT_ALIGN_RIGHT, s_left + 140, y, s_end - 40, y + 32, value );
 }
 
 void CyclePages::drawHayiz( lv_layer_t *layer, const lv_area_t &area ) const
@@ -569,19 +632,19 @@ void CyclePages::drawHayiz( lv_layer_t *layer, const lv_area_t &area ) const
         value[0] = '\0';
     }
     const bool hayz = t.kind == Hayiz::Hayz;
-    row( layer, 64, Language::text( names[t.kind] ), value, hayz ? CycleDraw::red() : white() );
-    row( layer, 112, Language::text( Language::HayizPrayer ),
+    row( layer, Screen::fit( 64, 46 ), Language::text( names[t.kind] ), value, hayz ? CycleDraw::red() : white() );
+    row( layer, Screen::fit( 112, 88 ), Language::text( Language::HayizPrayer ),
          Language::text( hayz ? Language::HayizPrayerNot : Language::HayizPrayerYes ), white() );
-    row( layer, 160, Language::text( Language::HayizFasting ),
+    row( layer, Screen::fit( 160, 130 ), Language::text( Language::HayizFasting ),
          Language::text( hayz ? Language::HayizFastNot : Language::HayizFastYes ), white() );
     // Diyanet: a hayz lasts 3 to 10 days.
     snprintf( value, sizeof( value ), Language::text( Language::HayizRange ), 3, 10 );
-    row( layer, 208, Language::text( Language::HayizNow ), value, textGrey() );
+    row( layer, Screen::fit( 208, 172 ), Language::text( Language::HayizNow ), value, textGrey() );
     snprintf( value, sizeof( value ), Language::text( Language::HistoryDays ), 15 );
-    row( layer, 256, Language::text( Language::HayizLeast ), value, textGrey() );
+    row( layer, Screen::fit( 256, 214 ), Language::text( Language::HayizLeast ), value, textGrey() );
     snprintf( value, sizeof( value ), Language::text( Language::HistoryDays ), Hayiz::balance( *m_log ) );
-    row( layer, 304, Language::text( Language::HayizMakeUp ), value, CycleDraw::amber() );
-    text( layer, &jetbrains_mono_18, CycleDraw::amber(), LV_TEXT_ALIGN_CENTER, 40, 380, Panel::WIDTH - 40, 450,
+    row( layer, Screen::fit( 304, 256 ), Language::text( Language::HayizMakeUp ), value, CycleDraw::amber() );
+    text( layer, &jetbrains_mono_18, CycleDraw::amber(), LV_TEXT_ALIGN_CENTER, s_left + 40, Screen::fit( 380, 310 ), s_end - 40, Screen::fit( 450, 380 ),
           Language::text( Language::HayizAsk ) );
     (void)area;
 }
@@ -592,8 +655,9 @@ void CyclePages::drawSettings( lv_layer_t *layer, const lv_area_t &area ) const
 {
     char value[24];
     for ( int r = 0; r < 6; ++r ) {
-        const int y = 80 + r * 64;
-        outline( layer, 46, y, Panel::WIDTH - 47, y + 56, lv_color_hex( 0x2C2C2C ), 1, 12, lv_color_black(), false );
+        const int y = CycleLayout::RowTop + r * CycleLayout::RowStep;
+        outline( layer, s_left + 46, y, s_end - 47, y + CycleLayout::RowHeight, lv_color_hex( 0x2C2C2C ), 1, 12, lv_color_black(), false );
+        const int textY = y + ( CycleLayout::RowHeight - 32 ) / 2;
         const char *name = "";
         const char *shown = "";
         lv_color_t colour = white();
@@ -601,7 +665,7 @@ void CyclePages::drawSettings( lv_layer_t *layer, const lv_area_t &area ) const
         case 0:
             // A switch: the PIN on or off (the tap still opens the PIN entry).
             name = Language::text( Language::CyclePinRow );
-            Selection::drawSwitch( layer, Panel::WIDTH - 60 - Selection::SwitchWidth, y + 12, m_log->pinHash != 0 );
+            Selection::drawSwitch( layer, s_end - 60 - Selection::SwitchWidth, textY, m_log->pinHash != 0 );
             break;
         case 1:
             name = Language::text( Language::CyclePinRow );
@@ -639,8 +703,8 @@ void CyclePages::drawSettings( lv_layer_t *layer, const lv_area_t &area ) const
             colour = CycleDraw::red();
             break;
         }
-        text( layer, &jetbrains_mono_26, white(), LV_TEXT_ALIGN_LEFT, 60, y + 12, 260, y + 44, name );
-        text( layer, &jetbrains_mono_26, colour, LV_TEXT_ALIGN_RIGHT, 160, y + 12, Panel::WIDTH - 60, y + 44, shown );
+        text( layer, &jetbrains_mono_26, white(), LV_TEXT_ALIGN_LEFT, s_left + 60, textY, s_left + 260, textY + 32, name );
+        text( layer, &jetbrains_mono_26, colour, LV_TEXT_ALIGN_RIGHT, s_left + 160, textY, s_end - 60, textY + 32, shown );
     }
     (void)area;
 }
@@ -655,7 +719,10 @@ static void key( lv_layer_t *layer, int x1, int y1, int x2, int y2, bool checked
 
 void CyclePages::drawEntry( lv_layer_t *layer, const lv_area_t &area ) const
 {
-    outline( layer, 20, 46, Panel::WIDTH - 21, 494, lv_color_hex( 0x505050 ), 2, 18, lv_color_hex( 0x0A0A0A ), true );
+    // The turned picture's corners would cut the frame.
+    if ( !Screen::Landscape ) {
+        outline( layer, 20, 46, Panel::WIDTH - 21, 494, lv_color_hex( 0x505050 ), 2, 18, lv_color_hex( 0x0A0A0A ), true );
+    }
     char title[32];
     char date[16];
     shortDate( m_entryDay, date, sizeof( date ) );
@@ -668,53 +735,60 @@ void CyclePages::drawEntry( lv_layer_t *layer, const lv_area_t &area ) const
         Dates::civil( m_entryDay, year, month, dayOfMonth );
         snprintf( title, sizeof( title ), "%s %s", date, Language::dayName( Dates::weekday( m_entryDay ) ) );
     }
-    centred( layer, &jetbrains_mono_26, white(), 58, title );
-    centred( layer, &jetbrains_mono_18, textGrey(), 104, Language::text( Language::EntryBleeding ) );
+    centred( layer, &jetbrains_mono_26, white(), Screen::fit( 58, 40 ), title );
+    centred( layer, &jetbrains_mono_18, textGrey(), Screen::fit( 104, 76 ), Language::text( Language::EntryBleeding ) );
     static const Language::Text s_flows[4] = { Language::FlowNone, Language::FlowLight, Language::FlowMedium, Language::FlowHeavy };
+    const int flowTop = CycleLayout::FlowTop;
+    const int markTop = CycleLayout::MarkTop;
+    const int markBottom = CycleLayout::MarkBottom;
+    const int markY = ( markTop + markBottom ) / 2;
+    const int doneTop = CycleLayout::DoneTop;
+    const int doneBottom = CycleLayout::DoneBottom;
+    const int doneText = ( doneTop + doneBottom ) / 2 - 16;
     const int flow = m_entryValue & CycleLog::FlowMask;
     for ( int i = 0; i < 4; ++i ) {
-        const int x1 = 44 + i * 82;
-        key( layer, x1, 134, x1 + 72, 222, i == flow );
+        const int x1 = CycleLayout::FlowLeft + i * CycleLayout::FlowStep;
+        key( layer, x1, flowTop, x1 + 72, CycleLayout::FlowBottom, i == flow );
         const int cx = x1 + 36;
         if ( i == 0 ) {
-            outline( layer, cx - 10, 166, cx + 10, 168, textGrey(), 0, 0, textGrey(), true );
+            outline( layer, cx - 10, flowTop + 32, cx + 10, flowTop + 34, textGrey(), 0, 0, textGrey(), true );
         } else {
-            CycleDraw::drop( layer, cx, 168, CycleDraw::flowScale( i ), CycleDraw::red(), false );
+            CycleDraw::drop( layer, cx, flowTop + 34, CycleDraw::flowScale( i ), CycleDraw::red(), false );
         }
-        text( layer, &jetbrains_mono_18, white(), LV_TEXT_ALIGN_CENTER, x1, 190, x1 + 72, 214, Language::text( s_flows[i] ) );
+        text( layer, &jetbrains_mono_18, white(), LV_TEXT_ALIGN_CENTER, x1, flowTop + 56, x1 + 72, flowTop + 80, Language::text( s_flows[i] ) );
     }
     // Intercourse (not in the adolescent mode) and the make-up fast (with the Hayız part).
     const bool together = ( m_entryValue & CycleLog::Intercourse ) != 0;
     const bool madeUp = ( m_entryValue & CycleLog::MadeUpFast ) != 0;
     if ( !m_state.teen ) {
-        text( layer, &jetbrains_mono_16, textGrey(), LV_TEXT_ALIGN_CENTER, 40, 250, 200, 272, Language::text( Language::EntryIntercourse ) );
-        key( layer, 44, 276, 196, 350, together );
+        text( layer, &jetbrains_mono_16, textGrey(), LV_TEXT_ALIGN_CENTER, s_left + 40, markTop - 26, s_left + 200, markTop - 4, Language::text( Language::EntryIntercourse ) );
+        key( layer, s_left + 44, markTop, s_left + 196, markBottom, together );
         if ( together ) {
-            CycleDraw::spermEgg( layer, 80, 313, 0, CycleDraw::blue() );
+            CycleDraw::spermEgg( layer, s_left + 80, markY, 0, CycleDraw::blue() );
         } else {
-            CycleDraw::egg( layer, 80, 313, false, CycleDraw::dimGrey() );
+            CycleDraw::egg( layer, s_left + 80, markY, false, CycleDraw::dimGrey() );
         }
-        text( layer, &jetbrains_mono_26, white(), LV_TEXT_ALIGN_LEFT, 100, 298, 196, 330,
+        text( layer, &jetbrains_mono_26, white(), LV_TEXT_ALIGN_LEFT, s_left + 100, markY - 15, s_left + 196, markY + 17,
               Language::text( together ? Language::EntryYes : Language::EntryNo ) );
     }
     if ( m_hayizShown ) {
-        text( layer, &jetbrains_mono_16, textGrey(), LV_TEXT_ALIGN_CENTER, 210, 250, 370, 272, Language::text( Language::EntryMadeUp ) );
-        key( layer, 214, 276, 366, 350, madeUp );
-        CycleDraw::moon( layer, 250, 313, 7, 0.12, madeUp ? CycleDraw::amber() : CycleDraw::dimGrey(), lv_color_hex( 0x0A0A0A ) );
-        text( layer, &jetbrains_mono_26, white(), LV_TEXT_ALIGN_LEFT, 270, 298, 366, 330,
+        text( layer, &jetbrains_mono_16, textGrey(), LV_TEXT_ALIGN_CENTER, s_left + 210, markTop - 26, s_left + 370, markTop - 4, Language::text( Language::EntryMadeUp ) );
+        key( layer, s_left + 214, markTop, s_left + 366, markBottom, madeUp );
+        CycleDraw::moon( layer, s_left + 250, markY, 7, 0.12, madeUp ? CycleDraw::amber() : CycleDraw::dimGrey(), lv_color_hex( 0x0A0A0A ) );
+        text( layer, &jetbrains_mono_26, white(), LV_TEXT_ALIGN_LEFT, s_left + 270, markY - 15, s_left + 366, markY + 17,
               Language::text( madeUp ? Language::EntryYes : Language::EntryNo ) );
     }
     // Cancel leaves the day as it was; OK saves it.
-    outline( layer, 50, 390, 195, 450, lv_color_hex( 0x808080 ), 2, 14, lv_color_black(), false );
-    text( layer, &jetbrains_mono_26, textGrey(), LV_TEXT_ALIGN_CENTER, 50, 404, 195, 436, Language::text( Language::EntryCancel ) );
-    outline( layer, 215, 390, 360, 450, lv_color_hex( 0xC8C8C8 ), 2, 14, lv_color_black(), false );
-    text( layer, &jetbrains_mono_26, white(), LV_TEXT_ALIGN_CENTER, 215, 404, 360, 436, Language::text( Language::EntryOk ) );
+    outline( layer, s_left + 50, doneTop, s_left + 195, doneBottom, lv_color_hex( 0x808080 ), 2, 14, lv_color_black(), false );
+    text( layer, &jetbrains_mono_26, textGrey(), LV_TEXT_ALIGN_CENTER, s_left + 50, doneText, s_left + 195, doneText + 32, Language::text( Language::EntryCancel ) );
+    outline( layer, s_left + 215, doneTop, s_left + 360, doneBottom, lv_color_hex( 0xC8C8C8 ), 2, 14, lv_color_black(), false );
+    text( layer, &jetbrains_mono_26, white(), LV_TEXT_ALIGN_CENTER, s_left + 215, doneText, s_left + 360, doneText + 32, Language::text( Language::EntryOk ) );
     (void)area;
 }
 
 void CyclePages::drawLegend( lv_layer_t *layer, const lv_area_t &area ) const
 {
-    int y = 64;
+    int y = Screen::fit( 64, 44 );
     const Language::Text names[8] = { Language::LegendPast,       Language::LegendFuture,     Language::LegendBleeding,
                                       Language::LegendBleedingEst, Language::LegendFertile,   Language::LegendFertileEst,
                                       Language::LegendOvulation,  Language::LegendIntercourse };
@@ -724,32 +798,32 @@ void CyclePages::drawLegend( lv_layer_t *layer, const lv_area_t &area ) const
         const int cy = y + 14;
         switch ( i ) {
         case 0:
-            outline( layer, 50, cy - 8, 90, cy + 8, CycleDraw::grey(), 0, 0, CycleDraw::grey(), true );
+            outline( layer, s_left + 50, cy - 8, s_left + 90, cy + 8, CycleDraw::grey(), 0, 0, CycleDraw::grey(), true );
             break;
         case 1:
-            outline( layer, 50, cy - 8, 90, cy + 8, CycleDraw::grey(), 2, 0, lv_color_black(), false );
+            outline( layer, s_left + 50, cy - 8, s_left + 90, cy + 8, CycleDraw::grey(), 2, 0, lv_color_black(), false );
             break;
         case 2:
-            CycleDraw::drop( layer, 70, cy, 1.0f, CycleDraw::red(), false );
+            CycleDraw::drop( layer, s_left + 70, cy, 1.0f, CycleDraw::red(), false );
             break;
         case 3:
-            CycleDraw::drop( layer, 70, cy, 1.0f, CycleDraw::dimRed(), m_night );
+            CycleDraw::drop( layer, s_left + 70, cy, 1.0f, CycleDraw::dimRed(), m_night );
             break;
         case 4:
-            CycleDraw::egg( layer, 70, cy, false, CycleDraw::blue() );
+            CycleDraw::egg( layer, s_left + 70, cy, false, CycleDraw::blue() );
             break;
         case 5:
-            CycleDraw::egg( layer, 70, cy, false, CycleDraw::dimBlue() );
+            CycleDraw::egg( layer, s_left + 70, cy, false, CycleDraw::dimBlue() );
             break;
         case 6:
-            CycleDraw::egg( layer, 70, cy, true, CycleDraw::blue() );
+            CycleDraw::egg( layer, s_left + 70, cy, true, CycleDraw::blue() );
             break;
         default:
-            CycleDraw::spermEgg( layer, 66, cy, 0, CycleDraw::blue() );
+            CycleDraw::spermEgg( layer, s_left + 66, cy, 0, CycleDraw::blue() );
             break;
         }
-        text( layer, &jetbrains_mono_18, white(), LV_TEXT_ALIGN_LEFT, 110, y + 2, Panel::WIDTH - 30, y + 26, Language::text( names[i] ) );
-        y += 44;
+        text( layer, &jetbrains_mono_18, white(), LV_TEXT_ALIGN_LEFT, s_left + 110, y + 2, s_end - 30, y + 26, Language::text( names[i] ) );
+        y += Screen::fit( 44, 41 );
     }
     (void)area;
 }
@@ -757,10 +831,10 @@ void CyclePages::drawLegend( lv_layer_t *layer, const lv_area_t &area ) const
 void CyclePages::drawNormal( lv_layer_t *layer, const lv_area_t &area ) const
 {
     const bool teen = m_state.teen;
-    centred( layer, &jetbrains_mono_26, white(), 180, Language::text( teen ? Language::CycleNormalTeen : Language::CycleNormalAdult ) );
-    centred( layer, &jetbrains_mono_26, white(), 226, Language::text( teen ? Language::CycleBleedTeen : Language::CycleBleedAdult ) );
+    centred( layer, &jetbrains_mono_26, white(), Screen::fit( 180, 134 ), Language::text( teen ? Language::CycleNormalTeen : Language::CycleNormalAdult ) );
+    centred( layer, &jetbrains_mono_26, white(), Screen::fit( 226, 180 ), Language::text( teen ? Language::CycleBleedTeen : Language::CycleBleedAdult ) );
     if ( teen ) {
-        centred( layer, &jetbrains_mono_26, white(), 272, Language::text( Language::CycleIrregularYears ) );
+        centred( layer, &jetbrains_mono_26, white(), Screen::fit( 272, 226 ), Language::text( Language::CycleIrregularYears ) );
     }
     (void)area;
 }
@@ -788,26 +862,27 @@ void CyclePages::drawPinHeader( lv_layer_t *layer, const lv_area_t &area ) const
     default:
         break;
     }
-    centred( layer, &jetbrains_mono_26, white(), 44, Language::text( title ) );
+    centred( layer, &jetbrains_mono_26, white(), Screen::fit( 44, 38 ), Language::text( title ) );
     if ( waitLeftSeconds() > 0 ) {
         char wait[24];
         const int seconds = static_cast<int>( waitLeftSeconds() );
         snprintf( wait, sizeof( wait ), Language::text( Language::PinWait ), seconds > 0 ? seconds : 0 );
-        centred( layer, &jetbrains_mono_18, CycleDraw::amber(), 82, wait );
+        centred( layer, &jetbrains_mono_18, CycleDraw::amber(), Screen::fit( 82, 72 ), wait );
     } else if ( m_input <= OldPinChange ) {
+        const int dotsY = Screen::fit( 82, 74 );
         const int typed = static_cast<int>( strlen( m_typed ) );
         for ( int i = 0; i < 4; ++i ) {
-            const int x = s_cx - 45 + i * 30;
-            outline( layer, x - 7, 82, x + 7, 96, white(), 2, LV_RADIUS_CIRCLE, white(), i < typed );
+            const int x = CycleLayout::Centre - 45 + i * 30;
+            outline( layer, x - 7, dotsY, x + 7, dotsY + 14, white(), 2, LV_RADIUS_CIRCLE, white(), i < typed );
         }
     } else {
-        centred( layer, &jetbrains_mono_26, white(), 76, m_typed[0] != '\0' ? m_typed : ( m_input == FirstPeriod ? "2025.9" : "0" ) );
+        centred( layer, &jetbrains_mono_26, white(), Screen::fit( 76, 66 ), m_typed[0] != '\0' ? m_typed : ( m_input == FirstPeriod ? "2025.9" : "0" ) );
     }
     // C on an empty entry goes back (but from the PIN that unlocks the page).
     if ( m_pinWrong && waitLeftSeconds() <= 0 ) {
-        centred( layer, &jetbrains_mono_18, CycleDraw::amber(), 112, Language::text( Language::PinWrong ) );
+        centred( layer, &jetbrains_mono_18, CycleDraw::amber(), Screen::fit( 112, 94 ), Language::text( Language::PinWrong ) );
     } else if ( m_input != CheckPin ) {
-        centred( layer, &jetbrains_mono_14, textGrey(), 112, Language::text( Language::PinHint ) );
+        centred( layer, &jetbrains_mono_14, textGrey(), Screen::fit( 112, 96 ), Language::text( Language::PinHint ) );
     }
     (void)area;
 }

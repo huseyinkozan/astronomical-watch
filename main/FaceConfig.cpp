@@ -56,6 +56,20 @@ static int parameterLimit( int slot, int item )
 // 7. The division of time, now in cyan.
 // 8. The tower.
 // The corner gauges: the day or night, the battery, the Moon's pass and the display timeout.
+#if CONFIG_WATCH_LANDSCAPE
+// The turned screen is lower: no texts on the dials (1, 2), so that they grow; no inner texts on the half arcs (4);
+// only the bottom text on the division of time (7).
+static const char *const s_defaultPages =
+    "1,1,1,0,7,0,0,0,0,2,14,1,17,0,0,0,0,0,0,0,0,89,0,1,0,0,3,2,1,1,1,4,0,0;"
+    "0,1,0,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9,3,11,0,0,3,2,1,1,1,7,0,0;"
+    "0,11,3,0,1,12,0,0,20,0,0,0,17,0,0,0,0,0,0,0,0,9,2,5,0,0,3,2,1,7,4,1,0,0;"
+    "2,0,0,0,6,2,0,0,20,2,8,1,17,0,0,0,0,0,0,0,0,89,0,1,0,0,3,2,1,1,1,4,0,0;"
+    "0,5,0,0,1,12,0,0,20,2,4,1,17,0,0,0,0,0,0,0,0,121,0,1,0,0,3,5,1,1,4,1,0,0;"
+    "0,10,0,0,1,12,0,0,21,0,0,1,17,0,0,0,0,0,0,0,0,73,0,1,0,0,3,2,1,1,4,1,0,0;"
+    "0,3,1,0,1,0,0,0,20,0,0,0,0,0,0,0,0,0,0,0,0,89,0,1,0,0,3,2,1,1,13,1,0,0;"
+    "0,8,0,0,1,2,0,0,20,0,0,0,17,0,0,0,0,0,0,0,0,9,2,5,0,0,3,2,1,1,4,1,0,0"
+    "/1,2,3,19,0,0,0,0";
+#else
 static const char *const s_defaultPages =
     "1,1,1,0,7,2,0,0,20,2,14,1,17,0,0,0,0,0,0,0,0,89,0,1,0,0,3,2,1,1,1,4,0,0;"
     "0,1,0,2,1,2,0,0,20,0,0,0,0,0,0,0,0,0,0,0,0,9,3,11,0,0,3,2,1,1,1,7,0,0;"
@@ -66,6 +80,7 @@ static const char *const s_defaultPages =
     "0,3,1,0,1,2,0,0,20,2,0,1,17,0,0,0,0,0,0,0,0,89,0,1,0,0,3,2,1,1,13,1,0,0;"
     "0,8,0,0,1,2,0,0,20,0,0,0,17,0,0,0,0,0,0,0,0,9,2,5,0,0,3,2,1,1,4,1,0,0"
     "/1,2,3,19,0,0,0,0";
+#endif
 
 void FaceConfig::defaults( Pages &pages )
 {
@@ -115,7 +130,11 @@ static const int s_wideDigitHeight = 79;
 // The Sun's dot reaches this far beyond its orbit.
 static const float s_sunDot = 9;
 // The Half arcs' wide clock goes below the horizon, between these centre lines.
-static const int s_lowestCentre = 470;
+static const int s_lowestCentre = Screen::Height - 32;
+// Without the wide layout: the clock between the horizon and the bottom slots, and its dial.
+static const int s_halfClockY = FaceConfig::HorizonY + ( Screen::Landscape ? 70 : 78 );
+static const int s_halfDialRadius = Screen::Landscape ? 58 : 70;
+static const float s_smallestDial = Screen::Landscape ? 120 : 140;
 
 FaceConfig::ClockPlace FaceConfig::clockPlace( const Page &page )
 {
@@ -125,21 +144,24 @@ FaceConfig::ClockPlace FaceConfig::clockPlace( const Page &page )
     if ( page.layout == FullArcs ) {
         // As the Moon's orbit is the hands' scale, they reach closer to it.
         const float dial = moonOrbitScale( page ) ? 108.0f : 100.0f;
+        const float free = ( FaceFit::freeRadius( page, CentreX, ClockY ) - s_sunDot ) / 150;
         if ( !grow ) {
-            return { 251, 64, static_cast<int>( dial ), 1, 251, MediumDigits };
+            // The turned screen is too low for the full orbits between inner texts.
+            const float narrow = Screen::Landscape ? std::fmin( 1.0f, free ) : 1.0f;
+            return { ClockY, 64, static_cast<int>( dial * narrow ), narrow, ClockY, MediumDigits };
         }
-        const float scale = std::fmax( 1.0f, ( FaceFit::freeRadius( page, CentreX, 251 ) - s_sunDot ) / 150 );
-        return { 251, s_wideDigitHeight, static_cast<int>( std::lround( dial * scale ) ), scale, 251, WideDigits };
+        const float scale = std::fmax( 1.0f, free );
+        return { ClockY, s_wideDigitHeight, static_cast<int>( std::lround( dial * scale ) ), scale, ClockY, WideDigits };
     }
     if ( page.layout == HalfArcs ) {
         if ( !grow ) {
-            return { 310, 64, 70, 1, 232, MediumDigits };
+            return { s_halfClockY, 64, s_halfDialRadius, 1, HorizonY, MediumDigits };
         }
-        const int horizon = 232;
+        const int horizon = HorizonY;
         const float scale = std::fmax( 1.0f, ( FaceFit::freeRadius( page, CentreX, horizon ) - s_sunDot ) / 150 );
         // The analog dial: the largest below the horizon.
-        int dialY = 310;
-        float dialRadius = 70;
+        int dialY = s_halfClockY;
+        float dialRadius = s_halfDialRadius;
         for ( int y = horizon + FaceFit::Margin; y <= s_lowestCentre; ++y ) {
             const float r = std::fmin( FaceFit::freeRadius( page, CentreX, y ), static_cast<float>( y - horizon - FaceFit::Margin ) );
             if ( r > dialRadius ) {
@@ -163,23 +185,23 @@ FaceConfig::ClockPlace FaceConfig::clockPlace( const Page &page )
             }
         }
         const bool digitsFit = first >= 0;
-        const int digitsY = digitsFit ? ( first + last ) / 2 : 310;
+        const int digitsY = digitsFit ? ( first + last ) / 2 : s_halfClockY;
         const bool analog = page.clock == AnalogClock;
         return { analog ? dialY : digitsY, digitsFit ? 122 : 64, static_cast<int>( dialRadius ), scale, horizon,
                  static_cast<uint8_t>( digitsFit ? LargeDigits : MediumDigits ) };
     }
-    const int radius = static_cast<int>( std::fmax( 140.0f, FaceFit::freeRadius( page, CentreX, 251 ) ) );
+    const int radius = static_cast<int>( std::fmax( s_smallestDial, FaceFit::freeRadius( page, CentreX, ClockY ) ) );
     if ( page.layout == TwoLines && page.clock != AnalogClock ) {
         // 140 px digits: the largest that keep the margins with every slot in use.
-        return { 251, 140, radius, 1, 251, TwoLineDigits };
+        return { ClockY, 140, radius, 1, ClockY, TwoLineDigits };
     }
     if ( page.clock == SunDayFace ) {
         // The digits inside the Sun's orbit, as on Full arcs.
         const float reach = std::hypot( SevenSegment::timeWidth( s_wideDigitHeight ) / 2, s_wideDigitHeight / 2.0f );
         const bool large = reach + FaceFit::Margin <= sunOrbit( static_cast<float>( radius ) );
-        return { 251, large ? s_wideDigitHeight : 64, radius, 1, 251, static_cast<uint8_t>( large ? WideDigits : MediumDigits ) };
+        return { ClockY, large ? s_wideDigitHeight : 64, radius, 1, ClockY, static_cast<uint8_t>( large ? WideDigits : MediumDigits ) };
     }
-    return { 251, 122, radius, 1, 251, LargeDigits };
+    return { ClockY, 122, radius, 1, ClockY, LargeDigits };
 }
 
 // Every part needs a colour except the backgrounds, which take no grey (a large grey area
@@ -438,13 +460,15 @@ int FaceConfig::textWidth( const Page &page, int slot )
     // Measured on the panel with the 26 px font (16 px a character): 11 characters between the
     // gauges' ends at the edges; an inner slot keeps clear of a corner's icon or three letters
     // (13 characters), or reaches the gauges (20 characters).
+    // The turned screen has 92 px more between the corners.
+    const int extra = Screen::Width - 410;
     if ( slot == TopEdge || slot == BottomEdge ) {
-        return 176;
+        return 176 + extra;
     }
     if ( slot != TopInner && slot != BottomInner ) {
         return 0;
     }
     const int left = slot == TopInner ? TopLeft : BottomLeft;
     const int right = slot == TopInner ? TopRight : BottomRight;
-    return page.items[left] != NoCorner || page.items[right] != NoCorner ? 208 : 320;
+    return page.items[left] != NoCorner || page.items[right] != NoCorner ? 208 + extra : 320 + extra;
 }

@@ -1,4 +1,5 @@
 #include "Motion.h"
+#include "Screen.h"
 
 #include <cinttypes>
 #include <cstdlib>
@@ -257,6 +258,17 @@ esp_err_t Motion::armNoMotion( uint8_t ctrl2, uint8_t threshold, uint8_t window 
     return err;
 }
 
+// The sensor's axes follow the panel (+X to its top edge, +Y to its right edge); the turned
+// picture has its top at the panel's left edge and its right side at the panel's top.
+static void toPicture( int16_t mg[3] )
+{
+    if ( Screen::Landscape ) {
+        const int16_t x = mg[0];
+        mg[0] = static_cast<int16_t>( -mg[1] );
+        mg[1] = x;
+    }
+}
+
 esp_err_t Motion::readNoMotion( uint8_t &status1, int16_t mg[3] )
 {
     esp_err_t err = readRegisters( REG_STATUS1, &status1, 1 );
@@ -265,6 +277,7 @@ esp_err_t Motion::readNoMotion( uint8_t &status1, int16_t mg[3] )
     for ( int i = 0; i < 3; ++i ) {
         mg[i] = static_cast<int16_t>( static_cast<int16_t>( raw[2 * i] | raw[2 * i + 1] << 8 ) * 1000 / s_lsbPerG );
     }
+    toPicture( mg );
     return err;
 }
 
@@ -419,6 +432,7 @@ esp_err_t Motion::readLatest( int16_t mg[3] )
         const int16_t value = static_cast<int16_t>( data[2 * axis] | ( data[2 * axis + 1] << 8 ) );
         mg[axis] = static_cast<int16_t>( value * 1000 / s_lsbPerG );
     }
+    toPicture( mg );
     return ESP_OK;
 }
 
