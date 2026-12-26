@@ -83,7 +83,9 @@
     <div class="controls">
       <div class="note">
         <p id="where" class="where"></p>
+        <p id="faceText" class="face-text"></p>
         <p id="note"></p>
+        <button type="button" id="allPagesOpen" class="all-pages-open" hidden data-en="See all pages in a list" data-tr="Tüm sayfaları listede gör"></button>
       </div>
       <p class="views-hint" id="viewsHint" hidden></p>
       <div class="arrows">
@@ -106,6 +108,29 @@
          data-tr="Bu tarayıcı USB'ye erişemediği için kurulum yapamaz: bilgisayarda Chrome ya da Edge kullanın."></p>
    </div>
   </div>
+  <!-- Every page's parts in one table, the chosen one's picture beside it (preview.js, All pages). -->
+  <dialog id="allPagesDialog" class="all-pages">
+    <div class="heading">
+      <h3 data-en="All pages" data-tr="Tüm sayfalar"></h3>
+      <form method="dialog"><button type="submit" data-en="Close" data-tr="Kapat"></button></form>
+    </div>
+    <div class="all-pages-body">
+      <div class="all-pages-list" id="allPagesList" tabindex="-1"></div>
+      <div class="all-pages-shown">
+        <button type="button" id="allPagesPicture"><img alt=""></button>
+        <div>
+          <strong id="allPagesName"></strong>
+          <p id="allPagesView" class="hint"></p>
+          <button type="button" id="allPagesTry" data-en="Open on the watch" data-tr="Saatte aç"></button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+  <h3 data-en="Example faces" data-tr="Örnek yüzler"></h3>
+  <p class="hint" data-en="The watch comes with the eight default pages; each can be changed in the setup portal into one of these, or your own mix. Click one, or step through them all on the watch above."
+     data-tr="Saat sekiz varsayılan sayfayla gelir; her biri kurulum portalında bunlardan birine ya da kendi karışımınıza çevrilebilir. Birine tıklayın ya da yukarıdaki saatte hepsini sırayla gezin."></p>
+  <div class="anatomy-buttons" id="faceSets"></div>
+  <div class="face-strip" id="faceStrip"></div>
 </section>
 
 <section id="anatomy">
@@ -332,6 +357,7 @@ esptool --chip esp32s3 -p /dev/ttyACM0 write-flash 0x0 backup.bin</code></pre></
 </footer>
 <script src="views.js"></script>
 <script src="notes.js"></script>
+<script src="faces.js"></script>
 <script src="anatomy.js"></script>
 <script src="preview.js"></script>
 </body>

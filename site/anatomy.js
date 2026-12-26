@@ -91,41 +91,35 @@ const gaugeRows = [
    'Kullanılan bellek, işlemcinin ne kadar meşgul olduğu ya da 0 ile 80 °C arasında sıcaklığı; yükselince kırmızı. İşlemcinin uyuduğu bekleme yüzünde boş kalır.', 'v0.0.13'],
 ];
 
-const templateRows = [
-  ['face-large', 'Large', 'Büyük', 'A large clock and the text lines; no arcs.', 'Büyük bir saat ve yazı satırları; yay yok.'],
-  ['face-full-arcs', 'Full arcs', 'Tam yay', 'The Sun\'s and the Moon\'s orbits around a small clock: the part above the horizon is centred at the top and as long as their time above it; the body moves along as the day goes.',
-   'Güneş\'in ve Ay\'ın küçük bir saatin çevresindeki yörüngeleri: ufkun üstündeki kısım tepede ortalanır ve ufkun üstünde kaldıkları süre kadar uzundur; gök cismi gün ilerledikçe yol alır.'],
-  ['face-3', 'Half arcs', 'Yarım yay', 'Their paths over the horizon, rise on the left and set on the right (the other way south of the equator), a small clock below; the Milky Way band can be shown too.',
-   'Ufkun üstündeki yolları, solda doğuş, sağda batış (ekvatorun güneyinde tersi), altta küçük bir saat; Samanyolu kuşağı da gösterilebilir.'],
-  ['face-two-lines', 'Two lines', 'İki satır', 'The hours above the minutes in very large digits, and the text lines; an analog clock as on Large.',
-   'Saat dakikanın üstünde, çok büyük rakamlarla, ve yazı satırları; analog saat Büyük\'teki gibi.', 'v0.0.13'],
+// The clocks a face page can have: [name, text, the example faces (faces.js)].
+const clockGroups = [
+  [['Digital', 'Dijital'], ['Two fonts: JetBrains Mono, or digits of seven segments.', 'İki yazı tipi: JetBrains Mono ya da yedi parçalı rakamlar.'],
+   ['large', 'seven-segment', 'two-lines']],
+  [['Analog', 'Analog'],
+   ['A ready dial, or one from parts of your choice: six kinds of hands, the outer ring, the hours (lines, shapes, Latin, Arabic, Roman, hexadecimal or base-twelve numerals, zodiac signs or constellations), the colours and a background. Some examples:',
+    'Hazır bir kadran ya da seçtiğiniz parçalardan biri: altı çeşit akrep ve yelkovan, dış halka, saatler (çizgiler, şekiller, Latin, Arap, Roma, onaltılık ya da on ikilik rakamlar, burç simgeleri ya da takımyıldızlar), renkler ve zemin. Birkaç örnek:'],
+   ['0', '1'].concat(faceSets[2].shots)],
+  [['Time faces', 'Zaman yüzleri'], ['Other ways to see the time.', 'Zamanı görmenin başka yolları.'], faceSets[3].shots],
+  [['None', 'Yok'], ['No clock: for a face of the arcs and the texts alone.', 'Saat yok: yalnız yaylar ve yazılarla bir yüz için.'], []],
 ];
-const clockRows = [
-  ['face-large', 'Digital: JetBrains Mono', 'Dijital: JetBrains Mono', 'The watch\'s own font.', 'Saatin kendi yazı tipi.'],
-  ['face-seven-segment', 'Digital: seven segment', 'Dijital: yedi parça', 'Digits of seven segments, drawn by the watch.', 'Saatin çizdiği yedi parçalı rakamlar.'],
-  ['face-0', 'Analog', 'Analog', 'A dial with hands; a seconds hand on the active face if chosen.',
-   'Akrep ve yelkovanlı bir kadran; istenirse etkin yüzde saniye kolu.'],
-  ['face-dial-latin', 'Analog, composed', 'Analog, parçalı',
-   'The dial from parts of your choice: six kinds of hands, the outer ring, the hours (lines, shapes, Latin, Arabic, Roman, hexadecimal or base-twelve numerals, zodiac signs or constellations), the colours and a background.',
-   'Kadran seçtiğiniz parçalardan: altı çeşit akrep ve yelkovan, dış halka, saatler (çizgiler, şekiller, Latin, Arap, Roma, onaltılık ya da on ikilik rakamlar, burç simgeleri ya da takımyıldızlar), renkler ve zemin.', 'v0.0.13'],
-  ['face-division', 'Division of time', 'Zamanın bölünmesi', 'The hour opens into its minutes, the minute into its seconds.',
-   'Saat dakikalarına, dakika saniyelerine açılır.', 'v0.0.13'],
-  ['face-calendar', 'From the year to the second', 'Yıldan saniyeye', 'The year opens into the month, the day, the hour, the minute and the second.',
-   'Yıl; aya, güne, saate, dakikaya ve saniyeye açılır.', 'v0.0.13'],
-  ['face-hourglass', 'Hourglass', 'Kum saati', 'The glass runs an hour; the flames are the twelve hours.', 'Cam bir saatte boşalır; alevler on iki saattir.', 'v0.0.13'],
-  ['face-sand-star', 'Sand star', 'Kum yıldızı', '24 triangles fill from the bottom up, one an hour, from the sand in the middle.',
-   '24 üçgen aşağıdan yukarıya, her saat biri, ortadaki kumdan dolar.', 'v0.0.13'],
-  ['face-spiral', 'Spiral', 'Sarmal', 'Past and coming hours on a spiral, each where a clock has it; the upright line is midnight. The seconds are a comet.',
-   'Geçen ve gelecek saatler bir sarmalda, her biri saatteki yerinde; dik çizgi gece yarısıdır. Saniye bir kuyruklu yıldızdır.', 'v0.0.13'],
-  ['face-tower', 'Tower stairs', 'Kule merdiveni', 'A stair of twelve hours seen from above; a torch is lit each minute. The seconds are a comet.',
-   'On iki saatlik merdivenin yukarıdan görünüşü; her dakika bir meşale yanar. Saniye bir kuyruklu yıldızdır.', 'v0.0.13'],
-  ['face-day-dial', '24-hour dial', '24 saat kadranı', 'One hand a day, noon at the top, day and night as a band; an outer ring for ezani, Italian or Japanese hours.',
-   'Günde bir tur atan tek ibre; öğle üstte, gündüz ve gece bir kuşak; dış halkada ezani, İtalyan ya da Japon saatleri.', 'v0.0.13'],
-  ['face-sundial', 'Sundial and star clock', 'Güneş ve yıldız saati', 'By day a sundial with the solar time; at night the stars around the pole show the time.',
-   'Gündüz güneş zamanını gösteren güneş saati; gece kutup çevresindeki yıldızlar saati gösterir.', 'v0.0.13'],
-  ['face-sun-day', 'The Sun\'s day', 'Güneş\'in günü', 'The Sun on its orbit of 24 hours, highest at the top; the bright part is the day at your place. Inside: the time in digits, or the Earth seen from above the north pole.',
-   'Güneş 24 saatlik yörüngesinde, en yüksek anı tepede; parlak kısım bulunduğunuz yerin gündüzüdür. Ortada dijital saat ya da kuzey kutbunun üstünden görünen Dünya.', 'v0.0.13'],
-  [null, 'None', 'Yok', 'No clock: for a face of the arcs and the texts alone.', 'Saat yok: yalnız yaylar ve yazılarla bir yüz için.'],
+const arcGroups = [
+  [['Full arcs', 'Tam yay'],
+   ['The Sun\'s and the Moon\'s orbits around the clock: the part above the horizon is centred at the top and as long as their time above it; the body moves along as the day goes.',
+    'Güneş\'in ve Ay\'ın saatin çevresindeki yörüngeleri: ufkun üstündeki kısım tepede ortalanır ve ufkun üstünde kaldıkları süre kadar uzundur; gök cismi gün ilerledikçe yol alır.'],
+   ['0', 'full-arcs', 'tide']],
+  [['Half arcs', 'Yarım yay'],
+   ['Their paths over the horizon, rise on the left and set on the right (the other way south of the equator), a small clock below; the Milky Way band can be shown too.',
+    'Ufkun üstündeki yolları, solda doğuş, sağda batış (ekvatorun güneyinde tersi), altta küçük bir saat; Samanyolu kuşağı da gösterilebilir.'],
+   ['3', 'cycle']],
+  [['Without arcs', 'Yaysız'],
+   ['Two more templates leave the arcs out: Large has one large clock of any kind, Two lines the hours above the minutes.',
+    'İki şablonda yay yoktur: Büyük, her çeşitten tek bir büyük saat taşır; İki satır saati dakikanın üstüne yazar.'],
+   ['large', '1', 'two-lines']],
+];
+// The planets as the faces draw them (main/FacePage.cpp): [name, colour, radius in pixels].
+const planetDots = [
+  [['Jupiter', 'Jüpiter'], '#e1be8c', 5], [['Venus', 'Venüs'], '#f0e1aa', 4], [['Saturn, with its ring', 'Satürn, halkasıyla'], '#dcbe6e', 4],
+  [['Mercury', 'Merkür'], '#aaaaaa', 3], [['Mars', 'Mars'], '#e65a3c', 3], [['Uranus', 'Uranüs'], '#96d7e1', 2], [['Neptune', 'Neptün'], '#8c78ff', 2],
 ];
 
 const anatomyText = {
@@ -136,8 +130,8 @@ const anatomyText = {
   texts: ['Four text lines (top edge, top, bottom, bottom edge) take any of these; each can be shown on the always-on face too. A text longer than its line is cut to whole characters; a tap opens its page.',
           'Dört yazı satırı (üst kenar, üst, alt, alt kenar) bunlardan birini alır; her biri bekleme yüzünde de gösterilebilir. Satırına sığmayan yazı tam harflerle kısaltılır; dokununca ilgili sayfa açılır.'],
   clock: ['The clock of each face page; a tap on it opens the world clock.', 'Her yüz sayfasının saati; dokununca dünya saati açılır.'],
-  sunArc: ['The Sun and the Moon move along their arcs as the day goes, on the two arc templates. A tap on the Sun or the Moon opens its page. The templates:',
-           'Güneş ve Ay, iki yay şablonunda gün ilerledikçe yaylarında yol alır. Güneş\'e ya da Ay\'a dokununca sayfası açılır. Şablonlar:'],
+  sunArc: ['The Sun and the Moon move along their arcs as the day goes, on the two arc templates. A tap on the Sun or the Moon opens its page.',
+           'Güneş ve Ay, iki yay şablonunda gün ilerledikçe yaylarında yol alır. Güneş\'e ya da Ay\'a dokununca sayfası açılır.'],
   planets: ['On the arc templates (the "Planets" box of a face page) the seven planets sit between the Sun\'s and the Moon\'s arcs, by how far along their way from rise to set they are; the Full arcs show them below the horizon too, dim. A tap on the ring between the arcs opens the planets\' sky.',
             'Yay şablonlarında (yüz sayfasının "Gezegenler" kutusu) yedi gezegen, Güneş\'in ve Ay\'ın yayları arasında, doğuştan batışa yollarının ne kadarını aldıklarına göre durur; Tam yay onları ufkun altında da sönük gösterir. Yaylar arasındaki halkaya dokununca gezegenlerin gökyüzü açılır.'],
 };
@@ -159,13 +153,58 @@ function iconPicture(id) {
   return box;
 }
 
-function thumbnail(shot) {
-  const img = document.createElement('img');
-  img.className = 'thumb';
-  img.alt = '';
-  if (shot) img.src = 'screenshots/' + language + '/' + shot + '.png';
-  else img.style.visibility = 'hidden';
-  return img;
+// Pictures of example faces side by side; a click puts one on the preview's watch.
+function faceCards(shots) {
+  const box = document.createElement('div');
+  box.className = 'cards';
+  shots.forEach((shot) => {
+    const face = faces[shot];
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'card';
+    const img = document.createElement('img');
+    img.alt = '';
+    img.loading = 'lazy';
+    img.src = 'screenshots/' + language + '/face-' + shot + '.png';
+    const name = document.createElement('strong');
+    name.append(named(L2(face.name), face.since));
+    const text = document.createElement('span');
+    text.textContent = L2(face.text);
+    card.append(img, name, text);
+    card.addEventListener('click', () => { showFace(shot); document.getElementById('preview').scrollIntoView({ behavior: 'smooth' }); });
+    box.appendChild(card);
+  });
+  return box;
+}
+
+function drawGroups(box, groups) {
+  groups.forEach(([name, text, shots]) => {
+    const h = document.createElement('h3');
+    h.textContent = L2(name);
+    box.append(h, paragraph(L2(text)), faceCards(shots));
+  });
+}
+
+// The planets' part of a face enlarged, and what each dot is.
+function planetKey() {
+  const box = document.createElement('div');
+  box.className = 'planet-key';
+  const zoom = document.createElement('div');
+  zoom.className = 'planet-zoom';
+  zoom.style.backgroundImage = 'url(screenshots/' + language + '/face-0.png)';
+  const list = document.createElement('ul');
+  planetDots.forEach(([name, colour, radius]) => {
+    const row = document.createElement('li');
+    const dot = document.createElement('i');
+    dot.style.background = colour;
+    dot.style.width = dot.style.height = (radius * 4) + 'px';
+    const place = document.createElement('span');
+    place.appendChild(dot);
+    row.append(place, L2(name));
+    list.appendChild(row);
+  });
+  box.append(zoom, list);
+  return box;
 }
 
 // A table of rows; each row is a list of cells (text or an element).
@@ -220,9 +259,11 @@ function drawAnatomyTable() {
   } else if (id === 'texts') {
     box.appendChild(tableOf([item, example], textItems.map((r) => [named(r[tr ? 1 : 0], r[4]), r[tr ? 3 : 2]])));
   } else if (id === 'clock') {
-    box.appendChild(tableOf(['', item, what], clockRows.map((r) => [thumbnail(r[0]), r[tr ? 2 : 1], r[tr ? 4 : 3]])));
+    drawGroups(box, clockGroups);
   } else if (id === 'sunArc') {
-    box.appendChild(tableOf(['', tr ? 'Şablon' : 'Template', what], templateRows.map((r) => [thumbnail(r[0]), named(r[tr ? 2 : 1], r[5]), r[tr ? 4 : 3]])));
+    drawGroups(box, arcGroups);
+  } else if (id === 'planets') {
+    box.append(planetKey(), faceCards(['0', 'full-arcs', '3', 'tide']));
   }
 }
 

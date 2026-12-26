@@ -98,12 +98,16 @@ const pages = [
     ['53-planet-hours', 'Planetary hours', 'Gezegen saatleri', 'v0.0.13'], ['54-old-hours', 'Old hours', 'Eski saatler', 'v0.0.13'],
     ['55-folk', 'Folk calendar', 'Halk takvimi', 'v0.0.13']] },
 ];
-const FACE_PAGES = 8;
 const W = 410;
 const H = 502;
+// `face` counts through the examples of all sets (faces.js): more than the watch's eight pages, so that a
+// visitor sees everything a page can be.
+const allFaces = faceSets.reduce((all, set) => all.concat(set.shots), []);
 const state = { tile: 0, face: 0, page: 0, part: 0, view: 0, aod: false, red: false };
 // The views of a part beyond its first (views.js, made by tools/make_site.sh): a tap steps them.
-function viewCount() { return (typeof partViews !== 'undefined' && partViews[pages[state.page].parts[state.part][0]]) || 1; }
+function faceShot() { return allFaces[state.face]; }
+function viewsOf(shot) { return (typeof partViews !== 'undefined' && partViews[shot]) || 1; }
+function viewCount() { return viewsOf(pages[state.page].parts[state.part][0]); }
 
 const screen = document.getElementById('screen');
 const track = document.getElementById('track');
@@ -300,32 +304,42 @@ function scrollList(top) {
 function draw(slide) {
   screen.classList.toggle('red', state.red);
   paintGauges();
-  paint(faceTile, (state.aod ? 'always-on-' : 'face-') + state.face, state.tile === 0 ? slide : 0);
+  paint(faceTile, (state.aod ? 'always-on-' : 'face-') + faceShot(), state.tile === 0 ? slide : 0);
   const shot = pages[state.page].parts[state.part][0];
   paint(pageTile, state.view > 0 ? shot + '-' + (state.view + 1) : shot, state.tile === 2 ? slide : 0);
   screen.classList.toggle('views', state.tile === 2 && viewCount() > 1);
   track.style.transform = 'translateX(' + (-state.tile * W) + 'px)';
   narrow();
-  const names = [['Watch face', 'Ön yüz'], ['Page list', 'Sayfa listesi']];
   let where = '';
+  const face = faces[faceShot()];
   if (state.tile === 0) {
-    where = (state.aod ? (language === 'tr' ? 'Bekleme yüzü ' : 'Always-on face ') : names[0][index()] + ' ') + (state.face + 1) + ' / ' + FACE_PAGES;
+    where = face.name[index()] + ' · ' + (state.aod ? (language === 'tr' ? 'bekleme yüzü ' : 'always-on face ') : '') + (state.face + 1) + ' / ' + allFaces.length;
   } else if (state.tile === 1) {
-    where = names[1][index()];
+    where = language === 'tr' ? 'Sayfa listesi' : 'Page list';
   } else {
     const page = pages[state.page];
     where = page.name[index()] + ': ' + page.parts[state.part][1 + index()];
   }
   document.getElementById('where').textContent = where;
-  const partMark = state.tile === 2 ? soonMark(pages[state.page].parts[state.part][3]) : null;
+  const partMark = soonMark(state.tile === 2 ? pages[state.page].parts[state.part][3] : state.tile === 0 ? face.since : null);
   if (partMark) document.getElementById('where').append(' ', partMark);
   const key = state.tile === 0 ? (state.aod ? 'always-on' : 'face') : state.tile === 1 ? 'launcher' : pages[state.page].parts[state.part][0];
   document.getElementById('note').textContent = notes[key] ? notes[key][index()] : '';
+  const faceText = document.getElementById('faceText');
+  faceText.hidden = state.tile !== 0;
+  faceText.textContent = face.text[index()];
+  drawStrip();
+  document.getElementById('allPagesOpen').hidden = state.tile !== 1;
   // Pages with more views than one: a click on the screen steps them.
   const hint = document.getElementById('viewsHint');
   hint.hidden = !(state.tile === 2 && viewCount() > 1);
   hint.textContent = (language === 'tr' ? 'Görünüm: ' : 'View: ') + (state.view + 1) + '/' + viewCount() + '\n'
     + (language === 'tr' ? 'Sıradakini görmek için ekrana tıklayın.' : 'Click the screen for the next one.');
+  if (state.tile === 0 && face.aod === false) {
+    hint.hidden = false;
+    hint.textContent = language === 'tr' ? 'Bu örneğin bekleme yüzünün resmi burada yok; saatte onun da bekleme yüzü vardır.'
+      : 'No picture of this example\'s always-on face here; on the watch it has one too.';
+  }
 }
 
 function move(direction) {
@@ -340,7 +354,7 @@ function move(direction) {
   } else if (direction === 'up' || direction === 'down') {
     const step = direction === 'up' ? 1 : -1;
     if (state.tile === 0) {
-      state.face = (state.face + step + FACE_PAGES) % FACE_PAGES;
+      state.face = (state.face + step + allFaces.length) % allFaces.length;
     } else if (state.tile === 2) {
       // Round the parts, back to the first after the last.
       const count = pages[state.page].parts.length;
@@ -365,10 +379,133 @@ function back() {
 
 function power() {
   // Active mode ends on the always-on face of the page shown; a press wakes it again.
-  state.aod = !state.aod;
+  state.aod = !state.aod && faces[faceShot()].aod !== false;
   state.tile = 0;
   draw();
 }
+
+// ---- The example faces below the watch ----
+
+function showFace(shot) {
+  state.face = allFaces.indexOf(shot);
+  state.tile = 0;
+  state.aod = false;
+  draw();
+}
+
+// The sets as buttons, and the pictures of the shown face's set; made again when that or the
+// language changes, otherwise only the mark moves.
+let stripKey = '';
+function drawStrip() {
+  const shown = faceSets.find((set) => set.shots.includes(faceShot()));
+  const sets = document.getElementById('faceSets');
+  const strip = document.getElementById('faceStrip');
+  const key = language + shown.name[0];
+  if (key !== stripKey) {
+    stripKey = key;
+    sets.innerHTML = '';
+    faceSets.forEach((set) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = set.name[index()] + ' (' + set.shots.length + ')';
+      b.classList.toggle('selected', set === shown);
+      b.addEventListener('click', () => showFace(set.shots[0]));
+      sets.appendChild(b);
+    });
+    strip.innerHTML = '';
+    shown.shots.forEach((shot) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.shot = shot;
+      const img = document.createElement('img');
+      img.alt = '';
+      img.src = 'screenshots/' + language + '/face-' + shot + '.png';
+      b.append(img, faces[shot].name[index()]);
+      b.addEventListener('click', () => showFace(shot));
+      strip.appendChild(b);
+    });
+  }
+  strip.querySelectorAll('button').forEach((b) => b.classList.toggle('selected', b.dataset.shot === faceShot()));
+}
+
+// ---- All pages: a window with every part in a table, to look through without the watch ----
+
+const listed = { page: 0, part: 0, view: 0 };
+
+function buildAllPages() {
+  const box = document.getElementById('allPagesList');
+  box.innerHTML = '';
+  pages.forEach((page, p) => {
+    const h = document.createElement('h4');
+    h.textContent = page.name[index()];
+    const table = document.createElement('table');
+    page.parts.forEach((part, i) => {
+      const row = table.insertRow();
+      row.dataset.place = p + '-' + i;
+      const img = document.createElement('img');
+      img.alt = '';
+      img.loading = 'lazy';
+      img.src = 'screenshots/' + language + '/' + part[0] + '.png';
+      row.insertCell().appendChild(img);
+      const text = row.insertCell();
+      const name = document.createElement('strong');
+      name.textContent = part[1 + index()];
+      const mark = soonMark(part[3]);
+      if (mark) name.append(' ', mark);
+      const note = document.createElement('p');
+      note.textContent = notes[part[0]] ? notes[part[0]][index()] : '';
+      text.append(name, note);
+      row.addEventListener('click', () => showListed(p, i, 0));
+    });
+    box.append(h, table);
+  });
+}
+
+function showListed(page, part, view) {
+  Object.assign(listed, { page, part, view });
+  const [shot, ...names] = pages[page].parts[part];
+  const count = viewsOf(shot);
+  document.querySelector('#allPagesPicture img').src = 'screenshots/' + language + '/' + shot + (view > 0 ? '-' + (view + 1) : '') + '.png';
+  document.getElementById('allPagesPicture').disabled = count === 1;
+  document.getElementById('allPagesName').textContent = pages[page].name[index()] + ': ' + names[index()];
+  document.getElementById('allPagesView').textContent = count === 1 ? '' : (language === 'tr' ? 'Görünüm: ' : 'View: ') + (view + 1) + '/' + count
+    + (language === 'tr' ? '. Sıradaki için resme tıklayın.' : '. Click the picture for the next one.');
+  document.querySelectorAll('#allPagesList tr').forEach((row) => {
+    const on = row.dataset.place === page + '-' + part;
+    row.classList.toggle('selected', on);
+    if (on) row.scrollIntoView({ block: 'nearest' });
+  });
+}
+
+function stepView(step) {
+  const count = viewsOf(pages[listed.page].parts[listed.part][0]);
+  showListed(listed.page, listed.part, (listed.view + step + count) % count);
+}
+
+// The arrow keys in the window: up and down the rows, sideways the views.
+function moveListed(key) {
+  if (key === 'ArrowLeft' || key === 'ArrowRight') {
+    stepView(key === 'ArrowRight' ? 1 : -1);
+    return;
+  }
+  const places = [];
+  pages.forEach((page, p) => page.parts.forEach((part, i) => places.push([p, i])));
+  const at = places.findIndex(([p, i]) => p === listed.page && i === listed.part) + (key === 'ArrowDown' ? 1 : -1);
+  if (places[at]) showListed(places[at][0], places[at][1], 0);
+}
+
+document.getElementById('allPagesOpen').addEventListener('click', () => {
+  buildAllPages();
+  document.getElementById('allPagesDialog').showModal();
+  document.getElementById('allPagesList').focus();
+  showListed(state.page, state.part, 0);
+});
+document.getElementById('allPagesPicture').addEventListener('click', () => stepView(1));
+document.getElementById('allPagesTry').addEventListener('click', () => {
+  Object.assign(state, { tile: 2, aod: false }, listed);
+  document.getElementById('allPagesDialog').close();
+  draw();
+});
 
 // ---- Input: a drag on the screen as on the watch ----
 
@@ -549,7 +686,12 @@ document.getElementById('red').addEventListener('click', (e) => {
 document.getElementById('language').addEventListener('click', () => { language = language === 'tr' ? 'en' : 'tr'; translate(); });
 document.addEventListener('keydown', (e) => {
   const keys = { ArrowLeft: 'right', ArrowRight: 'left', ArrowUp: 'down', ArrowDown: 'up' };
-  if (keys[e.key] && !e.target.closest('input')) { e.preventDefault(); move(keys[e.key]); }
+  if (!keys[e.key] || e.target.closest('input')) return;
+  const open = document.querySelector('dialog[open]');
+  if (open && open.id !== 'allPagesDialog') return;  // the arrows scroll the window
+  e.preventDefault();
+  if (open) moveListed(e.key);
+  else move(keys[e.key]);
 });
 window.addEventListener('resize', fit);
 fit();

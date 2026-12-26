@@ -55,3 +55,5 @@ full image; `make_site.sh` assembles `public/` (ignored); `tools/make_social_ima
 The site loads nothing from other hosts but the latest version's number (GitLab's, GitHub's on github.io). It is
 built from master, so a feature, part or face item newer than the latest release carries the version it comes with
 (`since`, e.g. `'v0.0.11'`): the site marks it "in the next version" until that release is out.
+`site/faces.js` lists the example faces with their pictures: a new face goes there, and the preview (which steps through
+all of them, not only the watch's eight pages) and the cards of "The watch face" show it.

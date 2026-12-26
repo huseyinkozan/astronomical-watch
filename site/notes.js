@@ -1,7 +1,7 @@
 // A note beside the preview for each screen it shows, by screenshot name: [English, Turkish].
 const notes = {
-  face: ['Swipe up or down for the next face page, sideways for the page list. A tap on an item opens its page: the Sun, the Moon, a corner, a text, the clock. Hold a finger on it for the brightness.',
-         'Sonraki yüz sayfası için yukarı ya da aşağı, sayfa listesi için yana kaydırın. Bir öğeye dokununca sayfası açılır: Güneş, Ay, bir köşe, bir yazı, saat. Parmağınızı basılı tutunca parlaklık ayarı gelir.'],
+  face: ['Swipe up or down for the next face (the watch holds eight of them), sideways for the page list. A tap on an item opens its page: the Sun, the Moon, a corner, a text, the clock. Hold a finger on it for the brightness.',
+         'Sonraki yüz için yukarı ya da aşağı (saatte sekizi bulunur), sayfa listesi için yana kaydırın. Bir öğeye dokununca sayfası açılır: Güneş, Ay, bir köşe, bir yazı, saat. Parmağınızı basılı tutunca parlaklık ayarı gelir.'],
   'always-on': ['The dim face shown while the watch sleeps, updated once a minute and moved a few pixels against burn-in. PWR wakes the watch; lying still for a while, it switches off.',
                 'Saat uyurken gösterilen sönük yüz; dakikada bir güncellenir, iz kalmasın diye birkaç piksel kayar. PWR saati uyandırır; bir süre hareketsiz kalırsa saat kapanır.'],
   launcher: ['Every page\'s parts in the order set in the setup portal. Click a row to open that page; drag or turn the mouse wheel for more rows. BOOT or the chevron on the left goes back.',

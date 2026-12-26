@@ -155,7 +155,26 @@ pre {
 .anatomy-table th, .anatomy-table td { text-align: left; vertical-align: middle; padding: 6px 10px; border-bottom: 1px solid var(--line); }
 .anatomy-table th { color: var(--dim); font-weight: normal; }
 .anatomy-table .icon { width: 52px; height: 52px; border-radius: 50%; background-color: #000; background-repeat: no-repeat; }
-.anatomy-table .thumb { width: 82px; height: 100px; border-radius: 22px; display: block; }
+/* Example faces: large cards in "The watch face", small ones below the preview. The corners are the
+   panel's: 120 px of 410 x 502. */
+.card img, .face-strip img { width: 100%; aspect-ratio: 410 / 502; border-radius: 29.3% / 23.9%; background: #000; display: block; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 44%), 1fr)); gap: 14px; margin: 12px 0 24px; }
+.card { display: flex; flex-direction: column; gap: 6px; padding: 10px 10px 12px; text-align: left; border-radius: 14px; }
+.card strong { margin-top: 4px; }
+.card > span { color: var(--dim); font-size: 0.88rem; line-height: 1.4; }
+.card:hover, .face-strip button:hover { border-color: var(--accent); }
+.face-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+.face-strip button { display: flex; flex-direction: column; gap: 6px; padding: 6px 6px 8px; font-size: 0.8rem; line-height: 1.25; }
+.note .face-text { margin-bottom: 8px; }
+.note .face-text + p { color: var(--dim); font-size: 0.92rem; }
+.planet-key { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 40px; margin: 12px 0 20px; }
+/* The ring between the arcs on face-0, 2.6 times as large. */
+.planet-zoom { width: 260px; height: 260px; border-radius: 20px; border: 1px solid var(--line); background-color: #000;
+               background-size: 1066px auto; background-position: -770px -330px; }
+.planet-key ul { list-style: none; padding: 0; margin: 0; }
+.planet-key li { display: flex; align-items: center; gap: 12px; }
+.planet-key li span { width: 20px; display: flex; justify-content: center; }
+.planet-key i { border-radius: 50%; }
 a { color: #8fb8ff; }
 footer { color: var(--dim); font-size: 0.9rem; padding-top: 24px; padding-bottom: 40px; }
 @media (max-width: 520px) {
@@ -229,3 +248,30 @@ main h3 { color: var(--accent); }
 /* "In the next version": an item the site shows before its release. */
 .soon { display: inline-block; font-size: 0.75em; line-height: 1.5; padding: 0 7px; border-radius: 7px; white-space: nowrap;
         background: #3a2a0c; border: 1px solid #6a4a12; color: #ffd590; vertical-align: middle; }
+/* All pages: the table on the left, the chosen page's picture on the right (above it on a phone). */
+.all-pages { width: min(980px, 94vw); max-width: none; height: min(860px, 90vh); max-height: none; }
+.all-pages[open] { display: flex; flex-direction: column; }
+.all-pages form { margin: 0; }
+.all-pages-body { display: flex; gap: 24px; flex: 1; min-height: 0; margin-top: 10px; }
+.all-pages-list { flex: 1; overflow-y: auto; outline: none; }
+.all-pages-list h4 { position: sticky; top: 0; margin: 0; padding: 8px 10px; background: var(--panel); color: var(--accent); }
+.all-pages-list table { border-collapse: collapse; width: 100%; margin-bottom: 14px; }
+.all-pages-list tr { cursor: pointer; scroll-margin-top: 44px; }
+.all-pages-list tr:hover { background: #1f1f25; }
+.all-pages-list tr.selected { background: #3a2a0c; }
+.all-pages-list td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.all-pages-list td:first-child { width: 92px; }
+.all-pages-list p { margin: 2px 0 0; color: var(--dim); font-size: 0.9rem; line-height: 1.4; }
+.all-pages-list img, .all-pages-shown img { width: 100%; aspect-ratio: 410 / 502; border-radius: 29.3% / 23.9%; background: #000; display: block; }
+.all-pages-shown { width: 340px; flex: none; }
+#allPagesPicture { display: block; width: 100%; padding: 10px; margin-bottom: 12px; border-radius: 32% / 27%; background: #1c1c20; }
+#allPagesPicture:disabled { cursor: default; border-color: var(--line); }
+.all-pages-shown p { margin: 4px 0 10px; min-height: 1.5em; }
+.all-pages-open { margin-top: 12px; border-color: var(--accent); color: var(--accent); }
+@media (max-width: 760px) {
+  .all-pages { padding: 12px 14px; }
+  .all-pages-body { flex-direction: column-reverse; gap: 10px; }
+  .all-pages-list { min-height: 0; }
+  .all-pages-shown { width: 100%; display: flex; gap: 14px; align-items: center; }
+  #allPagesPicture { width: 44%; flex: none; margin: 0; padding: 6px; }
+}
