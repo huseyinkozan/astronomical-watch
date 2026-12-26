@@ -126,6 +126,7 @@ FaceTap::Target FaceTap::textTarget( int item )
     case FaceConfig::WeekdayText:
     case FaceConfig::DayOfMonthText:
     case FaceConfig::MonthText:
+    case FaceConfig::PlanetOfDay:
         return GregorianPart;
     case FaceConfig::HijriDate:
     case FaceConfig::HijriDayText:
@@ -149,6 +150,7 @@ FaceTap::Target FaceTap::textTarget( int item )
     case FaceConfig::Seconds:
     case FaceConfig::HourText:
     case FaceConfig::MinuteText:
+    case FaceConfig::PlanetOfHour:
         return TimePart;
     case FaceConfig::EmergencyText:
         return EmergencyPart;

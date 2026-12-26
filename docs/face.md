@@ -115,6 +115,10 @@ Tower, 24-hour dial, Sun and star clock, the Sun's day. What is past is filled, 
   out, and so are Japanese hours without room (short nights at high latitudes).
 - The text item "The dial's time" (`FaceConfig::DialTime`) gives the time in the face's own count: solar, sidereal, ezani, Italian,
   or the Japanese hour's animal. Its names are short, as the bottom edge holds eleven characters.
+- The text items "Planet of the hour" and "Planet of the weekday" (`Corners::planetOfHour`, `planetOfDay`) follow the ancient
+  astronomers' seven planets, Saturn, Jupiter, Mars, the Sun, Venus, Mercury, the Moon: twelve hours from sunrise to sunset and
+  twelve to the next sunrise, each with the next planet; the first hour's planet gives the weekday its name. The weekday
+  changes at midnight as everywhere on the watch, the planetary hours count from sunrise. Too long for its slot: the name alone.
 - The animals of the Japanese hours are the only CJK glyphs in the firmware (`tools/fonts/NotoSansCJK-Animals.otf`, a subset).
 
 ## Taps, and the always-on face

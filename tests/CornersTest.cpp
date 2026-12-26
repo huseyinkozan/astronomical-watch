@@ -353,6 +353,37 @@ int main()
         }
     }
 
+    // The planetary hours: the weekday's planet rules the first hour after sunrise, and the planets in
+    // turn make the next sunrise's the next weekday's; the hours before sunrise are the day before's.
+    for ( int d = 0; d < 7; ++d ) {
+        const int date = dayNumber( 2026, 6, 21 ) + d;
+        const Sky::Day s = Sky::computeDay( date, offsetMinutes, istanbul, Hijri::Diyanet );
+        const Corners::Input in = Corners::fromSky( s );
+        const int64_t rise = s.sun.riseSet.rising.time;
+        const int64_t set = s.sun.riseSet.setting.time;
+        const int weekday = ( 6 + d ) % 7;  // 21 June is a Sunday
+        const int64_t ahead = offsetMinutes * 60;
+        const int today = Corners::planetOfDay( weekday );
+        const int yesterday = Corners::planetOfDay( ( weekday + 6 ) % 7 );
+        const int64_t length = ( set - rise ) / 12;
+        const int64_t times[5] = { rise + 60, rise + length + 60, set - 60, set + 60, rise - 60 };
+        const int planets[5] = { today, today % 7 + 1, ( today - 1 + 11 ) % 7 + 1, ( today - 1 + 12 ) % 7 + 1, ( yesterday - 1 + 23 ) % 7 + 1 };
+        for ( int i = 0; i < 5; ++i ) {
+            ++s_checks;
+            const int planet = Corners::planetOfHour( in, times[i], times[i] + ahead );
+            if ( planet != planets[i] ) {
+                ++s_failures;
+                printf( "FAIL planetary hour, day %d, %d: %d, expected %d\n", d, i, planet, planets[i] );
+            }
+        }
+    }
+    ++s_checks;
+    if ( Corners::planetOfDay( 0 ) != Corners::Moon || Corners::planetOfDay( 5 ) != Corners::Saturn || Corners::planetOfDay( 6 ) != Corners::Sun ||
+         Corners::planetOfHour( {}, 0, 0 ) != Corners::UnknownPlanet ) {
+        ++s_failures;
+        printf( "FAIL the weekdays' planets\n" );
+    }
+
     // An orbit's places over the horizon: from the rise clockwise to the set, also through 360.
     {
         Corners::ArcPlace orbit = {};

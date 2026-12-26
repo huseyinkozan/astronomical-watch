@@ -61,6 +61,21 @@ static void timeLeft( const char *name, int64_t seconds, int maxCharacters, char
     nameAndValue( name, value, maxCharacters, out, size );
 }
 
+// `format` with the name of the Corners::Planet, the name alone when that is longer than
+// `maxCharacters`; empty when unknown.
+static void planet( Language::Text format, int planet, int maxCharacters, char *out, int size )
+{
+    static const Language::Text names[7] = { Language::PlanetSaturn, Language::PlanetJupiter, Language::PlanetMars, Language::Sun,
+                                             Language::PlanetVenus, Language::PlanetMercury, Language::Moon };
+    if ( planet >= Corners::Saturn && planet <= Corners::Moon ) {
+        const char *name = Language::text( names[planet - 1] );
+        snprintf( out, size, Language::text( format ), name );
+        if ( out[FaceText::fit( out, 1, maxCharacters )] != '\0' ) {
+            snprintf( out, size, "%s", name );
+        }
+    }
+}
+
 // Today's Hijri date from the table; after midnight the next day while the month certainly
 // lasts (every month has at least 29 days). Past the 29th the day is the 30th or the 1st, which
 // only the next sky day tells: `day` 0, shown as an "O" like the new Moon, with the old month.
@@ -217,6 +232,16 @@ void FaceText::text( FaceConfig::TextItem item, int parameter, const Inputs &in,
                 nameAndValue( name, value + 1, maxCharacters, out, size );
             }
         }
+        break;
+    case FaceConfig::PlanetOfHour:
+        if ( in.corners != nullptr && in.skyValid ) {
+            const int64_t local = static_cast<int64_t>( Dates::dayNumber( in.year, in.month, in.day ) ) * 86400 + in.hour * 3600 +
+                                  in.minute * 60 + in.second;
+            planet( Language::PlanetHourFmt, Corners::planetOfHour( *in.corners, in.now, local ), maxCharacters, out, size );
+        }
+        break;
+    case FaceConfig::PlanetOfDay:
+        planet( Language::PlanetDayFmt, Corners::planetOfDay( in.weekday ), maxCharacters, out, size );
         break;
     case FaceConfig::SunAltitude:
         altitude( in.altitudesValid && in.skyValid, in.sunAltitude, out, size );

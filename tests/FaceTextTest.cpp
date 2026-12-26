@@ -173,6 +173,20 @@ int main()
     checkText( "no sky: sun event empty", text, "" );
     FaceText::text( FaceConfig::SunAltitude, 0, noSky, text, sizeof( text ) );
     checkText( "no sky: altitude empty", text, "" );
+    // The planets of the hour and the weekday: Sunday 19:19, the 11th hour after sunrise.
+    const Corners::Input sun = Corners::fromSky( sky );
+    FaceText::Inputs planets = in;
+    FaceText::text( FaceConfig::PlanetOfHour, 0, planets, text, sizeof( text ) );
+    checkText( "planet of the hour: not without the Sun's times", text, "" );
+    planets.corners = &sun;
+    FaceText::text( FaceConfig::PlanetOfHour, 0, planets, text, sizeof( text ) );
+    checkText( "planet of the hour", text, "Hour: Moon" );
+    FaceText::text( FaceConfig::PlanetOfDay, 0, planets, text, sizeof( text ) );
+    checkText( "planet of the weekday", text, "Day: Sun" );
+    FaceText::text( FaceConfig::PlanetOfHour, 0, planets, text, sizeof( text ), 10 );
+    checkText( "planet of the hour: just fits", text, "Hour: Moon" );
+    FaceText::text( FaceConfig::PlanetOfHour, 0, planets, text, sizeof( text ), 9 );
+    checkText( "planet of the hour: the name alone", text, "Moon" );
     FaceText::Inputs dial = in;
     FaceText::text( FaceConfig::DialTime, 0, dial, text, sizeof( text ) );
     checkText( "the dial's time: none", text, "" );

@@ -199,6 +199,8 @@ public:
         MinuteText,
         EmergencyText,  // the emergency card's blood type (red; a tap opens the card)
         DialTime,       // the time in the page's own count (TimeFaces::dialTime)
+        PlanetOfHour,   // Corners::planetOfHour
+        PlanetOfDay,    // of the weekday: Monday the Moon, Tuesday Mars, ...
         TextItemCount
     };
 

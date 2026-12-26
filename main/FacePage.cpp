@@ -395,6 +395,7 @@ void FacePage::update( const FaceText::Inputs &inputs )
     TimeFaces::dialTime( m_page, dial, dialText, sizeof( dialText ) );
     FaceText::Inputs shown = inputs;
     shown.dialText = dialText;
+    shown.corners = &m_corners;
 
     char text[64];
     const int advance = lv_font_get_glyph_width( &jetbrains_mono_26, 'M', 0 );

@@ -338,6 +338,27 @@ bool Corners::night( const Input &input, int64_t now )
     return input.sun.alwaysDown;
 }
 
+Corners::Planet Corners::planetOfDay( int weekday )
+{
+    static const Planet planets[7] = { Moon, Mars, Mercury, Jupiter, Venus, Saturn, Sun };
+    return weekday >= 0 && weekday < 7 ? planets[weekday] : UnknownPlanet;
+}
+
+Corners::Planet Corners::planetOfHour( const Input &input, int64_t now, int64_t local )
+{
+    Pass sun = {};
+    if ( !input.valid || !pass( input.sun, now, sun ) ) {
+        return UnknownPlanet;
+    }
+    const int64_t start = sun.up ? sun.upStart : sun.upEnd;
+    const int64_t end = sun.up ? sun.upEnd : sun.downEnd;
+    const int hour = ( sun.up ? 0 : 12 ) + static_cast<int>( ( now - start ) * 12 / ( end - start ) );
+    // The planetary day begins at sunrise.
+    const int64_t sunrise = sun.upStart + local - now;
+    const int first = planetOfDay( Dates::weekday( static_cast<int>( sunrise / s_dayS ) ) );
+    return static_cast<Planet>( ( first - 1 + hour ) % 7 + 1 );
+}
+
 bool Corners::dark( const Input &input, int64_t now )
 {
     bool up = false;

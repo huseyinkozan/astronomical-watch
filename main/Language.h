@@ -557,6 +557,8 @@ public:
         Italian,
         StarTime,
         SetLocation,
+        PlanetHourFmt,  // "Hour: %s", a planet
+        PlanetDayFmt,
         TextCount
     };
 

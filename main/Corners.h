@@ -168,6 +168,25 @@ public:
     // corners show; false without the sky.
     static bool night( const Input &input, int64_t now );
 
+    // The planets of the ancient astronomers in their order, the slowest first.
+    enum Planet
+    {
+        UnknownPlanet,
+        Saturn,
+        Jupiter,
+        Mars,
+        Sun,
+        Venus,
+        Mercury,
+        Moon
+    };
+    // The weekday's planet (0 Monday).
+    static Planet planetOfDay( int weekday );
+    // The planetary hour's: twelve hours from sunrise to sunset and twelve to the next sunrise, the
+    // planets in turn; the first hour's is the day's own, so the weekdays got their names. Unknown
+    // without a rise and a set around `now`. `local`: the same moment on the watch's clock.
+    static Planet planetOfHour( const Input &input, int64_t now, int64_t local );
+
     // Whether the Sun is below -6 degrees at `now` (civil twilight over): the red night mode;
     // false without the sky and in light nights.
     static bool dark( const Input &input, int64_t now );

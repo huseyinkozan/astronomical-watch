@@ -769,6 +769,7 @@ const AlwaysOn::Face &AlwaysOn::layout( const Look &look, const Rtc::DateTime &t
     in.batteryPercent = batteryPercent;
     in.altitudesValid = look.skyValid;
     in.dialText = dialText;
+    in.corners = &look.corners;
     // The altitudes cost a few milliseconds each: only for a slot that shows them.
     if ( look.skyValid && usesItem( page, FaceConfig::SunAltitude, FaceConfig::SunAltitudeCorner ) ) {
         in.sunAltitude = Astronomy::sunPosition( utcNow, look.observer ).altitude;
