@@ -98,7 +98,7 @@ const pages = [
     ['53-planet-hours', 'Planetary hours', 'Gezegen saatleri', 'v0.0.13'], ['54-old-hours', 'Old hours', 'Eski saatler', 'v0.0.13'],
     ['55-folk', 'Folk calendar', 'Halk takvimi', 'v0.0.13']] },
 ];
-const FACE_PAGES = 5;
+const FACE_PAGES = 8;
 const W = 410;
 const H = 502;
 const state = { tile: 0, face: 0, page: 0, part: 0, view: 0, aod: false, red: false };

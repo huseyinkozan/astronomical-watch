@@ -6,10 +6,10 @@
 // on no default face: face-cycle is the second face page with it bottom left (tools/screenshot.py
 // with --send "G 1 6 18" --send "F 1").
 const iconSpots = {
-  moon: ['face-2', 66, 432],
-  weekday: ['face-2', 66, 70],
+  moon: ['face-3', 66, 432],
+  weekday: ['face-3', 66, 70],
   time: ['face-0', 344, 68],
-  wifi: ['face-2', 340, 432],
+  wifi: ['face-3', 340, 432],
   cycle: ['face-cycle', 64, 432, 62],
   // face-tide: the second face page with the tide's icon top left (the interval set by "Y 62 85").
   tide: ['face-tide', 66, 70],
@@ -92,17 +92,17 @@ const gaugeRows = [
 ];
 
 const templateRows = [
-  ['face-4', 'Large', 'Büyük', 'A large clock and the text lines; no arcs.', 'Büyük bir saat ve yazı satırları; yay yok.'],
-  ['face-1', 'Full arcs', 'Tam yay', 'The Sun\'s and the Moon\'s orbits around a small clock: the part above the horizon is centred at the top and as long as their time above it; the body moves along as the day goes.',
+  ['face-large', 'Large', 'Büyük', 'A large clock and the text lines; no arcs.', 'Büyük bir saat ve yazı satırları; yay yok.'],
+  ['face-full-arcs', 'Full arcs', 'Tam yay', 'The Sun\'s and the Moon\'s orbits around a small clock: the part above the horizon is centred at the top and as long as their time above it; the body moves along as the day goes.',
    'Güneş\'in ve Ay\'ın küçük bir saatin çevresindeki yörüngeleri: ufkun üstündeki kısım tepede ortalanır ve ufkun üstünde kaldıkları süre kadar uzundur; gök cismi gün ilerledikçe yol alır.'],
-  ['face-2', 'Half arcs', 'Yarım yay', 'Their paths over the horizon, rise on the left and set on the right (the other way south of the equator), a small clock below; the Milky Way band can be shown too.',
+  ['face-3', 'Half arcs', 'Yarım yay', 'Their paths over the horizon, rise on the left and set on the right (the other way south of the equator), a small clock below; the Milky Way band can be shown too.',
    'Ufkun üstündeki yolları, solda doğuş, sağda batış (ekvatorun güneyinde tersi), altta küçük bir saat; Samanyolu kuşağı da gösterilebilir.'],
   ['face-two-lines', 'Two lines', 'İki satır', 'The hours above the minutes in very large digits, and the text lines; an analog clock as on Large.',
    'Saat dakikanın üstünde, çok büyük rakamlarla, ve yazı satırları; analog saat Büyük\'teki gibi.', 'v0.0.13'],
 ];
 const clockRows = [
-  ['face-4', 'Digital: JetBrains Mono', 'Dijital: JetBrains Mono', 'The watch\'s own font.', 'Saatin kendi yazı tipi.'],
-  ['face-3', 'Digital: seven segment', 'Dijital: yedi parça', 'Digits of seven segments, drawn by the watch.', 'Saatin çizdiği yedi parçalı rakamlar.'],
+  ['face-large', 'Digital: JetBrains Mono', 'Dijital: JetBrains Mono', 'The watch\'s own font.', 'Saatin kendi yazı tipi.'],
+  ['face-seven-segment', 'Digital: seven segment', 'Dijital: yedi parça', 'Digits of seven segments, drawn by the watch.', 'Saatin çizdiği yedi parçalı rakamlar.'],
   ['face-0', 'Analog', 'Analog', 'A dial with hands; a seconds hand on the active face if chosen.',
    'Akrep ve yelkovanlı bir kadran; istenirse etkin yüzde saniye kolu.'],
   ['face-dial-latin', 'Analog, composed', 'Analog, parçalı',
@@ -244,7 +244,7 @@ function drawAnatomy() {
   el('path', { d: 'M0,0 L10,5 L0,10 z', fill: '#ffb040' }, marker);
   const clip = el('clipPath', { id: 'faceClip' }, defs);
   el('rect', { x: X0, y: Y0, width: 410, height: 502, rx: 120 }, clip);
-  el('image', { href: 'screenshots/' + language + '/face-0.png', x: X0, y: Y0, width: 410, height: 502, 'clip-path': 'url(#faceClip)' });
+  el('image', { href: 'screenshots/' + language + '/face-full-arcs.png', x: X0, y: Y0, width: 410, height: 502, 'clip-path': 'url(#faceClip)' });
   anatomyAreas.forEach((area) => {
     const side = area.side;
     const y = Y0 + area.y + 6;

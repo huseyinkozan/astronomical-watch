@@ -47,10 +47,10 @@ import serial
 
 
 # The always-on face of each default face page (FaceConfig::defaults): "A <page>" draws one.
-ALWAYS_ON_STYLES = 5
+ALWAYS_ON_STYLES = 8
 # The watch face page and its default face pages (FaceConfig::defaults): "F <page>" shows one.
 FACE_PAGE = 0
-FACE_STYLES = 5
+FACE_STYLES = 8
 # Parts that ask the main task for their values once they show (the Milky Way window): the first
 # picture only opens them, the second one, after the answer, is kept.
 ASK_ON_SHOW = {34}
