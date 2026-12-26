@@ -44,8 +44,8 @@ const textItems = [['Date, long', 'Tarih, uzun', 'Sunday 21 June', '21 Haziran P
   ['Hour (HH)', 'Saat (SS)', '19', '19'], ['Minute (MM)', 'Dakika (DD)', '19', '19'],
   ['Emergency info: the emergency card\'s blood type, in red; a tap opens the card', 'Acil bilgisi: acil durum kartındaki kan grubu, kırmızı; dokununca kart açılır', 'A Rh+', 'A Rh+'],
   ['The 24-hour dial\'s or the sun and star clock\'s own time', '24 saat kadranının ya da güneş ve yıldız saatinin kendi zamanı', 'Ezani 10:40', 'Ezani 10:40', 'v0.0.13'],
-  ['Planet of the hour, by the ancient order of the seven planets', 'Saatin gezegeni, yedi gezegenin eski sırasıyla', 'Hour: Moon', 'Saat: Ay', 'v0.0.13'],
-  ['Planet of the weekday', 'Haftanın gününün gezegeni', 'Day: Sun', 'Gün: Güneş', 'v0.0.13']];
+  ['Planet of the hour, by the ancient order of the seven planets', 'Saatin gezegeni, yedi gezegenin eski sırasıyla', 'H: Moon', 'S: Ay', 'v0.0.13'],
+  ['Planet of the weekday', 'Haftanın gününün gezegeni', 'D: Sun', 'G: Güneş', 'v0.0.13']];
 
 const cornerIcons = [
   ['moon', 'Moon phase', 'Ay evresi', 'The Moon as it looks now, lit on the side the Sun lights. A tap opens the Moon page.',
