@@ -105,6 +105,11 @@ Tower, 24-hour dial, Sun and star clock, the Sun's day. What is past is filled, 
 - The Sun's day: the Sun on its orbit of 24 hours, solar noon at the top as on Full arcs, the bright dots as long as the day; the
   page's digital clock stands inside (`FaceConfig::digits`), smaller when slots are in use; `NoDigits` leaves it out, on this
   face only, as the digits draw the eye away from the Sun.
+- `EarthPicture` puts the Earth there instead (`main/Earth.*`, `EarthMap.c` from `tools/make_earth_map.py`): seen from above the
+  north pole down to 60 S, the wearer's meridian upwards, so that the Sun really goes round it clockwise and stands above the
+  wearer's dot at solar noon; the lit half faces the Sun. The active page keeps it as an indexed picture of 12 KB, only while
+  that page is built, made again once a minute (61 ms in a development build). The always-on face draws the land alone, as single
+  green pixels, denser by day (73 ms in all).
 - The sand is drawn as grains of 2 x 2 px, four pixels in nine lit, for the battery and against shimmer; its level follows the area.
 - Without a valid time only "--:--" shows. Without a location the 24-hour dial has neither band nor outer ring, and the sun and
   star clock asks for it.

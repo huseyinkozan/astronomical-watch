@@ -123,8 +123,8 @@ const clockRows = [
    'Günde bir tur atan tek ibre; öğle üstte, gündüz ve gece bir kuşak; dış halkada ezani, İtalyan ya da Japon saatleri.', 'v0.0.13'],
   ['face-sundial', 'Sundial and star clock', 'Güneş ve yıldız saati', 'By day a sundial with the solar time; at night the stars around the pole show the time.',
    'Gündüz güneş zamanını gösteren güneş saati; gece kutup çevresindeki yıldızlar saati gösterir.', 'v0.0.13'],
-  ['face-sun-day', 'The Sun\'s day', 'Güneş\'in günü', 'The Sun on its orbit of 24 hours, highest at the top; the bright part is the day at your place. The time in digits inside.',
-   'Güneş 24 saatlik yörüngesinde, en yüksek anı tepede; parlak kısım bulunduğunuz yerin gündüzüdür. Ortada dijital saat.', 'v0.0.13'],
+  ['face-sun-day', 'The Sun\'s day', 'Güneş\'in günü', 'The Sun on its orbit of 24 hours, highest at the top; the bright part is the day at your place. Inside: the time in digits, or the Earth seen from above the north pole.',
+   'Güneş 24 saatlik yörüngesinde, en yüksek anı tepede; parlak kısım bulunduğunuz yerin gündüzüdür. Ortada dijital saat ya da kuzey kutbunun üstünden görünen Dünya.', 'v0.0.13'],
   [null, 'None', 'Yok', 'No clock: for a face of the arcs and the texts alone.', 'Saat yok: yalnız yaylar ve yazılarla bir yüz için.'],
 ];
 

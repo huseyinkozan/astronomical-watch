@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 #include "Styles.h"
@@ -12,6 +13,7 @@
 #include "AlarmIcons.h"
 #include "AnalogClock.h"
 #include "Constellations.h"
+#include "Earth.h"
 #include "MilkyWay.h"
 #include "Panel.h"
 #include "SevenSegment.h"
@@ -24,6 +26,15 @@ static const lv_color_t s_red = LV_COLOR_MAKE( 0xFF, 0x40, 0x30 );
 static const lv_color_t s_moonDark = LV_COLOR_MAKE( 0x30, 0x30, 0x38 );
 static const lv_color_t s_moonLit = LV_COLOR_MAKE( 0xE6, 0xE8, 0xF0 );
 static const uint32_t s_slideMs = 250;
+
+// The Earth's picture (drawEarth).
+static uint8_t *s_earth = nullptr;
+
+static void freeEarth()
+{
+    free( s_earth );
+    s_earth = nullptr;
+}
 
 
 // The arc templates (the mock-up's places, docs/superpowers/plans/2026-11-18-face-templates-phase3.md):
@@ -216,6 +227,9 @@ void FacePage::apply()
         lv_obj_set_size( m_segments, static_cast<int32_t>( std::ceil( SevenSegment::timeWidth( digitHeight ) ) ), place.digitHeight );
     }
     centreAt( m_segments, FaceConfig::CentreX, place.centreY );
+    if ( m_page.clock != FaceConfig::SunDayFace || m_page.digital != FaceConfig::EarthPicture ) {
+        freeEarth();
+    }
     // A time face may take the whole screen; its box has the same centre.
     const bool timeFace = FaceConfig::isTimeFace( m_page );
     const int dialSize = 2 * ( place.analogRadius + s_dialMargin );
@@ -895,6 +909,70 @@ static void drawBox( const DialTarget &target, const AnalogClock::Part &part, lv
     lv_draw_rect( target.layer, &rect, &box );
 }
 
+// The Earth's picture: two bits a pixel, made again when the Sun has moved, in RAM only while a page
+// shows it (about 12 KB).
+static AnalogClock::Part s_earthDrawn = {};
+static const int s_earthPalette = 16;  // bytes: four colours
+
+static void drawEarth( const DialTarget &target, const AnalogClock::Part &part )
+{
+    static const lv_color32_t s_colours[4] = { { 0, 0, 0, 0 }, { 255, 140, 60, 255 }, { 110, 190, 120, 255 }, { 0, 0, 0, 255 } };
+    const int size = 2 * part.radius + 1;
+    const int stride = ( size + 3 ) / 4;
+    const int bytes = s_earthPalette + stride * size;
+    if ( s_earth != nullptr && s_earthDrawn.radius != part.radius ) {
+        freeEarth();
+    }
+    const bool fresh = s_earth == nullptr;
+    if ( fresh ) {
+        s_earth = static_cast<uint8_t *>( malloc( bytes ) );
+        if ( s_earth == nullptr ) {
+            return;
+        }
+    }
+    if ( fresh || s_earthDrawn.from != part.from || s_earthDrawn.span != part.span || s_earthDrawn.thickness != part.thickness ) {
+        s_earthDrawn = part;
+        memcpy( s_earth, s_colours, s_earthPalette );
+        memset( s_earth + s_earthPalette, 0, bytes - s_earthPalette );
+        static Earth earth;
+        earth.set( part.radius, part.thickness / 10.0f, part.from / 360.0f, part.span / 10.0f );
+        for ( int y = 0; y < size; ++y ) {
+            uint8_t *row = s_earth + s_earthPalette + y * stride;
+            for ( int x = 0; x < size; ++x ) {
+                const Earth::Surface surface = earth.at( x - part.radius, y - part.radius );
+                // The sea and the night in the pattern of AnalogClock::Tiles.
+                const bool tile = x % 2 == 0 && y % 2 == 0;
+                int colour = 3;
+                if ( surface == Earth::Space ) {
+                    colour = 0;
+                } else if ( surface == Earth::DayLand || ( surface == Earth::NightLand && tile ) ) {
+                    colour = 2;
+                } else if ( surface == Earth::DaySea && tile ) {
+                    colour = 1;
+                }
+                row[x / 4] |= colour << ( 6 - x % 4 * 2 );
+            }
+        }
+    }
+    static lv_image_dsc_t s_picture;
+    s_picture = {};
+    s_picture.header.magic = LV_IMAGE_HEADER_MAGIC;
+    s_picture.header.cf = LV_COLOR_FORMAT_I2;
+    s_picture.header.w = size;
+    s_picture.header.h = size;
+    s_picture.header.stride = stride;
+    s_picture.data = s_earth;
+    s_picture.data_size = bytes;
+    const lv_area_t box = { target.cx - part.radius, target.cy - part.radius, target.cx + part.radius, target.cy + part.radius };
+    if ( !inClip( target.layer, box ) ) {
+        return;
+    }
+    lv_draw_image_dsc_t image;
+    lv_draw_image_dsc_init( &image );
+    image.src = &s_picture;
+    lv_draw_image( target.layer, &image, &box );
+}
+
 // AnalogClock::DrawPart.
 static void drawDialPart( void *context, const AnalogClock::Part &part )
 {
@@ -965,6 +1043,9 @@ static void drawDialPart( void *context, const AnalogClock::Part &part )
         drawInk( target.layer, s_animals[part.value], s_codes[part.value], &dial_26, x, y, colour );
         break;
     }
+    case AnalogClock::Globe:
+        drawEarth( target, part );
+        break;
     }
 }
 

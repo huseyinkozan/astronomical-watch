@@ -7,6 +7,7 @@
 #include "Astrolabe.h"
 #include "Astronomy.h"
 #include "Dates.h"
+#include "Earth.h"
 #include "Language.h"
 
 namespace
@@ -797,6 +798,27 @@ static void drawNocturnal( const Face &face )
 
 // ---- The Sun's day: its orbit of 24 hours, solar noon at the top. ----
 
+// The Earth below the Sun, with a dot at the wearer's place, on the meridian of solar noon.
+static void drawEarth( const Face &face, float sun )
+{
+    double declination = 0;
+    double equation = 0;
+    Astronomy::sunDeclinationAndEquation( face.in.now, declination, equation );
+    AnalogClock::Part globe = {};
+    globe.kind = AnalogClock::Globe;
+    globe.colour = Amount;
+    globe.radius = static_cast<int16_t>( FaceConfig::earthRadius( face.radius ) );
+    globe.thickness = static_cast<int16_t>( std::lround( face.in.longitude * 10 ) );
+    globe.from = static_cast<int16_t>( ( std::lround( sun * 360 ) % 360 + 360 ) % 360 );
+    globe.span = static_cast<int16_t>( std::lround( declination * 10 ) );
+    face.drawPart( face.context, globe );
+    drawCircle( face, { 0, 0 }, globe.radius + 1, 1, ToCome );
+    const float latitude = std::fmax( face.in.latitude, static_cast<float>( Earth::SouthEdge ) );
+    const Point place = at( 0, Earth::distance( globe.radius, latitude ) );
+    drawDisc( face, place, 6, Now, 255 );
+    drawDisc( face, place, 4, Now );
+}
+
 static void drawSunDay( const Face &face )
 {
     const TimeFaces::Input &in = face.in;
@@ -838,6 +860,9 @@ static void drawSunDay( const Face &face )
     }
     if ( !in.located ) {
         return;
+    }
+    if ( face.page.digital == FaceConfig::EarthPicture ) {
+        drawEarth( face, sun );
     }
     const Point p = at( sun, orbit );
     if ( !in.sunUp ) {
@@ -956,6 +981,8 @@ void TimeFaces::setSky( Input &input, const Corners::Input &corners, double lati
     input.located = true;
     input.south = latitude < 0;
     input.latitude = static_cast<float>( latitude );
+    input.longitude = static_cast<float>( longitude );
+    input.now = now;
     input.sunUp = !Corners::night( corners, now );
     input.solarSeconds = secondOfDay( now + std::lround( longitude * 240 ) + equationOfTime );
     double sidereal = std::fmod( Astronomy::greenwichSiderealTime( now ) + longitude, 360.0 );

@@ -97,7 +97,10 @@ public:
         BoxShape,     // from (x0, y0) to (x1, y1), filled or its outline `width` wide
         // A piece of the ring from `radius` inwards by `width`, clockwise from x1 degrees (0 at 12 o'clock)
         // over the lower 9 bits of y1; filled, or its outline as wide as y1's upper bits.
-        SectorShape
+        SectorShape,
+        // The Earth: `x1` the longitude upwards in tenths of a degree, `y1` the Sun's direction in degrees,
+        // `width` its declination in fifths of a degree from -25.6 on.
+        GlobeShape
     };
 
     struct Shape

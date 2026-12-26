@@ -27,6 +27,8 @@ public:
         bool located;
         bool south;
         float latitude;
+        float longitude;
+        int64_t now;  // Unix time
         bool sunUp;
         int solarSeconds;     // of the apparent solar day
         int siderealSeconds;  // of the local sidereal day

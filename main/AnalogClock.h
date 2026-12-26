@@ -24,7 +24,8 @@ public:
         Box,     // from (x0, y0) to (x1, y1), both in it
         Sector,  // a piece of a ring around (0, 0)
         Text,
-        Animal  // of the Japanese hours
+        Animal,  // of the Japanese hours
+        Globe    // the Earth (Earth.h) around (0, 0)
     };
     static const int MaxPoints = 24;
 
@@ -50,10 +51,10 @@ public:
         int16_t y0;
         int16_t x1;          // Line: the end
         int16_t y1;
-        int16_t radius;      // Disc, Circle; Figure: half its box; Sector: the outer radius
-        int16_t thickness;   // Sector: from the outer radius inwards
-        int16_t from;        // Sector: degrees clockwise from 12 o'clock, 0 to 359
-        int16_t span;        // Sector: 1 to 360
+        int16_t radius;      // Disc, Circle, Globe; Figure: half its box; Sector: the outer radius
+        int16_t thickness;   // Sector: from the outer radius inwards; Globe: the longitude upwards, tenths of a degree
+        int16_t from;        // Sector: degrees clockwise from 12 o'clock, 0 to 359; Globe: the Sun's direction so
+        int16_t span;        // Sector: 1 to 360; Globe: the Sun's declination, tenths of a degree
         char text[12];       // Text: size 1 any characters of the face's font, else digits and the colon
         int16_t pointCount;  // Polygon
         int16_t points[MaxPoints][2];

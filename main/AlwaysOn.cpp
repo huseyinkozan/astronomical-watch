@@ -10,6 +10,7 @@
 #include "AlarmIcons.h"
 #include "Constellations.h"
 #include "CornerTable.h"
+#include "Earth.h"
 #include "MilkyWay.h"
 #include "Dates.h"
 #include "FaceText.h"
@@ -451,6 +452,9 @@ static void addDialPart( void *context, const AnalogClock::Part &part )
         break;
     case AnalogClock::Animal:
         addCentred( face, aodAnimals[part.value], x, y, colour );
+        break;
+    case AnalogClock::Globe:
+        addShape( face, AlwaysOn::GlobeShape, AlwaysOn::Green, x, y, part.radius, part.span / 2 + 128, part.thickness, part.from );
         break;
     }
 }
@@ -1097,6 +1101,26 @@ static void drawShape( uint16_t *pixels, int bandTop, int rows, int left, int wi
     case AlwaysOn::SectorShape:
         drawSector( pixels, bandTop, rows, left, width, shape, x0, y0, grey, colour );
         break;
+    case AlwaysOn::GlobeShape: {
+        // The land alone: one pixel in four by day, one in sixteen by night.
+        const int r = shape.radius;
+        const int first = std::max( bandTop, y0 - r );
+        const int last = std::min( bandTop + rows - 1, y0 + r );
+        if ( first > last ) {
+            break;
+        }
+        static Earth earth;  // not on the main task's stack
+        earth.set( r, shape.x1 / 10.0f, shape.y1 / 360.0f, ( shape.width - 128 ) / 5.0f );
+        for ( int y = first + ( first & 1 ); y <= last; y += 2 ) {
+            for ( int x = ( x0 - r + 1 ) & ~1; x <= x0 + r; x += 2 ) {
+                const Earth::Surface surface = earth.at( x - x0, y - y0 );
+                if ( surface == Earth::DayLand || ( surface == Earth::NightLand && x % 4 == 0 && y % 4 == 0 ) ) {
+                    putPixel( pixels, bandTop, rows, left, width, x, y, colour );
+                }
+            }
+        }
+        break;
+    }
     case AlwaysOn::FigureShape: {
         const int r = shape.radius;
         if ( y0 + r + 4 < bandTop || y0 - r - 4 >= bandTop + rows ) {

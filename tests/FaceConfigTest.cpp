@@ -299,6 +299,8 @@ int main( int argc, char **argv )
         sun.pages[0].clock = FaceConfig::SunDayFace;
         FaceConfig::clamp( sun );
         check( "digits: the Sun's day may go without", sun.pages[0].digital == FaceConfig::NoDigits && FaceConfig::valid( sun ) );
+        sun.pages[0].digital = FaceConfig::EarthPicture;
+        check( "digits: the Earth in their place", FaceConfig::valid( sun ) && !FaceConfig::digits( sun.pages[0] ) );
     }
     check( "dial: the largest values are valid", FaceConfig::valid( dials ) );
     {

@@ -26,9 +26,12 @@ Mock-ups: `round2-rest.png`, `round2-sun.png` (`mock2.py`). These take the place
 - The analog dial gets hexadecimal hours (0 at the top, then 1 to 9, A, B) and the same with base 12's own digits for ten and
   eleven, ↊ and ↋ (Unicode 218A and 218B, Isaac Pitman's turned 2 and 3).
 - The Sun's day: the digits can be switched off, as they hide that the Sun is the hand.
-- Proposed, not decided: the Earth in the middle (`round3-earth.png`, `mock3.py`), seen from above the north pole with the wearer's
+- Or the Earth in the middle (the upper row of `round3-earth.png`, `mock3.py`), seen from above the north pole with the wearer's
   meridian upwards, so that the Sun really goes round it clockwise and stands above the wearer at solar noon; the lit half faces
-  the Sun. Upper row: the whole world down to 60 S; lower row: the northern half as a globe, and the first one always-on.
+  the Sun. The whole world down to 60 S, not the lower row's northern half as a globe. The always-on land is green, not the
+  mock-up's white, for the battery; sea and night are tiled against shimmer.
+- Corner gauges of the watch itself: memory in use, processor load, the chip's temperature.
+- Texts: the planet of the hour and the planet of the weekday, in the ancient order with the Sun and the Moon among them.
 
 ## Goals
 

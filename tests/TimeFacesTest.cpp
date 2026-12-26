@@ -11,6 +11,7 @@
 
 #include "Astronomy.h"
 #include "Dates.h"
+#include "Earth.h"
 #include "FaceFit.h"
 #include "Language.h"
 #include "SevenSegment.h"
@@ -534,6 +535,68 @@ static void sunDayTests()
     }
 }
 
+// The Earth in the Sun's day: land and sea where they are, the day where the Sun is up.
+static void earthTests()
+{
+    const int radius = 108;
+    const float turn = 2 * static_cast<float>( M_PI );
+    // Places at least 300 km inside their land or sea.
+    struct Place
+    {
+        float latitude;
+        float longitude;
+        bool land;
+    };
+    static const Place places[10] = { { 39, 33, true }, { 25, 10, true }, { 40, -100, true }, { -10, -55, true }, { -25, 134, true },
+                                      { 60, 100, true }, { 0, -30, false }, { 30, -45, false }, { 0, -150, false }, { -30, 80, false } };
+    bool surface = true;
+    bool light = true;
+    int days = 0;
+    for ( int up = -180; up < 180; up += 45 ) {
+        for ( int hour = 0; hour < 24; hour += 3 ) {
+            for ( int month = 3; month <= 12; month += 3 ) {
+                const int64_t now = utc( 2026, month, 21, hour, 10 );
+                const TimeFaces::Input input = skyInput( 41, static_cast<float>( up ), 0, now );
+                FaceConfig::Page page = facePage( FaceConfig::SunDayFace );
+                page.digital = FaceConfig::EarthPicture;
+                Parts parts;
+                TimeFaces::draw( page, 189, input, collect, &parts );
+                AnalogClock::Part globe = {};
+                for ( size_t i = 0; i < parts.size(); ++i ) {
+                    globe = parts[i].kind == AnalogClock::Globe ? parts[i] : globe;
+                }
+                surface = surface && globe.radius == radius;
+                Earth earth;
+                earth.set( globe.radius, globe.thickness / 10.0f, globe.from / 360.0f, globe.span / 10.0f );
+                for ( int i = 0; i < 10; ++i ) {
+                    // The east runs counter-clockwise.
+                    const float a = ( up - places[i].longitude ) / 360 * turn;
+                    const float r = Earth::distance( radius, places[i].latitude );
+                    const Earth::Surface found = earth.at( static_cast<int>( lroundf( r * sinf( a ) ) ), static_cast<int>( lroundf( -r * cosf( a ) ) ) );
+                    surface = surface && ( found == Earth::DayLand || found == Earth::NightLand ) == places[i].land;
+                    const double altitude = Astronomy::sunPosition( now, { places[i].latitude, places[i].longitude } ).altitude;
+                    const bool day = found == Earth::DayLand || found == Earth::DaySea;
+                    light = light && ( std::fabs( altitude ) < 3 || day == ( altitude > 0 ) );
+                    days += day ? 1 : 0;
+                }
+            }
+        }
+    }
+    check( "Earth: land and sea in their places, whatever points up", surface );
+    check( "Earth: the day where the Sun is up", light && days > 800 && days < 1900 );
+    Earth earth;
+    earth.set( radius, 0, 0, 0 );
+    check( "Earth: nothing outside it", earth.at( radius, 5 ) == Earth::Space && earth.at( 0, -radius ) != Earth::Space );
+    // Without a location there is no meridian to hold.
+    FaceConfig::Page page = facePage( FaceConfig::SunDayFace );
+    page.digital = FaceConfig::EarthPicture;
+    Parts parts;
+    TimeFaces::draw( page, 189, inputAt( 10, 10 ), collect, &parts );
+    check( "Earth: not without a location", countOf( parts, AnalogClock::Globe, FaceConfig::MinuteColour, true ) == 0 && !parts.empty() );
+    check( "Earth: clear of the Sun at every size", FaceConfig::earthRadius( 189 ) + 19 < FaceConfig::sunOrbit( 189 ) &&
+                                                         FaceConfig::earthRadius( 140 ) + 19 * 140 / 189 < FaceConfig::sunOrbit( 140 ) );
+}
+
 // The always-on face takes only computeBodies at a new day: a day later all is known as from computeDay.
 static void newDayTests()
 {
@@ -702,6 +765,7 @@ int main()
     dayDialTests();
     sunStarTests();
     sunDayTests();
+    earthTests();
     newDayTests();
     overlapTests();
     limitTests();
