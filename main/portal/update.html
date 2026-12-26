@@ -141,7 +141,8 @@ $('install').addEventListener('click', () => {
     } else if (request.status === 403) {
       status.textContent = t('Charge the watch or put it on its charging cable first.', 'Önce saati şarj edin ya da şarj kablosuna takın.');
     } else if (request.status === 415) {
-      status.textContent = t('This file is not software for this watch.', 'Bu dosya bu saatin yazılımı değil.');
+      status.textContent = t('This file is not software for this watch, or it is the other build: the upright and the turned picture have a file each.',
+                             'Bu dosya bu saatin yazılımı değil ya da öteki derleme: dik ve yatay görüntünün dosyaları ayrıdır.');
     } else {
       status.textContent = t('The update failed; the watch keeps its version.', 'Güncelleme olmadı; saat kendi sürümünde kalıyor.');
     }

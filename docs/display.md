@@ -35,8 +35,12 @@ idf.py -B build-turned -D SDKCONFIG=build-turned/sdkconfig \
 
 - The panel cannot swap its axes (MADCTL has only MX and MY), so the picture is turned in software: LVGL's display
   rotation band by band in active mode, `Panel::draw` on the always-on face. Picture (x, y) is panel (y, 501 - x).
-  A swipe's frame takes 116 ms instead of 109 (development build at -O2), the heap has 10 KB less.
+  A swipe's frame takes 116 ms instead of 109 (development build at -O2), and the heap was 10 KB
+  smaller, 8 of them the always-on turning buffer, now taken only at its first draw.
 - `lv_display_set_rotation` needs the LVGL lock: without it the start crashed now and then.
+- The build has a project name of its own, `astronomical_watch_landscape` (`CMakeLists.txt`): its files carry it, and
+  the portal refuses the other build's image, in released versions too, as it compares the names. Changing between
+  the two needs USB (`idf.py flash` keeps the settings).
 - 270 degrees (the strap the other way round) is the turned build with Settings::Mirror 3; no option of its own. The
   mirror setting stays in the picture's terms, `applyMirror` swaps the panel's bits.
 - `Motion` gives its readings in the picture's axes, so Raise, the level and the sights need to know nothing of it.

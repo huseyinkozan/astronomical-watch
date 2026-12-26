@@ -25,7 +25,7 @@ jobs:
       - name: Download the latest release's full image
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download --repo "${{ github.repository }}" --pattern '*-full.bin' --dir release || true
+        run: gh release download --repo "${{ github.repository }}" --pattern 'astronomical_watch-v*-full.bin' --dir release || true
       - name: Build the site
         env:
           SITE_URL: https://huseyinkozan.github.io/astronomical-watch/

@@ -6,6 +6,7 @@
 #include "bsp/esp32_s3_touch_amoled_2_06.h"
 #include "driver/gpio.h"
 #include "driver/spi_master.h"
+#include "esp_heap_caps.h"
 #include "esp_lcd_sh8601.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
@@ -27,7 +28,9 @@ static const int s_columnGap = 22;
 // Static arrays are in internal RAM, which the SPI DMA can read.
 alignas( 4 ) static uint16_t s_buffer[Panel::BufferPixels];
 #if CONFIG_WATCH_LANDSCAPE
-alignas( 4 ) static uint16_t s_turned[Panel::BufferPixels];
+// For the turned pixels: taken at the first draw() and kept, as only the always-on face needs it;
+// active mode keeps the memory for the portal's Wi-Fi.
+static uint16_t *s_turned = nullptr;
 #endif
 
 static const gpio_num_t s_lowPins[5] = { BSP_LCD_PCLK, BSP_LCD_DATA0, BSP_LCD_DATA1, BSP_LCD_DATA2,
@@ -199,6 +202,13 @@ void Panel::draw( int x, int y, int width, int height, const uint16_t *pixels )
         return;
     }
 #if CONFIG_WATCH_LANDSCAPE
+    if ( s_turned == nullptr ) {
+        s_turned = static_cast<uint16_t *>( heap_caps_malloc( BufferPixels * 2, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL ) );
+        if ( s_turned == nullptr ) {
+            ESP_LOGE( TAG, "No memory to turn the picture" );
+            return;
+        }
+    }
     // As LVGL's LV_DISPLAY_ROTATION_90: the picture's (x, y) is the panel's (y, PanelHeight - 1 - x).
     for ( int column = 0; column < width; ++column ) {
         uint16_t *line = s_turned + ( width - 1 - column ) * height;

@@ -25,7 +25,8 @@ the world clock shows three of the up to four cities NVS keeps. The faces show l
 
 ## Firmware update and downloads
 
-The page also takes a new application image (on USB or at least 30 % battery; only this project's images): two
+The page also takes a new application image (on USB or at least 30 % battery; only this project's images, and of the same
+build: the turned picture's has another project name, `docs/display.md`): two
 application slots (`partitions.csv`; nvs and phy_init keep their offsets, so settings survive a change of the
 table), and the bootloader's rollback: a new image is confirmed once active mode has drawn its pages, a reset
 before that returns to the old one, and the update ends with a full restart because deep-sleep wakes skip that
