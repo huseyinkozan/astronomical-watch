@@ -36,7 +36,9 @@
 
 static const char *TAG = "display";
 
-static const int s_lockTimeoutMs = 100;
+// Longer than a redraw of the whole screen (up to 180 ms): with 100 ms a page saved on the setup page was often not shown,
+// as the save had just asked for one. A change that finds the display locked longer is dropped.
+static const int s_lockTimeoutMs = 500;
 
 // LVGL draw buffer: 40 lines (the BSP uses 100). LVGL waits for the transfer of one band before
 // drawing the next into it. With sw_rotate esp_lvgl_port allocates a second buffer of the same
