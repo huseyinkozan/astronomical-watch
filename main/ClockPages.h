@@ -1,11 +1,8 @@
 #pragma once
 
-#include <atomic>
 #include <cstdint>
 
 #include "DayCounters.h"
-#include "Hijri.h"
-#include "HolyDays.h"
 #include "Rtc.h"
 #include "StackPage.h"
 #include "Timers.h"
@@ -13,12 +10,8 @@
 #include "WorldClock.h"
 #include "lvgl.h"
 
-// The clock page: world clock, stopwatch, countdown, and the Gregorian and Hijri month
-// calendars, one over the other (StackPage). On a calendar a sideways swipe shows
-// the month before or after, so the pages do not move then (swipesSideways()); "<" and ">" at the
-// bottom say so. Display builds it and calls it with the display lock
-// held; the Hijri months are computed by the main task (up to 0.5 s each with the local crescent
-// method), which takes the request and hands the month back.
+// The clock page: world clock, stopwatch, countdown, day counters and alarms, one over the other
+// (StackPage). Display builds it and calls it with the display lock held.
 class ClockPages
 {
 public:
@@ -27,8 +20,6 @@ public:
         WorldPart,
         StopwatchPart,
         TimerPart,
-        GregorianPart,
-        HijriPart,
         DaysPart,
         AlarmsPart,  // last: the parts are numbered in the saved orders (PartOrder)
         PartCount
@@ -46,29 +37,8 @@ public:
 
     StackPage &stack();
 
-    // The part shown takes sideways swipes itself (a calendar): Display stops the page swipe.
-    bool swipesSideways() const;
-
     // Every second: the time (Unix seconds), the UTC offset and the local date and time.
     void update( int64_t utcSeconds, int utcOffsetMinutes, const Rtc::DateTime &localTime );
-
-    // A Hijri month the calendar asked for: with `step` 0 the month that holds local day
-    // `fromDay`; with 1 the month after the one that starts on `fromDay` and lasts `length` days,
-    // with -1 the month before it. Taken once; false when nothing is waiting.
-    struct HijriRequest
-    {
-        int fromDay;
-        int length;
-        int step;
-    };
-    bool takeHijriRequest( HijriRequest &request );
-    // The next Hijri day has begun, at sunset (FaceTable::hijriEvening): the calendar's today is the
-    // day after the civil one.
-    void setHijriEvening( bool evening );
-
-    // The month for the Hijri calendar; `today`: the local day number; `method`: Hijri::Method;
-    // `next`: today's next religious day and the Ramadan counts (HolyDays), shown below it.
-    void showHijriMonth( const Hijri::Month &month, int today, int method, const HolyDays::Next &next );
 
     // The world clock's cities and the day counters (copied).
     void setCities( const WorldClock &worldClock );
@@ -85,8 +55,7 @@ public:
     static const int SceneCounterDays[4];
 
     // Development (host command "B <name>"): presses a button or tap area as a finger would:
-    // lap, start (stopwatch), +1, +5, +10, reset, go (countdown); g<, g>, h<, h> step the
-    // calendars as a sideways swipe does.
+    // lap, start (stopwatch), +1, +5, +10, reset, go (countdown).
     bool press( const char *name );
 
     // The alarms part: the definitions and their next due times (Unix s, 0: none), and a row
@@ -110,46 +79,11 @@ private:
     static void onTick( lv_timer_t *timer );
     static void onStopwatchButton( lv_event_t *event );
     static void onTimerButton( lv_event_t *event );
-    static void onGesture( lv_event_t *event );
     static void onAlarmRow( lv_event_t *event );
     void showAlarms();
-    void stepGregorian( int step );
-    void stepHijri( int step );
     // The labels of the time, the cities and the counters (update(), and a new build).
     void showTime();
 
-    // A calendar: title, footer, and one object that draws the weekday row, up to six weeks of
-    // days, a ring around today and one around the chosen day (labels for each day took 20 KB of
-    // the heap, which the portal's Wi-Fi needs). A tap on a day chooses it on both calendars.
-    struct Calendar
-    {
-        lv_obj_t *part;
-        lv_obj_t *title;
-        lv_obj_t *grid;
-        lv_obj_t *footer;
-        int firstWeekday;  // 0 Monday
-        int length;        // 0: nothing to draw yet
-        int today;         // the day of the month to ring, 0 for none
-        int chosen;        // the chosen day of the month, 0 for none
-        uint32_t marks;    // the religious days (HolyDays::marks), bit 0 for day 1
-    };
-    static void onDrawCalendar( lv_event_t *event );
-    static void onCalendarTouch( lv_event_t *event );
-    void buildCalendar( Calendar &calendar, lv_obj_t *part );
-    // `firstWeekday`: 0 Monday; `today` and `chosen`: days of the month, 0 for none.
-    void fillCalendar( Calendar &calendar, int firstWeekday, int length, int today, int chosen );
-    // The day of the month at a point on the screen, 0 for none.
-    static int dayAt( const Calendar &calendar, const lv_point_t &point );
-    // Chooses `day` (days since 1970-01-01, local) on both calendars.
-    void choose( int day );
-    // The day whose month the calendars show when not stepped: the chosen one, else today.
-    int hijriToday() const;
-    int anchorDay() const;
-    void showGregorian();
-    void showHijriMarks();
-    // The Hijri calendar's two lines below the month: the next religious day, then the Ramadan
-    // count in Shaban and Ramadan, else the method.
-    void showHolyDays();
     void showStopwatch( int64_t nowMs );
     void showCountdown( int64_t nowMs );
     int64_t nowMs() const;
@@ -157,7 +91,6 @@ private:
     void formatLocal( char *text, int size, int64_t unixMs ) const;
 
     StackPage m_stack;
-    lv_obj_t *m_tile = nullptr;
     lv_timer_t *m_tick = nullptr;
     // The objects exist (build() to forget()); the values below are kept without them.
     bool m_built = false;
@@ -215,20 +148,5 @@ private:
     int64_t m_alarmDue[Alarms::MaxAlarms] = {};
     volatile int m_alarmToggle = -1;
 
-    Calendar m_gregorian = {};
-    Calendar m_hijri = {};
-    lv_point_t m_pressPoint = {};
-    int m_gregorianStep = 0;  // months from the anchor day's
-    int m_gregorianShown[4] = {};  // year, month, today, chosen day: redraw when one changes
-    int m_hijriStep = 0;
-    int m_today = 0;         // today's local day number (days since 1970-01-01)
-    bool m_hijriEvening = false;
-    int m_chosenDay = -1;    // the day chosen on a calendar, -1: none (each wake starts without)
-    int m_hijriAnchor = -1;  // the anchor day whose Hijri month was asked for, -1: none yet
-    Hijri::Month m_hijriMonth = {};
-    int m_hijriMethod = 0;
-    HolyDays::Next m_holyNext = {};
-    lv_obj_t *m_holyLine = nullptr;
-    std::atomic<bool> m_hijriWanted { false };
-    HijriRequest m_hijriRequest = {};
+    int m_today = 0;  // today's local day number (days since 1970-01-01)
 };

@@ -613,7 +613,11 @@ const orderLists = [
             ['Cycle', 'Döngü'], ['Calendar', 'Takvim']] },
   { title: ['Clock page', 'Saat sayfası'], order: 'clockOrder', hidden: 'clockHidden',
     names: [['World clock', 'Dünya saati'], ['Stopwatch', 'Kronometre'], ['Timer', 'Geri sayım'],
-            ['Gregorian calendar', 'Miladi takvim'], ['Hijri calendar', 'Hicri takvim'], ['Day counters', 'Gün sayaçları'], ['Alarms', 'Alarmlar']] },
+            ['Day counters', 'Gün sayaçları'], ['Alarms', 'Alarmlar']] },
+  { title: ['Calendar page', 'Takvim sayfası'], order: 'calendarOrder', hidden: 'calendarHidden',
+    names: [['Gregorian calendar', 'Miladi takvim'], ['Hijri calendar', 'Hicri takvim'], ['Today', 'Bugün'],
+            ['Animal calendar', 'Hayvanlı takvim'], ['Folk calendar', 'Halk takvimi'], ['Planetary hours', 'Gezegen saatleri'],
+            ['Old hours', 'Eski saatler']] },
   { title: ['Information page', 'Bilgi sayfası'], order: 'infoOrder', hidden: 'infoHidden',
     names: [['Sun', 'Güneş'], ['Twilight', 'Alacakaranlık'], ['Prayer times', 'Namaz vakitleri'], ['Moon', 'Ay'],
             ['Sun compass', 'Güneş pusulası'], ['Time', 'Zaman'], ['Tide', 'Gelgit']] },
@@ -632,9 +636,6 @@ const orderLists = [
   { title: ['Cycle page', 'Döngü sayfası'], order: 'cycleOrder', hidden: 'cycleHidden',
     names: [['Cycle', 'Döngü'], ['Calendar', 'Takvim'], ['History', 'Geçmiş'], ['With the Moon', 'Ay ile'],
             ['Pregnancy', 'Gebelik'], ['Hayz (Diyanet)', 'Hayız (Diyanet)'], ['Cycle settings', 'Döngü ayarları']] },
-  { title: ['Calendar page', 'Takvim sayfası'], order: 'calendarOrder', hidden: 'calendarHidden',
-    names: [['Today', 'Bugün'], ['Animal calendar', 'Hayvanlı takvim'], ['Planetary hours', 'Gezegen saatleri'],
-            ['Old hours', 'Eski saatler'], ['Folk calendar', 'Halk takvimi']] },
 ];
 // As PartOrder::decode: an order saved before parts were added keeps its places, the new parts follow.
 function decodeOrder(value, count) {

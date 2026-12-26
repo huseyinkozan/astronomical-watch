@@ -1039,7 +1039,7 @@ static void updateDisplay()
     const Rtc::DateTime local = Rtc::addMinutes( time, inputs[2] );
     s_display.update( local, inputs[2], battery, ( timeValid || s_scene ) && !s_noTime );
     // The clock page's Hijri calendar asks for a month now and then (up to 1 s of computation).
-    ClockPages::HijriRequest request = {};
+    MonthCalendars::HijriRequest request = {};
     if ( local.month != 0 && s_display.takeHijriRequest( request ) ) {
         const Astronomy::Observer observer = { inputs[0] / 1e6, inputs[1] / 1e6 };
         const Hijri::Method method = static_cast<Hijri::Method>( inputs[3] );

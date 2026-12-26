@@ -23,7 +23,7 @@ busy past the task watchdog's 5 s (a reset, 2026-12-17).
 ## Development commands
 
 Development commands: "B <name>" presses a button of the opened page (clock page: `ClockPages::press`, with
-"regatta" and "sync" for the countdown's mode; tools page: count, undo, target, reset, roll, dice, coin,
+"regatta" and "sync" for the countdown's mode; calendar page: `MonthCalendars::press`; tools page: count, undo, target, reset, roll, dice, coin,
 number, torch, "keys <keys>" as `Calculator::keyForChar`, kind, "unit <n>", level, hold, input, beat, bar,
 cpr, "tempo <bpm>"; observing page: mode, "drag <min>", now, hold, flip, "scroll <px>", eyepiece, calc, body,
 aim, satellite), "Y <item> <value>" sets a setting by its number (as the portal; "Y 61 0" shows the cycle
