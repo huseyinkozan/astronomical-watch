@@ -26,6 +26,9 @@ static const int s_columnGap = 22;
 // Strips of constant colour; static arrays are in internal RAM, which the SPI DMA can read.
 // Static arrays are in internal RAM, which the SPI DMA can read.
 alignas( 4 ) static uint16_t s_buffer[Panel::BufferPixels];
+#if CONFIG_WATCH_LANDSCAPE
+alignas( 4 ) static uint16_t s_turned[Panel::BufferPixels];
+#endif
 
 static const gpio_num_t s_lowPins[5] = { BSP_LCD_PCLK, BSP_LCD_DATA0, BSP_LCD_DATA1, BSP_LCD_DATA2,
                                          BSP_LCD_DATA3 };
@@ -149,10 +152,10 @@ void Panel::clear()
     // Every band sends the same black buffer, so they are queued together; the command at the
     // end waits until they are out, before anyone fills the buffer again.
     memset( s_buffer, 0, sizeof( s_buffer ) );
-    const int bandRows = BufferPixels / WIDTH;
-    for ( int row = 0; row < HEIGHT; row += bandRows ) {
-        const int rows = ( HEIGHT - row < bandRows ) ? HEIGHT - row : bandRows;
-        esp_lcd_panel_draw_bitmap( m_panel, 0, row, WIDTH, row + rows, s_buffer );
+    const int bandRows = ( BufferPixels / PanelWidth ) & ~1;
+    for ( int row = 0; row < PanelHeight; row += bandRows ) {
+        const int rows = ( PanelHeight - row < bandRows ) ? PanelHeight - row : bandRows;
+        esp_lcd_panel_draw_bitmap( m_panel, 0, row, PanelWidth, row + rows, s_buffer );
     }
     esp_lcd_panel_io_tx_param( m_io, PANEL_CMD_NOP, nullptr, 0 );
 }
@@ -195,7 +198,19 @@ void Panel::draw( int x, int y, int width, int height, const uint16_t *pixels )
     if ( m_panel == nullptr ) {
         return;
     }
+#if CONFIG_WATCH_LANDSCAPE
+    // As LVGL's LV_DISPLAY_ROTATION_90: the picture's (x, y) is the panel's (y, PanelHeight - 1 - x).
+    for ( int column = 0; column < width; ++column ) {
+        uint16_t *line = s_turned + ( width - 1 - column ) * height;
+        for ( int row = 0; row < height; ++row ) {
+            line[row] = pixels[row * width + column];
+        }
+    }
+    const int top = PanelHeight - x - width;
+    esp_lcd_panel_draw_bitmap( m_panel, y, top, y + height, top + width, s_turned );
+#else
     esp_lcd_panel_draw_bitmap( m_panel, x, y, x + width, y + height, pixels );
+#endif
     // A command waits until the queued pixels are sent; the CO5300 ignores NOP.
     esp_lcd_panel_io_tx_param( m_io, PANEL_CMD_NOP, nullptr, 0 );
 }

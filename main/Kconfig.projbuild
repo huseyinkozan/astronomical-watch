@@ -261,6 +261,14 @@ menu "Astronomical Watch"
         range 1 120
         depends on WATCH_WOM_WAKE_TEST
 
+    config WATCH_LANDSCAPE
+        bool "Turned picture (502 x 410)"
+        default n
+        help
+            The picture turned by 90 degrees, for a case that lies along the
+            arm (docs/case.md). The panel cannot swap its axes, so the
+            firmware turns the pixels before it sends them.
+
     config WATCH_MOTION_LOG
         bool "Motion measurement log"
         default n

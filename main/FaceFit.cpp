@@ -2,8 +2,8 @@
 
 #include <cmath>
 
-static const float s_width = 410;
-static const float s_height = 502;
+static const float s_width = Screen::Width;
+static const float s_height = Screen::Height;
 static const float s_cornerRadius = 120;
 
 // The obstacles of a page: the corner items and the texts in use.

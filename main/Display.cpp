@@ -380,6 +380,13 @@ static lv_display_t *startLvgl( lv_indev_t *&touch )
         return nullptr;
     }
     lv_display_add_event_cb( display, roundArea, LV_EVENT_INVALIDATE_AREA, nullptr );
+#if CONFIG_WATCH_LANDSCAPE
+    // esp_lvgl_port turns each band in its second buffer (sw_rotate); LVGL turns the touch points.
+    // The LVGL task already runs: without the lock both freed the same event list at times.
+    lvgl_port_lock( 0 );
+    lv_display_set_rotation( display, LV_DISPLAY_ROTATION_90 );
+    lvgl_port_unlock();
+#endif
 
     esp_lcd_touch_handle_t touchHandle = nullptr;
     const esp_err_t touchErr = bsp_touch_new( nullptr, &touchHandle );
@@ -2059,7 +2066,7 @@ void Display::onFlushStart( lv_event_t *event )
     const uint16_t *pixels = reinterpret_cast<const uint16_t *>( band->data );
     const int width = lv_area_get_width( area );
     // Runs of one colour as "<RGB565 hex>*<count>", comma-separated: the screen is mostly black.
-    static char line[24 + 11 * BSP_LCD_H_RES];
+    static char line[24 + 11 * Panel::WIDTH];
     for ( int row = 0; row < lv_area_get_height( area ); ++row ) {
         const uint16_t *rowPixels = pixels + row * width;
         int length = snprintf( line, sizeof( line ), "SHOT %d %d ", static_cast<int>( area->y1 ) + row,
@@ -2226,7 +2233,7 @@ void Display::capture( int page, bool asShown )
     // The jump to the page counts as a swipe; the pictures show the pages at rest.
     m_pageMarks.setVisible( false );
     lv_display_trigger_activity( nullptr );
-    printf( "SHOT BEGIN %d %d %d %s\n", page, BSP_LCD_H_RES, BSP_LCD_V_RES, shot.name );
+    printf( "SHOT BEGIN %d %d %d %s\n", page, Panel::WIDTH, Panel::HEIGHT, shot.name );
     // The LVGL task draws the whole screen at its next refresh: rendering needs its larger stack
     // (the main task's overflowed). onRefreshReady() ends the capture.
     m_capturing = true;

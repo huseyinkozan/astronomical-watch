@@ -22,6 +22,7 @@ g++ -std=c++17 -O2 -Wall -Wextra -I main tests/BatteryLimitTest.cpp main/Battery
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/NightRedTest.cpp main/NightRed.cpp -o build-host/night_red_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/FaceConfigTest.cpp main/FaceConfig.cpp main/FaceFit.cpp main/SevenSegment.cpp -o build-host/face_config_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/FaceFitTest.cpp main/FaceFit.cpp main/FaceConfig.cpp main/SevenSegment.cpp -o build-host/face_fit_test
+g++ -std=c++17 -O2 -Wall -Wextra -DCONFIG_WATCH_LANDSCAPE=1 -I main tests/LandscapeTest.cpp main/FaceFit.cpp main/FaceConfig.cpp main/SevenSegment.cpp -o build-host/landscape_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/FaceTapTest.cpp main/FaceTap.cpp main/FaceConfig.cpp main/FaceFit.cpp main/SevenSegment.cpp -o build-host/face_tap_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/FaceTextTest.cpp main/FaceText.cpp main/Corners.cpp main/FaceTable.cpp main/Tide.cpp main/Almanac.cpp main/Planets.cpp main/FaceConfig.cpp main/FaceFit.cpp main/SevenSegment.cpp main/Language.cpp main/Zones.cpp main/Sky.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp -o build-host/face_text_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/AodSmallTest.cpp main/FaceText.cpp main/Corners.cpp main/FaceTable.cpp main/Tide.cpp main/Almanac.cpp main/Planets.cpp main/FaceConfig.cpp main/FaceFit.cpp main/SevenSegment.cpp main/Language.cpp main/Zones.cpp main/Sky.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp -o build-host/aod_small_test
@@ -65,6 +66,7 @@ build-host/tilt_test
 build-host/battery_limit_test
 build-host/night_red_test
 build-host/face_fit_test
+build-host/landscape_test
 build-host/face_config_test tools/portal_preview.py
 build-host/face_tap_test
 build-host/face_text_test

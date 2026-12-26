@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Screen.h"
 #include <cstdint>
 
 // The face pages the setup portal composes (docs/superpowers/specs/2026-11-18-face-templates-design.md):
@@ -169,11 +170,15 @@ public:
     // the same on the active and the always-on face: the text slots' centre lines, centred on
     // CentreX; the corners' centres (TopLeft, TopRight, BottomLeft, BottomRight); the centre line
     // of the Large template's clock.
-    static constexpr int CentreX = 205;
-    static constexpr int TextY[TextSlotCount] = { 25, 60, 442, 478 };
-    static constexpr int CornerX[4] = { 66, 344, 66, 344 };
-    static constexpr int CornerY[4] = { 70, 70, 432, 432 };
-    static constexpr int ClockY = 251;
+    static constexpr int CentreX = Screen::Width / 2;
+    static constexpr int TextY[TextSlotCount] = { 25, 60, Screen::Height - 60, Screen::Height - 24 };
+    static constexpr int CornerInsetX = Screen::Landscape ? 70 : 66;
+    static constexpr int CornerInsetY = Screen::Landscape ? 66 : 70;
+    static constexpr int CornerX[4] = { CornerInsetX, Screen::Width - CornerInsetX, CornerInsetX, Screen::Width - CornerInsetX };
+    static constexpr int CornerY[4] = { CornerInsetY, CornerInsetY, Screen::Height - CornerInsetY, Screen::Height - CornerInsetY };
+    static constexpr int ClockY = Screen::Height / 2;
+    // The Half arcs' horizon.
+    static constexpr int HorizonY = Screen::Landscape ? 196 : 232;
 
     enum TextItem : uint8_t
     {
