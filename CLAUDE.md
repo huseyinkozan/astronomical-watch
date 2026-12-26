@@ -47,9 +47,9 @@ the owner's decisions, constraints and reasons that the code does not say.
 | Sleep, wake, modes, Raise, battery limit, alarm sleep, consumption | `docs/power.md` |
 | Panel start, LVGL, brightness, night red, mirroring, page building and heap | `docs/display.md` |
 | Face pages, slots, always-on face, corner gauges and icons | `docs/face.md` |
-| Launcher, swipes, BOOT and back, clock, information, planets and settings pages, settings | `docs/pages.md` |
+| Launcher, swipes, BOOT and back, clock, information, planets, calendar and settings pages, settings | `docs/pages.md` |
 | Tools page / observing page / cycle page | `docs/page-tools.md` / `docs/page-observing.md` / `docs/page-cycle.md` |
-| Sun and Moon, Hijri, prayer times, tide, time zones, alarms | `docs/astronomy.md` |
+| Sun and Moon, Hijri and other calendars, prayer times, tide, time zones, alarms | `docs/astronomy.md` |
 | Setup portal, its Wi-Fi, firmware update through it | `docs/portal.md` |
 | Host commands over USB, event log, core dumps, the site | `docs/development.md` |
 | Where a calendar, an hour system or a time face comes from | `docs/sources.md` |
@@ -62,7 +62,7 @@ the owner's decisions, constraints and reasons that the code does not say.
 | Path | Content |
 |---|---|
 | `main/` | Application component (`main.cpp` and project modules) |
-| `main/fonts/`, `CornerTable.c`, `AodGlyphs.c`, `Constellations.c` | Generated: `tools/make_fonts.sh` (needs Node.js), `tools/make_corner_table.cpp`, `tools/make_aod_glyphs.py`, `tools/make_constellations.py` |
+| `main/fonts/`, `CornerTable.c`, `AodGlyphs.c`, `Constellations.c` | Generated: `tools/make_fonts.sh` (needs Node.js), `tools/make_corner_table.cpp`, `tools/make_aod_glyphs.py`, `tools/make_constellations.py`, `ChineseMonths.c`: `tools/make_chinese_months.py` |
 | `configs/` | Build variants added with `-D SDKCONFIG_DEFAULTS="sdkconfig.defaults;configs/<name>"`: `release`, battery runs (`battery` and its add-ons), validators (`sound`, `sweep`, `womwake`) |
 | `tests/` | Host tests (`sh tests/run_host_tests.sh`, needs only g++) and their reference data |
 | `tools/guided_test.py` | Guided hardware tests with the tester; logs go to `test-logs/` (ignored) |

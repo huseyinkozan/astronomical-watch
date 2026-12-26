@@ -38,18 +38,18 @@ in code): [Hour](https://en.wikipedia.org/wiki/Hour), [Decan](https://en.wikiped
 | Turks, before and after Islam | sunset | Aksu (below), section on the Celali calendar | read |
 | Animal calendar of the astronomers | midnight; the Rat's double hour is 23 to 1 | van Dalen (below), section 4 | read |
 
-## The Calendar page (planned)
+## The Calendar page
 
 | Part | What was taken | Source | |
 |---|---|---|---|
 | Rumi | the Julian calendar with a year 584 less, from 1 March (14 March); the state moved it to Gregorian days in 1917, the wall calendars' custom goes on | [Wikipedia](https://en.wikipedia.org/wiki/Rumi_calendar), Ozen (below) | read in part |
-| Iran | the year begins on the day of the equinox if it falls before noon in Tehran, else the next | M. Heydari-Malayeri, [A concise review of the Iranian calendar](https://arxiv.org/abs/astro-ph/0409620) (2004) | summary |
+| Iran | the year begins on the day of the equinox if it falls before noon in Tehran, else the next | the 33-year cycle of leap years gives the same days from 2019 to 2060 (host test); M. Heydari-Malayeri, [A concise review of the Iranian calendar](https://arxiv.org/abs/astro-ph/0409620) (2004) | summary |
 | Hebrew | the molad and the four postponements | [Wikipedia](https://en.wikipedia.org/wiki/Hebrew_calendar) | summary |
-| Chinese | new moons by Beijing's date, the solstice in month 11, the leap month (GB/T 33661-2017) | [Y. T. Liu, Rules for the Chinese Calendar](https://ytliu0.github.io/ChineseCalendar/rules.html) | summary |
-| Indian, Ethiopian | month lengths and leap years | [Indian national calendar](https://en.wikipedia.org/wiki/Indian_national_calendar), [Ethiopian calendar](https://en.wikipedia.org/wiki/Ethiopian_calendar) | to be read |
-| Julian day, decimal time | definitions | [Julian day](https://en.wikipedia.org/wiki/Julian_day), [Decimal time](https://en.wikipedia.org/wiki/Decimal_time) | to be read |
+| Chinese | new moons by Beijing's date, the solstice in month 11, the leap month (GB/T 33661-2017); computed with Skyfield and JPL's DE440s into a table | [Y. T. Liu, Rules for the Chinese Calendar](https://ytliu0.github.io/ChineseCalendar/rules.html) | summary |
+| Indian, Ethiopian | month lengths and leap years | [Indian national calendar](https://en.wikipedia.org/wiki/Indian_national_calendar), [Ethiopian calendar](https://en.wikipedia.org/wiki/Ethiopian_calendar) | read in part |
+| Julian day, decimal time | definitions | [Julian day](https://en.wikipedia.org/wiki/Julian_day), [Decimal time](https://en.wikipedia.org/wiki/Decimal_time) | read in part |
 | Animal years | the Turkic year from 22 December (older) and 21 March (later) | Aksu, citing Kafesoglu 1997 and Kulcu 2015 | read |
-| Chinese element of the year | the cycle of 60 | [Sexagenary cycle](https://en.wikipedia.org/wiki/Sexagenary_cycle) | to be read |
+| Chinese element of the year | the cycle of 60 | [Sexagenary cycle](https://en.wikipedia.org/wiki/Sexagenary_cycle) | read in part |
 | Folk calendar: periods | Hizir and Kasim days, zemheri, cemres, kocakari cold, eyyam-i bahur, pastirma summer: the column of almanac dates | Koc and Keskin (below), table 1 | read |
 | Folk calendar: hamsin, sitte-i sevir, storks, vine pruning, barley | dates | Ozen (below) | read |
 | Folk calendar: old month names, vintage | names in Anatolia, 19 October | Aksu | read |

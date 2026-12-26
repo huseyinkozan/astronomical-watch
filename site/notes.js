@@ -89,4 +89,15 @@ const notes = {
   '47-cycle-pregnancy': ['An estimate of the due date from the last period.', 'Son adetten doğum tarihi tahmini.'],
   '48-cycle-hayiz': ['Diyanet\'s hayız rulings: the days of hayız and istihaze, the habit and the fasts to make up.', 'Diyanet\'in hayız hükümleri: hayız ve istihaze günleri, âdet ve kaza edilecek oruçlar.'],
   '49-cycle-settings': ['The PIN, the adolescent mode, the first period and earlier fasts.', 'PIN, ergenlik modu, ilk adet ve önceki oruçlar.'],
+
+  '51-calendars': ['Today in eight calendars. The Hijri day begins at sunset or at midnight, chosen in the portal; the Hebrew one at sunset.',
+                   'Bugün sekiz takvimde. Hicri gün gün batımında ya da gece yarısı başlar, portalda seçilir; İbrani günü gün batımında.'],
+  '52-animals': ['The year\'s animal in the older Turkic calendar (from 22 December), the later one (from 21 March) and the Chinese one, and the animal of the double hour.',
+                 'Eski Türk takviminde (22 Aralık\'tan), sonrakinde (21 Mart\'tan) ve Çin takviminde yılın hayvanı; bir de çift saatin hayvanı.'],
+  '53-planet-hours': ['Twelve hours from sunrise to sunset and twelve to the next sunrise, each with its planet; now in amber.',
+                      'Gün doğumundan batımına on iki, sonraki doğuma on iki saat; her birinin gezegeni var, şimdiki turuncu.'],
+  '54-old-hours': ['The time now as ezani, Italian, Babylonian, seasonal, Japanese, Chinese and Turkic, Ethiopian and decimal hours.',
+                   'Şu an; ezani, İtalyan, Babil, mevsimlik, Japon, Çin ve Türk, Etiyopya ve onluk saatle.'],
+  '55-folk': ['The folk calendar of Anatolia: what lasts now in amber, then the next days, below a hundred with the days left. Tradition, not a forecast.',
+              'Anadolu halk takvimi: şu an süren turuncu, ardından sıradakiler; yüz günden azsa kalan günle. Gelenektir, hava tahmini değildir.'],
 };

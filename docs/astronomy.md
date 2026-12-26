@@ -14,6 +14,24 @@ passing; a new tolerance or known difference needs a reason in the test.
 Hijri months start by local crescent visibility (Odeh's criterion at the watch's location) or by Diyanet's
 1978 Istanbul rule (anywhere on land), chosen in the portal.
 
+The Hijri day begins at sunset (the default, the owner's choice of 2026-12-26) or at midnight (`Settings::HijriSunset`). `FaceTable::hijri` gives the date
+now to both faces, the Moon part, the Hijri calendar with its Ramadan count and the calendar page: from sunset until midnight tomorrow's date,
+which is computed with the day, as only then is it known what follows a 29th. Without a location, or on a day whose sunset is not between noon and
+midnight, the day begins at midnight. The civil date, the weekday and its planet, alarms, day counters, the cycle page and the religious days (which Diyanet
+dates by the civil evening) do not move.
+
+## Other calendars
+
+`main/Calendars.*`, plain C++ with `tests/CalendarsTest.cpp`; sources in `docs/sources.md`.
+
+- Rumi: the Julian date, the year 584 less, changing on 1 March (14 March). Iran: the 33-year cycle, tested against the computed equinox before or after noon
+  in Tehran from 2019 to 2060. Hebrew: the arithmetic calendar, its day always from sunset. Indian (Saka), Ethiopian, Julian day (from noon UTC).
+- Chinese: the generated table `main/ChineseMonths.c` (`tools/make_chinese_months.py`, 2019 to 2060); outside it "--". A table and not a computation on the
+  watch: seconds of work, and wrong when a new moon falls near midnight in Beijing.
+- Animals: the Rat is 0; the old Turkic year begins on 22 December, the new one on 21 March; the double hour of the Rat is 23 to 1.
+- Planetary hours: `Corners::planetHour`, also behind the face's text; a night belongs to the day before it.
+- Folk calendar: fixed days and periods; names and dates vary from place to place, the help says so.
+
 ## Time zones and RTC rate
 
 Time zones (`main/Zones.*`, `main/WorldClock.*`): the portal's browser computes each zone's offset now and its

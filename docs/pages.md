@@ -69,7 +69,7 @@ set, setup portal, its QR code, factory reset, battery, about, the last two show
 part always shown; the reset, tapped twice within 3 s or confirmed on the portal's update tab, erases every
 NVS store but the event log, the portal's password and the RTC's rate correction, then restarts:
 `factoryReset` in `main.cpp`, `Settings::factoryReset`),
-tools, observing and the cycle page (their own files).
+tools, observing and the cycle page (their own files), and the calendar page (below).
 
 The `Page` numbers are kept in the saved launcher order, so new pages come last in the enum; the default order
 puts tools and observing after information.
@@ -98,6 +98,13 @@ Regaip the Thursday before Rajab's first Friday, Ramadan's first day, both bayra
 Ashura) and names the next one with the days left; below it the Ramadan count in Shaban and Ramadan, else the
 method. main.cpp searches the next one with the watch's Hijri method once a day when the calendar asks for a
 month (up to `HolyDays::MaxMonths` months; RTC memory).
+
+The calendar page (`main/CalendarPages.*`, the last page of the launcher; eight pages are `PartOrder`'s limit): the date in eight
+calendars; the animal calendar, a ring with both Turkic years framed, the old one red while the two differ (22 December to 20 March);
+the planetary hours; old ways to count the hours; the folk calendar of Anatolia, what lasts now in amber. A row has 23 letters for its name
+and value together: long month names are cut short (`Language::calendarMonth`), and the folk calendar shows the days left only below 100. Rows that need the Sun
+show "--" without a location or a sunrise. Everything is computed from the shown second in the active mode; there is no wake or task for it. The rules are in
+`docs/astronomy.md`, their sources in `docs/sources.md`.
 
 ## Regatta start
 

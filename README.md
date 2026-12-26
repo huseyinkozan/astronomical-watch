@@ -15,13 +15,16 @@ Try it in the browser and install it from there: **https://huseyinkozan.gitlab.i
   a spiral, a tower's stairs, a 24-hour dial (ezani, Italian or Japanese hours), a sundial with a star clock,
   the Sun's day
 - Sun: rise, set, noon, twilights, golden and blue hours, day length, a sun compass
-- Moon: phase, illumination, age, rise and set, the new crescent; the Hijri date
+- Moon: phase, illumination, age, rise and set, the new crescent; the Hijri date,
+  its day from sunset or from midnight
 - Tide: an approximate tide from the Moon and the coast's interval, as a corner gauge, a wave
   icon and a day's curve
 - Prayer times by Diyanet's method; solar, ezani and sidereal time, the qibla time
 - Planets: the solar system, the sky, rise and set, distances
 - Clock page: world clock, stopwatch, countdown (with a regatta start), Gregorian and Hijri
   calendars with Diyanet's religious days, day counters, alarms
+- Calendar page: the date in eight calendars (Hijri, Rumi, Iranian, Hebrew, Chinese, Indian, Ethiopian, Julian day),
+  the animal calendars of the Turks and the Chinese, planetary hours, old hours, the folk calendar of Anatolia
 - Tools: torch (red, amber, white, SOS), calculator, unit converter, spirit level with a
   height and distance sight, counter, dice and coin, metronome, emergency card
 - Observing: an astrolabe with alidade, sundial and analemma, polar alignment, the Milky Way
