@@ -81,6 +81,14 @@ int main()
     const int oldEight[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };
     check( "old info order: seven", PartOrder::decode( encode( oldEight, 8 ), 0, 7, -1, parts ), 7 );
 
-    printf( "Part order: 23 checks, %d failures\n", failures );
+    // The launcher's order of six pages (the default) or seven on a watch that now has eight.
+    const int pagesDefault = 0 | 1 << 3 | 4 << 6 | 5 << 9 | 2 << 12 | 3 << 15;
+    check( "six pages saved: eight", PartOrder::decode( pagesDefault, 0, 8, -1, parts ), 8 );
+    check( "six pages saved: the new ones last", parts[2] * 100 + parts[6] * 10 + parts[7], 467 );
+    const int seven[7] = { 6, 0, 1, 2, 3, 4, 5 };
+    check( "seven pages saved: eight", PartOrder::decode( encode( seven, 7 ), 0, 8, -1, parts ), 8 );
+    check( "seven pages saved: the new one last", parts[0] * 100 + parts[6] * 10 + parts[7], 657 );
+
+    printf( "Part order: 27 checks, %d failures\n", failures );
     return failures == 0 ? 0 : 1;
 }

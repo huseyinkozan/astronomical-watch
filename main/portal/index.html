@@ -207,6 +207,10 @@
   <small data-tr="Yerel: yeni hilalin saatin bulunduğu yerde çıplak gözle görülmesi (Odeh ölçütü). Diyanet: Türkiye'nin resmî kuralı (İstanbul 1978: karada herhangi bir yerde, gün batımında Güneş'ten 8&deg; uzak ve 5&deg; yüksek).">Local: the new crescent visible to the naked eye at the watch's location (Odeh's
   criterion). Diyanet: Turkey's official rule (Istanbul 1978: anywhere on land, 8&deg; from the
   Sun and 5&deg; high at sunset).</small>
+  <label for="hijriSunset" data-tr="Hicri gün şununla başlar">The Hijri day begins at</label>
+  <select id="hijriSunset"></select>
+  <small data-tr="Gün batımından gece yarısına kadar hicri tarih ertesi günü gösterir. Konum girilmediyse gün gece yarısı değişir.">From sunset
+  until midnight the Hijri date is the next day's. Without a location it changes at midnight.</small>
 </fieldset>
 
 <fieldset>
@@ -381,6 +385,7 @@ function fillLists() {
   fill($('alwaysOn'), [[1, on], [0, off]], keep('alwaysOn'));
   fill($('autoOff'), [[20, '20' + min], [30, '30' + min], [60, '60' + min], [0, t('Never', 'Asla')]], keep('autoOff'));
   fill($('hijri'), [[0, t('Local crescent', 'Yerel hilal')], [1, 'Diyanet']], keep('hijri'));
+  fill($('hijriSunset'), [[1, t('Sunset', 'Gün batımı')], [0, t('Midnight', 'Gece yarısı')]], keep('hijriSunset'));
   fill($('devMode'), [[0, off], [1, on]], keep('devMode'));
   fill($('usbStayOn'), [[1, on], [0, off]], keep('usbStayOn'));
   fill($('bootCounter'), [[1, t('Counts (+1)', 'Sayar (+1)')], [0, t('Goes back', 'Geri gider')]], keep('bootCounter'));
@@ -604,7 +609,8 @@ const orderLists = [
   // The launcher's pages (Display.cpp, Page); a page is not hidden, only its parts.
   { title: ['Order of the pages', 'Sayfaların sırası'], order: 'pagesOrder',
     names: [['Clock', 'Saat'], ['Information', 'Bilgi'], ['Planets', 'Gezegen'], ['Settings', 'Ayar'],
-            ['Tools', 'Araçlar'], observingParts.length > 0 ? ['Observing', 'Gözlem'] : null] },
+            ['Tools', 'Araçlar'], observingParts.length > 0 ? ['Observing', 'Gözlem'] : null,
+            ['Cycle', 'Döngü'], ['Calendar', 'Takvim']] },
   { title: ['Clock page', 'Saat sayfası'], order: 'clockOrder', hidden: 'clockHidden',
     names: [['World clock', 'Dünya saati'], ['Stopwatch', 'Kronometre'], ['Timer', 'Geri sayım'],
             ['Gregorian calendar', 'Miladi takvim'], ['Hijri calendar', 'Hicri takvim'], ['Day counters', 'Gün sayaçları'], ['Alarms', 'Alarmlar']] },
@@ -626,6 +632,9 @@ const orderLists = [
   { title: ['Cycle page', 'Döngü sayfası'], order: 'cycleOrder', hidden: 'cycleHidden',
     names: [['Cycle', 'Döngü'], ['Calendar', 'Takvim'], ['History', 'Geçmiş'], ['With the Moon', 'Ay ile'],
             ['Pregnancy', 'Gebelik'], ['Hayz (Diyanet)', 'Hayız (Diyanet)'], ['Cycle settings', 'Döngü ayarları']] },
+  { title: ['Calendar page', 'Takvim sayfası'], order: 'calendarOrder', hidden: 'calendarHidden',
+    names: [['Today', 'Bugün'], ['Animal calendar', 'Hayvanlı takvim'], ['Planetary hours', 'Gezegen saatleri'],
+            ['Old hours', 'Eski saatler'], ['Folk calendar', 'Halk takvimi']] },
 ];
 // As PartOrder::decode: an order saved before parts were added keeps its places, the new parts follow.
 function decodeOrder(value, count) {
@@ -1428,7 +1437,7 @@ setInterval(() => { $('now').textContent = t('This device: ', 'Bu cihaz: ') + ne
 fetch('/api/state').then((r) => r.json()).then((s) => {
   if (s.language !== undefined) setLanguage(s.language);
   $('version').textContent = s.version || '?';
-  for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'mirror', 'bootCounter', 'raiseWake', 'powerSound']) if (s[id] !== undefined) $(id).value = String(s[id]);
+  for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset']) if (s[id] !== undefined) $(id).value = String(s[id]);
   setEquipment(s);
   setOrders(s);
   if (s.faceItems) faceLimits = s.faceItems;
@@ -1533,7 +1542,7 @@ $('save').addEventListener('click', async () => {
   try {
     await saveCard();
     const fields = new URLSearchParams();
-    for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'offset', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'language', 'mirror', 'bootCounter', 'raiseWake', 'powerSound']) fields.set(id, $(id).value);
+    for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'offset', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'language', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset']) fields.set(id, $(id).value);
     equipmentFields(fields);
     // The own zone's clock changes, unless the offset was set by hand.
     const home = zoneValid(homeZone) ? zoneInfo(homeZone) : null;

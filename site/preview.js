@@ -33,6 +33,8 @@ const features = [
   ['Setup page over the watch\'s own Wi-Fi; English and Turkish', 'Saatin kendi Wi-Fi\'ı üzerinden kurulum sayfası; İngilizce ve Türkçe'],
   ['Tide: an approximate tide from the Moon and the coast\'s interval, as a corner gauge, a wave icon and the day\'s curve',
    'Gelgit: Ay\'dan ve kıyının gecikmesinden yaklaşık gelgit; köşe göstergesi, dalga simgesi ve günün eğrisi', 'v0.0.11'],
+  ['Calendar page: the date in eight calendars, the animal calendars of the Turks and the Chinese, planetary hours, old hours, the folk calendar of Anatolia',
+   'Takvim sayfası: sekiz takvimde tarih, Türklerin ve Çinlilerin hayvanlı takvimleri, gezegen saatleri, eski saatler, Anadolu halk takvimi', 'v0.0.13'],
 ];
 
 // Features, parts and face items newer than the latest release (their third or fourth field: the
@@ -92,6 +94,9 @@ const pages = [
   { name: ['Cycle', 'Döngü'], parts: [['43-cycle', 'Cycle', 'Döngü'], ['44-cycle-calendar', 'Calendar', 'Takvim'],
     ['45-cycle-history', 'History', 'Geçmiş'], ['46-cycle-moon', 'With the Moon', 'Ay ile'], ['47-cycle-pregnancy', 'Pregnancy', 'Gebelik'],
     ['48-cycle-hayiz', 'Hayz', 'Hayız'], ['49-cycle-settings', 'Cycle settings', 'Döngü ayarları']] },
+  { name: ['Calendar', 'Takvim'], parts: [['51-calendars', 'Today', 'Bugün', 'v0.0.13'], ['52-animals', 'Animal calendar', 'Hayvanlı takvim', 'v0.0.13'],
+    ['53-planet-hours', 'Planetary hours', 'Gezegen saatleri', 'v0.0.13'], ['54-old-hours', 'Old hours', 'Eski saatler', 'v0.0.13'],
+    ['55-folk', 'Folk calendar', 'Halk takvimi', 'v0.0.13']] },
 ];
 const FACE_PAGES = 5;
 const W = 410;

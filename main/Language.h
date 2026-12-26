@@ -31,6 +31,27 @@ public:
     static const char *alarmEvent( int event );      // Alarms::Event: Sunset, Gün batımı
     static const char *animal( int hour );           // the Japanese hour from sunrise on: Rabbit, Tavşan
     static const char *dayLetter( int weekday );     // M, P
+    static const char *planet( int planet );         // Corners::Planet: Moon, Ay; "" when unknown
+
+    // The Calendar page (CalendarPages, Calendars).
+    enum MonthNames
+    {
+        HijriMonths,  // the long ones short, to fit beside the calendar's name
+        PersianMonths,
+        HebrewMonths,
+        IndianMonths,
+        EthiopianMonths,
+        OldTurkishMonths,
+        MonthNamesCount
+    };
+    static const char *calendarMonth( MonthNames names, int month );
+    // "10 Meskerem 2020" beside the calendar's `name` in a row of the page, whose 370 px hold 22 letters
+    // with a gap: a month too long for it is cut, "10 Meske. 2020".
+    static const int CalendarRowLetters = 22;
+    static void calendarDate( char *text, size_t size, const char *name, MonthNames names, int day, int month, int year );
+    static const char *yearAnimal( int animal );  // 0 the Rat, by their names in the Turkic calendar
+    static void elementAnimal( char *text, size_t size, int element, int animal );  // Fire Horse, Ateş Atı
+    static const char *folkItem( int item );  // Calendars::FolkItem
 
     // A date in the order of the language: "Sunday 21 June" / "21 Haziran Pazar" (weekday < 0:
     // none), "21 June" / "21 Haziran".
@@ -559,6 +580,37 @@ public:
         SetLocation,
         PlanetHourFmt,  // "H: %s", the planet of the hour
         PlanetDayFmt,
+        // The calendar page (CalendarPages).
+        CalendarPageName,
+        PartToday,
+        PartAnimals,
+        PartPlanetHours,
+        PartOldHours,
+        PartFolk,
+        CalendarHijri,
+        CalendarRumi,
+        CalendarIran,
+        CalendarHebrew,
+        CalendarChinese,
+        CalendarIndian,
+        CalendarEthiopian,
+        JulianDayRow,
+        ChineseDateFmt,  // the month, then the day
+        ChineseLeapFmt,
+        TurkicOldRow,
+        TurkicNewRow,
+        HourRow,
+        HoursItalian,
+        HoursBabylonian,
+        HoursSeasonal,
+        HoursJapanese,
+        HoursDouble,
+        HoursDecimal,
+        DayHourFmt,  // an hour of the day from sunrise to sunset
+        NightHourFmt,
+        DayNumberFmt,
+        OldMonthRow,
+        FolkToday,
         TextCount
     };
 

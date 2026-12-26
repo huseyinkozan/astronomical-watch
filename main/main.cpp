@@ -177,7 +177,7 @@ RTC_DATA_ATTR static Zone s_alwaysOnZone;
 RTC_DATA_ATTR static bool s_alwaysOnDevMode;
 // The Hijri calendar's next religious day and what it was searched for: the local day, the
 // location, the UTC offset and the Hijri method (main.cpp searches again when one changes).
-RTC_DATA_ATTR static int s_holyKey[5];
+RTC_DATA_ATTR static int s_holyKey[6];
 RTC_DATA_ATTR static HolyDays::Next s_holyNext;
 // Development mode writes an always-on summary to the event log this often.
 static const int s_statusEveryMinutes = 30;
@@ -729,6 +729,8 @@ static void buildFaceTable( const Astronomy::Observer &observer, int offsetMinut
 {
     s_faceTable = {};
     s_faceTable.build( s_skyDay, offsetMinutes, observer, ishaAngle );
+    s_faceTable.hijriFromSunset = s_settings.value( Settings::HijriSunset ) != 0 &&
+                                  ( observer.latitude != 0 || observer.longitude != 0 );
     for ( int i = 0; i < s_dayCounters.count() && i < FaceTable::CounterCount; ++i ) {
         s_faceTable.setCounter( i, s_dayCounters.counter( i ).name, s_dayCounters.counter( i ).day,
                                 s_dayCounters.savedDay( i ) );
@@ -1045,19 +1047,21 @@ static void updateDisplay()
                                          : ( request.step < 0 ? request.fromDay - 1 : request.fromDay );
         const Hijri::Month month = Hijri::month( day, inputs[2], observer, method );
         const int today = static_cast<int>( unixTime( local ) / 86400 );
-        // The next religious day, searched once a day (up to HolyDays::MaxMonths months).
-        const int key[5] = { today, inputs[0], inputs[1], inputs[2], inputs[3] };
+        const int hijriToday = today + ( s_faceTable.hijriEvening( today, unixTime( time ) ) ? 1 : 0 );
+        // The next religious day, searched once a day (up to HolyDays::MaxMonths months) and again at
+        // sunset, when the Ramadan counts move.
+        const int key[6] = { today, inputs[0], inputs[1], inputs[2], inputs[3], hijriToday };
         if ( memcmp( key, s_holyKey, sizeof( key ) ) != 0 ) {
             const int64_t start = esp_timer_get_time();
             Hijri::Month months[HolyDays::MaxMonths] = {};
             months[0] = request.step == 0 && request.fromDay == today ? month : Hijri::month( today, inputs[2], observer, method );
             int count = 1;
-            s_holyNext = HolyDays::next( today, months, count );
+            s_holyNext = HolyDays::next( today, hijriToday, months, count );
             while ( s_holyNext.day == HolyDays::None && count < HolyDays::MaxMonths ) {
                 const Hijri::Month &last = months[count - 1];
                 months[count] = Hijri::month( last.firstDay + last.length, inputs[2], observer, method );
                 ++count;
-                s_holyNext = HolyDays::next( today, months, count );
+                s_holyNext = HolyDays::next( today, hijriToday, months, count );
             }
             memcpy( s_holyKey, key, sizeof( key ) );
             ESP_LOGI( TAG, "Next religious day %d in %d days, %d months in %d ms", s_holyNext.day, s_holyNext.daysLeft, count,
@@ -1073,7 +1077,10 @@ static void updateDisplay()
     context.utcOffsetMinutes = inputs[2];
     context.batteryPercent = batteryRead ? battery.percent : -1;
     context.charging = s_usbPower && s_pmu.charging();
-    context.hijriDay = s_skyValid ? s_skyDay.hijri.day : 0;
+    Hijri::Date hijri = {};
+    if ( s_skyValid && s_faceTable.hijri( s_skyDay.day, context.now, hijri, context.hijriSecond ) ) {
+        context.hijriDay = hijri.day;
+    }
     context.timeoutLeft = s_timeoutLeft;
     context.tide = s_faceTable.tide( context.now );
     if ( s_faceTable.cycleStart > 0 ) {
@@ -1226,6 +1233,7 @@ static void applyPortalData( const Portal::Received &received )
     s_settings.save();
     s_display.refreshSettings();
     s_languageChanged = s_settings.value( Settings::Language ) != language;
+    s_faceTableStale = true;  // the start of the Hijri day
     if ( received.alarmsValid ) {
         s_alarms = received.alarms;
         AlarmStore::save( s_alarms );

@@ -48,7 +48,9 @@ public:
     };
 
     // `months`: the Hijri months from the one that holds `today` on, `count` of them in order.
-    static Next next( int today, const Hijri::Month *months, int count );
+    // `hijriToday`: `today`, or the day after it once the Hijri day changed at sunset; the Ramadan
+    // counts follow it, the religious days stay on the civil days of Diyanet's list.
+    static Next next( int today, int hijriToday, const Hijri::Month *months, int count );
 
     // Months to look ahead at most: from Mevlid (12 Rabi al-Awwal) to Regaip (early Rajab) the
     // search crosses four month starts.

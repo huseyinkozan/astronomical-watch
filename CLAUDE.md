@@ -47,11 +47,12 @@ the owner's decisions, constraints and reasons that the code does not say.
 | Sleep, wake, modes, Raise, battery limit, alarm sleep, consumption | `docs/power.md` |
 | Panel start, LVGL, brightness, night red, mirroring, page building and heap | `docs/display.md` |
 | Face pages, slots, always-on face, corner gauges and icons | `docs/face.md` |
-| Launcher, swipes, BOOT and back, clock, information, planets and settings pages, settings | `docs/pages.md` |
+| Launcher, swipes, BOOT and back, clock, information, planets, calendar and settings pages, settings | `docs/pages.md` |
 | Tools page / observing page / cycle page | `docs/page-tools.md` / `docs/page-observing.md` / `docs/page-cycle.md` |
-| Sun and Moon, Hijri, prayer times, tide, time zones, alarms | `docs/astronomy.md` |
+| Sun and Moon, Hijri and other calendars, prayer times, tide, time zones, alarms | `docs/astronomy.md` |
 | Setup portal, its Wi-Fi, firmware update through it | `docs/portal.md` |
 | Host commands over USB, event log, core dumps, the site | `docs/development.md` |
+| Where a calendar, an hour system or a time face comes from | `docs/sources.md` |
 | The new 3D-printed case (a design on paper) | `docs/case.md` |
 | Pins, registers, measurements (100 KB: never whole, only the sections needed) | `docs/hardware.md`, with the `hardware-work` skill |
 | Why a feature was designed so (history, may be outdated) | `docs/superpowers/specs/`, `plans/` |
@@ -61,7 +62,7 @@ the owner's decisions, constraints and reasons that the code does not say.
 | Path | Content |
 |---|---|
 | `main/` | Application component (`main.cpp` and project modules) |
-| `main/fonts/`, `CornerTable.c`, `AodGlyphs.c`, `Constellations.c` | Generated: `tools/make_fonts.sh` (needs Node.js), `tools/make_corner_table.cpp`, `tools/make_aod_glyphs.py`, `tools/make_constellations.py` |
+| `main/fonts/`, `CornerTable.c`, `AodGlyphs.c`, `Constellations.c` | Generated: `tools/make_fonts.sh` (needs Node.js), `tools/make_corner_table.cpp`, `tools/make_aod_glyphs.py`, `tools/make_constellations.py`, `ChineseMonths.c`: `tools/make_chinese_months.py` |
 | `configs/` | Build variants added with `-D SDKCONFIG_DEFAULTS="sdkconfig.defaults;configs/<name>"`: `release`, battery runs (`battery` and its add-ons), validators (`sound`, `sweep`, `womwake`) |
 | `tests/` | Host tests (`sh tests/run_host_tests.sh`, needs only g++) and their reference data |
 | `tools/guided_test.py` | Guided hardware tests with the tester; logs go to `test-logs/` (ignored) |
@@ -171,6 +172,8 @@ estimates (`docs/power.md`, Power evaluation).
 - `README.md`: human-facing and concise (purpose, features, screenshots, install, hardware, build);
   no status or roadmap (the release notes and the git history keep them).
 - `docs/*.md`: the decisions and constraints of each part; `docs/hardware.md`: hardware facts with sources.
+- `docs/sources.md`: the sources of calendars, hours and time faces, a row in the change that adds one; research notes in `research/` are
+  not committed.
 - `CLAUDE.md`: only rules needed in every session, under 200 lines. A detail of one part goes into its file under
   `docs/`, a procedure into a skill (`.claude/skills/`).
 

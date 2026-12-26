@@ -171,6 +171,7 @@ Other ways to see the time, each beside its always-on face.
 <th>Observing</th>
 <th>Planets</th>
 <th>Cycle</th>
+<th>Calendar</th>
 <th>Settings</th>
 </tr>
 <tr>
@@ -180,6 +181,7 @@ Other ways to see the time, each beside its always-on face.
 <td><img src="33-polar.png" width="120" alt="33-polar"></td>
 <td><img src="20-orbits.png" width="120" alt="20-orbits"></td>
 <td><img src="43-cycle.png" width="120" alt="43-cycle"></td>
+<td><img src="51-calendars.png" width="120" alt="51-calendars"></td>
 <td><img src="14-settings.png" width="120" alt="14-settings"></td>
 </tr>
 <tr>
@@ -189,6 +191,7 @@ Other ways to see the time, each beside its always-on face.
 <td><img src="34-milky-way.png" width="120" alt="34-milky-way"></td>
 <td><img src="21-sky.png" width="120" alt="21-sky"></td>
 <td><img src="44-cycle-calendar.png" width="120" alt="44-cycle-calendar"></td>
+<td><img src="52-animals.png" width="120" alt="52-animals"></td>
 <td><img src="15-settings-2.png" width="120" alt="15-settings-2"></td>
 </tr>
 <tr>
@@ -198,6 +201,7 @@ Other ways to see the time, each beside its always-on face.
 <td><img src="35-deep-sky.png" width="120" alt="35-deep-sky"></td>
 <td><img src="22-rise-set.png" width="120" alt="22-rise-set"></td>
 <td><img src="45-cycle-history.png" width="120" alt="45-cycle-history"></td>
+<td><img src="53-planet-hours.png" width="120" alt="53-planet-hours"></td>
 <td><img src="16-setup-info.png" width="120" alt="16-setup-info"></td>
 </tr>
 <tr>
@@ -207,6 +211,7 @@ Other ways to see the time, each beside its always-on face.
 <td><img src="36-eyepiece.png" width="120" alt="36-eyepiece"></td>
 <td><img src="23-distance.png" width="120" alt="23-distance"></td>
 <td><img src="46-cycle-moon.png" width="120" alt="46-cycle-moon"></td>
+<td><img src="54-old-hours.png" width="120" alt="54-old-hours"></td>
 <td><img src="17-setup.png" width="120" alt="17-setup"></td>
 </tr>
 <tr>
@@ -216,6 +221,7 @@ Other ways to see the time, each beside its always-on face.
 <td><img src="37-photo.png" width="120" alt="37-photo"></td>
 <td></td>
 <td><img src="47-cycle-pregnancy.png" width="120" alt="47-cycle-pregnancy"></td>
+<td><img src="55-folk.png" width="120" alt="55-folk"></td>
 <td><img src="19-setup-code.png" width="120" alt="19-setup-code"></td>
 </tr>
 <tr>
@@ -225,6 +231,7 @@ Other ways to see the time, each beside its always-on face.
 <td><img src="38-almanac.png" width="120" alt="38-almanac"></td>
 <td></td>
 <td><img src="48-cycle-hayiz.png" width="120" alt="48-cycle-hayiz"></td>
+<td></td>
 <td><img src="13-battery.png" width="120" alt="13-battery"></td>
 </tr>
 <tr>
@@ -234,6 +241,7 @@ Other ways to see the time, each beside its always-on face.
 <td><img src="32-astrolabe.png" width="120" alt="32-astrolabe"></td>
 <td></td>
 <td><img src="49-cycle-settings.png" width="120" alt="49-cycle-settings"></td>
+<td></td>
 <td><img src="18-about.png" width="120" alt="18-about"></td>
 </tr>
 <tr>
@@ -241,6 +249,7 @@ Other ways to see the time, each beside its always-on face.
 <td></td>
 <td><img src="41-card.png" width="120" alt="41-card"></td>
 <td><img src="39-aiming.png" width="120" alt="39-aiming"></td>
+<td></td>
 <td></td>
 <td></td>
 <td><img src="42-reset.png" width="120" alt="42-reset"></td>

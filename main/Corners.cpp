@@ -323,7 +323,7 @@ static Corners::Gauge gaugeOf( int item, int parameter, const Corners::Input &in
     case FaceConfig::HijriMonthGauge:
         // The month's length is not known here: 30 days (a 29-day month ends a day short).
         if ( context.hijriDay > 0 ) {
-            gauge = { 0, share( ( context.hijriDay - 1 ) * static_cast<double>( s_dayS ) + seconds, 30.0 * s_dayS ),
+            gauge = { 0, share( ( context.hijriDay - 1 ) * static_cast<double>( s_dayS ) + context.hijriSecond, 30.0 * s_dayS ),
                       Corners::HijriCalendar, false };
         }
         break;
@@ -359,17 +359,32 @@ Corners::Planet Corners::planetOfDay( int weekday )
 
 Corners::Planet Corners::planetOfHour( const Input &input, int64_t now, int64_t local )
 {
-    Pass sun = {};
-    if ( !input.valid || !pass( input.sun, now, sun ) ) {
-        return UnknownPlanet;
+    PlanetHour hour = {};
+    return planetHour( input, now, local - now, hour ) ? hour.planet : UnknownPlanet;
+}
+
+bool Corners::planetHour( const Input &input, int64_t time, int64_t utcOffsetSeconds, PlanetHour &hour )
+{
+    const Events &sun = input.sun;
+    for ( int i = 0; input.valid && i + 1 < sun.count; ++i ) {
+        const int64_t start = sun.times[i];
+        const int64_t length = sun.times[i + 1] - start;
+        if ( time < start || time >= start + length || sun.rising[i] == sun.rising[i + 1] ) {
+            continue;
+        }
+        const int index = static_cast<int>( ( time - start ) * 12 / length );
+        hour.day = sun.rising[i];
+        hour.number = index + 1;
+        // Rounded up, so that the hour's first second belongs to it.
+        hour.start = start + ( index * length + 11 ) / 12;
+        hour.end = start + ( ( index + 1 ) * length + 11 ) / 12;
+        // The planetary day begins at sunrise: a night belongs to the day before it.
+        const int64_t sunrise = hour.day ? start : ( i > 0 ? sun.times[i - 1] : sun.times[i + 1] - s_dayS );
+        const int first = planetOfDay( Dates::weekday( static_cast<int>( ( sunrise + utcOffsetSeconds ) / s_dayS ) ) );
+        hour.planet = static_cast<Planet>( ( first - 1 + index + ( hour.day ? 0 : 12 ) ) % 7 + 1 );
+        return true;
     }
-    const int64_t start = sun.up ? sun.upStart : sun.upEnd;
-    const int64_t end = sun.up ? sun.upEnd : sun.downEnd;
-    const int hour = ( sun.up ? 0 : 12 ) + static_cast<int>( ( now - start ) * 12 / ( end - start ) );
-    // The planetary day begins at sunrise.
-    const int64_t sunrise = sun.upStart + local - now;
-    const int first = planetOfDay( Dates::weekday( static_cast<int>( sunrise / s_dayS ) ) );
-    return static_cast<Planet>( ( first - 1 + hour ) % 7 + 1 );
+    return false;
 }
 
 bool Corners::dark( const Input &input, int64_t now )

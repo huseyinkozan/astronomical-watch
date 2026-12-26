@@ -144,7 +144,7 @@ int main( int argc, char **argv )
         for ( int j = 1; j < HolyDays::MaxMonths; ++j ) {
             ahead[j] = Hijri::month( ahead[j - 1].firstDay + ahead[j - 1].length, 180, ankara, Hijri::Diyanet );
         }
-        const HolyDays::Next next = HolyDays::next( today, ahead, HolyDays::MaxMonths );
+        const HolyDays::Next next = HolyDays::next( today, today, ahead, HolyDays::MaxMonths );
         char what[64];
         snprintf( what, sizeof( what ), "next from %04d-%02d-%02d", search.year, search.month, search.day );
         check( what, next.day, search.holy );
@@ -152,6 +152,21 @@ int main( int argc, char **argv )
         check( what, next.dayNumber, today + search.daysLeft );
         check( what, next.ramadanIn, search.ramadanIn );
         check( what, next.ramadanDay, search.ramadanDay );
+    }
+
+    // After sunset the Ramadan counts are the next Hijri day's, the religious days stay on theirs. In
+    // 2026 Diyanet's Ramadan is from 19 February to 19 March.
+    static const int s_evenings[][5] = { // month, day, days left, ramadanIn, ramadanDay
+        { 2, 17, 2, 1, 0 }, { 2, 18, 1, 0, 1 }, { 3, 1, 15, 0, 12 }, { 3, 19, 1, 0, 0 } };
+    for ( size_t i = 0; i < sizeof( s_evenings ) / sizeof( s_evenings[0] ); ++i ) {
+        const int *evening = s_evenings[i];
+        const int today = Dates::dayNumber( 2026, evening[0], evening[1] );
+        Hijri::Month ahead[2] = { Hijri::month( today, 180, ankara, Hijri::Diyanet ), {} };
+        ahead[1] = Hijri::month( ahead[0].firstDay + ahead[0].length, 180, ankara, Hijri::Diyanet );
+        const HolyDays::Next next = HolyDays::next( today, today + 1, ahead, 2 );
+        check( "evening: days left", next.daysLeft, evening[2] );
+        check( "evening: Ramadan in", next.ramadanIn, evening[3] );
+        check( "evening: Ramadan day", next.ramadanDay, evening[4] );
     }
 
     printf( "Religious days: %d listed found, %d failures\n", found, failures );

@@ -3,12 +3,13 @@
 #include <cstdint>
 
 #include "Astronomy.h"
+#include "Hijri.h"
 #include "Sky.h"
 #include "Tide.h"
 #include "Zones.h"
 
 // What the face slots need beyond the clock, taken when the sky day is computed: today's and
-// tomorrow's sunrise, sunset and prayer times, today's Hijri date, the day counters and the
+// tomorrow's sunrise, sunset and prayer times, today's and tomorrow's Hijri date, the day counters and the
 // world clock cities. The always-on face keeps a copy in RTC memory (no pointers), so that the
 // minute wakes show the next event without computing the sky day (about 0.9 s).
 class FaceTable
@@ -39,8 +40,10 @@ public:
     int eventsDay;       // the first day of the events (days since 1970-01-01, local)
     int localDay;        // the day of the Hijri date (days since 1970-01-01, local)
     int hijriDay;        // 0: unknown
-    int hijriMonth;
+    int hijriMonth;      // 0: no date
     int hijriYear;
+    Hijri::Date hijriNext;   // tomorrow's; its day 0: unknown
+    bool hijriFromSunset;    // the Hijri day begins at sunset (Settings::HijriSunset), else at midnight
     int counterDays[CounterCount];
     char counterNames[CounterCount][NameLength];  // empty: no counter
     int counterSavedDays[CounterCount];            // the day each was saved, 0: unknown
@@ -74,6 +77,14 @@ public:
     // of `day` and the next, computed; the Hijri day moved on while the month certainly lasts (29
     // days), else unknown. The counters and the cities stay. True on such a new day.
     bool follow( int day, int utcOffsetMinutes, const Astronomy::Observer &observer, int ishaAngle );
+
+    // Whether the next Hijri day has begun at `now`, on local day `today`: today's sunset is past and
+    // the day counts from sunset. A sunset after midnight (high latitudes) does not count: the day
+    // changes at midnight then, as without any sunset.
+    bool hijriEvening( int today, int64_t now ) const;
+    // The Hijri date at `now`; false when there is none. Its day is 0 when it is not known (after a
+    // 29th that the always-on face reached by itself). `second`: seconds since that day began.
+    bool hijri( int today, int64_t now, Hijri::Date &date, int &second ) const;
 
     void setCounter( int index, const char *name, int day, int savedDay = 0 );
     void setCity( int index, const char *name, const Zone &zone );

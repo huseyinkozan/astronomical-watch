@@ -50,6 +50,7 @@ public:
         // yesterday to the day after tomorrow (0 for a day without one).
         int64_t moonTransits[::Tide::TransitCount];
         Hijri::Date hijri;
+        Hijri::Date hijriNext;       // tomorrow's, which begins at today's sunset
         Hijri::Crescent crescent;    // this evening
         bool darkWindow;             // tonight's astronomical night has time without the Moon
         int64_t darkStart;

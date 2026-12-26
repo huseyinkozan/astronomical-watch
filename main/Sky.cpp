@@ -116,6 +116,10 @@ Sky::Day Sky::computeDay( int day, int utcOffsetMinutes, const Astronomy::Observ
             Almanac::meridianPassage( Almanac::Moon, midnight, observer.longitude, transit ) ? transit : 0;
     }
     result.hijri = Hijri::date( day, utcOffsetMinutes, observer, method );
+    // Computed only at a month's end (half a second). By the local crescent a month has 28 or 31 days at some
+    // southern and high latitudes, so the 30th's next day is not taken for the 1st.
+    result.hijriNext = result.hijri.day >= 28 ? Hijri::date( day + 1, utcOffsetMinutes, observer, method )
+                                              : Hijri::dayAfter( result.hijri );
     result.crescent = Hijri::crescent( day, utcOffsetMinutes, observer );
     result.nextSeason = Astronomy::nextSeason( result.localMidnight, result.season );
     result.qiblaBearing = qiblaBearing( observer );

@@ -46,6 +46,7 @@ void FaceTable::build( const Sky::Day &today, int utcOffsetMinutes, const Astron
     hijriDay = today.hijri.day;
     hijriMonth = today.hijri.month;
     hijriYear = today.hijri.year;
+    hijriNext = today.hijriNext;
     addDay( *this, today.sun.riseSet, today.prayers );
     const Astronomy::SunDay tomorrow = Astronomy::sunDay( today.localMidnight + s_dayS, observer );
     addDay( *this, tomorrow.riseSet, Sky::prayerTimes( today.day + 1, observer, ishaAngle ) );
@@ -73,14 +74,60 @@ bool FaceTable::follow( int day, int utcOffsetMinutes, const Astronomy::Observer
                               ? transit
                               : 0;
     }
-    // Every Hijri month has at least 29 days.
-    const int days = day - localDay;
-    if ( hijriDay > 0 && days > 0 && hijriDay + days <= 29 ) {
-        hijriDay += days;
-    } else {
+    // The Hijri date moves on as far as it is certain (Hijri::dayAfter).
+    if ( day < localDay ) {
         hijriDay = 0;
+        hijriNext.day = 0;
+    }
+    while ( localDay < day && hijriDay > 0 ) {
+        hijriDay = hijriNext.day;
+        hijriMonth = hijriNext.month;
+        hijriYear = hijriNext.year;
+        hijriNext = Hijri::dayAfter( hijriNext );
+        ++localDay;
     }
     localDay = day;
+    return true;
+}
+
+// Today's sunset, in seconds of the local day; -1: none, or after midnight.
+static int sunsetSecond( const FaceTable &table, int today )
+{
+    const int64_t midnight = table.validUntil + static_cast<int64_t>( today - table.eventsDay - 2 ) * s_dayS;
+    for ( int i = 0; i < table.count; ++i ) {
+        const int64_t second = table.events[i].time - midnight;
+        if ( table.events[i].kind == FaceTable::SunsetEvent && second >= s_dayS / 2 && second < s_dayS ) {
+            return static_cast<int>( second );
+        }
+    }
+    return -1;
+}
+
+bool FaceTable::hijriEvening( int today, int64_t now ) const
+{
+    const int sunset = hijriFromSunset ? sunsetSecond( *this, today ) : -1;
+    const int64_t midnight = validUntil + static_cast<int64_t>( today - eventsDay - 2 ) * s_dayS;
+    return sunset >= 0 && now - midnight >= sunset;
+}
+
+bool FaceTable::hijri( int today, int64_t now, Hijri::Date &date, int &second ) const
+{
+    if ( hijriMonth <= 0 || today < localDay ) {
+        return false;
+    }
+    const bool evening = hijriEvening( today, now );
+    date = { hijriYear, hijriMonth, hijriDay };
+    const int days = today - localDay + ( evening ? 1 : 0 );
+    for ( int i = 0; i < days && date.day > 0; ++i ) {
+        date = i == 0 ? hijriNext : Hijri::dayAfter( date );
+    }
+    // Today's sunset stands for yesterday's: a couple of minutes off.
+    const int sunset = hijriFromSunset ? sunsetSecond( *this, today ) : -1;
+    const int64_t midnight = validUntil + static_cast<int64_t>( today - eventsDay - 2 ) * s_dayS;
+    second = static_cast<int>( now - midnight );
+    if ( sunset >= 0 ) {
+        second += evening ? -sunset : static_cast<int>( s_dayS ) - sunset;
+    }
     return true;
 }
 

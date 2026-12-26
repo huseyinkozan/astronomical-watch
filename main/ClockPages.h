@@ -62,6 +62,9 @@ public:
         int step;
     };
     bool takeHijriRequest( HijriRequest &request );
+    // The next Hijri day has begun, at sunset (FaceTable::hijriEvening): the calendar's today is the
+    // day after the civil one.
+    void setHijriEvening( bool evening );
 
     // The month for the Hijri calendar; `today`: the local day number; `method`: Hijri::Method;
     // `next`: today's next religious day and the Ramadan counts (HolyDays), shown below it.
@@ -140,6 +143,7 @@ private:
     // Chooses `day` (days since 1970-01-01, local) on both calendars.
     void choose( int day );
     // The day whose month the calendars show when not stepped: the chosen one, else today.
+    int hijriToday() const;
     int anchorDay() const;
     void showGregorian();
     void showHijriMarks();
@@ -218,6 +222,7 @@ private:
     int m_gregorianShown[4] = {};  // year, month, today, chosen day: redraw when one changes
     int m_hijriStep = 0;
     int m_today = 0;         // today's local day number (days since 1970-01-01)
+    bool m_hijriEvening = false;
     int m_chosenDay = -1;    // the day chosen on a calendar, -1: none (each wake starts without)
     int m_hijriAnchor = -1;  // the anchor day whose Hijri month was asked for, -1: none yet
     Hijri::Month m_hijriMonth = {};

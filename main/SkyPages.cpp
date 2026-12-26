@@ -243,7 +243,7 @@ static void setTime( TablePart &table, int row, int cell, const Astronomy::Event
     table.text().set( row, cell, text );
 }
 
-void SkyPages::show( const Sky::Day &day, const Sky::Now &now, int utcOffsetMinutes )
+void SkyPages::show( const Sky::Day &day, const Sky::Now &now, const Hijri::Date &hijri, int utcOffsetMinutes )
 {
     if ( !m_built ) {
         return;
@@ -377,7 +377,7 @@ void SkyPages::show( const Sky::Day &day, const Sky::Now &now, int utcOffsetMinu
         m_moon.text().set( 6, 2, "" );
     }
     m_moon.text().set( 7, 1, Language::text( static_cast<Language::Text>( Language::CrescentNone + day.crescent.zone ) ) );
-    setLineText( m_moon, 1 + MoonRows, "%d %s %d", day.hijri.day, Language::hijriMonth( day.hijri.month ), day.hijri.year );
+    setLineText( m_moon, 1 + MoonRows, "%d %s %d", hijri.day, Language::hijriMonth( hijri.month ), hijri.year );
 
     m_prayer.refresh();
     m_time.refresh();

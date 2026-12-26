@@ -105,6 +105,7 @@ public:
         double sunAltitude;
         bool sunAltitudeValid;
         int hijriDay;
+        int hijriSecond;  // seconds since that day began, at sunset or at midnight (FaceTable::hijri)
         int counterDays[4];
         int counterSavedDays[4];
         bool counterValid[4];
@@ -193,6 +194,16 @@ public:
     // planets in turn; the first hour's is the day's own, so the weekdays got their names. Unknown
     // without a rise and a set around `now`. `local`: the same moment on the watch's clock.
     static Planet planetOfHour( const Input &input, int64_t now, int64_t local );
+    // The planetary hour that holds `time`; false without a rise and a set around it.
+    struct PlanetHour
+    {
+        int64_t start;
+        int64_t end;  // the next hour's start
+        bool day;
+        int number;  // 1 to 12, of the day or the night
+        Planet planet;
+    };
+    static bool planetHour( const Input &input, int64_t time, int64_t utcOffsetSeconds, PlanetHour &hour );
 
     // Whether the Sun is below -6 degrees at `now` (civil twilight over): the red night mode;
     // false without the sky and in light nights.

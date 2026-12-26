@@ -1276,11 +1276,11 @@ static void computeGauges( const AlwaysOn::Look &look, int64_t utcNow, int offse
                            bool charging, int offLeft, Corners::Gauge gauges[Corners::CornerCount] )
 {
     Corners::Context context = {};
+    const int64_t local = utcNow + static_cast<int64_t>( offsetMinutes ) * 60;
+    const int today = static_cast<int>( ( local >= 0 ? local : local - 86399 ) / 86400 );
     context.timeoutLeft = offLeft;
     context.tide = look.table.tide( utcNow );
     if ( look.table.cycleStart > 0 ) {
-        const int64_t local = utcNow + static_cast<int64_t>( offsetMinutes ) * 60;
-        const int today = static_cast<int>( ( local >= 0 ? local : local - 86399 ) / 86400 );
         context.cycleDay = today - look.table.cycleStart + 1;
         context.cycleLength = look.table.cycleLength;
     }
@@ -1289,7 +1289,10 @@ static void computeGauges( const AlwaysOn::Look &look, int64_t utcNow, int offse
     context.batteryPercent = batteryPercent;
     context.charging = charging;
     context.alwaysOn = true;
-    context.hijriDay = look.skyValid ? look.table.hijriDay : 0;
+    Hijri::Date hijri = {};
+    if ( look.skyValid && look.table.hijri( today, utcNow, hijri, context.hijriSecond ) ) {
+        context.hijriDay = hijri.day;
+    }
     for ( int i = 0; i < Corners::CornerCount; ++i ) {
         if ( look.gauges[i] == FaceConfig::SunAltitudeGauge && look.skyValid && !context.sunAltitudeValid ) {
             context.sunAltitude = Astronomy::sunPosition( utcNow, look.observer ).altitude;

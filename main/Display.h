@@ -21,6 +21,7 @@
 #include "SkyPages.h"
 #include "ToolPages.h"
 #include "CycleLog.h"
+#include "CalendarPages.h"
 #include "CyclePages.h"
 #include "ObservingPages.h"
 #include "TablePart.h"
@@ -333,6 +334,9 @@ private:
     Motion *m_motion = nullptr;
     ObservingPages m_observing;
     CyclePages m_cycle;
+    CalendarPages m_calendars;
+    // The calendar page's texts from the last sky day, for its build and every second.
+    void showCalendars();
     CycleLog *m_cycleLog = nullptr;
     // The sky's inputs as last shown (showPlanets), for a page built later.
     int64_t m_skyNow = 0;
@@ -421,6 +425,7 @@ private:
     FaceConfig::Pages m_facePages = {};
     // The last values shown, for a redraw after a face style change.
     Sky::Day m_day = {};
+    Hijri::Date m_hijri = {};  // the date now (FaceTable::hijri)
     Sky::Now m_now = {};
     int m_offsetMinutes = 0;
     bool m_haveSky = false;
