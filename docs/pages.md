@@ -93,7 +93,8 @@ bending up to them; their parts start `StackPage::HeaderPad` lower.
 
 The Gregorian and Hijri months (`main/MonthCalendars.*`) are the calendar page's first two parts, and the page is the
 second one of the launcher (the owner's choice of 2026-12-26: they were parts of the clock page before; the orders and
-masks of both pages got new NVS keys for it). On a month a sideways swipe steps the month, so the page swipe stops there ("<" ">" at the bottom say so;
+masks of both pages got new NVS keys for it). With all seven parts built the page leaves 105 KB of internal heap, with
+the portal on 46 KB (the clock page 28 KB; development build, 2026-12-26). On a month a sideways swipe steps the month, so the page swipe stops there ("<" ">" at the bottom say so;
 BOOT still goes back); a tap chooses a day, marked on both calendars until the next wake (the Hijri month of a
 day chosen on the Gregorian one is computed then). The Hijri calendar marks Diyanet's religious days with a
 green dot (`main/HolyDays.*`, host-tested against Diyanet's 2026 calendar: the kandils on their evenings,

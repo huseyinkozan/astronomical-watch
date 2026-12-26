@@ -25,3 +25,19 @@ real location.
 
 `tools/screenshot.py` can also be used during development to check a layout without the tester
 (`--live` for the watch's own time and settings).
+
+## The example faces
+
+The site and the pictures' page also show faces that are on no default page (`site/faces.js`, `face-<name>.png` with
+`always-on-<name>.png`). Each is one face page put together with `H 1 <number> <value>` for its 34 numbers (`docs/face.md`),
+then `F 1` with `S 0`, and `A 1` for the always-on face; nothing is saved. The first 21 numbers of the "Digits and arcs" set, all
+followed by `<always-on bits>,0,1,0,0,3,2,1,1,1,4,0,0` (template, clock, digits, hands, flags, items, parameters):
+
+| Name | Numbers | Always-on bits |
+|---|---|---|
+| `full-arcs` | `1,0,1,0,6,2,4,0,20,2,0,1,17` + eight 0 | 25 |
+| `tide` | as `full-arcs`, 19 in place of the last 2; `Y 62 85` before (it is saved: note the owner's value first, put it back) | 25 |
+| `cycle` | `2,0,0,0,6,0,0,0,20,2,8,18,17` + eight 0 | 88 |
+| `large` | `0,0,0,0,0,0,2,4,20,0,0,0,0` + eight 0 | 8 |
+| `seven-segment` | `0,0,1,0,0,2,5,0,20,2,8,1,17` + eight 0 | 89 |
+| `two-lines` | as `seven-segment`, the first number 3 | 89 |

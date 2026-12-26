@@ -1,7 +1,6 @@
-// The example faces, by their pictures (docs/screenshots/*/face-<shot>.png): the preview's choice
+// The example faces, by their pictures (docs/screenshots/*/face-<shot>.png and always-on-<shot>.png): the preview's choice
 // below the watch and the cards of "The watch face" (anatomy.js) are both made from this list.
-// `aod: false`: there is no picture of its always-on face. An item newer than the latest release
-// takes `since: 'v0.0.x'`.
+// An item newer than the latest release takes `since: 'v0.0.x'`.
 const faces = {
   // The default pages, in the watch's order (FaceConfig::defaults).
   0: { name: ['Full arcs, analog', 'Tam yay, analog'],
@@ -22,17 +21,17 @@ const faces = {
   7: { name: ['Tower stairs', 'Kule merdiveni'],
        text: ['A stair of twelve hours seen from above; a torch is lit each minute, the seconds are a comet.', 'On iki saatlik merdivenin yukarıdan görünüşü; her dakika bir meşale yanar, saniye bir kuyruklu yıldızdır.'] },
   // Digits and arcs.
-  'large': { aod: false, name: ['Large digits', 'Büyük rakamlar'],
+  'large': { name: ['Large digits', 'Büyük rakamlar'],
        text: ['A large digital clock in the watch\'s own font (JetBrains Mono), the date above, the next sunset below.', 'Saatin kendi yazı tipiyle (JetBrains Mono) büyük dijital saat; üstte tarih, altta sonraki gün batımı.'] },
-  'seven-segment': { aod: false, name: ['Seven segment', 'Yedi parça'],
+  'seven-segment': { name: ['Seven segment', 'Yedi parça'],
        text: ['Digits of seven segments; the next prayer time, the Sun\'s altitude and icons around them.', 'Yedi parçalı rakamlar; çevresinde sonraki namaz vakti, Güneş\'in yüksekliği ve simgeler.'] },
-  'two-lines': { aod: false, name: ['Two lines', 'İki satır'],
+  'two-lines': { name: ['Two lines', 'İki satır'],
        text: ['The hours above the minutes, in very large digits.', 'Saat dakikanın üstünde, çok büyük rakamlarla.'] },
-  'full-arcs': { aod: false, name: ['Full arcs, digital', 'Tam yay, dijital'],
+  'full-arcs': { name: ['Full arcs, digital', 'Tam yay, dijital'],
        text: ['The orbits and the planets around a seven-segment clock, with every text line and corner in use.', 'Yedi parçalı saatin çevresinde yörüngeler ve gezegenler; yazı satırları ve köşeler dolu.'] },
-  'tide': { aod: false, name: ['With the tide', 'Gelgitli'],
+  'tide': { name: ['With the tide', 'Gelgitli'],
        text: ['The tide\'s wave as the icon at the top left, beside the Sun, the Moon and the planets.', 'Sol üst köşede gelgit dalgası simgesi; Güneş, Ay ve gezegenlerle birlikte.'] },
-  'cycle': { aod: false, name: ['With the cycle', 'Döngülü'],
+  'cycle': { name: ['With the cycle', 'Döngülü'],
        text: ['The menstrual cycle\'s day as the icon at the bottom left of the half arcs.', 'Yarım yaylı yüzün sol alt köşesinde adet döngüsünün günü.'] },
   // Analog dials put together from parts.
   'dial-latin': { name: ['Numerals', 'Rakamlı'],

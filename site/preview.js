@@ -334,11 +334,6 @@ function draw(slide) {
   hint.hidden = !(state.tile === 2 && viewCount() > 1);
   hint.textContent = (language === 'tr' ? 'Görünüm: ' : 'View: ') + (state.view + 1) + '/' + viewCount() + '\n'
     + (language === 'tr' ? 'Sıradakini görmek için ekrana tıklayın.' : 'Click the screen for the next one.');
-  if (state.tile === 0 && face.aod === false) {
-    hint.hidden = false;
-    hint.textContent = language === 'tr' ? 'Bu örneğin bekleme yüzünün resmi burada yok; saatte onun da bekleme yüzü vardır.'
-      : 'No picture of this example\'s always-on face here; on the watch it has one too.';
-  }
 }
 
 function move(direction) {
@@ -378,7 +373,7 @@ function back() {
 
 function power() {
   // Active mode ends on the always-on face of the page shown; a press wakes it again.
-  state.aod = !state.aod && faces[faceShot()].aod !== false;
+  state.aod = !state.aod;
   state.tile = 0;
   draw();
 }
