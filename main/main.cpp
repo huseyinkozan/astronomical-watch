@@ -286,7 +286,8 @@ static int s_hostLineLength = 0;
 // a slot of it, "H <page> <number> <value>" sets one of its numbers (FaceConfig::encode's order), "J <page> <template>"
 // sets its template, "C <corner> <item> <parameter>" a corner gauge (none saved); "O" ends active mode as a
 // PWR press does; "U <0|1>" sets the PWR key's internal pull-up; "K" shows the brightness
-// control; "X <hex> <gap>" sets the panel's MADCTL and column gap (guided test "mirror"); "V <altitude>
+// control; "v <x> <y> <x> <y> <ms> <ms>" drags a finger from the first point to the second in the first time and
+// holds it there for the second; "X <hex> <gap>" sets the panel's MADCTL and column gap (guided test "mirror"); "V <altitude>
 // <azimuth> <sun altitude>" puts the galactic centre and the Sun there for the face; "Z" draws the
 // faces as without a valid time ("--:--"), again "Z" with it. Only
 // "E" (the event log, read by tools/read_events.py) and "r" (the last Raise windows, RaiseWake::printWindows)
@@ -424,6 +425,11 @@ static bool pollHostCommands()
         }
         if ( sscanf( s_hostLine, "F %d", &style ) == 1 ) {
             s_display.showFaceStyle( style );
+            continue;
+        }
+        int drag[6] = {};
+        if ( sscanf( s_hostLine, "v %d %d %d %d %d %d", &drag[0], &drag[1], &drag[2], &drag[3], &drag[4], &drag[5] ) == 6 ) {
+            s_display.simulateDrag( drag[0], drag[1], drag[2], drag[3], drag[4], drag[5] );
             continue;
         }
         int sceneSecond = 0;

@@ -8,6 +8,7 @@
 #include "Astronomy.h"
 #include "Dates.h"
 #include "FaceTable.h"
+#include "FaceName.h"
 #include "FaceText.h"
 #include "Language.h"
 #include "Sky.h"
@@ -374,6 +375,25 @@ int main()
     }
     check( "tide followed: the new day's transits", same );
     check( "tide followed: valid days later", aged.tide( skyLater.localMidnight + 43200 ).valid );
+
+    // Every default page has a name that tells it from the one with the same clock beside it.
+    FaceConfig::Pages named = {};
+    FaceConfig::defaults( named );
+    for ( int i = 1; i < named.count; ++i ) {
+        const FaceConfig::Page &before = named.pages[i - 1];
+        const FaceConfig::Page &page = named.pages[i];
+        check( "names tell neighbours apart", FaceName::clock( before ) != FaceName::clock( page ) || FaceName::detail( before ) != FaceName::detail( page ) );
+    }
+    FaceConfig::Page last = {};
+    last.clock = FaceConfig::HexFace;
+    check( "name of the last clock", FaceName::clock( last ) == Language::FaceHex && FaceName::detail( last ) == Language::TextCount );
+    last = {};
+    last.clock = FaceConfig::AnalogClock;
+    last.marks = FaceConfig::DozenalMarks;
+    check( "name of the last marks", FaceName::detail( last ) == Language::MarksDozenal );
+    last = {};
+    last.layout = FaceConfig::TwoLines;
+    check( "name of the last template", FaceName::detail( last ) == Language::FaceTwoLines );
 
     printf( "Face text: %d checks, %d failures\n", s_checks, s_failures );
     return s_failures == 0 ? 0 : 1;

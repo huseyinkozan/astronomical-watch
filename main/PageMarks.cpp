@@ -1,5 +1,7 @@
 #include "PageMarks.h"
 
+#include <cstdlib>
+
 #include "Corners.h"
 #include "Panel.h"
 
@@ -19,6 +21,10 @@ static const int s_shortest = 4;
 static const uint32_t s_current = 0xD0D0D0;
 static const uint32_t s_other = 0x303030;
 static const uint32_t s_flashMs = 1200;
+// The strip that takes a drag: the launcher's and the choice lists' rows end 52 px before the edge.
+static const int s_stripWidth = 48;
+static const int s_stripPast = 20;  // past the marks' ends
+static const int s_dragPx = 12;     // before LVGL takes the movement for a scroll
 
 // The object over the marks' span; they are drawn on it (one object: dozens would take too much heap).
 void PageMarks::create( lv_obj_t *parent )
@@ -119,10 +125,74 @@ void PageMarks::onHide( lv_timer_t *timer )
     static_cast<PageMarks *>( lv_timer_get_user_data( timer ) )->setVisible( false );
 }
 
-void PageMarks::buildScroll( lv_obj_t *parent )
+bool PageMarks::isOnBar( int x, int y )
+{
+    return x >= Panel::WIDTH - s_stripWidth && y >= s_top - s_stripPast && y <= s_bottom + s_stripPast;
+}
+
+int PageMarks::indexAt( int y ) const
+{
+    const int index = ( y - s_top ) * m_count / ( s_bottom - s_top + 1 );
+    return y < s_top ? 0 : ( index >= m_count ? m_count - 1 : index );
+}
+
+void PageMarks::buildScroll( lv_obj_t *parent, lv_obj_t *list )
 {
     create( parent );
+    m_list = list;
+    m_dragging = false;
+    m_strip = lv_obj_create( parent );
+    lv_obj_remove_style_all( m_strip );
+    lv_obj_set_pos( m_strip, Panel::WIDTH - s_stripWidth, s_top - s_stripPast );
+    lv_obj_set_size( m_strip, s_stripWidth, s_bottom - s_top + 1 + 2 * s_stripPast );
+    lv_obj_set_scrollable( m_strip, false );
+    // A drag is no swipe to the page's next part.
+    lv_obj_set_gesture_bubble( m_strip, false );
+    lv_obj_add_event_cb( m_strip, onDrag, LV_EVENT_PRESSED, this );
+    lv_obj_add_event_cb( m_strip, onDrag, LV_EVENT_PRESSING, this );
+    lv_obj_add_event_cb( m_strip, onDrag, LV_EVENT_RELEASED, this );
+    lv_obj_add_event_cb( m_strip, onDrag, LV_EVENT_PRESS_LOST, this );
     showScroll( 0, 1, 1 );
+}
+
+// While dragging, the finger may drift sideways without swiping the page.
+void PageMarks::setDragging( bool dragging )
+{
+    m_dragging = dragging;
+    lv_obj_set_scroll_chain_hor( m_strip, !dragging );
+    lv_obj_set_scroll_chain_ver( m_strip, !dragging );
+}
+
+void PageMarks::onDrag( lv_event_t *event )
+{
+    PageMarks *self = static_cast<PageMarks *>( lv_event_get_user_data( event ) );
+    const lv_event_code_t code = lv_event_get_code( event );
+    lv_point_t point = {};
+    lv_indev_get_point( lv_indev_active(), &point );
+    if ( code == LV_EVENT_PRESSED ) {
+        self->m_pressX = point.x;
+        self->m_pressY = point.y;
+        return;
+    }
+    if ( code != LV_EVENT_PRESSING ) {
+        self->setDragging( false );
+        return;
+    }
+    if ( !self->m_dragging ) {
+        // Only up or down: a sideways swipe still goes to the pages.
+        const int dy = abs( point.y - self->m_pressY );
+        if ( dy < s_dragPx || dy <= abs( point.x - self->m_pressX ) ) {
+            return;
+        }
+        self->setDragging( true );
+    }
+    // The light part's middle follows the finger; LVGL keeps the list within its ends.
+    const int room = s_bottom - s_top + 1 - self->m_scrollLength;
+    if ( room > 0 ) {
+        const int place = point.y - s_top - self->m_scrollLength / 2;
+        const int inside = place < 0 ? 0 : ( place > room ? room : place );
+        lv_obj_scroll_to_y( self->m_list, inside * self->m_scrollRange / room, LV_ANIM_OFF );
+    }
 }
 
 void PageMarks::showScroll( int top, int visible, int total )
@@ -136,6 +206,7 @@ void PageMarks::showScroll( int top, int visible, int total )
     // The list's elastic ends move past the range for a moment.
     y = y < 0 ? 0 : ( y > span - length ? span - length : y );
     m_scrollStart = y;
+    m_scrollRange = total > visible ? total - visible : 0;
     m_scrollLength = length;
     lv_obj_invalidate( m_object );
 }
@@ -147,5 +218,7 @@ void PageMarks::forget()
         m_hideTimer = nullptr;
     }
     m_object = nullptr;
+    m_strip = nullptr;
+    m_list = nullptr;
     m_count = 0;
 }

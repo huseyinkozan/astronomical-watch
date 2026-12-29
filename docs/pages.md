@@ -46,7 +46,7 @@ after active mode ended (RTC memory kept: always-on or the alarm sleep; `s_resum
 the tile and part shown then. The launcher shows "Pages" at the top like the stacked pages, under it a list
 that scrolls with momentum: each stacked page's name in grey, then its parts as rows (68 px high, six fit, one
 width, a faint 1 px outline), the pages and their parts in the portal's order (`Settings::PagesOrder` and the
-part orders) without the hidden parts; a tap opens that part on the third tile and slides there. Off screen,
+part orders) without the hidden parts (`Display::pageShown`: without the cycle page while all its parts are hidden); a tap opens that part on the third tile and slides there. Off screen,
 the list is scrolled so that the last opened part's row is the second from the top, its outline brighter; a
 mark at the right edge, like the part marks, shows the scroll position. Near the corners the rows on screen
 narrow, centred, and the page names move in, so that they stay a few pixels clear of the gauges, dimming as
@@ -128,3 +128,10 @@ stays on until the start (PWR still ends it, and the signals with it); no alarm 
 Marks along the right edge, in line with the corner gauges, show the position (`main/PageMarks.*`; on the face
 only for a moment after a step); marks along the bottom edge show the tile while the tiles are swiped
 sideways.
+
+A drag up or down along them is the quick way through what is long (the owner, 2026-12-29): a strip of 48 px at the
+right edge, beside the rows, takes it. On the face (or a long press there, in place of the brightness) the screen goes black
+with the number and the name of the face at the finger's height (`main/FaceScrub.*`, `main/FaceName.*`): a face takes
+a tenth of a second and more to draw, so only the one at the release is drawn; BOOT keeps the one before. In the launcher and
+the choice lists (`PageMarks::buildScroll`) the list itself follows. A sideways swipe from the strip still goes to the pages. The
+stacked pages have no such drag: at most eight parts, a swipe each.

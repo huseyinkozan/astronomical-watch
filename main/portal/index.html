@@ -659,7 +659,7 @@ const orderLists = [
             ['Emergency card', 'Acil durum kartı']] },
   { title: ['Observing page', 'Gözlem sayfası'], order: 'observingOrder', hidden: 'observingHidden',
     names: observingParts },
-  { title: ['Cycle page', 'Döngü sayfası'], order: 'cycleOrder', hidden: 'cycleHidden',
+  { title: ['Cycle page', 'Döngü sayfası'], order: 'cycleOrder', hidden: 'cycleHidden', wholly: true,
     names: [['Cycle', 'Döngü'], ['Calendar', 'Takvim'], ['History', 'Geçmiş'], ['With the Moon', 'Ay ile'],
             ['Pregnancy', 'Gebelik'], ['Hayz (Diyanet)', 'Hayız (Diyanet)'], ['Cycle settings', 'Döngü ayarları']] },
 ];
@@ -691,8 +691,8 @@ function drawOrder(list) {
       // The Wi-Fi setup part always shows: without it the portal could not be started again.
       check.disabled = part === list.fixed;
       check.addEventListener('change', () => {
-        // At least one part stays shown.
-        if (!check.checked && list.off.size + 1 >= list.names.length) { check.checked = true; return; }
+        // At least one part stays shown, but the cycle page may be hidden wholly.
+        if (!check.checked && !list.wholly && list.off.size + 1 >= list.names.length) { check.checked = true; return; }
         if (check.checked) list.off.delete(part); else list.off.add(part);
       });
       label.appendChild(check);

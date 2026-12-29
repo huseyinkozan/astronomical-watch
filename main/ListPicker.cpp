@@ -132,7 +132,7 @@ void ListPicker::open( lv_obj_t *parent, const char *title, const char *const *v
     lv_obj_add_event_cb( back, onDrawBack, LV_EVENT_DRAW_MAIN, nullptr );
     lv_obj_add_event_cb( back, onCancel, LV_EVENT_CLICKED, this );
 
-    m_marks.buildScroll( m_overlay );
+    m_marks.buildScroll( m_overlay, m_list );
     const int visibleRows = s_listHeight / s_rowPitch;
     lv_obj_update_layout( m_list );
     lv_obj_scroll_to_y( m_list, ListPickerRules::firstVisible( current, m_count, visibleRows ) * s_rowPitch,

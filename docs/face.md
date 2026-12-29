@@ -23,7 +23,7 @@ password, a refused join or no answer, not when no known network is in reach, wh
 box at low water, the crest at the top at high water, blue under a lighter line, cut to a grey ring; the
 always-on face the ring and the line in white; one per page as the other drawn icons; a tap opens the tide
 part), and the weather: this hour's symbol with the temperature under it (`main/WeatherSymbol.*` for both faces; nothing without a
-forecast; a tap opens the weather page), top left on the default pages with the large digits and the sundial. A text longer than its slot (`FaceConfig::textWidth`) is cut to whole characters, a name before its
+forecast; a tap opens the weather page), top right on the first default page (the owner, 2026-12-29: in place of the time icon), top left on those with the large digits and the sundial. A text longer than its slot (`FaceConfig::textWidth`) is cut to whole characters, a name before its
 number.
 
 ### The number of pages

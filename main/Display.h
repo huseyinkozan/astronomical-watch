@@ -9,6 +9,7 @@
 #include "PowerOffWindow.h"
 #include "CornerView.h"
 #include "FaceConfig.h"
+#include "FaceScrub.h"
 #include "FacePage.h"
 #include "FaceTable.h"
 #include "ListPicker.h"
@@ -255,6 +256,9 @@ public:
 #if CONFIG_WATCH_DEV_LOGGING
     // Shows face page `page` without changing the setting (tools/screenshot.py).
     void showFaceStyle( int page );
+    // A drag without a finger, through LVGL's own handling: from one point to another in `moveMs`, then
+    // held for `holdMs`.
+    void simulateDrag( int fromX, int fromY, int toX, int toY, int moveMs, int holdMs );
     // Puts `item` into `slot` of face page `page` (not saved) and shows the page.
     void setFaceSlot( int page, int slot, int item );
     // Shows the brightness control as a long press does (a screenshot of it).
@@ -435,6 +439,12 @@ private:
     StackPage m_info;
     StackPage m_settingsPage;
     PageMarks m_faceMarks;
+    // The quick choice of a face, along the marks.
+    bool startScrub( int y );
+    void scrubTo( int y );
+    void endScrub( bool keep );
+    FaceScrub m_faceScrub;
+    int m_scrubPlace = 0;  // among the faces shown
     PageMarks m_pageMarks;  // the tiles, shown while they are swiped
     Rtc::DateTime m_localTime = {};
     int m_moonPercent = 0;

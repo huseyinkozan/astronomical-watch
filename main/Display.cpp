@@ -482,6 +482,7 @@ bool Display::start( Settings &settings, bool red, bool resume )
     buildLauncher();
 
     m_face.build( facePage );
+    m_faceScrub.build( facePage );
     // Over the page contents, shown only for a moment after a step.
     m_faceMarks.build( facePage, FaceConfig::MaxPages );
     m_faceMarks.setVisible( false );
@@ -654,6 +655,8 @@ void Display::goBack()
         m_picker.close();
     } else if ( m_adjusting ) {
         endAdjust();
+    } else if ( m_faceScrub.isShown() ) {
+        endScrub( false );
     } else if ( tile == AppTile ) {
         lv_tileview_set_tile_by_index( m_pages, LauncherTile, 0, LV_ANIM_ON );
     } else if ( tile == LauncherTile ) {
@@ -775,6 +778,11 @@ StackPage &Display::stack( int page )
 
 bool Display::pageShown( int page ) const
 {
+    if ( page == CyclePage ) {
+        // Out until one of its parts is shown (PartOrder::decode would leave one).
+        const int all = ( 1 << CyclePages::PartCount ) - 1;
+        return ( m_settings->value( Settings::CycleHidden ) & all ) != all;
+    }
     return page != WeatherPage || m_weatherShown;
 }
 
@@ -957,7 +965,7 @@ void Display::buildLauncher()
     // tapped like the others.
     lv_obj_set_style_pad_bottom( m_launcherList, s_listPad + Styles::LauncherRowHeight + s_launcherRowGap, 0 );
     // Over the list, at the right edge where the stacked pages show their part marks.
-    m_launcherMarks.buildScroll( tile );
+    m_launcherMarks.buildScroll( tile, m_launcherList );
     lv_obj_add_event_cb( m_launcherList, onLauncherScrolled, LV_EVENT_SCROLL, this );
     fillLauncher();
 }
@@ -1093,10 +1101,6 @@ void Display::fillLauncher()
         }
         int parts[PartOrder::MaxParts] = {};
         const int shown = decodeOrder( page, parts );
-        // Every part hidden: the page stays out (the cycle page until it is shown).
-        if ( shown == 0 ) {
-            continue;
-        }
         lv_obj_t *name = lv_label_create( m_launcherList );
         Styles::text( name, &jetbrains_mono_26, lv_color_hex( 0xA0A0A0 ) );
         lv_label_set_text_static( name, Language::text( entry.name ) );
@@ -1678,14 +1682,27 @@ void Display::onBrightnessDrag( lv_event_t *event )
     }
     if ( code == LV_EVENT_LONG_PRESSED ) {
         self->m_pressLong = true;
-        if ( !self->m_pressMoved ) {
+        if ( !self->m_pressMoved && !( PageMarks::isOnBar( self->m_pressX, self->m_pressY ) && self->startScrub( point.y ) ) ) {
             self->startAdjust( point.x, point.y );
         }
         return;
     }
+    if ( self->m_faceScrub.isShown() ) {
+        if ( code == LV_EVENT_PRESSING ) {
+            self->scrubTo( point.y );
+        } else {
+            self->endScrub( true );
+        }
+        return;
+    }
     if ( !self->m_adjusting ) {
-        if ( abs( point.x - self->m_pressX ) >= s_axisPx || abs( point.y - self->m_pressY ) >= s_axisPx ) {
+        const int movedX = abs( point.x - self->m_pressX );
+        const int movedY = abs( point.y - self->m_pressY );
+        if ( !self->m_pressMoved && ( movedX >= s_axisPx || movedY >= s_axisPx ) ) {
             self->m_pressMoved = true;
+            if ( code == LV_EVENT_PRESSING && movedY > movedX && PageMarks::isOnBar( self->m_pressX, self->m_pressY ) ) {
+                self->startScrub( point.y );
+            }
         }
         return;
     }
@@ -1724,6 +1741,48 @@ void Display::onBrightnessDrag( lv_event_t *event )
     }
     // Released, or the press was lost.
     self->endAdjust();
+}
+
+// A drag along the marks at the right edge, or a long press there: the faces by number and name.
+bool Display::startScrub( int y )
+{
+    int list[FaceConfig::MaxPages] = {};
+    if ( FaceConfig::shown( m_facePages, list ) < 2 ) {
+        return false;
+    }
+    m_pressMoved = true;
+    // The finger may drift sideways.
+    lv_obj_set_scrollable( m_pages, false );
+    m_scrubPlace = -1;
+    scrubTo( y );
+    return true;
+}
+
+void Display::scrubTo( int y )
+{
+    const int place = m_faceMarks.indexAt( y );
+    if ( place == m_scrubPlace ) {
+        return;
+    }
+    m_scrubPlace = place;
+    int list[FaceConfig::MaxPages] = {};
+    const int shown = FaceConfig::shown( m_facePages, list );
+    m_faceScrub.show( place, shown, m_facePages.pages[list[place]] );
+    m_faceMarks.flash( place );
+}
+
+// `keep`: the face under the finger is chosen (a release), else the one before stays (the BOOT key).
+void Display::endScrub( bool keep )
+{
+    lv_obj_set_scrollable( m_pages, true );
+    if ( keep ) {
+        int list[FaceConfig::MaxPages] = {};
+        FaceConfig::shown( m_facePages, list );
+        m_settings->setValue( Settings::FaceStyle, list[m_scrubPlace] );
+        ESP_LOGI( TAG, "Face page %d", list[m_scrubPlace] );
+    }
+    m_faceScrub.hide();
+    showFacePage( 0 );
 }
 
 // Keeps the level set and hides the control (a release, or the BOOT key).
@@ -2095,8 +2154,8 @@ void Display::onGesture( lv_event_t *event )
 {
     Display *display = static_cast<Display *>( lv_event_get_user_data( event ) );
     const lv_dir_t direction = lv_indev_get_gesture_dir( lv_indev_active() );
-    // A drag that sets the brightness is no page swipe.
-    if ( display->m_adjusting || ( direction != LV_DIR_TOP && direction != LV_DIR_BOTTOM ) ) {
+    // A drag that sets the brightness or runs along the marks is no page swipe.
+    if ( display->m_adjusting || display->m_faceScrub.isShown() || ( direction != LV_DIR_TOP && direction != LV_DIR_BOTTOM ) ) {
         return;
     }
     // Up: the next page shown; down: the one before. The choice is saved with the other settings
@@ -2166,6 +2225,42 @@ void Display::showFaceStyle( int page )
         return;
     }
     m_face.show( m_facePages.pages[page] );
+    bsp_display_unlock();
+}
+
+struct SimulatedDrag
+{
+    lv_point_t from;
+    lv_point_t to;
+    int moveMs;
+    int holdMs;
+    int64_t startUs;
+};
+
+static SimulatedDrag s_drag = {};
+
+static void readSimulatedDrag( lv_indev_t *, lv_indev_data_t *data )
+{
+    const int ms = static_cast<int>( ( esp_timer_get_time() - s_drag.startUs ) / 1000 );
+    const int moved = ms < s_drag.moveMs ? ms : s_drag.moveMs;
+    data->point.x = s_drag.from.x + ( s_drag.to.x - s_drag.from.x ) * moved / s_drag.moveMs;
+    data->point.y = s_drag.from.y + ( s_drag.to.y - s_drag.from.y ) * moved / s_drag.moveMs;
+    data->state = s_drag.startUs != 0 && ms < s_drag.moveMs + s_drag.holdMs ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+}
+
+void Display::simulateDrag( int fromX, int fromY, int toX, int toY, int moveMs, int holdMs )
+{
+    if ( !m_started || !bsp_display_lock( 1000 ) ) {
+        return;
+    }
+    static lv_indev_t *s_finger = nullptr;
+    if ( s_finger == nullptr ) {
+        s_finger = lv_indev_create();
+        lv_indev_set_type( s_finger, LV_INDEV_TYPE_POINTER );
+        lv_indev_set_read_cb( s_finger, readSimulatedDrag );
+        lv_indev_set_scroll_limit( s_finger, s_scrollLimitPx );
+    }
+    s_drag = { { fromX, fromY }, { toX, toY }, moveMs > 0 ? moveMs : 1, holdMs, esp_timer_get_time() };
     bsp_display_unlock();
 }
 
