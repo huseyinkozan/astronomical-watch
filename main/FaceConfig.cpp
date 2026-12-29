@@ -44,19 +44,20 @@ static int parameterLimit( int slot, int item )
     return 1;
 }
 
-// The owner's choice of 2026-12-29, as encode() writes them: 20 faces in groups of their kind (docs/face.md).
+// The owner's choice of 2026-12-29, as encode() writes them: 24 faces in groups of their kind (docs/face.md).
 // The slots mean the same from page to page: the date or, on a face without digits, the time on the top edge; on a dial the
 // weekday on top and the date at the bottom.
 // Analog: 1 Full arcs with the seconds hand, Milky Way and planets; 2 Plain dial, Latin numerals, red seconds hand; 3 One
 // hand; 4 Zodiac signs; 5 Constellations.
-// Digital: 6 Half arcs, the planets of the weekday and of the hour, the Sun's altitude; 7 Large digits; 8 Two lines.
-// The Sun and the day: 9 The Sun's day around the Earth; 10 Sundial and star clock; 11 24-hour dial, Ezani hours.
-// Flowing time: 12 Hourglass; 13 Sand star; 14 Spiral; 15 Tower; 16 Division of time; 17 Rings of time.
-// Nature and geometry: 18 Flower of life; 19 Sunflower; 20 Sunflower, two rows of digits.
+// Digital: 6 Half arcs, the planets of the weekday and of the hour, the Sun's altitude; 7 Large digits; 8 Two lines; 9 Words;
+// 10 Table of letters; 11 Binary; 12 Base 16.
+// The Sun and the day: 13 The Sun's day around the Earth; 14 Sundial and star clock; 15 24-hour dial, Ezani hours.
+// Flowing time: 16 Hourglass; 17 Sand star; 18 Spiral; 19 Tower; 20 Division of time; 21 Rings of time.
+// Nature and geometry: 22 Flower of life; 23 Sunflower; 24 Sunflower, two rows of digits.
 // The corner gauges: the day or night, the battery, the Moon's pass and the display timeout.
 #if CONFIG_WATCH_LANDSCAPE
-// The turned screen is lower: no texts on the dials (1 to 5), so that they grow; no inner texts on the digital faces
-// (6 to 8); only the bottom text on the division of time (16).
+// The turned screen is lower: no texts on the dials (1 to 5) and on 9 to 12, so that they
+// have room; no inner texts on the digital faces (6 to 8); only the bottom text on the division of time (20).
 static const char *const s_defaultPages =
     "1,1,1,0,7,0,0,0,0,2,14,1,17,0,0,0,0,0,0,0,0,89,0,1,0,0,3,2,1,1,1,4,0,0;"
     "0,1,0,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9,3,11,0,0,3,2,1,1,1,7,0,0;"
@@ -66,6 +67,10 @@ static const char *const s_defaultPages =
     "2,0,0,0,6,2,0,0,20,2,8,1,17,0,0,0,0,0,0,0,0,89,0,1,0,0,3,2,1,1,1,4,0,0;"
     "0,0,0,0,0,0,0,0,20,0,0,0,0,0,0,0,0,0,0,0,0,8,0,1,0,0,3,2,1,1,1,4,0,0;"
     "3,0,1,0,0,2,0,0,20,2,8,1,17,0,0,0,0,0,0,0,0,89,0,1,0,0,3,2,1,1,1,4,0,0;"
+    "0,16,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,2,1,4,1,1,0,0;"
+    "0,16,0,0,32,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,2,1,4,1,1,0,0;"
+    "0,15,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,3,2,3,4,1,1,0,0;"
+    "0,17,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,3,2,1,1,4,1,0,0;"
     "0,11,3,0,1,12,0,0,20,0,0,0,17,0,0,0,0,0,0,0,0,9,2,5,0,0,3,2,1,7,4,1,0,0;"
     "0,10,0,0,1,12,0,0,21,0,0,1,17,0,0,0,0,0,0,0,0,73,0,1,0,0,3,2,1,1,4,1,0,0;"
     "0,9,0,0,1,12,0,0,21,0,0,0,0,0,0,0,0,0,0,0,0,9,0,1,1,0,11,2,1,1,4,1,0,0;"
@@ -89,6 +94,10 @@ static const char *const s_defaultPages =
     "2,0,0,0,6,2,23,22,20,2,8,1,17,0,0,0,0,0,0,0,0,89,0,1,0,0,3,2,1,1,1,4,0,0;"
     "0,0,0,0,0,0,2,4,20,0,0,0,0,0,0,0,0,0,0,0,0,8,0,1,0,0,3,2,1,1,1,4,0,0;"
     "3,0,1,0,0,2,5,0,20,2,8,1,17,0,0,0,0,0,0,0,0,89,0,1,0,0,3,2,1,1,1,4,0,0;"
+    "0,16,0,0,0,13,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,9,0,1,0,0,1,2,1,4,1,1,0,0;"
+    "0,16,0,0,32,13,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,9,0,1,0,0,1,2,1,4,1,1,0,0;"
+    "0,15,0,0,0,13,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,9,0,1,0,0,3,2,3,4,1,1,0,0;"
+    "0,17,0,0,0,13,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,9,0,1,0,0,3,2,1,1,4,1,0,0;"
     "0,11,3,0,1,12,0,0,20,0,0,0,17,0,0,0,0,0,0,0,0,9,2,5,0,0,3,2,1,7,4,1,0,0;"
     "0,10,0,0,1,12,0,0,21,0,0,1,17,0,0,0,0,0,0,0,0,73,0,1,0,0,3,2,1,1,4,1,0,0;"
     "0,9,0,0,1,12,0,0,21,0,0,0,0,0,0,0,0,0,0,0,0,9,0,1,1,0,11,2,1,1,4,1,0,0;"
@@ -141,6 +150,9 @@ bool FaceConfig::slotOffered( const Page &page, int slot )
         return slot == BottomEdge;
     case SpiralFace:
         return slot != TopInner;
+    case WordsFace:
+        // The table of letters needs the whole screen between the edges.
+        return ( page.flags & LetterTableFlag ) == 0 || slot == TopEdge || slot == BottomEdge;
     default:
         return true;
     }

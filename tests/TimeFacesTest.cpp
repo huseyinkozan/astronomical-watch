@@ -897,6 +897,152 @@ static void sunflowerTests()
     }
 }
 
+// The value of the lit lamps in the columns (or rows, `whole`) of a binary face; black numbers stand on lit lamps.
+static int lampSum( const Parts &parts, bool whole, int group )
+{
+    int sum = 0;
+    for ( size_t i = 0; i < parts.size(); ++i ) {
+        const AnalogClock::Part &p = parts[i];
+        const int column = p.x0 < -80 ? 0 : ( p.x0 < 0 ? 1 : ( p.x0 < 80 ? 2 : 3 ) );
+        sum += p.kind == AnalogClock::Text && p.fade == 255 && ( whole ? ( p.y0 > 0 ? 1 : 0 ) : column ) == group ? atoi( p.text ) : 0;
+    }
+    return sum;
+}
+
+static void binaryTests()
+{
+    bool digits = true;
+    bool numbers = true;
+    bool apart = true;
+    for ( int minute = 0; minute < 24 * 60; ++minute ) {
+        const TimeFaces::Input input = inputAt( minute / 60, minute % 60 );
+        FaceConfig::Page page = facePage( FaceConfig::BinaryFace );
+        for ( int whole = 0; whole < 2; ++whole ) {
+            page.flags = whole != 0 ? FaceConfig::WholeNumbersFlag : 0;
+            Parts parts;
+            TimeFaces::draw( page, s_radius, input, collect, &parts );
+            if ( whole != 0 ) {
+                numbers = numbers && lampSum( parts, true, 0 ) == input.hour && lampSum( parts, true, 1 ) == input.minute;
+            } else {
+                digits = digits && lampSum( parts, false, 0 ) == input.hour / 10 && lampSum( parts, false, 1 ) == input.hour % 10 &&
+                         lampSum( parts, false, 2 ) == input.minute / 10 && lampSum( parts, false, 3 ) == input.minute % 10;
+            }
+            for ( size_t i = 0; i < parts.size() && minute % 60 == 0; ++i ) {
+                for ( size_t k = 0; k < i; ++k ) {
+                    apart = apart && ( parts[i].radius == 0 || parts[k].radius == 0 ||
+                                       hypotf( parts[i].x0 - parts[k].x0, parts[i].y0 - parts[k].y0 ) > parts[i].radius + parts[k].radius );
+                }
+            }
+        }
+    }
+    check( "binary: a lamp's column is its digit", digits );
+    check( "binary: a row is its number", numbers );
+    check( "binary: no lamp on another", apart );
+}
+
+static std::string wordsAt( int hour, int minute )
+{
+    Language::TimeWord words[3];
+    const int count = Language::timeInWords( hour, minute, words );
+    std::string text;
+    for ( int i = 0; i < count; ++i ) {
+        text += ( i > 0 ? " " : "" ) + std::string( words[i].text );
+    }
+    return text;
+}
+
+// The letters of the table lit on the face, in the order of reading, the words apart.
+static std::string litAt( int hour, int minute, int &dots )
+{
+    FaceConfig::Page page = facePage( FaceConfig::WordsFace );
+    page.flags = FaceConfig::LetterTableFlag;
+    Parts parts;
+    TimeFaces::draw( page, s_radius, inputAt( hour, minute ), collect, &parts );
+    std::string text;
+    bool gap = false;
+    int letters = 0;
+    int row = parts[0].y0;
+    dots = 0;
+    for ( size_t i = 0; i < parts.size(); ++i ) {
+        if ( parts[i].kind == AnalogClock::Disc ) {
+            dots += parts[i].fade == 0 ? 1 : 0;
+            continue;
+        }
+        ++letters;
+        gap = gap || parts[i].y0 != row;
+        row = parts[i].y0;
+        if ( parts[i].fade != 0 ) {
+            gap = true;
+            continue;
+        }
+        text += ( gap && !text.empty() ? " " : "" ) + std::string( parts[i].text );
+        gap = false;
+    }
+    check( "words: the table is full", letters == Language::TableRows * Language::TableColumns );
+    return text;
+}
+
+static void wordsTests()
+{
+    int dots = 0;
+    Language::set( Language::Turkish );
+    check( "words, Turkish: to", wordsAt( 19, 47 ) == "Sekize çeyrek var" && wordsAt( 23, 47 ) == "On ikiye çeyrek var" && wordsAt( 10, 35 ) == "On bire yirmi beş var" );
+    check( "words, Turkish: past", wordsAt( 15, 10 ) == "Üçü on geçiyor" && wordsAt( 0, 4 ) == "On ikiyi beş geçiyor" );
+    check( "words, Turkish: the hour and the half", wordsAt( 19, 58 ) == "Saat Sekiz" && wordsAt( 7, 30 ) == "Yedi buçuk" && wordsAt( 12, 31 ) == "Yarım" );
+    check( "table, Turkish", litAt( 19, 47, dots ) == "ON DOKUZ KIRK YEDİ" && litAt( 0, 0, dots ) == "SIFIR" && litAt( 20, 10, dots ) == "YİRMİ ON" && dots == 0 );
+    check( "table, Turkish: 10:01 is not 11:00", litAt( 10, 1, dots ) == "ON SIFIR BİR" && litAt( 11, 0, dots ) == "ON BİR" );
+    // Every minute has its own words in the table.
+    std::vector<std::string> all;
+    for ( int minute = 0; minute < 24 * 60; ++minute ) {
+        all.push_back( litAt( minute / 60, minute % 60, dots ) );
+    }
+    std::sort( all.begin(), all.end() );
+    check( "table, Turkish: every minute its own", std::unique( all.begin(), all.end() ) == all.end() );
+    Language::set( Language::English );
+    check( "words, English", wordsAt( 19, 47 ) == "Quarter to eight" && wordsAt( 7, 33 ) == "Twenty-five to eight" && wordsAt( 7, 30 ) == "Half past seven" &&
+                                 wordsAt( 23, 59 ) == "Twelve o'clock" );
+    check( "table, English", litAt( 19, 47, dots ) == "IT IS QUARTER TO EIGHT" && dots == 2 );
+    check( "table, English: the rest", litAt( 7, 35, dots ) == "IT IS TWENTY FIVE TO EIGHT" && dots == 0 && litAt( 7, 34, dots ) == "IT IS HALF PAST SEVEN" && dots == 4 &&
+                                           litAt( 12, 1, dots ) == "IT IS TWELVE OCLOCK" && dots == 1 && litAt( 9, 10, dots ) == "IT IS TEN PAST NINE" );
+    // In both languages: the words fit a part and the screen's 48 px, and every word of the table stands in its row.
+    for ( int language = 0; language < Language::LanguageCount; ++language ) {
+        Language::set( language );
+        size_t longest = 0;
+        bool found = true;
+        bool apart = true;
+        for ( int minute = 0; minute < 24 * 60; ++minute ) {
+            Language::TimeWord words[3];
+            const int count = Language::timeInWords( minute / 60, minute % 60, words );
+            for ( int i = 0; i < count; ++i ) {
+                longest = std::max( longest, strlen( words[i].text ) );
+            }
+            Language::LitWord lit[Language::MaxLitWords];
+            const int litCount = Language::litWords( minute / 60, minute % 60, lit, dots );
+            found = found && litCount <= Language::MaxLitWords;
+            int end[Language::TableRows];
+            std::fill( end, end + Language::TableRows, -1 );
+            for ( int i = 0; i < litCount && found; ++i ) {
+                // A letter between it and the word before in the row.
+                const char *start = strstr( Language::tableRow( lit[i].row ), lit[i].text );
+                const int from = start != nullptr ? static_cast<int>( start - Language::tableRow( lit[i].row ) ) : -1;
+                apart = apart && from > end[lit[i].row];
+                end[lit[i].row] = from + static_cast<int>( strlen( lit[i].text ) );
+                found = found && strstr( Language::tableRow( lit[i].row ), lit[i].text ) != nullptr;
+            }
+        }
+        check( "words: no longer than a part's text", longest < sizeof( AnalogClock::Part::text ) );
+        check( "table: every word in its row", found );
+        check( "table: the lit words apart", apart );
+    }
+    Language::set( Language::English );
+}
+
+static void hexTests()
+{
+    const Parts parts = partsOf( FaceConfig::HexFace, inputAt( 19, 47 ) );
+    check( "base 16: 19:47 is 13:2F", parts.size() == 2 && strcmp( parts[0].text, "13:2F" ) == 0 && strcmp( parts[1].text, "19 : 47" ) == 0 );
+}
+
 static void limitTests()
 {
     int mostParts = 0;
@@ -917,13 +1063,17 @@ static void limitTests()
                 page.flags = static_cast<uint8_t>( moment % 5 == 0 ? FaceConfig::SecondsOutsideFlag : 0 );
                 Parts parts;
                 TimeFaces::draw( page, radius, input, collect, &parts );
+                // The table of letters is no circle.
+                const bool table = clock == FaceConfig::WordsFace && page.flags != 0;
                 int points = 0;
                 int letters = 0;
                 float farthest = 0;
                 for ( size_t i = 0; i < parts.size(); ++i ) {
                     const AnalogClock::Part &p = parts[i];
                     points += p.pointCount;
-                    letters += static_cast<int>( strlen( p.text ) );
+                    // As AlwaysOn: the faint parts are left out.
+                    letters += p.fade > 190 && p.fade < 255 ? 0 : static_cast<int>( strlen( p.text ) );
+                    inside = inside && ( !table || FaceFit::outlineDistance( 205.0f + p.x0 + ( p.x0 < 0 ? -8 : 8 ), 251.0f + p.y0 + ( p.y0 < 0 ? -10 : 10 ) ) >= 12 );
                     const int size = p.kind == AnalogClock::Disc || p.kind == AnalogClock::Circle || p.kind == AnalogClock::Sector ? p.radius : 0;
                     const float far = std::max( hypotf( p.x0, p.y0 ) + size, hypotf( p.x1, p.y1 ) );
                     // The spiral's midnight line and its two days lie above its circle.
@@ -936,7 +1086,7 @@ static void limitTests()
                         inside = inside && FaceFit::outlineDistance( 205.0f + ( k < 2 ? p.x0 : p.x1 ), 251.0f + ( k % 2 == 0 ? p.y0 : p.y1 ) ) >= 12;
                     }
                 }
-                inside = inside && ( !round || farthest <= radius + 3 );
+                inside = inside && ( !round || table || farthest <= radius + 3 );
                 mostParts = std::max( mostParts, static_cast<int>( parts.size() ) );
                 mostPoints = std::max( mostPoints, points );
                 mostLetters = std::max( mostLetters, letters );
@@ -988,6 +1138,9 @@ int main()
     flowerTests();
     ringsTests();
     sunflowerTests();
+    binaryTests();
+    wordsTests();
+    hexTests();
     overlapTests();
     limitTests();
     pageTests();

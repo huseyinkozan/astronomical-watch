@@ -25,9 +25,9 @@ int main( int argc, char **argv )
     FaceConfig::Pages pages = {};
     FaceConfig::defaults( pages );
     // The owner's choice of 2026-12-29 among all faces; the first eight of 2026-12-26 now stand in the groups.
-    static const int defaultCount = 20;
+    static const int defaultCount = 24;
     static const int firstCount = 8;
-    static const int firstPages[firstCount] = { 0, 1, 8, 5, 11, 9, 15, 14 };
+    static const int firstPages[firstCount] = { 0, 1, 12, 5, 15, 13, 19, 18 };
     check( "defaults: how many", pages.count == defaultCount );
     check( "defaults: valid", FaceConfig::valid( pages ) );
     int list[FaceConfig::MaxPages] = {};
@@ -64,7 +64,7 @@ int main( int argc, char **argv )
     check( "defaults: the arcs with the Milky Way and the planets",
            ( pages.pages[0].flags & arcFlags ) == arcFlags && ( pages.pages[5].flags & arcFlags ) == arcFlags );
     check( "defaults: Latin numerals", pages.pages[1].marks == FaceConfig::LatinMarks );
-    check( "defaults: the Earth in the Sun's day", pages.pages[8].digital == FaceConfig::EarthPicture );
+    check( "defaults: the Earth in the Sun's day", pages.pages[12].digital == FaceConfig::EarthPicture );
     check( "defaults: today's corner gauges", pages.gauges[0] == FaceConfig::DayNightGauge &&
                                                   pages.gauges[1] == FaceConfig::BatteryGauge &&
                                                   pages.gauges[2] == FaceConfig::MoonPassGauge &&
@@ -172,8 +172,8 @@ int main( int argc, char **argv )
 
     // Slot widths: the edges between the gauges' ends; an inner slot narrows when a corner of its
     // row is in use (the corners share its row).
-    check( "width: top edge", FaceConfig::textWidth( pages.pages[11], FaceConfig::TopEdge ) == 176 );
-    check( "width: bottom edge", FaceConfig::textWidth( pages.pages[11], FaceConfig::BottomEdge ) == 176 );
+    check( "width: top edge", FaceConfig::textWidth( pages.pages[15], FaceConfig::TopEdge ) == 176 );
+    check( "width: bottom edge", FaceConfig::textWidth( pages.pages[15], FaceConfig::BottomEdge ) == 176 );
     FaceConfig::Page plain = {};
     check( "width: inner without corners", FaceConfig::textWidth( plain, FaceConfig::TopInner ) == 320 );
     plain.items[FaceConfig::TopRight] = FaceConfig::DayOfMonth;

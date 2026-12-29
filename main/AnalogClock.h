@@ -39,6 +39,15 @@ public:
         Tiles  // every second pixel of every second row, one in four lit
     };
 
+    enum TextSize : uint8_t
+    {
+        SmallText,   // 18 px, digits and the colon
+        NormalText,  // 26 px, any characters of the face's font
+        LargeText,   // 36 px, digits and the colon
+        WordText,    // 48 px, letters
+        HugeText     // 110 px, 0 to 9, A to F and the colon
+    };
+
     struct Part
     {
         Kind kind;
@@ -46,7 +55,7 @@ public:
         uint8_t width;       // Line, Circle; Polygon, Box, Sector: of the outline, 0 filled
         uint8_t value;       // Numeral: the hour, 1 to 12; Sign, Figure: 0 Aries to 11 Pisces; Animal: 0 Rabbit; Petal: TimeFaces::PetalInside
         bool round;          // Line: round ends
-        uint8_t size;        // Numeral, Text: 0 small, 1 normal, 2 large (22, 26, 36 px; Text: 18 px small)
+        uint8_t size;        // Numeral: 0 small, 1 normal, 2 large (22, 26, 36 px); Text: TextSize
         uint8_t fade;        // 0 the full colour to 255 black
         uint8_t pattern;     // Polygon, filled: Pattern; Sector, filled: Solid or Tiles
         int16_t x0;          // Line: the start; others but Polygon: the centre
@@ -57,7 +66,7 @@ public:
         int16_t thickness;   // Sector: from the outer radius inwards; Globe: the longitude upwards, tenths of a degree
         int16_t from;        // Petal: how much of it is drawn, 0 to 250; Sector: degrees clockwise from 12 o'clock, 0 to 359; Globe: the Sun's direction so
         int16_t span;        // Sector: 1 to 360; Globe: the Sun's declination, tenths of a degree
-        char text[12];       // Text: size 1 any characters of the face's font, else digits and the colon
+        char text[12];       // Text: its characters by TextSize
         int16_t pointCount;  // Polygon
         int16_t points[MaxPoints][2];
     };

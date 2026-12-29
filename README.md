@@ -11,9 +11,10 @@ Try it in the browser and install it from there: **https://huseyinkozan.gitlab.i
 
 - Face pages composed on the setup page: a digital or analog clock, large or among the Sun's and
   the Moon's paths (with the Milky Way and the planets), with lines and corners of information
-- Twelve other ways to see the time: the division of time, from the year to the second, an hourglass, a sand star,
+- Fifteen other ways to see the time: the division of time, from the year to the second, an hourglass, a sand star,
   a spiral, a tower's stairs, a 24-hour dial (ezani, Italian or Japanese hours), a sundial with a star clock,
-  the Sun's day, a flower of life, rings from the year to the second, a sunflower
+  the Sun's day, a flower of life, rings from the year to the second, a sunflower,
+  binary lamps, the time in words, base 16
 - Sun: rise, set, noon, twilights, golden and blue hours, day length, a sun compass
 - Moon: phase, illumination, age, rise and set, the new crescent; the Hijri date,
   its day from sunset or from midnight

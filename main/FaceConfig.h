@@ -42,6 +42,10 @@ public:
         FlowerFace,     // the flower of life: the hours inside, the minutes around them
         RingsFace,      // a ring for the second, the minute, the hour, the day and the month
         SunflowerFace,  // the hands or digits in the seeds of a sunflower
+        // From the clocks of the Linux desktops (docs/sources.md).
+        BinaryFace,  // lamps of 8, 4, 2 and 1 for each digit, or of 32 to 1 for the hours and the minutes
+        WordsFace,   // the time in words, or lit in a table of letters
+        HexFace,     // the hours and minutes in base 16
         ClockTypeCount
     };
 
@@ -255,6 +259,9 @@ public:
     // SunflowerFace, in the bits of the rings: the time in digits instead of the hands.
     static const uint8_t DigitRowsFlag = 0x20;  // the hours above the minutes
     static const uint8_t DigitLineFlag = 0x40;  // in one line
+    // One flag each, in the same bit.
+    static const uint8_t WholeNumbersFlag = 0x20;  // BinaryFace: the hours and the minutes each as one number
+    static const uint8_t LetterTableFlag = 0x20;   // WordsFace
     static const uint8_t HiddenFlag = 0x80;
 
     // The number of cities and day counters a slot can name (WorldClock::ShownCities,

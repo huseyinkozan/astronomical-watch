@@ -15,6 +15,9 @@ on it. Links checked on 2026-12-26. Add a row in the change that adds the featur
 | 24-hour dial | one hand, noon at the top, a band for day and night | [Wikipedia](https://en.wikipedia.org/wiki/24-hour_analog_dial) | summary |
 | Ezani time | 12:00 at sunset; ended by law 697 (in force 1926), whose first article starts the day at midnight | [TBMM, law 697](https://www5.tbmm.gov.tr/tutanaklar/KANUNLAR_KARARLAR/kanuntbmmc004/kanuntbmmc004/kanuntbmmc00400697.pdf) | summary |
 | Base-twelve digits ↊ ↋ | Isaac Pitman, 1857: 2 and 3 turned by 180 degrees; in Unicode 8.0 (2015) | [Wikipedia, Duodecimal](https://en.wikipedia.org/wiki/Duodecimal) | read in part |
+| Binary clock | a digit in 8-4-2-1, or the hours and minutes as whole numbers | [Xfce's panel clock](https://github.com/xfce-mirror/xfce4-panel/blob/master/plugins/clock/clock-binary.c), modes decimal and sexagesimal | read |
+| Time in words | the idea only: a clock that says "quarter to eight" | [Xfce](https://docs.xfce.org/xfce/xfce4-panel/clock), KDE and GNOME's "fuzzy clock"; words and the table of letters our own | summary |
+| Base 16 clock | the hours and minutes in base 16 | [wmhexaclock](https://www.dockapps.net/category/time) | summary |
 | Planet of the hour, of the weekday | the order Saturn to Moon; 24 hours leave 3 over, which gives the weekdays their planets; hours from sunrise | [Wikipedia, Planetary hours](https://en.wikipedia.org/wiki/Planetary_hours) | read in part |
 | The Earth's picture | land 1:110m | [Natural Earth](https://www.naturalearthdata.com/) | data |
 

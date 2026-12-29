@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 
 #include "Astrolabe.h"
 #include "Astronomy.h"
@@ -112,12 +113,13 @@ static void drawPolygon( const Face &face, const Point *points, int count, int w
     face.drawPart( face.context, part );
 }
 
-static void drawText( const Face &face, Point p, int size, const char *text, int colour )
+static void drawText( const Face &face, Point p, int size, const char *text, int colour, int fade = 0 )
 {
     AnalogClock::Part part = newPart( AnalogClock::Text, colour );
     part.x0 = pixel( p.x );
     part.y0 = pixel( p.y );
     part.size = static_cast<uint8_t>( size );
+    part.fade = static_cast<uint8_t>( fade );
     snprintf( part.text, sizeof( part.text ), "%s", text );
     face.drawPart( face.context, part );
 }
@@ -1229,6 +1231,117 @@ static void drawSunflower( const Face &face )
     }
 }
 
+// ---- The binary clock. ----
+
+// A lamp with its value inside: filled, or its ring.
+static void drawLamp( const Face &face, Point p, float radius, int value, bool lit, int colour )
+{
+    char text[12];
+    snprintf( text, sizeof( text ), "%d", value );
+    if ( lit ) {
+        drawDisc( face, p, radius, colour );
+    } else {
+        drawCircle( face, p, radius, 2, ToCome );
+    }
+    // Black on a lit lamp.
+    drawText( face, p, radius < 24 ? AnalogClock::SmallText : AnalogClock::NormalText, text, lit ? Now : ToCome, lit ? 255 : 0 );
+}
+
+// The lamps' places at a radius of 191, which they reach.
+static void drawBinary( const Face &face )
+{
+    const float scale = std::fmin( 1.0f, face.radius / 191 );
+    if ( ( face.page.flags & FaceConfig::WholeNumbersFlag ) != 0 ) {
+        for ( int row = 0; row < 2; ++row ) {
+            const int value = row == 0 ? face.in.hour : face.in.minute;
+            const float y = row == 0 ? -72.0f : 48.0f;
+            for ( int i = row == 0 ? 1 : 0; i < 6; ++i ) {
+                const int bit = 32 >> i;
+                drawLamp( face, { ( i * 60 - 150 ) * scale, y * scale }, 26 * scale, bit, ( value & bit ) != 0, row == 0 ? Now : Amount );
+            }
+            drawNumber( face, { 0, ( y + 55 ) * scale }, AnalogClock::NormalText, value, Digits );
+        }
+        return;
+    }
+    static const float s_columns[4] = { -118, -44, 44, 118 };
+    static const int s_highest[4] = { 2, 8, 4, 8 };  // no digit there needs a higher lamp
+    const int digits[4] = { face.in.hour / 10, face.in.hour % 10, face.in.minute / 10, face.in.minute % 10 };
+    for ( int i = 0; i < 4; ++i ) {
+        for ( int row = 0; row < 4; ++row ) {
+            const int bit = 8 >> row;
+            if ( bit <= s_highest[i] ) {
+                drawLamp( face, { s_columns[i] * scale, ( row * 70 - 112 ) * scale }, 28 * scale, bit, ( digits[i] & bit ) != 0, i < 2 ? Now : Amount );
+            }
+        }
+        drawNumber( face, { s_columns[i] * scale, 150 * scale }, AnalogClock::NormalText, digits[i], Digits );
+    }
+}
+
+// ---- The time in words. ----
+
+// The unlit letters at a quarter of their colour: too faint for the always-on face, which leaves them out.
+static const int s_unlitFade = 191;
+
+static void drawLetterTable( const Face &face )
+{
+    const float halfHeight = Screen::Landscape ? 135 : 155;
+    const float halfWidth = 165;
+    Language::LitWord words[Language::MaxLitWords];
+    int dots = 0;
+    const int count = Language::litWords( face.in.hour, face.in.minute, words, dots );
+    for ( int row = 0; row < Language::TableRows; ++row ) {
+        const char *letters = Language::tableRow( row );
+        const float y = -halfHeight + 2 * halfHeight * row / ( Language::TableRows - 1 );
+        int column = 0;
+        for ( const char *letter = letters; *letter != '\0'; ++column ) {
+            int bytes = 1;
+            while ( ( letter[bytes] & 0xC0 ) == 0x80 ) {
+                ++bytes;
+            }
+            int colour = ToCome;
+            for ( int i = 0; i < count; ++i ) {
+                const char *word = words[i].row == row ? strstr( letters, words[i].text ) : nullptr;
+                if ( word != nullptr && letter >= word && letter < word + strlen( words[i].text ) ) {
+                    colour = words[i].hour ? Now : Amount;
+                }
+            }
+            char text[5];
+            snprintf( text, sizeof( text ), "%.*s", bytes, letter );
+            drawText( face, { -halfWidth + 2 * halfWidth * column / ( Language::TableColumns - 1 ), y }, AnalogClock::NormalText, text, colour,
+                      colour == ToCome ? s_unlitFade : 0 );
+            letter += bytes;
+        }
+    }
+    // The minutes since the five shown.
+    for ( int i = 0; i < 4 && dots >= 0; ++i ) {
+        drawDisc( face, { i * 20.0f - 30, halfHeight + 27 }, 4, i < dots ? Amount : ToCome, i < dots ? 0 : s_unlitFade );
+    }
+}
+
+static void drawWords( const Face &face )
+{
+    if ( ( face.page.flags & FaceConfig::LetterTableFlag ) != 0 ) {
+        drawLetterTable( face );
+        return;
+    }
+    Language::TimeWord words[3];
+    const int count = Language::timeInWords( face.in.hour, face.in.minute, words );
+    for ( int i = 0; i < count; ++i ) {
+        drawText( face, { 0, ( i - ( count - 1 ) / 2.0f ) * 74 }, AnalogClock::WordText, words[i].text, words[i].hour ? Now : Amount );
+    }
+}
+
+// ---- Base 16. ----
+
+static void drawHex( const Face &face )
+{
+    char text[12];
+    snprintf( text, sizeof( text ), "%02X:%02X", face.in.hour & 0xFF, face.in.minute & 0xFF );
+    drawText( face, { 0, -16 }, AnalogClock::HugeText, text, Digits );
+    snprintf( text, sizeof( text ), "%02d : %02d", face.in.hour % 100, face.in.minute % 100 );
+    drawText( face, { 0, 75 }, AnalogClock::NormalText, text, ToCome );
+}
+
 // ---- The class. ----
 
 bool TimeFaces::ready( const FaceConfig::Page &page, const Input &input )
@@ -1283,6 +1396,15 @@ void TimeFaces::draw( const FaceConfig::Page &page, int radius, const Input &inp
         break;
     case FaceConfig::SunflowerFace:
         drawSunflower( face );
+        break;
+    case FaceConfig::BinaryFace:
+        drawBinary( face );
+        break;
+    case FaceConfig::WordsFace:
+        drawWords( face );
+        break;
+    case FaceConfig::HexFace:
+        drawHex( face );
         break;
     default:
         break;

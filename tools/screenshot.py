@@ -50,7 +50,7 @@ FACE_PAGE = 0
 # The default faces (FaceConfig::defaults) of the pictures face-0 to face-7 and always-on-0 to always-on-7, in the
 # pictures' order: "F <page>" shows one, "A <page>" draws its always-on face. The others have pictures by name
 # (site/faces.js).
-FACE_STYLES = [0, 1, 8, 5, 11, 9, 15, 14]
+FACE_STYLES = [0, 1, 12, 5, 15, 13, 19, 18]
 # Parts that ask the main task for their values once they show (the Milky Way window): the first
 # picture only opens them, the second one, after the answer, is kept.
 ASK_ON_SHOW = {34}

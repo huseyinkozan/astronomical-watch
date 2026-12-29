@@ -66,6 +66,19 @@ extern const AodGlyph aodAnimals[12];
 extern const AodGlyph aodDigits[2][11];
 extern const int aodDigitAdvance[2];
 
+// The time in words, 48 px, and in base 16, 110 px (AnalogClock::WordText, HugeText): the glyphs of a set share
+// one box, `left` from the character's cell and with the digits' middle `middle` rows below its top.
+typedef struct
+{
+    const uint16_t *codes;
+    const AodGlyph *glyphs;
+    int16_t count;
+    int16_t advance;
+    int16_t left;
+    int16_t middle;
+} AodText;
+extern const AodText aodTexts[2];
+
 #ifdef __cplusplus
 }
 #endif

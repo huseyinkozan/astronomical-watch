@@ -389,6 +389,25 @@ static void addDigits( AlwaysOn::Face &face, const char *text, int set, int x, i
     }
 }
 
+// `text` in the words' or the base 16 digits' bitmaps, centred on (x, y).
+static void addLargeText( AlwaysOn::Face &face, const char *text, const AodText &set, int x, int y, AlwaysOn::Colour colour )
+{
+    int letters = 0;
+    for ( int i = 0; text[i] != '\0'; ++letters ) {
+        nextCodePoint( text, &i );
+    }
+    x -= letters * set.advance / 2;
+    for ( int i = 0; text[i] != '\0'; ) {
+        const uint32_t code = nextCodePoint( text, &i );
+        for ( int k = 0; k < set.count; ++k ) {
+            if ( set.codes[k] == code ) {
+                addSprite( face, x + set.left, y - set.middle, &set.glyphs[k], colour );
+            }
+        }
+        x += set.advance;
+    }
+}
+
 // AnalogClock::DrawPart.
 static void addDialPart( void *context, const AnalogClock::Part &part )
 {
@@ -446,10 +465,12 @@ static void addDialPart( void *context, const AnalogClock::Part &part )
         addShape( face, AlwaysOn::SectorShape, colour, target.cx, target.cy, part.radius, part.thickness, part.from, part.span | part.width << 9 );
         break;
     case AnalogClock::Text:
-        if ( part.size == 1 ) {
+        if ( part.size == AnalogClock::NormalText ) {
             addSmallText( face, part.text, x, y, colour );
+        } else if ( part.size >= AnalogClock::WordText ) {
+            addLargeText( face, part.text, aodTexts[part.size - AnalogClock::WordText], x, y, colour );
         } else {
-            addDigits( face, part.text, part.size == 0 ? 0 : 1, x, y, colour );
+            addDigits( face, part.text, part.size == AnalogClock::SmallText ? 0 : 1, x, y, colour );
         }
         break;
     case AnalogClock::Animal:

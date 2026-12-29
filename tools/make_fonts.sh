@@ -18,8 +18,11 @@ done
 for spec in Light:189 Light:110 Light:90 Light:80 Light:64; do
     weight=${spec%%:*}
     size=${spec##*:}
+    digits=0x2D,0x30-0x3A
+    # A to F for the time in base 16.
+    [ "$size" = 110 ] && digits=$digits,0x41-0x46
     name=jetbrains_mono_$(echo "$weight" | tr 'A-Z' 'a-z')_$size
-    npx -y lv_font_conv@1.5.3 --font "tools/fonts/JetBrainsMono-$weight.ttf" --range 0x2D,0x30-0x3A --size "$size" \
+    npx -y lv_font_conv@1.5.3 --font "tools/fonts/JetBrainsMono-$weight.ttf" --range "$digits" --size "$size" \
         --bpp 4 --no-compress --format lvgl --lv-include lvgl.h --lv-font-name "$name" -o "main/fonts/$name.c"
 done
 # The twelve animals of the Japanese hours: a subset of Noto Sans CJK JP (pyftsubset NotoSansCJK-Regular.ttc --font-number=0).

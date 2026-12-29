@@ -1123,8 +1123,9 @@ static void drawDialPart( void *context, const AnalogClock::Part &part )
         }
         break;
     case AnalogClock::Text: {
-        const lv_font_t *const fonts[3] = { &jetbrains_mono_18, &jetbrains_mono_26, &dial_36 };
-        drawInk( target.layer, part.text, '0', fonts[part.size], x, y, colour, 70 );
+        // By AnalogClock::TextSize.
+        const lv_font_t *const fonts[5] = { &jetbrains_mono_18, &jetbrains_mono_26, &dial_36, &jetbrains_mono_48, &jetbrains_mono_light_110 };
+        drawInk( target.layer, part.text, '0', fonts[part.size], x, y, colour, part.size > AnalogClock::LargeText ? 180 : 70 );
         break;
     }
     case AnalogClock::Animal: {

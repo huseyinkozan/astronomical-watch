@@ -798,3 +798,125 @@ const char *Language::text( Text id )
 {
     return s_texts[clampIndex( id, TextCount )][s_language];
 }
+
+// ---- The time in words. ----
+
+// By the hour on a 12-hour clock, 0 the twelfth.
+static const char *const s_englishHours[2][12] = {
+    { "Twelve", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven" },
+    { "twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven" } };
+// "On iki", past it "On ikiyi ... geçiyor", before it "On ikiye ... var".
+static const char *const s_turkishHours[3][12] = {
+    { "On iki", "Bir", "İki", "Üç", "Dört", "Beş", "Altı", "Yedi", "Sekiz", "Dokuz", "On", "On bir" },
+    { "On ikiyi", "Biri", "İkiyi", "Üçü", "Dördü", "Beşi", "Altıyı", "Yediyi", "Sekizi", "Dokuzu", "Onu", "On biri" },
+    { "On ikiye", "Bire", "İkiye", "Üçe", "Dörde", "Beşe", "Altıya", "Yediye", "Sekize", "Dokuza", "Ona", "On bire" } };
+// Fives of minutes past or before the hour, 1 to 5.
+static const char *const s_fives[2][6] = { { "", "Five", "Ten", "Quarter", "Twenty", "Twenty-five" },
+                                           { "", "beş", "on", "çeyrek", "yirmi", "yirmi beş" } };
+
+int Language::timeInWords( int hour, int minute, TimeWord words[3] )
+{
+    const int five = ( minute + 2 ) / 5;  // 0 to 12
+    const bool before = five > 6;
+    const int h = ( hour + ( before ? 1 : 0 ) ) % 12;
+    const int amount = before ? 12 - five : five;
+    const bool turkish = s_language == Turkish;
+    if ( amount == 0 ) {
+        words[0] = { turkish ? "Saat" : s_englishHours[0][h], !turkish };
+        words[1] = { turkish ? s_turkishHours[0][h] : "o'clock", turkish };
+        return 2;
+    }
+    if ( amount == 6 && turkish ) {
+        // Half past twelve is the half alone.
+        words[0] = { h == 0 ? "Yarım" : s_turkishHours[0][h], true };
+        words[1] = { "buçuk", false };
+        return h == 0 ? 1 : 2;
+    }
+    if ( turkish ) {
+        words[0] = { s_turkishHours[before ? 2 : 1][h], true };
+        words[1] = { s_fives[Turkish][amount], false };
+        words[2] = { before ? "var" : "geçiyor", false };
+        return 3;
+    }
+    words[0] = { amount == 6 ? "Half" : s_fives[English][amount], false };
+    words[1] = { before ? "to" : "past", false };
+    words[2] = { s_englishHours[1][h], true };
+    return 3;
+}
+
+// TableColumns letters each; the ones of no word fill the rows. Words lit together never touch.
+static const char *const s_letterTable[Language::LanguageCount][Language::TableRows] = {
+    { "ITMISKTENOLD", "TWENTYSFIVER", "HALFQUARTERS", "PASTOXSEVENB", "TWELVENTHREE", "ELEVENOEIGHT", "FIVENINESIXR", "TWONETENFOUR",
+      "LEFOCLOCKDAY" },
+    { "SIFIRONYİRMİ", "BİRİKİÜÇDÖRT", "BEŞALTIYEDİK", "SEKİZADOKUZE", "ONYİRMİSIFIR", "OTUZKIRKELLİ", "BİRİKİÜÇDÖRT", "BEŞALTIYEDİN",
+      "SEKİZIDOKUZL" } };
+
+const char *Language::tableRow( int row )
+{
+    return s_letterTable[s_language][clampIndex( row, TableRows )];
+}
+
+// The units' row from the first of their three.
+static Language::LitWord unitWord( int unit, int firstRow, bool hour )
+{
+    static const char *const s_units[10] = { "", "BİR", "İKİ", "ÜÇ", "DÖRT", "BEŞ", "ALTI", "YEDİ", "SEKİZ", "DOKUZ" };
+    return { firstRow + ( unit <= 4 ? 0 : ( unit <= 7 ? 1 : 2 ) ), s_units[unit], hour };
+}
+
+int Language::litWords( int hour, int minute, LitWord words[MaxLitWords], int &dots )
+{
+    int count = 0;
+    if ( s_language == Turkish ) {
+        dots = -1;
+        if ( hour == 0 ) {
+            words[count++] = { 0, "SIFIR", true };
+        }
+        if ( hour >= 10 ) {
+            words[count++] = { 0, hour >= 20 ? "YİRMİ" : "ON", true };
+        }
+        if ( hour % 10 > 0 ) {
+            words[count++] = unitWord( hour % 10, 1, true );
+        }
+        if ( minute >= 10 ) {
+            static const LitWord s_tens[6] = { {}, { 4, "ON", false }, { 4, "YİRMİ", false }, { 5, "OTUZ", false }, { 5, "KIRK", false }, { 5, "ELLİ", false } };
+            words[count++] = s_tens[minute / 10];
+        } else if ( minute > 0 ) {
+            // "on sıfır bir": "on bir" is 11:00.
+            words[count++] = { 4, "SIFIR", false };
+        }
+        if ( minute % 10 > 0 ) {
+            words[count++] = unitWord( minute % 10, 6, false );
+        }
+        return count;
+    }
+    static const LitWord s_hours[12] = { { 4, "TWELVE", true }, { 7, "ONE", true }, { 7, "TWO", true }, { 4, "THREE", true }, { 7, "FOUR", true }, { 6, "FIVE", true },
+                                         { 6, "SIX", true }, { 3, "SEVEN", true }, { 5, "EIGHT", true }, { 6, "NINE", true }, { 7, "TEN", true }, { 5, "ELEVEN", true } };
+    const int five = minute / 5;  // 0 to 11
+    const bool before = five > 6;
+    const int amount = before ? 12 - five : five;
+    dots = minute % 5;
+    words[count++] = { 0, "IT", false };
+    words[count++] = { 0, "IS", false };
+    if ( amount == 6 ) {
+        words[count++] = { 2, "HALF", false };
+    } else if ( amount == 3 ) {
+        words[count++] = { 2, "QUARTER", false };
+    } else if ( amount == 2 ) {
+        words[count++] = { 0, "TEN", false };
+    } else if ( amount > 0 ) {
+        if ( amount >= 4 ) {
+            words[count++] = { 1, "TWENTY", false };
+        }
+        if ( amount != 4 ) {
+            words[count++] = { 1, "FIVE", false };
+        }
+    }
+    if ( amount > 0 ) {
+        words[count++] = before ? LitWord{ 3, "TO", false } : LitWord{ 3, "PAST", false };
+    }
+    words[count++] = s_hours[( hour + ( before ? 1 : 0 ) ) % 12];
+    if ( amount == 0 ) {
+        words[count++] = { 8, "OCLOCK", false };
+    }
+    return count;
+}

@@ -9,7 +9,7 @@ the horizon, a small clock below and the Milky Way band, turned by the galactic 
 `main/MilkyWay.*`; on both, an option shows the seven planets between the Sun's and the Moon's arcs,
 `Planets::arcPlace`; the places of the bodies in `Corners::arcPlace`, each template's clock in
 `FaceConfig::clockPlace`) with a clock (digital in JetBrains Mono or in seven segments of our own geometry,
-`main/SevenSegment.*`; or analog, composed of parts, see The analog dial; or one of twelve time faces, on the Large template only) and eight slots in fixed places: four
+`main/SevenSegment.*`; or analog, composed of parts, see The analog dial; or one of fifteen time faces, on the Large template only) and eight slots in fixed places: four
 text lines (top edge, top, bottom, bottom edge) and the four inner corners, filled from
 catalogues (the corners also icons: the Moon's phase, the weekday ring and the time icon:
 the hourglass while a timer runs, else while an alarm is on the bell inside the ring of the next due alarm's
@@ -26,7 +26,7 @@ number.
 
 ### The number of pages
 
-At most 64 (the owner, 2026-12-29), with room to grow; the watch comes with 25. It was eight, from the marks on
+At most 64 (the owner, 2026-12-29), with room to grow; the watch comes with 24. It was eight, from the marks on
 the right edge, which are now one drawn object (`main/PageMarks.*`) and become dots. What the number costs:
 - RAM: a list is 2.2 KB (the main task's two, the display's and the portal's), the portal's buffer 9.5 KB. A list never goes on a
   task's stack. The portal's page sends the list's separators as they are and the watch reads them in place; the default list goes
@@ -149,15 +149,25 @@ Tower, 24-hour dial, Sun and star clock, the Sun's day. What is past is filled, 
     pictures of the seeds: smaller ones in one line made 8 and 9 look the same.
   - Petals and seeds are parts of their own (`AnalogClock::Petal`, `Seeds`), so that neither list grows. Whole redraw, once a minute, in a
     development build: flower 273 ms, sunflower 233 ms, rings 370 to 400 ms (the tower 163 ms); a second of the rings 23 ms.
+- Three faces after the clocks of the Linux desktops (the owner's choice from mock-ups, 2026-12-29; `docs/sources.md`). None has seconds: nothing
+  on them changes within a minute.
+  - Binary: each lamp has its value inside, black when lit, so that the lit ones are only added up. A column a digit (BCD); `WholeNumbersFlag`
+    takes a row for the hours and one for the minutes. The lamps shrink with the free circle.
+  - Words, in the watch's language (`Language::timeInWords`, `litWords`), to the nearest five minutes; `LetterTableFlag` lights the words in a table of
+    12 x 9 letters, which leaves only the two edge texts. The Turkish table is read to the minute ("on dokuz kırk yedi"), as that needs no case endings;
+    the English one gives the five minutes before and a dot for each minute since. The tables are our own arrangement: do not copy a product's.
+    The unlit letters are faded above the always-on limit, so that face shows the lit words alone.
+  - Base 16: 13:2F, the usual time small below.
+  - The mock-ups also had the Berlin clock, the day halved eight times, the day in 65536 parts and a dial of 16 hours: left out by the owner.
 - The animals of the Japanese hours are the only CJK glyphs in the firmware (`tools/fonts/NotoSansCJK-Animals.otf`, a subset).
 
 ## Default pages
 
-20 faces (`FaceConfig::defaults`, the owner, 2026-12-29), so that a new watch shows what there is; the wearer hides or removes the
+24 faces (`FaceConfig::defaults`, the owner, 2026-12-29), so that a new watch shows what there is; the wearer hides or removes the
 rest. They stand in groups of their kind:
 
 - Analog: the orbits around an analog clock, a plain dial with Latin numerals, one hand, zodiac signs, constellations.
-- Digital: the half arcs, large digits, two lines.
+- Digital: the half arcs, large digits, two lines, the time in words, the table of letters, binary, base 16.
 - The Sun and the day: the Sun's day around the Earth, the sundial and star clock, the 24-hour dial with the Ezani hours.
 - Flowing time: the hourglass, the sand star, the spiral, the tower, the division of time, the rings of time.
 - Nature and geometry: the flower of life, the sunflower with hands and with two rows of digits.
@@ -166,7 +176,7 @@ The slots mean the same from page to page: the date, or the time on a face witho
 on top and the date at the bottom. Hourglass and tower stay apart, as both have flames. Left out as too close to another one: the
 other full and half arcs (digital, with the tide, with the cycle), seven segments in one line, every other dial (Arabic and Roman
 numerals, the diver's and the rest: the owner sees them as settings of the analog clock), the year to the second, the Italian, Japanese and plain
-24-hour dials, the Sun's day without the Earth, the Hijri rings and the sunflower's digits in one row. The setup page still makes each of them.
+24-hour dials, the Sun's day without the Earth, the Hijri rings and the sunflower's digits in one row, the binary clock's whole numbers. The setup page still makes each of them.
 The pictures `face-0` to `face-7` are the first eight defaults of v0.0.14; `FACE_STYLES` in `tools/screenshot.py` says which page each
 is now. A watch with saved pages keeps them; the portal loads the defaults on request. The same list stands in
 `tools/portal_preview.py`, which a host test compares.

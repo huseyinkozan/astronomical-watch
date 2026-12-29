@@ -53,6 +53,30 @@ public:
     static void elementAnimal( char *text, size_t size, int element, int animal );  // Fire Horse, Ateş Atı
     static const char *folkItem( int item );  // Calendars::FolkItem
 
+    // The time in words to the nearest five minutes, a line each: "Quarter", "to", "eight" / "Sekize", "çeyrek",
+    // "var". Returns how many lines, at most three.
+    struct TimeWord
+    {
+        const char *text;
+        bool hour;  // names the hour
+    };
+    static int timeInWords( int hour, int minute, TimeWord words[3] );
+
+    // The table of letters whose lit words are the time. In English to the five minutes before, with a dot
+    // for each minute since; in Turkish to the minute, "on dokuz kırk yedi", which needs no endings.
+    static const int TableRows = 9;
+    static const int TableColumns = 12;
+    static const int MaxLitWords = 7;
+    struct LitWord
+    {
+        int row;
+        const char *text;
+        bool hour;
+    };
+    static const char *tableRow( int row );
+    // Returns how many words are lit; `dots` -1 for none in this language, else 0 to 4 lit.
+    static int litWords( int hour, int minute, LitWord words[MaxLitWords], int &dots );
+
     // A date in the order of the language: "Sunday 21 June" / "21 Haziran Pazar" (weekday < 0:
     // none), "21 June" / "21 Haziran".
     static void longDate( char *text, size_t size, int weekday, int day, int month );

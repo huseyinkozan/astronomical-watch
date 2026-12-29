@@ -193,6 +193,18 @@ NUMERAL_SIZES = [22, 26, 36]  # AnalogClock::Part::size, the active face's fonts
 DIGIT_SIZES = [18, 36]  # the small and the large digits of the time faces
 
 
+def largeText(writer, name, fnt, characters):
+    """The arrays of an AodText and its initialiser; the digit 0 gives the middle, as on the active face."""
+    images, box = renderText(fnt, characters)
+    size = fnt.size
+    zero, zeroBox = renderText(fnt, '0')
+    middle = zeroBox[1] + zero[0].size[1] // 2 - box[1]
+    arrays = (f'static const uint16_t s_{name}Codes[] = {{ ' + ', '.join(f'0x{ord(c):X}' for c in characters) + ' };\n'
+              f'static const AodGlyph s_{name}Glyphs[] = {{\n    ' + ',\n    '.join(writer.glyph(image) for image in images) + '\n};\n')
+    return arrays, (f'{{ s_{name}Codes, s_{name}Glyphs, {len(characters)}, {round(fnt.getlength("0"))}, '
+                    f'{box[0] - size // 2}, {middle} }}')
+
+
 def inked(path, size, text):
     image = Image.new('L', (size * 6, size * 3), 0)
     ImageDraw.Draw(image).text((size, size * 2), text, font=ImageFont.truetype(os.path.join(FONTS, path), size), fill=255, anchor='ls')
@@ -293,6 +305,9 @@ def main():
     digits = ',\n    '.join('{ ' + ', '.join(writer.glyph(image) for image in images) + ' }' for images in digitSets)
     digitAdvances = ', '.join(str(round(font('Regular', size).getlength('0'))) for size in DIGIT_SIZES)
 
+    wordArrays, words = largeText(writer, 'word', font('Regular', 48), [c for c in SMALL_CHARACTERS if c.isalpha()] + list("-'"))
+    hexArrays, hexDigits = largeText(writer, 'hex', font('Light', 110), '0123456789ABCDEF:')
+
     rows = []
     for i in range(0, len(writer.data), 16):
         rows.append('    ' + ' '.join(f'0x{b:02X},' for b in writer.data[i:i + 16]))
@@ -311,7 +326,9 @@ def main():
                      'const AodGlyph aodSigns[12] = { ' + signs + ' };\n\n'
                      'const AodGlyph aodAnimals[12] = { ' + animals + ' };\n\n'
                      'const AodGlyph aodDigits[2][11] = {\n    ' + digits + '\n};\n'
-                     'const int aodDigitAdvance[2] = { ' + digitAdvances + ' };\n')
+                     'const int aodDigitAdvance[2] = { ' + digitAdvances + ' };\n\n'
+                     + wordArrays + '\n' + hexArrays + '\n'
+                     'const AodText aodTexts[2] = { ' + words + ', ' + hexDigits + ' };\n')
     print(f'{OUTPUT}: {len(writer.data)} bytes of bitmaps; AOD_STYLE_COUNT must be {len(styles)}, '
           f'AOD_SMALL_COUNT {len(codes)}, advance {advance}, line {lineHeight}')
 
