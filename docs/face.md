@@ -9,7 +9,7 @@ the horizon, a small clock below and the Milky Way band, turned by the galactic 
 `main/MilkyWay.*`; on both, an option shows the seven planets between the Sun's and the Moon's arcs,
 `Planets::arcPlace`; the places of the bodies in `Corners::arcPlace`, each template's clock in
 `FaceConfig::clockPlace`) with a clock (digital in JetBrains Mono or in seven segments of our own geometry,
-`main/SevenSegment.*`; or analog, composed of parts, see The analog dial; or one of nine time faces, on the Large template only) and eight slots in fixed places: four
+`main/SevenSegment.*`; or analog, composed of parts, see The analog dial; or one of twelve time faces, on the Large template only) and eight slots in fixed places: four
 text lines (top edge, top, bottom, bottom edge) and the four inner corners, filled from
 catalogues (the corners also icons: the Moon's phase, the weekday ring and the time icon:
 the hourglass while a timer runs, else while an alarm is on the bell inside the ring of the next due alarm's
@@ -124,6 +124,16 @@ Tower, 24-hour dial, Sun and star clock, the Sun's day. What is past is filled, 
   astronomers' seven planets, Saturn, Jupiter, Mars, the Sun, Venus, Mercury, the Moon: twelve hours from sunrise to sunset and
   twelve to the next sunrise, each with the next planet; the first hour's planet gives the weekday its name. The weekday
   changes at midnight as everywhere on the watch, the planetary hours count from sunrise. Too long for its slot: the name alone.
+- Three faces after sacred geometry and nature (design: `docs/superpowers/specs/2026-12-29-geometry-faces-design.md`):
+  - Flower of life, the owner's drawing: the petals along the rings of the hour and the minute fill slowly and have one bent line
+    inside, as a coffee bean; those towards a corner are leaves with veins, lit once the hour or the minute reaches it. A full hour
+    shows all minutes lit for its first minute, 12:00 and 0:00 everything. Never filled areas: they would light 19 % of the panel.
+  - Rings of time: seconds, minutes, hours, days, months, the seconds outside unless `YearOutsideFlag` is set; the passed parts tiled.
+    `HijriFlag` takes the Hijri month and day (`TimeFaces::setHijri`, by the watch's method and start of the day) and puts the Moon in
+    the middle; a month counts 30 days until its last day shows otherwise.
+  - Sunflower: 961 seeds at a radius of 189, the hands lit in them, the hour hand on top; always-on the other seeds are single pixels.
+  - Petals and seeds are parts of their own (`AnalogClock::Petal`, `Seeds`), so that neither list grows. Whole redraw, once a minute, in a
+    development build: flower 273 ms, sunflower 233 ms, rings 370 to 400 ms (the tower 163 ms); a second of the rings 23 ms.
 - The animals of the Japanese hours are the only CJK glyphs in the firmware (`tools/fonts/NotoSansCJK-Animals.otf`, a subset).
 
 ## Default pages

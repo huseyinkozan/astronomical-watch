@@ -25,7 +25,9 @@ public:
         Sector,  // a piece of a ring around (0, 0)
         Text,
         Animal,  // of the Japanese hours
-        Globe    // the Earth (Earth.h) around (0, 0)
+        Globe,   // the Earth (Earth.h) around (0, 0)
+        Petal,   // from (x0, y0) to (x1, y1): TimeFaces::petalLines
+        Seeds    // of a sunflower around (0, 0), up to `radius`: TimeFaces::nextSeed
     };
     static const int MaxPoints = 24;
 
@@ -42,18 +44,18 @@ public:
         Kind kind;
         uint8_t colour;      // FaceConfig::ColourPart
         uint8_t width;       // Line, Circle; Polygon, Box, Sector: of the outline, 0 filled
-        uint8_t value;       // Numeral: the hour, 1 to 12; Sign, Figure: 0 Aries to 11 Pisces; Animal: 0 Rabbit
+        uint8_t value;       // Numeral: the hour, 1 to 12; Sign, Figure: 0 Aries to 11 Pisces; Animal: 0 Rabbit; Petal: TimeFaces::PetalInside
         bool round;          // Line: round ends
         uint8_t size;        // Numeral, Text: 0 small, 1 normal, 2 large (22, 26, 36 px; Text: 18 px small)
         uint8_t fade;        // 0 the full colour to 255 black
-        uint8_t pattern;     // Polygon, filled: Pattern
+        uint8_t pattern;     // Polygon, filled: Pattern; Sector, filled: Solid or Tiles
         int16_t x0;          // Line: the start; others but Polygon: the centre
         int16_t y0;
         int16_t x1;          // Line: the end
         int16_t y1;
         int16_t radius;      // Disc, Circle, Globe; Figure: half its box; Sector: the outer radius
         int16_t thickness;   // Sector: from the outer radius inwards; Globe: the longitude upwards, tenths of a degree
-        int16_t from;        // Sector: degrees clockwise from 12 o'clock, 0 to 359; Globe: the Sun's direction so
+        int16_t from;        // Petal: how much of it is drawn, 0 to 250; Sector: degrees clockwise from 12 o'clock, 0 to 359; Globe: the Sun's direction so
         int16_t span;        // Sector: 1 to 360; Globe: the Sun's declination, tenths of a degree
         char text[12];       // Text: size 1 any characters of the face's font, else digits and the colon
         int16_t pointCount;  // Polygon

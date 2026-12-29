@@ -746,7 +746,7 @@ const AlarmDaysCorner = 13, TimeIconCorner = 14, TimerGlassCorner = 15;
 const slotNames = [['Top edge', 'Üst kenar'], ['Top', 'Üst'], ['Bottom', 'Alt'], ['Bottom edge', 'Alt kenar'],
   ['Top left', 'Sol üst'], ['Top right', 'Sağ üst'], ['Bottom left', 'Sol alt'], ['Bottom right', 'Sağ alt']];
 const CityTime = 8, DayCounter = 9, SecondsHand = 1, MilkyWay = 2, PlanetsOnArcs = 4,
-  OneHand = 8, ZodiacWheel = 16, Hidden = 128, MaxFaces = 8, FaceNumbers = 34;
+  OneHand = 8, ZodiacWheel = 16, YearOutside = 32, HijriMonths = 64, Hidden = 128, MaxFaces = 8, FaceNumbers = 34;
 // The analog dial (FaceConfig::Hands, Ring, Marks, Positions) and the numbers it has in a page.
 const dialHands = [['Baton', 'Çubuk'], ['Sword', 'Kılıç'], ['Dauphine', 'Dauphine'], ['Leaf', 'Yaprak'], ['Pencil', 'Kalem'],
   ['Baton with an arrow', 'Oklu çubuk']];
@@ -762,8 +762,9 @@ const RingAt = 22, MarksAt = 23, PositionsAt = 25, ColoursAt = 26, ZodiacSignMar
 // The clocks (FaceConfig::ClockType).
 const clockTypes = [['Digital', 'Dijital'], ['Analog', 'Analog'], ['None', 'Yok'], ['Division of time', 'Zamanın bölünmesi'],
   ['From the year to the second', 'Yıldan saniyeye'], ['Hourglass', 'Kum saati'], ['Sand star', 'Kum yıldızı'], ['Spiral', 'Sarmal'],
-  ['Tower stairs', 'Kule merdiveni'], ['24-hour dial', '24 saat kadranı'], ['Sundial and star clock', 'Güneş ve yıldız saati'], ["The Sun's day", "Güneş'in günü"]];
-const Division = 3, Calendar = 4, Hourglass = 5, SandStar = 6, Spiral = 7, Tower = 8, DayDial = 9, SunStar = 10, SunDay = 11;
+  ['Tower stairs', 'Kule merdiveni'], ['24-hour dial', '24 saat kadranı'], ['Sundial and star clock', 'Güneş ve yıldız saati'], ["The Sun's day", "Güneş'in günü"],
+  ['Flower of life', 'Yaşam çiçeği'], ['Rings of time', 'Zaman halkaları'], ['Sunflower', 'Ayçiçeği']];
+const Division = 3, Calendar = 4, Hourglass = 5, SandStar = 6, Spiral = 7, Tower = 8, DayDial = 9, SunStar = 10, SunDay = 11, Flower = 12, Rings = 13, Sunflower = 14;
 const NoDigits = 2, EarthPicture = 3;  // FaceConfig::DigitalStyle, the Sun's day only
 const isTimeFace = (v) => v[1] >= Division;
 const outerRings = [['None', 'Yok'], ['Ezani (12 at sunset)', 'Ezani (gün batımında 12)'], ['Italian (24 at sunset)', 'İtalyan (gün batımında 24)'],
@@ -797,10 +798,21 @@ const timeFaces = {
   [SunDay]: ['The Sun on its orbit of 24 hours, highest at the top; the bright part is the day (needs the location). Inside, the time in digits or the Earth.',
     'Güneş 24 saatlik yörüngesinde, en yüksek anı tepede; parlak kısım gündüzdür (konum gerekir). Ortada dijital saat ya da Dünya.',
     [['Night hours', 'Gece saatleri'], null, ['Day hours', 'Gündüz saatleri'], ['Your place', 'Bulunduğunuz yer'], ['Sun, orbit', 'Güneş, yörünge']]],
+  [Flower]: ['The hours light the petals of the inner flower, the minutes those around it; at 12 o\'clock all are lit.',
+    'Saatler içteki çiçeğin, dakikalar çevresinin yapraklarını yakar; saat 12\'de hepsi yanar.',
+    [['To come', 'Gelecek'], null, null, ['Hours', 'Saatler'], ['Minutes', 'Dakikalar']]],
+  [Rings]: ['Five rings: a turn of the seconds is a minute, a turn of the minutes an hour, and so on to the year.',
+    'Beş halka: saniyenin bir turu bir dakika, dakikanın bir turu bir saattir; yıla kadar böyle gider.',
+    [['To come', 'Gelecek'], ['Passed', 'Geçen'], ['Numbers', 'Sayılar'], ['Month', 'Ay'], ['Now, hour', 'Şimdi, saat']]],
+  [Sunflower]: ['The seeds of a sunflower; those under the two hands are lit.', 'Bir ayçiçeğinin tohumları; akrep ile yelkovanın altındakiler yanar.',
+    [null, ['Seeds', 'Tohumlar'], null, ['Hour hand', 'Akrep'], ['Minute hand', 'Yelkovan']]],
 };
-const hasSeconds = (v) => [Division, Calendar, Spiral, Tower].includes(v[1]);
+const hasSeconds = (v) => [Division, Calendar, Spiral, Tower, Rings].includes(v[1]);
 // FaceConfig::slotOffered.
 const slotOffered = (v, slot) => v[1] === Division ? slot !== 1 && slot !== 2 : v[1] === Calendar ? slot === 3 : v[1] === Spiral ? slot !== 1 : true;
+// The colours a time face starts with, where they are not grey, light grey, white, white, amber, white.
+const timeFaceColours = { [DayDial]: [11, 2, 1, 1, 4, 1], [Hourglass]: [3, 5, 1, 1, 4, 1], [SunDay]: [3, 2, 1, 7, 4, 1],
+  [Flower]: [3, 2, 1, 4, 1, 1], [Rings]: [3, 2, 1, 12, 4, 1], [Sunflower]: [3, 4, 1, 4, 1, 1] };
 // A clock chosen: the seconds on, as on the default page; a time face with its own colours, on the Large template.
 function chooseClock(v, clock) {
   const wasTimeFace = isTimeFace(v);
@@ -809,7 +821,7 @@ function chooseClock(v, clock) {
   v[OuterRingAt] = 0;
   if (clock === 1 || isTimeFace(v)) v[4] |= SecondsHand;
   if (isTimeFace(v) || wasTimeFace) {
-    const colours = isTimeFace(v) ? [clock === DayDial ? 11 : 3, clock === Hourglass ? 5 : 2, 1, clock === SunDay ? 7 : 1, 4, 1] : [3, 2, 1, 1, 1, 4];
+    const colours = isTimeFace(v) ? timeFaceColours[clock] || [3, 2, 1, 1, 4, 1] : [3, 2, 1, 1, 1, 4];
     colours.forEach((colour, part) => { v[ColoursAt + part] = colour; });
   }
   if (!isTimeFace(v)) return;
@@ -1119,6 +1131,47 @@ function drawTimeSketch(g, k, v) {
       if (v[OuterRingAt] > 0 && i % 2 === 0) dot(at(i / 24 + 0.02, 168), 1.2, 2);
     }
     path([at(0.805, 14), at(0.305, 144)], 3, false, 2);
+  } else if (v[1] === Flower) {
+    const petal = (a, b, part, lit) => {
+      const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+      const side = (s) => [0, 0.25, 0.5, 0.75, 1].map((u) => [a[0] + dx * u - s * dy * 0.54 * u * (1 - u), a[1] + dy * u + s * dx * 0.54 * u * (1 - u)]);
+      path([...side(1), ...side(-1).reverse()], lit ? part : 0, false, lit ? 1.1 : 0.4);
+      if (lit) path([a, b], part, false, 0.6);
+    };
+    const inner = (i) => at(i / 6, 90);
+    const rim = (i) => i % 2 === 0 ? at(i / 12, 180) : at(i / 12, 156);
+    for (let i = 0; i < 12; i++) {
+      petal(rim(i), rim(i + 1), 4, i < 4);
+      for (const c of i % 2 === 0 ? [i / 2] : [(i - 1) / 2, (i + 1) / 2]) petal(inner(c), rim(i), 4, i < 4);
+    }
+    for (let i = 0; i < 6; i++) {
+      petal(at(0, 0), inner(i), 3, i < 4);
+      petal(inner(i), inner(i + 1), 3, i < 4);
+    }
+  } else if (v[1] === Rings) {
+    const units = [[60, 24], [60, 19], [24, 19], [30, 20], [12, 5]];
+    units.forEach(([count, now], i) => {
+      if (i === 0 && !(v[4] & SecondsHand)) return;
+      const r = 176 - 29 * (v[4] & YearOutside ? 4 - i : i);
+      g.globalAlpha = 0.5;
+      piece(0, now / count, r + 9, r - 9, 1, true);
+      g.globalAlpha = 1;
+      piece(0, 1, r + 11, r + 11, 0, false);
+      piece(0, 1, r - 11, r - 11, 0, false);
+      dot(at((now + 0.5) / count, r), 3.8, [2, 2, 4, 2, 3][i]);
+    });
+    dot(at(0, 0), 4, (v[4] & HijriMonths) ? 1 : 4);
+  } else if (v[1] === Sunflower) {
+    const near = (x, y, turn, length, half) => {
+      const [ux, uy] = [Math.sin(turn * 2 * Math.PI), -Math.cos(turn * 2 * Math.PI)];
+      return x * ux + y * uy > -12 && x * ux + y * uy < length && Math.abs(x * uy - y * ux) < half;
+    };
+    for (let n = 0; n < 961; n++) {
+      const [r, a] = [6 * Math.sqrt(n + 0.5), n * 2.39996];
+      const [x, y] = [r * Math.sin(a), -r * Math.cos(a)];
+      const part = near(x, y, 7.32 / 12, 112, 9) ? 3 : near(x, y, 19 / 60, 172, 6.3) ? 4 : 1;
+      dot([(205 + x) * k, (251 + y) * k], part === 1 ? 0.45 : 1.3, part);
+    }
   } else if (v[1] === SunDay) {
     for (let i = 0; i < 60; i++) {
       const up = Math.abs(i / 60 - 0.5) > 0.185;
@@ -1280,6 +1333,14 @@ function drawTimeFaceEditor(page, v) {
     page.appendChild(selectOf([['JetBrains Mono', 'JetBrains Mono'], ['Seven segment', 'Yedi parça'], ['Nothing', 'Boş'],
                                ['The Earth from above the north pole', "Kuzey kutbunun üstünden Dünya"]], 4, v[2],
                               (n) => { v[2] = n; drawFaces(); }));
+  }
+  if (v[1] === Rings) {
+    const choice = (names, items, flag) => {
+      page.appendChild(labelOf(names[L]));
+      page.appendChild(selectOf(items, 2, v[4] & flag ? 1 : 0, (n) => { v[4] = n ? v[4] | flag : v[4] & ~flag; drawSketch(sketch, v); }));
+    };
+    choice(['Order', 'Sıra'], [['Seconds outside, year inside', 'Dışta saniye, içte yıl'], ['Year outside, seconds inside', 'Dışta yıl, içte saniye']], YearOutside);
+    choice(['Months and days', 'Aylar ve günler'], [['Gregorian (the Sun)', 'Miladi (Güneş)'], ['Hijri (the Moon; needs the location)', 'Hicri (Ay; konum gerekir)']], HijriMonths);
   }
   if (v[1] === DayDial) {
     page.appendChild(labelOf(t('Outer ring', 'Dış halka')));

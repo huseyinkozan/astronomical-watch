@@ -877,11 +877,301 @@ static void drawSunDay( const Face &face )
     }
 }
 
+// ---- The flower of life. ----
+
+// The lattice of the flower: its middle, six corners around it, twelve around these; the first of each at 12 o'clock.
+static const int s_corners = 6;
+static const int s_rim = 12;
+
+static Point corner( int i, float length )
+{
+    return at( i / 6.0f, length );
+}
+
+static Point rimPoint( int i, float length )
+{
+    const Point a = at( i / 2 / 6.0f, 2 * length );
+    return i % 2 == 0 ? a : between( a, at( ( i / 2 + 1 ) / 6.0f, 2 * length ), 0.5f );
+}
+
+// A petal lit up to `part` of its length, the rest its rim alone.
+static void drawPetal( const Face &face, Point a, Point b, float part, int colour, TimeFaces::PetalInside inside )
+{
+    const int filled = static_cast<int>( std::fmax( 0.0f, std::fmin( 1.0f, part ) ) * 250 );
+    for ( int lit = filled < 250 ? 0 : 1; lit < ( filled > 0 ? 2 : 1 ); ++lit ) {
+        AnalogClock::Part petal = newPart( AnalogClock::Petal, lit == 1 ? colour : static_cast<int>( ToCome ) );
+        petal.x0 = pixel( a.x );
+        petal.y0 = pixel( a.y );
+        petal.x1 = pixel( b.x );
+        petal.y1 = pixel( b.y );
+        petal.width = lit == 1 ? 2 : 1;
+        petal.value = static_cast<uint8_t>( lit == 1 ? inside : TimeFaces::PetalEmpty );
+        petal.from = static_cast<int16_t>( lit == 1 ? filled : 250 );
+        face.drawPart( face.context, petal );
+    }
+}
+
+// The petals along the hour's and the minute's ring, beans, fill slowly; those towards a corner, leaves, light once it
+// is reached.
+// A full hour shows the minutes' part full for its first minute, 12 o'clock the whole flower.
+static void drawFlower( const Face &face )
+{
+    const TimeFaces::Input &in = face.in;
+    const float length = ( face.radius - 8 ) / 2;
+    const int minutes = in.minute == 0 ? 60 : in.minute;
+    const float hours = in.minute == 0 && in.hour % 12 == 0 ? 12 : in.hour % 12 + in.minute / 60.0f;
+    drawCircle( face, { 0, 0 }, face.radius, 1, ToCome );
+    for ( int i = 0; i < s_rim; ++i ) {
+        const Point p = rimPoint( i, length );
+        for ( int k = 0; k < s_corners; ++k ) {
+            const Point c = corner( k, length );
+            if ( std::fabs( hypotf( p.x - c.x, p.y - c.y ) - length ) < 1 ) {
+                drawPetal( face, c, p, minutes >= i * 5 ? 1 : 0, Amount, TimeFaces::PetalLeaf );
+            }
+        }
+        drawPetal( face, p, rimPoint( ( i + 1 ) % s_rim, length ), minutes / 5.0f - i, Amount, TimeFaces::PetalBean );
+    }
+    for ( int k = 0; k < s_corners; ++k ) {
+        drawPetal( face, { 0, 0 }, corner( k, length ), hours >= k * 2 ? 1 : 0, Now, TimeFaces::PetalLeaf );
+        drawPetal( face, corner( k, length ), corner( k + 1, length ), hours / 2 - k, Now, TimeFaces::PetalBean );
+    }
+}
+
+int TimeFaces::petalLines( int x1, int y1, int filled, int inside, float lines[MaxPetalLines][4] )
+{
+    const float length = hypotf( static_cast<float>( x1 ), static_cast<float>( y1 ) );
+    if ( length < 1 || filled <= 0 ) {
+        return 0;
+    }
+    const float ux = x1 / length;
+    const float uy = y1 / length;
+    const float end = length * filled / 250;
+    // Half the petal's width at `s` along it: between two circles through each other's middle.
+    const auto half = [&]( float s ) {
+        const float middle = s - length / 2;
+        return std::fmax( 0.0f, sqrtf( length * length - middle * middle ) - length * 0.8660254f );
+    };
+    int count = 0;
+    const auto add = [&]( float s0, float t0, float s1, float t1 ) {
+        float *line = lines[count++];
+        line[0] = ux * s0 - uy * t0;
+        line[1] = uy * s0 + ux * t0;
+        line[2] = ux * s1 - uy * t1;
+        line[3] = uy * s1 + ux * t1;
+    };
+    static const int s_steps = PetalRimLines / 2;
+    for ( int side = -1; side <= 1; side += 2 ) {
+        for ( int i = 0; i < s_steps; ++i ) {
+            const float a = end * i / s_steps;
+            const float b = end * ( i + 1 ) / s_steps;
+            add( a, side * half( a ), b, side * half( b ) );
+        }
+    }
+    if ( inside == PetalBean ) {
+        // One long wave, from tip to tip.
+        const auto wave = [&]( float s ) { return 0.035f * length * sinf( s / length * 2 * static_cast<float>( M_PI ) ); };
+        const float from = length * 0.08f;
+        const float to = std::fmin( end, length * 0.92f );
+        for ( int i = 0; i < s_steps && to > from; ++i ) {
+            const float a = from + ( to - from ) * i / s_steps;
+            const float b = from + ( to - from ) * ( i + 1 ) / s_steps;
+            add( a, wave( a ), b, wave( b ) );
+        }
+    }
+    if ( inside != PetalLeaf ) {
+        return count;
+    }
+    add( length * 0.05f, 0, std::fmax( length * 0.05f, filled < 250 ? end : length * 0.95f ), 0 );
+    static const int s_veins = 5;
+    for ( int i = 0; i < s_veins; ++i ) {
+        // Towards the tip at 40 degrees, up to the rim.
+        const float start = length * ( 0.11f + 0.7f * i / ( s_veins - 1 ) );
+        float reach = 0;
+        for ( float step = length / 16; step > 0.3f; step /= 2 ) {
+            const float next = reach + step;
+            reach = start + next * 1.19f < end && next + 0.5f < half( start + next * 1.19f ) ? next : reach;
+        }
+        for ( int side = -1; side <= 1 && start < end; side += 2 ) {
+            add( start, 0, start + reach * 1.19f, side * reach );
+        }
+    }
+    return count;
+}
+
+// ---- The rings of time. ----
+
+static const int s_ringCount = 5;
+
+namespace
+{
+struct TimeRing
+{
+    float middle;
+    float half;  // from the middle to its outlines
+};
+}
+
+// Ring `index` from the outside; the numbers' discs keep their size and reach the face's edge.
+static const float s_beadRadius = 13;
+static TimeRing timeRing( float radius, int index )
+{
+    const float step = ( radius - s_beadRadius ) / 6;
+    return { radius - s_beadRadius - index * step, step * 0.4f };
+}
+
+// The Moon at `age` days: its outline, and the lit part row by row.
+static void drawRingsMoon( const Face &face, float radius, float age )
+{
+    const int r = static_cast<int>( radius );
+    const float terminator = cosf( age / 29.53f * 2 * static_cast<float>( M_PI ) );
+    const bool right = ( age < 14.77f ) != face.in.south;
+    drawCircle( face, { 0, 0 }, radius, 1, Passed );
+    for ( int y = 1 - r; y < r; ++y ) {
+        const float edge = sqrtf( static_cast<float>( r * r - y * y ) );
+        const Point from = { ( right ? 1 : -1 ) * terminator * edge, static_cast<float>( y ) };
+        const Point to = { ( right ? 1 : -1 ) * edge, static_cast<float>( y ) };
+        if ( std::fabs( to.x - from.x ) >= 1 ) {
+            drawLine( face, from, to, 1, Passed );
+        }
+    }
+}
+
+// Five rings: a turn of each is one part of the next, from the second to the year.
+static void drawRings( const Face &face )
+{
+    const TimeFaces::Input &in = face.in;
+    const bool hijri = ( face.page.flags & FaceConfig::HijriFlag ) != 0;
+    const int days = hijri ? in.hijriLength : Dates::daysInMonth( in.year, in.month );
+    const int day = hijri ? in.hijriDay : in.day;
+    const float ofMinute = in.seconds ? in.second / 60.0f : 0;
+    const float ofHour = ( in.minute + ofMinute ) / 60;
+    const float ofDay = hijri ? in.hijriDayPart : ( in.hour + ofHour ) / 24;
+    struct Unit
+    {
+        int count;
+        int now;
+        float part;  // how much of the present one has passed
+        int number;
+        int colour;
+    };
+    const Unit units[s_ringCount] = {
+        { 60, in.second, 0, in.second, Digits },
+        { 60, in.minute, ofMinute, in.minute, Digits },
+        { 24, in.hour, ofHour, in.hour, Amount },
+        { days, day - 1, ofDay, day, Digits },
+        { 12, ( hijri ? in.hijriMonth : in.month ) - 1, day > 0 ? ( day - 1 + ofDay ) / days : 0, hijri ? in.hijriMonth : in.month, Now },
+    };
+    const bool yearOutside = ( face.page.flags & FaceConfig::YearOutsideFlag ) != 0;
+    // The numbers last: their discs may touch the next ring.
+    for ( int layer = 0; layer < 2; ++layer ) {
+        for ( int i = in.seconds ? 0 : 1; i < s_ringCount; ++i ) {
+            const Unit &unit = units[i];
+            const TimeRing ring = timeRing( face.radius, yearOutside ? s_ringCount - 1 - i : i );
+            // After a 29th the Hijri day may not be known: a ring without a present day.
+            const bool known = unit.now >= 0;
+            if ( layer == 1 ) {
+                if ( known ) {
+                    const Point p = at( ( unit.now + unit.part ) / unit.count, ring.middle );
+                    drawDisc( face, p, s_beadRadius, unit.colour );
+                    char text[12];
+                    snprintf( text, sizeof( text ), "%d", unit.number );
+                    AnalogClock::Part number = newPart( AnalogClock::Text, unit.colour );
+                    number.x0 = pixel( p.x );
+                    number.y0 = pixel( p.y );
+                    number.fade = 255;  // black on its disc
+                    snprintf( number.text, sizeof( number.text ), "%s", text );
+                    face.drawPart( face.context, number );
+                }
+                continue;
+            }
+            drawCircle( face, { 0, 0 }, ring.middle + ring.half, 1, ToCome );
+            drawCircle( face, { 0, 0 }, ring.middle - ring.half, 1, ToCome );
+            const float outer = ring.middle + ring.half * 0.75f;
+            const float inner = ring.middle - ring.half * 0.75f;
+            for ( int k = 0; k < unit.count; ++k ) {
+                const float from = static_cast<float>( k ) / unit.count;
+                if ( k >= unit.now ) {
+                    drawLine( face, at( from, inner ), at( from, outer ), 1, ToCome );
+                }
+                if ( k > unit.now || !known ) {
+                    continue;
+                }
+                const float gap = 0.5f / 360;
+                AnalogClock::Part piece = newPart( AnalogClock::Sector, k < unit.now ? Passed : Amount );
+                const float to = k < unit.now ? from + 1.0f / unit.count - gap : from + unit.part / unit.count;
+                const int start = static_cast<int>( lroundf( ( from + gap ) * 360 ) );
+                const int span = static_cast<int>( lroundf( to * 360 ) ) - start;
+                if ( span > 0 ) {
+                    piece.from = static_cast<int16_t>( start );
+                    piece.span = static_cast<int16_t>( span );
+                    piece.radius = pixel( outer );
+                    piece.thickness = static_cast<int16_t>( pixel( outer ) - pixel( inner ) );
+                    piece.pattern = k < unit.now ? AnalogClock::Tiles : AnalogClock::Solid;
+                    face.drawPart( face.context, piece );
+                }
+            }
+        }
+    }
+    const float middle = std::fmin( 14.0f, timeRing( face.radius, s_ringCount - 1 ).middle * 0.3f );
+    if ( hijri ) {
+        // The month begins a day or so after the new Moon.
+        drawRingsMoon( face, middle + 4, day > 0 ? day + ofDay : 29.5f );
+        return;
+    }
+    drawDisc( face, { 0, 0 }, middle, Amount );
+    for ( int i = 0; i < 12; ++i ) {
+        drawLine( face, at( i / 12.0f, middle + 4 ), at( i / 12.0f, middle + 9 ), 2, Amount );
+    }
+}
+
+// ---- The sunflower. ----
+
+static const float s_seedStep = 6;
+
+bool TimeFaces::nextSeed( Seed &seed, float reach )
+{
+    // The golden angle, 137.50776 degrees.
+    static const float s_cosine = -0.7373688f;
+    static const float s_sine = 0.6754903f;
+    const float cosine = seed.count == 0 ? 1 : seed.cosine * s_cosine - seed.sine * s_sine;
+    seed.sine = seed.count == 0 ? 0 : seed.sine * s_cosine + seed.cosine * s_sine;
+    seed.cosine = cosine;
+    const float r = s_seedStep * sqrtf( seed.count + 0.5f );
+    ++seed.count;
+    seed.x = r * seed.sine;
+    seed.y = -r * seed.cosine;
+    return r <= reach;
+}
+
+// The seeds under a hand are filled; the shorter hour hand lies on the minute hand, whose end stays in sight.
+static void drawSunflower( const Face &face )
+{
+    const TimeFaces::Input &in = face.in;
+    const float reach = face.radius - 3;
+    AnalogClock::Part seeds = newPart( AnalogClock::Seeds, Passed );
+    seeds.radius = pixel( reach );
+    face.drawPart( face.context, seeds );
+    const Point hour = at( ( in.hour % 12 + in.minute / 60.0f ) / 12, 1 );
+    const Point minute = at( in.minute / 60.0f, 1 );
+    const auto under = []( const TimeFaces::Seed &seed, Point hand, float length, float half ) {
+        const float along = seed.x * hand.x + seed.y * hand.y;
+        return along >= -2 * s_seedStep && along <= length && std::fabs( seed.x * hand.y - seed.y * hand.x ) <= half;
+    };
+    TimeFaces::Seed seed = {};
+    while ( TimeFaces::nextSeed( seed, reach ) ) {
+        const bool onHour = under( seed, hour, reach * 0.6f, s_seedStep * 1.5f );
+        if ( onHour || under( seed, minute, reach * 0.925f, s_seedStep * 1.05f ) ) {
+            drawDisc( face, { seed.x, seed.y }, 4, onHour ? Now : Amount );
+        }
+    }
+}
+
 // ---- The class. ----
 
 bool TimeFaces::ready( const FaceConfig::Page &page, const Input &input )
 {
-    return page.clock != FaceConfig::SunStarFace || input.located;
+    const bool hijriRings = page.clock == FaceConfig::RingsFace && ( page.flags & FaceConfig::HijriFlag ) != 0;
+    return ( page.clock != FaceConfig::SunStarFace || input.located ) && ( !hijriRings || input.hijriMonth > 0 );
 }
 
 void TimeFaces::draw( const FaceConfig::Page &page, int radius, const Input &input, AnalogClock::DrawPart drawPart, void *context )
@@ -922,13 +1212,35 @@ void TimeFaces::draw( const FaceConfig::Page &page, int radius, const Input &inp
     case FaceConfig::SunDayFace:
         drawSunDay( face );
         break;
+    case FaceConfig::FlowerFace:
+        drawFlower( face );
+        break;
+    case FaceConfig::RingsFace:
+        drawRings( face );
+        break;
+    case FaceConfig::SunflowerFace:
+        drawSunflower( face );
+        break;
     default:
         break;
     }
 }
 
-bool TimeFaces::secondsBox( const FaceConfig::Page &page, int box[4] )
+bool TimeFaces::secondsBox( const FaceConfig::Page &page, int radius, int second, int box[4] )
 {
+    if ( page.clock == FaceConfig::RingsFace ) {
+        // The number's disc a second ago and now, with the part it has passed.
+        const bool yearOutside = ( page.flags & FaceConfig::YearOutsideFlag ) != 0;
+        const float middle = timeRing( static_cast<float>( radius ), yearOutside ? s_ringCount - 1 : 0 ).middle;
+        const Point a = at( ( second - 1 ) / 60.0f, middle );
+        const Point b = at( second / 60.0f, middle );
+        const float margin = s_beadRadius + 2;
+        box[0] = static_cast<int>( floorf( std::fmin( a.x, b.x ) - margin ) );
+        box[1] = static_cast<int>( floorf( std::fmin( a.y, b.y ) - margin ) );
+        box[2] = static_cast<int>( ceilf( std::fmax( a.x, b.x ) + margin ) );
+        box[3] = static_cast<int>( ceilf( std::fmax( a.y, b.y ) + margin ) );
+        return true;
+    }
     if ( page.clock != FaceConfig::DivisionFace && page.clock != FaceConfig::CalendarFace ) {
         return false;
     }
@@ -1007,6 +1319,20 @@ void TimeFaces::setSky( Input &input, const Corners::Input &corners, double lati
     const int64_t start = pass.up ? pass.upStart : pass.upEnd;
     const int64_t end = pass.up ? pass.upEnd : pass.downEnd;
     input.dayPart = static_cast<float>( now - start ) / static_cast<float>( end - start );
+}
+
+void TimeFaces::setHijri( Input &input, const FaceTable &table, int64_t now )
+{
+    Hijri::Date date = {};
+    int second = 0;
+    if ( !table.hijri( Dates::dayNumber( input.year, input.month, input.day ), now, date, second ) ) {
+        return;
+    }
+    input.hijriMonth = date.month;
+    input.hijriDay = date.day;
+    // Known only on the last day itself; 30 until then, as on the Hijri month's gauge.
+    input.hijriLength = date.day == 29 && table.hijriDay == 29 && table.hijriNext.day == 1 ? 29 : 30;
+    input.hijriDayPart = std::fmax( 0.0f, std::fmin( 1.0f, second / 86400.0f ) );
 }
 
 void TimeFaces::dialTime( const FaceConfig::Page &page, const Input &input, char *out, int size )

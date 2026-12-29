@@ -680,6 +680,188 @@ static void overlapTests()
     }
 }
 
+// The petals lit in the colour, whole or in part: how many, and the length of the partly lit ones in thousandths.
+static int petals( const Parts &parts, int colour, int inside, int &partly )
+{
+    int whole = 0;
+    partly = 0;
+    for ( size_t i = 0; i < parts.size(); ++i ) {
+        const AnalogClock::Part &p = parts[i];
+        if ( p.kind == AnalogClock::Petal && p.value == inside && p.colour == colour ) {
+            whole += p.from == 250 ? 1 : 0;
+            partly = p.from < 250 ? p.from * 4 : partly;
+        }
+    }
+    return whole;
+}
+
+static void flowerTests()
+{
+    // Leaves and beans of the hour, then of the minute, with the partly filled bean of each.
+    static const struct
+    {
+        int hour;
+        int minute;
+        int expected[6];
+    } moments[] = {
+        { 19, 19, { 4, 3, 660, 6, 3, 800 } },  // the owner's drawing (owner-flower.svg)
+        { 22, 45, { 6, 5, 375, 15, 9, 0 } },   // the corner at 9 o'clock reached
+        { 12, 0, { 6, 6, 0, 18, 12, 0 } },     // everything
+        { 0, 0, { 6, 6, 0, 18, 12, 0 } },
+        { 12, 1, { 1, 0, 8, 1, 0, 200 } },     // and again from the start
+        { 19, 0, { 4, 3, 500, 18, 12, 0 } },   // a full hour: all minutes
+    };
+    for ( const auto &moment : moments ) {
+        const Parts parts = partsOf( FaceConfig::FlowerFace, inputAt( moment.hour, moment.minute ) );
+        int found[6];
+        found[0] = petals( parts, FaceConfig::HourColour, TimeFaces::PetalLeaf, found[2] );
+        found[1] = petals( parts, FaceConfig::HourColour, TimeFaces::PetalBean, found[2] );
+        found[3] = petals( parts, FaceConfig::MinuteColour, TimeFaces::PetalLeaf, found[5] );
+        found[4] = petals( parts, FaceConfig::MinuteColour, TimeFaces::PetalBean, found[5] );
+        bool same = true;
+        for ( int i = 0; i < 6; ++i ) {
+            same = same && abs( found[i] - moment.expected[i] ) <= ( i % 3 == 2 ? 6 : 0 );
+        }
+        if ( !same ) {
+            printf( "flower %d:%02d: %d %d %d, %d %d %d\n", moment.hour, moment.minute, found[0], found[1], found[2], found[3], found[4], found[5] );
+        }
+        check( "flower: the lit petals", same );
+    }
+    // The lines of a petal stay inside it, and in their list.
+    bool inside = true;
+    for ( int filled = 0; filled <= 250; filled += 10 ) {
+        for ( int kind = 0; kind < 3; ++kind ) {
+            float lines[TimeFaces::MaxPetalLines][4];
+            const int count = TimeFaces::petalLines( 60, -60, filled, kind, lines );
+            inside = inside && count <= TimeFaces::MaxPetalLines && ( count > 0 ) == ( filled > 0 );
+            for ( int i = 0; i < count; ++i ) {
+                for ( int end = 0; end < 4; end += 2 ) {
+                    const float along = ( lines[i][end] - lines[i][end + 1] ) / sqrtf( 2 );
+                    const float across = ( lines[i][end] + lines[i][end + 1] ) / sqrtf( 2 );
+                    const float length = 60 * sqrtf( 2 );
+                    inside = inside && along > -0.1f && along <= std::max( length * filled / 250, length * 0.05f ) + 0.1f && fabsf( across ) < length * 0.14f;
+                }
+            }
+        }
+    }
+    check( "flower: a petal's lines inside it", inside );
+}
+
+static int numberOf( const Parts &parts, int index )
+{
+    for ( size_t i = 0; i < parts.size(); ++i ) {
+        if ( parts[i].kind == AnalogClock::Text && index-- == 0 ) {
+            return atoi( parts[i].text );
+        }
+    }
+    return -1;
+}
+
+static void ringsTests()
+{
+    // The parts passed, and the numbers from the second to the month.
+    static const int moments[][6] = { { 2026, 12, 29, 19, 19, 24 }, { 2027, 1, 1, 0, 0, 0 }, { 2028, 2, 29, 23, 59, 59 }, { 2026, 12, 31, 23, 59, 59 } };
+    for ( const auto &m : moments ) {
+        TimeFaces::Input input = inputAt( m[3], m[4], m[5] );
+        input.year = m[0];
+        input.month = m[1];
+        input.day = m[2];
+        const Parts parts = partsOf( FaceConfig::RingsFace, input );
+        int passed = 0;
+        for ( size_t i = 0; i < parts.size(); ++i ) {
+            passed += parts[i].kind == AnalogClock::Sector && parts[i].pattern == AnalogClock::Tiles ? 1 : 0;
+        }
+        check( "rings: the parts passed", passed == m[5] + m[4] + m[3] + m[2] - 1 + m[1] - 1 );
+        check( "rings: their numbers", numberOf( parts, 0 ) == m[5] && numberOf( parts, 1 ) == m[4] && numberOf( parts, 2 ) == m[3] &&
+                                           numberOf( parts, 3 ) == m[2] && numberOf( parts, 4 ) == m[1] );
+    }
+    // The order, and no seconds on the always-on face.
+    FaceConfig::Page page = facePage( FaceConfig::RingsFace );
+    for ( int outside = 0; outside < 2; ++outside ) {
+        page.flags = outside != 0 ? FaceConfig::YearOutsideFlag : 0;
+        Parts parts;
+        TimeFaces::draw( page, s_radius, inputAt( 19, 19, 24 ), collect, &parts );
+        float seconds = 0;
+        for ( size_t i = 0; i < parts.size() && seconds == 0; ++i ) {
+            seconds = parts[i].kind == AnalogClock::Text ? hypotf( parts[i].x0, parts[i].y0 ) : 0;
+        }
+        check( "rings: the seconds outside or inside", outside != 0 ? seconds < 70 : seconds > 170 );
+    }
+    check( "rings: no seconds always-on", numberOf( partsOf( FaceConfig::RingsFace, inputAt( 19, 18, 24, false ) ), 0 ) == 18 );
+    // A second's redraw holds the number's disc before and after.
+    for ( int outside = 0; outside < 2; ++outside ) {
+        page.flags = outside != 0 ? FaceConfig::YearOutsideFlag : 0;
+        bool held = true;
+        for ( int second = 1; second < 60; ++second ) {
+            int box[4] = {};
+            held = held && TimeFaces::secondsBox( page, s_radius, second, box );
+            for ( int k = 0; k < 2; ++k ) {
+                Parts parts;
+                TimeFaces::draw( page, s_radius, inputAt( 19, 19, second - k ), collect, &parts );
+                for ( size_t i = 0; i < parts.size(); ++i ) {
+                    if ( parts[i].kind == AnalogClock::Text ) {
+                        held = held && box[0] <= parts[i].x0 - 13 && box[2] >= parts[i].x0 + 13 && box[1] <= parts[i].y0 - 13 && box[3] >= parts[i].y0 + 13;
+                        break;
+                    }
+                }
+            }
+        }
+        check( "rings: the second's box", held );
+    }
+    // The Hijri months: asked for a place without a date, 29 days only on a last 29th.
+    page.flags = FaceConfig::HijriFlag;
+    check( "rings: no Hijri date, not ready", !TimeFaces::ready( page, inputAt( 10, 10 ) ) );
+    FaceTable table = {};
+    TimeFaces::Input input = inputAt( 12, 0 );
+    table.localDay = table.eventsDay = Dates::dayNumber( 2026, 6, 21 );
+    table.validUntil = static_cast<int64_t>( table.localDay + 2 ) * 86400;
+    table.hijriYear = 1448;
+    table.hijriMonth = 1;
+    table.hijriDay = 29;
+    table.hijriNext = { 1448, 2, 1 };
+    const int64_t noon = static_cast<int64_t>( table.localDay ) * 86400 + 43200;
+    TimeFaces::setHijri( input, table, noon );
+    check( "rings: the Hijri date", input.hijriMonth == 1 && input.hijriDay == 29 && input.hijriLength == 29 && fabsf( input.hijriDayPart - 0.5f ) < 0.001f );
+    Parts parts;
+    TimeFaces::draw( page, s_radius, input, collect, &parts );
+    check( "rings: the Hijri numbers", TimeFaces::ready( page, input ) && numberOf( parts, 3 ) == 29 && numberOf( parts, 4 ) == 1 );
+    table.hijriNext = { 1448, 1, 30 };
+    TimeFaces::setHijri( input, table, noon );
+    check( "rings: a month of 30 days", input.hijriLength == 30 );
+    // An unknown day after a 29th: the month alone.
+    table.hijriDay = 0;
+    TimeFaces::setHijri( input, table, noon );
+    parts.clear();
+    TimeFaces::draw( page, s_radius, input, collect, &parts );
+    check( "rings: an unknown Hijri day", numberOf( parts, 3 ) == 1 && numberOf( parts, 4 ) == -1 );
+}
+
+static void sunflowerTests()
+{
+    int count = 0;
+    float nearest = 1000;
+    std::vector<TimeFaces::Seed> seeds;
+    TimeFaces::Seed seed = {};
+    while ( TimeFaces::nextSeed( seed, 186 ) ) {
+        for ( size_t i = 0; i < seeds.size(); ++i ) {
+            nearest = std::min( nearest, hypotf( seeds[i].x - seed.x, seeds[i].y - seed.y ) );
+        }
+        seeds.push_back( seed );
+        ++count;
+    }
+    check( "sunflower: the seeds", count == 961 && nearest > 8 );
+    // At every minute both hands are seen, the minute hand's end too when the hour hand lies on it.
+    int fewestHour = 1000;
+    int fewestMinute = 1000;
+    for ( int minute = 0; minute < 720; ++minute ) {
+        const Parts parts = partsOf( FaceConfig::SunflowerFace, inputAt( minute / 60, minute % 60 ) );
+        fewestHour = std::min( fewestHour, countOf( parts, AnalogClock::Disc, FaceConfig::HourColour, true ) );
+        fewestMinute = std::min( fewestMinute, countOf( parts, AnalogClock::Disc, FaceConfig::MinuteColour, true ) );
+    }
+    printf( "Sunflower: at least %d seeds in the hour hand, %d in the minute hand\n", fewestHour, fewestMinute );
+    check( "sunflower: the hands", fewestHour >= 12 && fewestMinute >= 5 );
+}
+
 static void limitTests()
 {
     int mostParts = 0;
@@ -697,6 +879,7 @@ static void limitTests()
                 FaceConfig::Page page = facePage( clock );
                 page.outerRing = static_cast<uint8_t>( moment % FaceConfig::OuterRingCount );
                 const int radius = moment % 3 == 0 ? 140 : s_radius;
+                page.flags = static_cast<uint8_t>( moment % 5 == 0 ? FaceConfig::YearOutsideFlag : 0 );
                 Parts parts;
                 TimeFaces::draw( page, radius, input, collect, &parts );
                 int points = 0;
@@ -767,6 +950,9 @@ int main()
     sunDayTests();
     earthTests();
     newDayTests();
+    flowerTests();
+    ringsTests();
+    sunflowerTests();
     overlapTests();
     limitTests();
     pageTests();

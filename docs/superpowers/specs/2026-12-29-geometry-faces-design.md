@@ -15,7 +15,8 @@ it. Three new time faces beside the nine of `2026-12-25-time-faces-design.md`, c
   from the centre lights as the hour reaches its corner (12, 2, 4, 6, 8, 10); the one at 12 is always lit.
 - Outer part, white, the minutes: twelve petals round it, five minutes each, fill in the same way. The petals between the inner
   corners and an outer corner light together as the minute reaches that corner; the one at 12 is always lit.
-- A lit petal is not filled but drawn as a leaf: its rim, a midrib and five pairs of veins (sheet 12). Filled petals would light 19 % of
+- A lit petal is not filled. Those towards a corner are leaves: the rim, a midrib and five pairs of veins (sheet 12). Those along the
+  rings lie across that direction and are coffee beans instead: the rim and one bent line (the owner, while it was built). Filled petals would light 19 % of
   the panel at 12:00, the veins 6 %, as few as tiles.
 - At 12:00 and 0:00 everything is lit for that minute. At every other full hour the whole outer part is (60 minutes), then it starts again.
 

@@ -400,7 +400,9 @@ static void addDialPart( void *context, const AnalogClock::Part &part )
         // former to save current. Not the narrow boxes: they would look like outlines.
         const bool area = ( part.kind == AnalogClock::Box && part.x1 - part.x0 > 8 ) || part.kind == AnalogClock::Sector || part.kind == AnalogClock::Polygon ||
                           ( part.kind == AnalogClock::Disc && part.radius > 6 );
-        if ( part.fade > 190 ) {
+        if ( part.fade == 255 && part.kind == AnalogClock::Text ) {
+            colour = AlwaysOn::Black;
+        } else if ( part.fade > 190 ) {
             return;
         }
         if ( colour == AlwaysOn::White && ( part.fade > 90 || ( area && part.width == 0 && part.colour == FaceConfig::MarkColour ) ) ) {
@@ -456,6 +458,12 @@ static void addDialPart( void *context, const AnalogClock::Part &part )
     case AnalogClock::Globe:
         addShape( face, AlwaysOn::GlobeShape, AlwaysOn::Green, x, y, part.radius, part.span / 2 + 128, part.thickness, part.from );
         break;
+    case AnalogClock::Petal:
+        addShape( face, AlwaysOn::PetalShape, colour, x, y, part.from, part.value, target.cx + part.x1, target.cy + part.y1 );
+        break;
+    case AnalogClock::Seeds:
+        addShape( face, AlwaysOn::SeedsShape, colour, x, y, part.radius );
+        break;
     }
 }
 
@@ -499,6 +507,7 @@ static void addTimeFace( AlwaysOn::Face &face, const AlwaysOn::Look &look, const
     input.second = time.second;
     if ( look.skyValid ) {
         TimeFaces::setSky( input, look.corners, look.observer.latitude, look.observer.longitude, look.equationOfTime, utcNow );
+        TimeFaces::setHijri( input, look.table, utcNow );
     }
     DialTarget target = { face, look.page, FaceConfig::CentreX, place.centreY };
     TimeFaces::draw( look.page, place.analogRadius, input, addDialPart, &target );
@@ -1121,6 +1130,29 @@ static void drawShape( uint16_t *pixels, int bandTop, int rows, int left, int wi
         }
         break;
     }
+    case AlwaysOn::PetalShape: {
+        const int x1 = shiftX + shape.x1;
+        const int y1 = shiftY + shape.y1;
+        // A petal is nowhere wider than a third of its length.
+        const int room = ( std::abs( x1 - x0 ) + std::abs( y1 - y0 ) ) / 4 + 2;
+        if ( std::max( y0, y1 ) + room < bandTop || std::min( y0, y1 ) - room >= bandTop + rows ) {
+            break;
+        }
+        float lines[TimeFaces::MaxPetalLines][4];
+        const int count = TimeFaces::petalLines( x1 - x0, y1 - y0, shape.radius, shape.width, lines );
+        for ( int i = 0; i < count; ++i ) {
+            drawLine( pixels, bandTop, rows, left, width, x0 + static_cast<int>( lroundf( lines[i][0] ) ), y0 + static_cast<int>( lroundf( lines[i][1] ) ),
+                      x0 + static_cast<int>( lroundf( lines[i][2] ) ), y0 + static_cast<int>( lroundf( lines[i][3] ) ), 1, grey, colour );
+        }
+        break;
+    }
+    case AlwaysOn::SeedsShape: {
+        TimeFaces::Seed seed = {};
+        while ( TimeFaces::nextSeed( seed, shape.radius ) ) {
+            putPixel( pixels, bandTop, rows, left, width, x0 + static_cast<int>( lroundf( seed.x ) ), y0 + static_cast<int>( lroundf( seed.y ) ), colour );
+        }
+        break;
+    }
     case AlwaysOn::FigureShape: {
         const int r = shape.radius;
         if ( y0 + r + 4 < bandTop || y0 - r - 4 >= bandTop + rows ) {
@@ -1225,11 +1257,19 @@ static void render( Panel &panel, const AlwaysOn::Face &face, int shiftX, int sh
         memset( pixels, 0, sizeof( uint16_t ) * rows * width );
         for ( int i = 0; i < face.count; ++i ) {
             const AlwaysOn::Sprite &sprite = face.sprites[i];
-            drawGlyph( pixels, bandTop, rows, left, width, *sprite.glyph, shiftX + sprite.x, shiftY + sprite.y,
-                       colourOf( sprite.colour ), sprite.colour == AlwaysOn::Grey );
+            if ( sprite.colour != AlwaysOn::Black ) {
+                drawGlyph( pixels, bandTop, rows, left, width, *sprite.glyph, shiftX + sprite.x, shiftY + sprite.y,
+                           colourOf( sprite.colour ), sprite.colour == AlwaysOn::Grey );
+            }
         }
         for ( int i = 0; i < face.shapeCount; ++i ) {
             drawShape( pixels, bandTop, rows, left, width, face, face.shapes[i], shiftX, shiftY );
+        }
+        for ( int i = 0; i < face.count; ++i ) {
+            const AlwaysOn::Sprite &sprite = face.sprites[i];
+            if ( sprite.colour == AlwaysOn::Black ) {
+                drawGlyph( pixels, bandTop, rows, left, width, *sprite.glyph, shiftX + sprite.x, shiftY + sprite.y, 0 );
+            }
         }
         for ( int row = bandTop; row < bandTop + rows; ++row ) {
             if ( row >= s_cornerBox && row < Panel::HEIGHT - s_cornerBox ) {

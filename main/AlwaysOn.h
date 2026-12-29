@@ -58,7 +58,8 @@ public:
         // Idle mode has no grey: white on every second pixel, which looks grey on this panel.
         Grey,
         Cyan,
-        Magenta
+        Magenta,
+        Black  // a text on a disc: drawn after the shapes
     };
 
     // One bitmap of the face, its top-left corner at (x, y) on the screen before the burn-in
@@ -100,7 +101,9 @@ public:
         SectorShape,
         // The Earth: `x1` the longitude upwards in tenths of a degree, `y1` the Sun's direction in degrees,
         // `width` its declination in fifths of a degree from -25.6 on.
-        GlobeShape
+        GlobeShape,
+        PetalShape,  // from (x0, y0) to (x1, y1), drawn up to `radius` (0 to 250); `width`: TimeFaces::PetalInside
+        SeedsShape   // a sunflower's seeds around (x0, y0) up to `radius`, a pixel each
     };
 
     struct Shape
