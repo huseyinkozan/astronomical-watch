@@ -46,12 +46,11 @@ import serial
 
 
 
-# The always-on face of each default face page (FaceConfig::defaults): "A <page>" draws one.
-ALWAYS_ON_STYLES = 8
-# The watch face page and its default face pages (FaceConfig::defaults): "F <page>" shows one.
 FACE_PAGE = 0
-# (the first eight; the others have pictures by name, site/faces.js)
-FACE_STYLES = 8
+# The default faces (FaceConfig::defaults) of the pictures face-0 to face-7 and always-on-0 to always-on-7, in the
+# pictures' order: "F <page>" shows one, "A <page>" draws its always-on face. The others have pictures by name
+# (site/faces.js).
+FACE_STYLES = [0, 1, 8, 5, 11, 9, 15, 14]
 # Parts that ask the main task for their values once they show (the Milky Way window): the first
 # picture only opens them, the second one, after the answer, is kept.
 ASK_ON_SHOW = {34}
@@ -285,7 +284,7 @@ def main():
             time.sleep(1)
         args.pages = [] if failures else args.pages
     if args.faces:
-        args.pages = [FACE_PAGE] + [-1 - style for style in range(ALWAYS_ON_STYLES)]
+        args.pages = [FACE_PAGE] + [-1 - style for style in FACE_STYLES]
     page = 0
     everything = not args.pages and not args.views
     allPages = everything
@@ -306,12 +305,14 @@ def main():
         if result is None:
             if lastTry:
                 allPages = False
-                pages = [-1 - style for style in range(ALWAYS_ON_STYLES)]
+                pages = [-1 - style for style in FACE_STYLES]
                 continue
             print(f'page {target}: no answer (is the watch in active mode?)')
             failures += 1
             break
         name, width, height, rows, missing = result
+        if target < 0 and -1 - target in FACE_STYLES:
+            name = f'always-on-{FACE_STYLES.index(-1 - target)}'
         path = os.path.join(args.out, f'{target}-{name}.png' if target >= 0 else f'{name}.png')
         writePng(path, width, height, rows)
         note = f', {missing} rows missing' if missing else ''
@@ -323,7 +324,7 @@ def main():
             failures += 1
         page += 1
     # Every layout of the watch face too, for the animation in the README (tools/make_gifs.py).
-    for style in range(FACE_STYLES if (everything or args.faces) and failures == 0 else 0):
+    for picture, style in enumerate(FACE_STYLES if (everything or args.faces) and failures == 0 else []):
         port.write(f'F {style}\n'.encode())
         time.sleep(1)
         result = capture(port, reader, FACE_PAGE, verbose=args.verbose)
@@ -332,7 +333,7 @@ def main():
             failures += 1
             break
         name, width, height, rows, missing = result
-        path = os.path.join(args.out, f'face-{style}.png')
+        path = os.path.join(args.out, f'face-{picture}.png')
         writePng(path, width, height, rows)
         print(f'face style {style}: {path}')
     for command in args.after:

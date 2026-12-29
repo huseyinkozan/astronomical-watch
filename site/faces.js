@@ -2,7 +2,7 @@
 // below the watch and the cards of "The watch face" (anatomy.js) are both made from this list.
 // An item newer than the latest release takes `since: 'v0.0.x'`.
 const faces = {
-  // The default pages, in the watch's order (FaceConfig::defaults).
+  // The first eight default faces (FaceConfig::defaults), in the order they had up to v0.0.14.
   0: { name: ['Full arcs, analog', 'Tam yay, analog'],
        text: ['The Sun\'s and the Moon\'s orbits and the planets around an analog clock.', 'Analog saatin çevresinde Güneş\'in ve Ay\'ın yörüngeleri ve gezegenler.'] },
   1: { name: ['Plain dial', 'Sade kadran'],

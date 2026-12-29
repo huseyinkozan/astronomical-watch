@@ -24,9 +24,10 @@ int main( int argc, char **argv )
 {
     FaceConfig::Pages pages = {};
     FaceConfig::defaults( pages );
-    // The owner's choice of 2026-12-29 among all faces; first the eight of 2026-12-26, each another way to see the time.
-    static const int defaultCount = 25;
+    // The owner's choice of 2026-12-29 among all faces; the first eight of 2026-12-26 now stand in the groups.
+    static const int defaultCount = 20;
     static const int firstCount = 8;
+    static const int firstPages[firstCount] = { 0, 1, 8, 5, 11, 9, 15, 14 };
     check( "defaults: how many", pages.count == defaultCount );
     check( "defaults: valid", FaceConfig::valid( pages ) );
     int list[FaceConfig::MaxPages] = {};
@@ -37,8 +38,14 @@ int main( int argc, char **argv )
                                                           FaceConfig::DigitalClock, FaceConfig::HourglassFace, FaceConfig::SunStarFace,
                                                           FaceConfig::DivisionFace, FaceConfig::TowerFace };
     for ( int i = 0; i < firstCount; ++i ) {
-        const FaceConfig::Page &page = pages.pages[i];
+        const FaceConfig::Page &page = pages.pages[firstPages[i]];
         check( "defaults: the page's clock", page.layout == layouts[i] && page.clock == clocks[i] );
+        if ( i == 1 ) {
+            check( "defaults: the plain dial as the other dials, the weekday on top and the date at the bottom",
+                   page.items[FaceConfig::TopEdge] == FaceConfig::WeekdayText && page.items[FaceConfig::BottomEdge] == FaceConfig::ShortDate &&
+                       page.items[FaceConfig::BottomRight] == FaceConfig::NoCorner );
+            continue;
+        }
         // Faces without digits of their own have the time on the top edge, the others the date.
         const bool noDigits = page.clock == FaceConfig::SunDayFace || page.clock == FaceConfig::HourglassFace ||
                               page.clock == FaceConfig::SunStarFace;
@@ -48,16 +55,16 @@ int main( int argc, char **argv )
                page.items[FaceConfig::BottomEdge] ==
                        ( page.clock == FaceConfig::SunStarFace ? FaceConfig::DialTime : FaceConfig::EmergencyText ) &&
                    FaceConfig::alwaysOnSlot( page, FaceConfig::BottomEdge ) );
-        // Bottom right the Wi-Fi icon but on the plain dial, never on the always-on face.
+        // Bottom right the Wi-Fi icon, never on the always-on face.
         check( "defaults: the Wi-Fi icon",
-               page.items[FaceConfig::BottomRight] == ( i == 1 ? FaceConfig::NoCorner : FaceConfig::WifiIcon ) &&
+               page.items[FaceConfig::BottomRight] == FaceConfig::WifiIcon &&
                    !FaceConfig::alwaysOnSlot( page, FaceConfig::BottomRight ) );
     }
     const uint8_t arcFlags = FaceConfig::MilkyWayFlag | FaceConfig::PlanetsFlag;
     check( "defaults: the arcs with the Milky Way and the planets",
-           ( pages.pages[0].flags & arcFlags ) == arcFlags && ( pages.pages[3].flags & arcFlags ) == arcFlags );
+           ( pages.pages[0].flags & arcFlags ) == arcFlags && ( pages.pages[5].flags & arcFlags ) == arcFlags );
     check( "defaults: Latin numerals", pages.pages[1].marks == FaceConfig::LatinMarks );
-    check( "defaults: the Earth in the Sun's day", pages.pages[2].digital == FaceConfig::EarthPicture );
+    check( "defaults: the Earth in the Sun's day", pages.pages[8].digital == FaceConfig::EarthPicture );
     check( "defaults: today's corner gauges", pages.gauges[0] == FaceConfig::DayNightGauge &&
                                                   pages.gauges[1] == FaceConfig::BatteryGauge &&
                                                   pages.gauges[2] == FaceConfig::MoonPassGauge &&
@@ -165,8 +172,8 @@ int main( int argc, char **argv )
 
     // Slot widths: the edges between the gauges' ends; an inner slot narrows when a corner of its
     // row is in use (the corners share its row).
-    check( "width: top edge", FaceConfig::textWidth( pages.pages[4], FaceConfig::TopEdge ) == 176 );
-    check( "width: bottom edge", FaceConfig::textWidth( pages.pages[4], FaceConfig::BottomEdge ) == 176 );
+    check( "width: top edge", FaceConfig::textWidth( pages.pages[11], FaceConfig::TopEdge ) == 176 );
+    check( "width: bottom edge", FaceConfig::textWidth( pages.pages[11], FaceConfig::BottomEdge ) == 176 );
     FaceConfig::Page plain = {};
     check( "width: inner without corners", FaceConfig::textWidth( plain, FaceConfig::TopInner ) == 320 );
     plain.items[FaceConfig::TopRight] = FaceConfig::DayOfMonth;

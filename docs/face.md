@@ -153,17 +153,23 @@ Tower, 24-hour dial, Sun and star clock, the Sun's day. What is past is filled, 
 
 ## Default pages
 
-25 faces (`FaceConfig::defaults`, the owner, 2026-12-29), so that a new watch shows what there is; the wearer hides or removes the
-rest. First the eight of 2026-12-26: the orbits around an analog clock, a plain dial with Latin numerals, the Sun's day
-around the Earth, the half arcs with a digital clock, the hourglass, the sundial and star clock, the division of time, the tower. Each
-shows the time another way, and the slots mean the same from page to page: the date, or the time on a face without digits, on the top
-edge; the emergency card's blood type on the bottom edge. Hourglass and tower stay apart, as both have flames. Then the site's other
-example faces that differ enough, as their pictures show them. Left out of the 38 on the site as too close to another one: the digital
-full arcs, with the tide, with the cycle, seven segments in one line, the dials with numerals, quarters, triangles (pilot) and thin
-lines (dress), the year to the second, the Italian hours, the Sun's day without the Earth, the Hijri rings and the sunflower's digits in
-one row. The setup page still makes each of them. The site and `tools/screenshot.py` count only the first
-eight as pages 0 to 7. A watch with saved pages keeps them; the portal loads the defaults on request. The same list stands in `tools/portal_preview.py`, which a
-host test compares.
+20 faces (`FaceConfig::defaults`, the owner, 2026-12-29), so that a new watch shows what there is; the wearer hides or removes the
+rest. They stand in groups of their kind:
+
+- Analog: the orbits around an analog clock, a plain dial with Latin numerals, one hand, zodiac signs, constellations.
+- Digital: the half arcs, large digits, two lines.
+- The Sun and the day: the Sun's day around the Earth, the sundial and star clock, the 24-hour dial with the Ezani hours.
+- Flowing time: the hourglass, the sand star, the spiral, the tower, the division of time, the rings of time.
+- Nature and geometry: the flower of life, the sunflower with hands and with two rows of digits.
+
+The slots mean the same from page to page: the date, or the time on a face without digits, on the top edge; a dial has the weekday
+on top and the date at the bottom. Hourglass and tower stay apart, as both have flames. Left out as too close to another one: the
+other full and half arcs (digital, with the tide, with the cycle), seven segments in one line, every other dial (Arabic and Roman
+numerals, the diver's and the rest: the owner sees them as settings of the analog clock), the year to the second, the Italian, Japanese and plain
+24-hour dials, the Sun's day without the Earth, the Hijri rings and the sunflower's digits in one row. The setup page still makes each of them.
+The pictures `face-0` to `face-7` are the first eight defaults of v0.0.14; `FACE_STYLES` in `tools/screenshot.py` says which page each
+is now. A watch with saved pages keeps them; the portal loads the defaults on request. The same list stands in
+`tools/portal_preview.py`, which a host test compares.
 
 ## Taps, and the always-on face
 
