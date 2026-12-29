@@ -2,7 +2,7 @@
 
 ## Face pages
 
-The watch face is a list of face pages (`main/FaceConfig.*`, at most eight, kept in NVS by `main/FaceStore.*`,
+The watch face is a list of face pages (`main/FaceConfig.*`, at most 38, see The number of pages, kept in NVS by `main/FaceStore.*`,
 composed in the portal; design: `docs/superpowers/specs/2026-11-18-face-templates-design.md`). A page is a
 template (Large; Two lines: the hours above the minutes; Full arcs: the Sun's and the Moon's orbits around a small clock; Half arcs: their paths over
 the horizon, a small clock below and the Milky Way band, turned by the galactic centre's azimuth,
@@ -23,6 +23,17 @@ box at low water, the crest at the top at high water, blue under a lighter line,
 always-on face the ring and the line in white; one per page as the other drawn icons; a tap opens the tide
 part). A text longer than its slot (`FaceConfig::textWidth`) is cut to whole characters, a name before its
 number.
+
+### The number of pages
+
+38 (the owner, 2026-12-29): as many as the site shows different faces. It was eight, from the marks on the right edge, which are now
+one drawn object (`main/PageMarks.*`) and become dots. The watch comes with eight pages; the default list stays so. What the number costs:
+- RAM: a list is 1.3 KB (the main task's, the display's and the portal's), the portal's buffer 8 KB. A list never goes on a task's
+  stack. The portal's page sends the list's separators as they are and the watch reads them in place: URL-encoded, or copied, they
+  would take kilobytes the Wi-Fi leaves no room for. Measured with the portal on and the clock page built: about 26 KB of internal heap
+  free (28 KB with eight pages).
+- NVS: 34 bytes a page in use (`FaceStore` saves only those). The list of v0.0.14 and older is read under its old key until the next save. With 38 pages saved about 570 of
+  the partition's 756 entries were in use on the owner's watch (2026-12-29).
 
 ### The wide layout
 
@@ -141,7 +152,7 @@ Tower, 24-hour dial, Sun and star clock, the Sun's day. What is past is filled, 
 
 ## Default pages
 
-Eight pages, the most there can be (`FaceConfig::defaults`, the owner's choice of 2026-12-26): the orbits around an analog clock, a
+Eight pages (`FaceConfig::defaults`, the owner's choice of 2026-12-26): the orbits around an analog clock, a
 plain dial with Latin numerals, the Sun's day around the Earth, the half arcs with a digital clock, the hourglass, the sundial and star
 clock, the division of time, the tower. Each shows the time another way, and the slots mean the same from page to page: the date, or the
 time on a face without digits, on the top edge; the emergency card's blood type on the bottom edge. Hourglass and tower stay apart, as

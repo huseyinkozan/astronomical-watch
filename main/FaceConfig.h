@@ -11,7 +11,7 @@
 class FaceConfig
 {
 public:
-    static const int MaxPages = 8;  // PageMarks::MaxCount
+    static const int MaxPages = 38;  // every different face of the site's examples at once
     static const int SlotCount = 8;
 
     enum Template : uint8_t
@@ -319,15 +319,18 @@ public:
         Last100Days
     };
 
+    // The pages come last: FaceStore saves only those in use. About 1.3 KB: not for a task's stack.
     struct Pages
     {
         uint8_t count;
-        Page pages[MaxPages];
         uint8_t gauges[4];  // by Corners::Corner
         uint8_t gaugeParameters[4];
+        Page pages[MaxPages];
     };
 
     static void defaults( Pages &pages );
+    // The same as encode()'s text.
+    static const char *defaultText();
 
     // False for no pages, too many, or any value out of its range.
     static bool valid( const Pages &pages );
@@ -339,13 +342,14 @@ public:
     // Pages separated by ';', each as NumbersPerPage decimal numbers separated by ',': layout,
     // clock, digital, hands, flags, the eight items, the eight parameters, alwaysOn, ring, marks,
     // outer ring, positions, the eight colours; then '/' and the gauges' eight. Returns the length,
-    // -1 when `size` is too small (EncodedSize always fits).
+    // -1 when `size` is too small (EncodedSize fits every valid list: a page's numbers have at
+    // most 56 digits together).
     static const int NumbersPerPage = 34;
-    static const int EncodedSize = ( MaxPages * NumbersPerPage + 8 ) * 4 + 1;
+    static const int EncodedSize = MaxPages * ( NumbersPerPage + 56 ) + 32;
     static int encode( const Pages &pages, char *text, int size );
 
-    // The inverse of encode(): false, with `pages` left as it was, for a text that is not such a
-    // list; numbers out of their range are clamped.
+    // The inverse of encode(), straight into `pages`: false, with no pages in it (count 0), for a text
+    // that is not such a list; numbers out of their range are clamped.
     static bool decode( const char *text, Pages &pages );
 
     static bool isTimeFace( const Page &page ) { return page.clock > NoClock && page.clock < ClockTypeCount; }

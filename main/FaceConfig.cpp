@@ -82,6 +82,11 @@ static const char *const s_defaultPages =
     "/1,2,3,19,0,0,0,0";
 #endif
 
+const char *FaceConfig::defaultText()
+{
+    return s_defaultPages;
+}
+
 void FaceConfig::defaults( Pages &pages )
 {
     pages = {};
@@ -366,16 +371,16 @@ int FaceConfig::encode( const Pages &pages, char *text, int size )
     return length;
 }
 
-bool FaceConfig::decode( const char *text, Pages &pages )
+static bool decodePages( const char *text, FaceConfig::Pages &result )
 {
-    Pages result = {};
+    result = {};
     const char *cursor = text;
     while ( true ) {
-        if ( result.count >= MaxPages ) {
+        if ( result.count >= FaceConfig::MaxPages ) {
             return false;
         }
         uint8_t *numbers = reinterpret_cast<uint8_t *>( &result.pages[result.count++] );
-        for ( int n = 0; n < NumbersPerPage; ++n ) {
+        for ( int n = 0; n < FaceConfig::NumbersPerPage; ++n ) {
             char *end = nullptr;
             const long value = strtol( cursor, &end, 10 );
             if ( end == cursor || value < 0 || value > 255 ) {
@@ -383,10 +388,10 @@ bool FaceConfig::decode( const char *text, Pages &pages )
             }
             numbers[n] = static_cast<uint8_t>( value );
             cursor = end;
-            const char expected = n < NumbersPerPage - 1 ? ',' : ';';
+            const char expected = n < FaceConfig::NumbersPerPage - 1 ? ',' : ';';
             if ( *cursor == expected ) {
                 ++cursor;
-            } else if ( !( n == NumbersPerPage - 1 && ( *cursor == '\0' || *cursor == '/' ) ) ) {
+            } else if ( !( n == FaceConfig::NumbersPerPage - 1 && ( *cursor == '\0' || *cursor == '/' ) ) ) {
                 return false;
             }
         }
@@ -396,15 +401,15 @@ bool FaceConfig::decode( const char *text, Pages &pages )
     }
     // Development builds before v0.0.13 kept an analog dial's numerals in the outer ring's byte.
     for ( int i = 0; i < result.count; ++i ) {
-        Page &page = result.pages[i];
-        if ( page.clock == AnalogClock && page.outerRing >= 1 && page.outerRing <= 3 ) {
-            page.marks = page.marks == NoMarks ? static_cast<uint8_t>( LatinMarks + page.outerRing - 1 ) : page.marks;
-            page.outerRing = NoOuterRing;
+        FaceConfig::Page &page = result.pages[i];
+        if ( page.clock == FaceConfig::AnalogClock && page.outerRing >= 1 && page.outerRing <= 3 ) {
+            page.marks = page.marks == FaceConfig::NoMarks ? static_cast<uint8_t>( FaceConfig::LatinMarks + page.outerRing - 1 ) : page.marks;
+            page.outerRing = FaceConfig::NoOuterRing;
         }
     }
     // The corner gauges; an older string without them gets the default four (named here: the
     // defaults themselves are decoded from a string).
-    static const uint8_t s_defaultGauges[4] = { DayNightGauge, BatteryGauge, MoonPassGauge, TimeoutGauge };
+    static const uint8_t s_defaultGauges[4] = { FaceConfig::DayNightGauge, FaceConfig::BatteryGauge, FaceConfig::MoonPassGauge, FaceConfig::TimeoutGauge };
     for ( int i = 0; i < 4; ++i ) {
         result.gauges[i] = s_defaultGauges[i];
         result.gaugeParameters[i] = 0;
@@ -425,9 +430,17 @@ bool FaceConfig::decode( const char *text, Pages &pages )
             cursor = end + ( n < 7 ? 1 : 0 );
         }
     }
-    clamp( result );
-    pages = result;
+    FaceConfig::clamp( result );
     return true;
+}
+
+bool FaceConfig::decode( const char *text, Pages &pages )
+{
+    const bool valid = decodePages( text, pages );
+    if ( !valid ) {
+        pages.count = 0;
+    }
+    return valid;
 }
 
 int FaceConfig::shown( const Pages &pages, int list[MaxPages] )

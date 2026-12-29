@@ -3,14 +3,12 @@
 #include "lvgl.h"
 
 // The marks of a page that steps through its contents with a vertical swipe (information parts,
-// always-on styles, face layouts): one short bar per item along the right edge, in line with the
-// corner gauges and clear of them, the current one light. `horizontal` puts them along the bottom
+// always-on styles, face layouts): one short bar per item along the right edge, a dot when they are
+// many, in line with the corner gauges and clear of them, the current one light. `horizontal` puts them along the bottom
 // edge instead, for the pages swiped sideways. Called with the display lock held.
 class PageMarks
 {
 public:
-    static const int MaxCount = 8;
-
     void build( lv_obj_t *parent, int count, bool horizontal = false );
 
     // A new number of items (the parts shown, set in the portal); the marks are laid out again.
@@ -34,10 +32,14 @@ public:
 
 private:
     static void onHide( lv_timer_t *timer );
+    static void onDraw( lv_event_t *event );
+    void create( lv_obj_t *parent );
 
-    lv_obj_t *m_marks[MaxCount] = {};
+    lv_obj_t *m_object = nullptr;
     int m_count = 0;
+    int m_current = 0;
+    int m_scrollStart = 0;
+    int m_scrollLength = 0;  // above 0: a scroll position, not items
     bool m_horizontal = false;
-    bool m_visible = true;
     lv_timer_t *m_hideTimer = nullptr;
 };

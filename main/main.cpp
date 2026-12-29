@@ -319,12 +319,17 @@ static bool pollHostCommands()
         received = true;
         // "M": the saved face pages as FaceConfig::encode writes them (for FaceConfig::defaults).
         if ( s_hostLine[0] == 'M' && s_hostLine[1] == '\0' ) {
-            FaceConfig::Pages saved = {};
-            FaceStore::load( saved );
-            static char s_encoded[FaceConfig::EncodedSize];
-            if ( FaceConfig::encode( saved, s_encoded, sizeof( s_encoded ) ) > 0 ) {
-                printf( "FACES %s\n", s_encoded );
+            // From the heap: too large for the stack, and needed here only.
+            FaceConfig::Pages *saved = static_cast<FaceConfig::Pages *>( malloc( sizeof( FaceConfig::Pages ) ) );
+            char *encoded = static_cast<char *>( malloc( FaceConfig::EncodedSize ) );
+            if ( saved != nullptr && encoded != nullptr ) {
+                FaceStore::load( *saved );
+                if ( FaceConfig::encode( *saved, encoded, FaceConfig::EncodedSize ) > 0 ) {
+                    printf( "FACES %s\n", encoded );
+                }
             }
+            free( encoded );
+            free( saved );
             continue;
         }
         // Each print takes seconds on the UART console: a pause after it lets the idle task feed
@@ -1353,7 +1358,7 @@ static bool servicePortal( bool everySecond )
             ESP_LOGI( TAG, "Setup page: emergency card %s", s_card.empty() ? "cleared" : "saved" );
         }
     }
-    Portal::Received received = {};
+    static Portal::Received received;  // too large for the stack
     if ( s_portal.takeReceived( received ) ) {
         applyPortalData( received );
         // "Show on the watch" keeps the portal on for the next change.

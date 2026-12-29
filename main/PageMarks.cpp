@@ -19,42 +19,72 @@ static const uint32_t s_current = 0xD0D0D0;
 static const uint32_t s_other = 0x303030;
 static const uint32_t s_flashMs = 1200;
 
+// The object over the marks' span; they are drawn on it (one object: 38 would take too much heap).
+void PageMarks::create( lv_obj_t *parent )
+{
+    m_object = lv_obj_create( parent );
+    lv_obj_remove_style_all( m_object );
+    lv_obj_set_clickable( m_object, false );
+    lv_obj_set_pos( m_object, m_horizontal ? s_left : s_x, m_horizontal ? s_y : s_top );
+    lv_obj_set_size( m_object, m_horizontal ? s_right - s_left + 1 : s_width, m_horizontal ? s_width : s_bottom - s_top + 1 );
+    lv_obj_add_event_cb( m_object, onDraw, LV_EVENT_DRAW_MAIN, this );
+}
+
 void PageMarks::build( lv_obj_t *parent, int count, bool horizontal )
 {
     m_horizontal = horizontal;
-    for ( int i = 0; i < MaxCount; ++i ) {
-        lv_obj_t *mark = lv_obj_create( parent );
-        lv_obj_remove_style_all( mark );
-        lv_obj_set_style_bg_opa( mark, LV_OPA_COVER, 0 );
-        lv_obj_set_clickable( mark, false );
-        m_marks[i] = mark;
-    }
+    create( parent );
     setCount( count );
     show( 0 );
 }
 
 void PageMarks::setCount( int count )
 {
-    m_count = count > MaxCount ? MaxCount : ( count < 1 ? 1 : count );
-    const int span = m_horizontal ? s_right - s_left + 1 : s_bottom - s_top + 1;
-    const int length = ( span - ( m_count - 1 ) * s_gap ) / m_count;
-    for ( int i = 0; i < MaxCount; ++i ) {
-        lv_obj_t *mark = m_marks[i];
-        if ( m_horizontal ) {
-            lv_obj_set_size( mark, length, s_width );
-            lv_obj_set_pos( mark, s_left + i * ( length + s_gap ), s_y );
-        } else {
-            lv_obj_set_size( mark, s_width, length );
-            lv_obj_set_pos( mark, s_x, s_top + i * ( length + s_gap ) );
-        }
-        lv_obj_set_hidden( mark, !m_visible || i >= m_count );
-    }
+    m_count = count < 1 ? 1 : count;
+    lv_obj_invalidate( m_object );
 }
 
 void PageMarks::show( int index )
 {
-    for ( int i = 0; i < m_count; ++i ) {
-        lv_obj_set_style_bg_color( m_marks[i], lv_color_hex( i == index ? s_current : s_other ), 0 );
+    m_current = index;
+    lv_obj_invalidate( m_object );
+}
+
+void PageMarks::onDraw( lv_event_t *event )
+{
+    const PageMarks *marks = static_cast<const PageMarks *>( lv_event_get_user_data( event ) );
+    lv_area_t all = {};
+    lv_obj_get_coords( marks->m_object, &all );
+    lv_draw_rect_dsc_t rect;
+    lv_draw_rect_dsc_init( &rect );
+    const int span = marks->m_horizontal ? all.x2 - all.x1 + 1 : all.y2 - all.y1 + 1;
+    const int count = marks->m_scrollLength > 0 ? 2 : marks->m_count;
+    for ( int i = 0; i < count; ++i ) {
+        int start = 0;
+        int length = span;
+        bool light = i == marks->m_current;
+        if ( marks->m_scrollLength > 0 ) {
+            // The track, then the light part over it.
+            light = i == 1;
+            start = light ? marks->m_scrollStart : 0;
+            length = light ? marks->m_scrollLength : span;
+        } else {
+            // Bars that become dots as they grow in number, a third of each one's room at most between them.
+            const int room = ( span + s_gap ) / count;
+            const int gap = room / 3 < s_gap ? room / 3 : s_gap;
+            start = i * ( span + gap ) / count;
+            length = ( i + 1 ) * ( span + gap ) / count - gap - start;
+        }
+        lv_area_t area = all;
+        if ( marks->m_horizontal ) {
+            area.x1 = all.x1 + start;
+            area.x2 = area.x1 + length - 1;
+        } else {
+            area.y1 = all.y1 + start;
+            area.y2 = area.y1 + length - 1;
+        }
+        rect.bg_color = lv_color_hex( light ? s_current : s_other );
+        lv_draw_rect( lv_event_get_layer( event ), &rect, &area );
     }
 }
 
@@ -75,10 +105,7 @@ void PageMarks::flash( int index )
 
 void PageMarks::setVisible( bool visible )
 {
-    m_visible = visible;
-    for ( int i = 0; i < MaxCount; ++i ) {
-        lv_obj_set_hidden( m_marks[i], !visible || i >= m_count );
-    }
+    lv_obj_set_hidden( m_object, !visible );
 }
 
 void PageMarks::onHide( lv_timer_t *timer )
@@ -88,16 +115,7 @@ void PageMarks::onHide( lv_timer_t *timer )
 
 void PageMarks::buildScroll( lv_obj_t *parent )
 {
-    for ( int i = 0; i < 2; ++i ) {
-        lv_obj_t *mark = lv_obj_create( parent );
-        lv_obj_remove_style_all( mark );
-        lv_obj_set_style_bg_opa( mark, LV_OPA_COVER, 0 );
-        lv_obj_set_style_bg_color( mark, lv_color_hex( i == 0 ? s_other : s_current ), 0 );
-        lv_obj_set_clickable( mark, false );
-        m_marks[i] = mark;
-    }
-    lv_obj_set_size( m_marks[0], s_width, s_bottom - s_top + 1 );
-    lv_obj_set_pos( m_marks[0], s_x, s_top );
+    create( parent );
     showScroll( 0, 1, 1 );
 }
 
@@ -111,8 +129,9 @@ void PageMarks::showScroll( int top, int visible, int total )
     int y = total > visible ? ( span - length ) * top / ( total - visible ) : 0;
     // The list's elastic ends move past the range for a moment.
     y = y < 0 ? 0 : ( y > span - length ? span - length : y );
-    lv_obj_set_size( m_marks[1], s_width, length );
-    lv_obj_set_pos( m_marks[1], s_x, s_top + y );
+    m_scrollStart = y;
+    m_scrollLength = length;
+    lv_obj_invalidate( m_object );
 }
 
 void PageMarks::forget()
@@ -121,8 +140,6 @@ void PageMarks::forget()
         lv_timer_delete( m_hideTimer );
         m_hideTimer = nullptr;
     }
-    for ( int i = 0; i < MaxCount; ++i ) {
-        m_marks[i] = nullptr;
-    }
+    m_object = nullptr;
     m_count = 0;
 }

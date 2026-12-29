@@ -402,13 +402,9 @@ esp_err_t Portal::onCities( httpd_req_t *request )
 }
 
 // One buffer for every request that needs one: the HTTP server serves one request at a time in
-// its own task, whose stack is small. Its size holds the setup page's form and state with eight
-// face pages (their commas URL-encoded in the form).
-static char s_buffer[5120];
-// The face pages as FaceConfig::encode writes them, for the state and from the form, where each
-// separator takes three characters ("%2C"): the numbers of each page, up to three digits, then the
-// eight numbers of the corner gauges.
-static char s_faces[( FaceConfig::MaxPages * FaceConfig::NumbersPerPage + 8 ) * 6 + 16];
+// its own task, whose stack is small. Its size holds the setup page's form and state with the
+// most face pages (about 3.5 KB of it; the page sends their separators as they are, not URL-encoded).
+static char s_buffer[8192];
 
 esp_err_t Portal::onState( httpd_req_t *request )
 {
@@ -482,20 +478,17 @@ esp_err_t Portal::onState( httpd_req_t *request )
         }
     }
     // The page's lists may be longer than this version's catalogues: it offers only these.
-    if ( FaceConfig::encode( *portal->m_faces, s_faces, sizeof( s_faces ) ) < 0 ) {
-        s_faces[0] = '\0';
-    }
+    strlcat( json, "],\"faces\":\"", jsonSize );
     int used = strlen( json );
-    snprintf( json + used, jsonSize - used, "],\"faces\":\"%s\",\"faceItems\":[%d,%d]", s_faces,
-              static_cast<int>( FaceConfig::TextItemCount ), static_cast<int>( FaceConfig::CornerItemCount ) );
-    // The default pages, the same as on a first start, for the page's "Load the default faces".
-    FaceConfig::Pages defaults = {};
-    FaceConfig::defaults( defaults );
-    if ( FaceConfig::encode( defaults, s_faces, sizeof( s_faces ) ) < 0 ) {
-        s_faces[0] = '\0';
+    if ( FaceConfig::encode( *portal->m_faces, json + used, jsonSize - used ) < 0 ) {
+        json[used] = '\0';
     }
     used = strlen( json );
-    snprintf( json + used, jsonSize - used, ",\"faceDefaults\":\"%s\"}", s_faces );
+    snprintf( json + used, jsonSize - used, "\",\"faceItems\":[%d,%d]", static_cast<int>( FaceConfig::TextItemCount ),
+              static_cast<int>( FaceConfig::CornerItemCount ) );
+    // The default pages, the same as on a first start, for the page's "Load the default faces".
+    used = strlen( json );
+    snprintf( json + used, jsonSize - used, ",\"faceDefaults\":\"%s\"}", FaceConfig::defaultText() );
     httpd_resp_set_type( request, "application/json" );
     noCache( request );
     return httpd_resp_sendstr( request, json );
@@ -831,12 +824,21 @@ esp_err_t Portal::onSave( httpd_req_t *request )
             }
         }
     }
-    // The face pages: FaceConfig::encode's text, URL-encoded.
-    if ( httpd_query_key_value( body, "faces", s_faces, sizeof( s_faces ) ) == ESP_OK ) {
-        urlDecode( s_faces );
-        received.facesValid = FaceConfig::decode( s_faces, received.faces );
+    // The face pages: FaceConfig::encode's text.
+    // Read in place: a copy of them would take 3.5 KB while the Wi-Fi leaves little heap.
+    char *faces = strncmp( body, "faces=", 6 ) == 0 ? body : strstr( body, "&faces=" );
+    if ( faces != nullptr ) {
+        faces = strchr( faces, '=' ) + 1;
+        char *end = strchr( faces, '&' );
+        if ( end != nullptr ) {
+            *end = '\0';
+        }
+        received.facesValid = FaceConfig::decode( faces, received.faces );
         if ( !received.facesValid ) {
-            ESP_LOGW( TAG, "Setup page: face pages refused: %s", s_faces );
+            ESP_LOGW( TAG, "Setup page: face pages refused: %s", faces );
+        }
+        if ( end != nullptr ) {
+            *end = '&';
         }
     }
     if ( httpd_query_key_value( body, "show", value, sizeof( value ) ) == ESP_OK ) {

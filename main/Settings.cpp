@@ -1,5 +1,7 @@
 #include "Settings.h"
 
+#include "FaceConfig.h"
+
 #include <cstdint>
 
 #include "esp_log.h"
@@ -43,7 +45,7 @@ static const ItemInfo s_items[Settings::ItemCount] = {
     { "longitude_ud", 0, 0, {}, -180000000, 180000000 },
     { "hijri_method", 0, 2, { 0, 1 }, 0, 0 },
     { "isha_angle", 17, 2, { 17, 16 }, 0, 0 },
-    { "face_style", 0, 0, {}, 0, 7 },
+    { "face_style", 0, 0, {}, 0, FaceConfig::MaxPages - 1 },
     { "brightness", CONFIG_WATCH_DISPLAY_BRIGHTNESS, 0, {}, 5, 100 },
     { "aod_day_pct", CONFIG_WATCH_AOD_DAY_BRIGHTNESS, 0, {}, 1, 100 },
     { "aod_night_pct", CONFIG_WATCH_AOD_NIGHT_BRIGHTNESS, 0, {}, 1, 100 },

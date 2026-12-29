@@ -1,6 +1,7 @@
 #pragma once
 
 #include "PageMarks.h"
+#include "PartOrder.h"
 #include "lvgl.h"
 
 // A page of the tileview whose parts lie one over the other: a vertical swipe steps between them
@@ -12,7 +13,7 @@
 class StackPage
 {
 public:
-    static const int MaxParts = PageMarks::MaxCount;
+    static const int MaxParts = PartOrder::MaxParts;
     // The parts' contents start this much lower than without the page name (their top padding).
     static const int HeaderPad = 12;
     // The parts keep the upright picture's width; in the turned one they are a column in its

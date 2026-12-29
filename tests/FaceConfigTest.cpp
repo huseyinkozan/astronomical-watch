@@ -25,13 +25,14 @@ int main( int argc, char **argv )
     FaceConfig::Pages pages = {};
     FaceConfig::defaults( pages );
     // The owner's choice of 2026-12-26: eight different ways to see the time.
-    check( "defaults: eight pages", pages.count == FaceConfig::MaxPages );
+    static const int defaultCount = 8;
+    check( "defaults: eight pages", pages.count == defaultCount );
     check( "defaults: valid", FaceConfig::valid( pages ) );
     int list[FaceConfig::MaxPages] = {};
-    check( "defaults: all shown", FaceConfig::shown( pages, list ) == FaceConfig::MaxPages );
-    static const uint8_t layouts[FaceConfig::MaxPages] = { FaceConfig::FullArcs, FaceConfig::Large, FaceConfig::Large, FaceConfig::HalfArcs,
+    check( "defaults: all shown", FaceConfig::shown( pages, list ) == defaultCount );
+    static const uint8_t layouts[defaultCount] = { FaceConfig::FullArcs, FaceConfig::Large, FaceConfig::Large, FaceConfig::HalfArcs,
                                                            FaceConfig::Large,    FaceConfig::Large, FaceConfig::Large, FaceConfig::Large };
-    static const uint8_t clocks[FaceConfig::MaxPages] = { FaceConfig::AnalogClock,  FaceConfig::AnalogClock,   FaceConfig::SunDayFace,
+    static const uint8_t clocks[defaultCount] = { FaceConfig::AnalogClock,  FaceConfig::AnalogClock,   FaceConfig::SunDayFace,
                                                           FaceConfig::DigitalClock, FaceConfig::HourglassFace, FaceConfig::SunStarFace,
                                                           FaceConfig::DivisionFace, FaceConfig::TowerFace };
     for ( int i = 0; i < pages.count; ++i ) {
@@ -226,7 +227,7 @@ int main( int argc, char **argv )
     check( "decode: truncated page refused", !FaceConfig::decode( "0,0,1,0,0,1,2,3", untouched ) );
     check( "decode: a page of 22 numbers refused",
            !FaceConfig::decode( "0,0,1,0,0,2,5,0,9,2,8,1,4,0,0,0,0,0,0,0,0,209", untouched ) );
-    check( "decode: refused leaves the pages", memcmp( &untouched, &pages, sizeof( pages ) ) == 0 );
+    check( "decode: refused leaves no pages", untouched.count == 0 );
 
     FaceConfig::Pages hidden = pages;
     for ( int i = 0; i < hidden.count; ++i ) {
@@ -248,13 +249,19 @@ int main( int argc, char **argv )
     slots.alwaysOn = 0;
     check( "always-on: not when unmarked", !FaceConfig::alwaysOnSlot( slots, FaceConfig::TopInner ) );
 
-    // The analog dial's settings: every value kept through the text, eight pages with the longest
+    // The analog dial's settings: every value kept through the text, all pages with the longest
     // numbers fit the buffers, and a value out of range becomes the part's first or default one.
     FaceConfig::Pages dials = pages;
     dials.count = FaceConfig::MaxPages;
     for ( int i = 0; i < dials.count; ++i ) {
         FaceConfig::Page &page = dials.pages[i];
         page = pages.pages[0];
+        page.layout = FaceConfig::Large;
+        page.clock = FaceConfig::ClockTypeCount - 1;
+        page.outerRing = FaceConfig::OuterRingCount - 1;
+        for ( int slot = 0; slot < FaceConfig::SlotCount; ++slot ) {
+            page.items[slot] = slot < FaceConfig::TextSlotCount ? FaceConfig::TextItemCount - 1 : FaceConfig::CornerItemCount - 1;
+        }
         page.hands = FaceConfig::HandsCount - 1;
         page.ring = FaceConfig::RingCount - 1;
         page.marks = FaceConfig::MarksCount - 1;

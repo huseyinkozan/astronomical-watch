@@ -746,7 +746,7 @@ const AlarmDaysCorner = 13, TimeIconCorner = 14, TimerGlassCorner = 15;
 const slotNames = [['Top edge', 'Üst kenar'], ['Top', 'Üst'], ['Bottom', 'Alt'], ['Bottom edge', 'Alt kenar'],
   ['Top left', 'Sol üst'], ['Top right', 'Sağ üst'], ['Bottom left', 'Sol alt'], ['Bottom right', 'Sağ alt']];
 const CityTime = 8, DayCounter = 9, SecondsHand = 1, MilkyWay = 2, PlanetsOnArcs = 4,
-  OneHand = 8, ZodiacWheel = 16, SecondsOutside = 32, HijriMonths = 64, DigitRows = 32, DigitLine = 64, Hidden = 128, MaxFaces = 8, FaceNumbers = 34;
+  OneHand = 8, ZodiacWheel = 16, SecondsOutside = 32, HijriMonths = 64, DigitRows = 32, DigitLine = 64, Hidden = 128, MaxFaces = 38, FaceNumbers = 34;
 // The analog dial (FaceConfig::Hands, Ring, Marks, Positions) and the numbers it has in a page.
 const dialHands = [['Baton', 'Çubuk'], ['Sword', 'Kılıç'], ['Dauphine', 'Dauphine'], ['Leaf', 'Yaprak'], ['Pencil', 'Kalem'],
   ['Baton with an arrow', 'Oklu çubuk']];
@@ -1463,6 +1463,9 @@ function drawFaces() {
 }
 // Saves only the face pages and shows one of them; the watch keeps its Wi-Fi on, so that the next
 // change can follow (the main Save button closes it).
+// The face pages' separators as they are: URL-encoded they would not fit the watch's buffer.
+const postSettings = (fields) => fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+  body: fields.toString().replace(/%2C/g, ',').replace(/%3B/g, ';').replace(/%2F/g, '/') });
 async function showOnWatch(p, button) {
   // The answer shows on the button: the page's status line is far below.
   const say = (text) => {
@@ -1475,7 +1478,7 @@ async function showOnWatch(p, button) {
     fields.set('faces', encodeFaces());
     fields.set('show', String(p));
     fields.set('keep', '1');
-    const response = await fetch('/api/save', { method: 'POST', body: fields });
+    const response = await postSettings(fields);
     say(response.ok ? t('Page ', 'Sayfa ') + (p + 1) + t(' is on the watch', ' saatte gösteriliyor')
                      : t('The watch refused the data', 'Saat verileri kabul etmedi'));
   } catch (e) {
@@ -1654,7 +1657,7 @@ $('save').addEventListener('click', async () => {
       fields.set('rtt', String(await roundTrip()));
       fields.set('time', String(Date.now()));
     }
-    const response = await fetch('/api/save', { method: 'POST', body: fields });
+    const response = await postSettings(fields);
     $('status').textContent = response.ok ? t('Saved. The watch closes the setup network now.', 'Kaydedildi. Saat kurulum ağını şimdi kapatıyor.')
                                           : t('The watch refused the data.', 'Saat verileri kabul etmedi.');
   } catch (e) {
