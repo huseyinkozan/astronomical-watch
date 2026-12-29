@@ -860,6 +860,41 @@ static void sunflowerTests()
     }
     printf( "Sunflower: at least %d seeds in the hour hand, %d in the minute hand\n", fewestHour, fewestMinute );
     check( "sunflower: the hands", fewestHour >= 12 && fewestMinute >= 5 );
+
+    // In digits: every minute of the day has its own picture, within the always-on list.
+    const uint8_t layouts[2] = { FaceConfig::DigitRowsFlag, FaceConfig::DigitLineFlag };
+    for ( int k = 0; k < 2; ++k ) {
+        FaceConfig::Page page = facePage( FaceConfig::SunflowerFace );
+        page.flags = layouts[k];
+        std::vector<std::vector<int>> pictures;
+        int most = 0;
+        for ( int minute = 0; minute < 24 * 60; ++minute ) {
+            Parts parts;
+            TimeFaces::draw( page, s_radius, inputAt( minute / 60, minute % 60 ), collect, &parts );
+            std::vector<int> picture;
+            for ( size_t i = 0; i < parts.size(); ++i ) {
+                if ( parts[i].kind == AnalogClock::Disc ) {
+                    picture.push_back( parts[i].x0 * 1000 + parts[i].y0 );
+                }
+            }
+            most = std::max( most, static_cast<int>( parts.size() ) );
+            pictures.push_back( picture );
+        }
+        // The nearest two pictures: the seeds of one segment.
+        size_t closest = 1000;
+        for ( size_t i = 0; i < pictures.size(); ++i ) {
+            std::sort( pictures[i].begin(), pictures[i].end() );
+        }
+        for ( size_t i = 0; i < pictures.size(); ++i ) {
+            for ( size_t j = i + 1; j < pictures.size(); ++j ) {
+                std::vector<int> differ;
+                std::set_symmetric_difference( pictures[i].begin(), pictures[i].end(), pictures[j].begin(), pictures[j].end(), std::back_inserter( differ ) );
+                closest = std::min( closest, differ.size() );
+            }
+        }
+        printf( "Sunflower in digits %d: at most %d parts, two times differ by %d seeds or more\n", k, most, static_cast<int>( closest ) );
+        check( "sunflower: the digits", closest >= 3 && most <= 496 - 20 );
+    }
 }
 
 static void limitTests()

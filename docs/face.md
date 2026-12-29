@@ -132,6 +132,9 @@ Tower, 24-hour dial, Sun and star clock, the Sun's day. What is past is filled, 
     `HijriFlag` takes the Hijri month and day (`TimeFaces::setHijri`, by the watch's method and start of the day) and puts the Moon in
     the middle; a month counts 30 days until its last day shows otherwise.
   - Sunflower: 961 seeds at a radius of 189, the hands lit in them, the hour hand on top; always-on the other seeds are single pixels.
+    `DigitRowsFlag` or `DigitLineFlag` shows seven-segment digits instead, in two rows or one line (the hands are the default; the
+    rings' flags share these bits, so the portal clears them when another clock is chosen). The digits' sizes were chosen on
+    pictures of the seeds: smaller ones in one line made 8 and 9 look the same.
   - Petals and seeds are parts of their own (`AnalogClock::Petal`, `Seeds`), so that neither list grows. Whole redraw, once a minute, in a
     development build: flower 273 ms, sunflower 233 ms, rings 370 to 400 ms (the tower 163 ms); a second of the rings 23 ms.
 - The animals of the Japanese hours are the only CJK glyphs in the firmware (`tools/fonts/NotoSansCJK-Animals.otf`, a subset).

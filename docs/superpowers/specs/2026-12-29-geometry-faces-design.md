@@ -32,6 +32,7 @@ the number at now, the year's in blue.
 **Sunflower** (sheet 11). About 960 seeds at the golden angle (137.508 degrees). The seeds under the hands are filled, the hour
 hand amber and wider, the minute hand white and longer; all others are small dim rings. The hour hand lies on top: when both
 point the same way, the minute hand's outer third still shows. No seconds.
+The owner added after the trial: the time in digits of lit seeds as a setting, in two rows (offered first) or one; the hands stay the default.
 
 **Left out: a line for the Sun's way round the Milky Way.** The Sun moves on by about 6.4 milliarcseconds a year (the apparent motion of
 Sagittarius A*, Reid and Brunthaler 2020, ApJ 892, 39), a turn in some 200 million years: on a ring of 190 px one pixel takes about

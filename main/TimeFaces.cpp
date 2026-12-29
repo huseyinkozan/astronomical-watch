@@ -9,6 +9,7 @@
 #include "Dates.h"
 #include "Earth.h"
 #include "Language.h"
+#include "SevenSegment.h"
 
 namespace
 {
@@ -1144,6 +1145,64 @@ bool TimeFaces::nextSeed( Seed &seed, float reach )
 }
 
 // The seeds under a hand are filled; the shorter hour hand lies on the minute hand, whose end stays in sight.
+// A layout of the time in seeds, in pixels at a reach of 186: a digit's box between its strokes'
+// centre lines, half a stroke's width, and the digits' centres, the hours' two first. A stroke
+// narrower or two digits closer, and the seeds no longer show which segments are lit.
+struct SeedDigits
+{
+    float width;
+    float height;
+    float half;
+    Point centres[4];
+};
+static const SeedDigits s_seedRows = { 62, 100, 9.5f, { { -54, -72 }, { 54, -72 }, { -54, 72 }, { 54, 72 } } };
+static const SeedDigits s_seedLine = { 56, 130, 7.5f, { { -142, 0 }, { -56, 0 }, { 56, 0 }, { 142, 0 } } };
+
+// Whether (x, y) from the digit's centre lies on one of its lit segments.
+static bool onDigit( const SeedDigits &layout, int digit, float x, float y )
+{
+    static const float s_segments[7][4] = { { -1, -1, 1, -1 }, { 1, -1, 1, 0 }, { 1, 0, 1, 1 }, { -1, 1, 1, 1 }, { -1, 0, -1, 1 }, { -1, -1, -1, 0 }, { -1, 0, 1, 0 } };
+    // Most seeds are beside the digit: the always-on face looks at all of them each minute.
+    if ( std::fabs( x ) > layout.width / 2 + layout.half || std::fabs( y ) > layout.height / 2 + layout.half ) {
+        return false;
+    }
+    const int lit = SevenSegment::segmentBits( digit );
+    for ( int i = 0; i < 7; ++i ) {
+        if ( ( lit & ( 1 << i ) ) == 0 ) {
+            continue;
+        }
+        // The segments are upright or level: the distance to the nearest point of each.
+        const float *s = s_segments[i];
+        const float dx = x - std::clamp( x, s[0] * layout.width / 2, s[2] * layout.width / 2 );
+        const float dy = y - std::clamp( y, s[1] * layout.height / 2, s[3] * layout.height / 2 );
+        if ( dx * dx + dy * dy <= layout.half * layout.half ) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void drawSeedDigits( const Face &face, const SeedDigits &layout, float reach )
+{
+    const float scale = 186 / reach;
+    const int digits[4] = { face.in.hour / 10, face.in.hour % 10, face.in.minute / 10, face.in.minute % 10 };
+    TimeFaces::Seed seed = {};
+    while ( TimeFaces::nextSeed( seed, reach ) ) {
+        const float x = seed.x * scale;
+        const float y = seed.y * scale;
+        // The colon of the one line.
+        bool lit = &layout == &s_seedLine && hypotf( x, std::fabs( y ) - 26 ) <= 10;
+        int colour = Amount;
+        for ( int i = 0; i < 4 && !lit; ++i ) {
+            lit = onDigit( layout, digits[i], x - layout.centres[i].x, y - layout.centres[i].y );
+            colour = i < 2 ? Now : Amount;
+        }
+        if ( lit ) {
+            drawDisc( face, { seed.x, seed.y }, 4, colour );
+        }
+    }
+}
+
 static void drawSunflower( const Face &face )
 {
     const TimeFaces::Input &in = face.in;
@@ -1151,6 +1210,10 @@ static void drawSunflower( const Face &face )
     AnalogClock::Part seeds = newPart( AnalogClock::Seeds, Passed );
     seeds.radius = pixel( reach );
     face.drawPart( face.context, seeds );
+    if ( ( face.page.flags & ( FaceConfig::DigitRowsFlag | FaceConfig::DigitLineFlag ) ) != 0 ) {
+        drawSeedDigits( face, ( face.page.flags & FaceConfig::DigitRowsFlag ) != 0 ? s_seedRows : s_seedLine, reach );
+        return;
+    }
     const Point hour = at( ( in.hour % 12 + in.minute / 60.0f ) / 12, 1 );
     const Point minute = at( in.minute / 60.0f, 1 );
     const auto under = []( const TimeFaces::Seed &seed, Point hand, float length, float half ) {

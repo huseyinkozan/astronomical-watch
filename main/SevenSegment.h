@@ -18,6 +18,9 @@ public:
         Point p[6];
     };
 
+    // The lit segments of `digit` (0 to 9) as bits, a (top) to g (middle) in bits 0 to 6.
+    static int segmentBits( int digit );
+
     static float digitWidth( float height );
 
     // A dash in place of a digit: the clock without a valid time shows "--:--".
