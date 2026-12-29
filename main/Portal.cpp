@@ -403,8 +403,8 @@ esp_err_t Portal::onCities( httpd_req_t *request )
 
 // One buffer for every request that needs one: the HTTP server serves one request at a time in
 // its own task, whose stack is small. Its size holds the setup page's form and state with the
-// most face pages (about 3.5 KB of it; the page sends their separators as they are, not URL-encoded).
-static char s_buffer[8192];
+// most face pages (about 6 KB of it; the page sends their separators as they are, not URL-encoded).
+static char s_buffer[9728];
 
 esp_err_t Portal::onState( httpd_req_t *request )
 {
@@ -487,11 +487,14 @@ esp_err_t Portal::onState( httpd_req_t *request )
     snprintf( json + used, jsonSize - used, "\",\"faceItems\":[%d,%d]", static_cast<int>( FaceConfig::TextItemCount ),
               static_cast<int>( FaceConfig::CornerItemCount ) );
     // The default pages, the same as on a first start, for the page's "Load the default faces".
-    used = strlen( json );
-    snprintf( json + used, jsonSize - used, ",\"faceDefaults\":\"%s\"}", FaceConfig::defaultText() );
+    strlcat( json, ",\"faceDefaults\":\"", jsonSize );
     httpd_resp_set_type( request, "application/json" );
     noCache( request );
-    return httpd_resp_sendstr( request, json );
+    // In parts: the default pages from the flash, not through the buffer.
+    httpd_resp_sendstr_chunk( request, json );
+    httpd_resp_sendstr_chunk( request, FaceConfig::defaultText() );
+    httpd_resp_sendstr_chunk( request, "\"}" );
+    return httpd_resp_sendstr_chunk( request, nullptr );
 }
 
 void Portal::setBattery( int percent, bool usb )
@@ -707,7 +710,11 @@ esp_err_t Portal::onSave( httpd_req_t *request )
     }
     body[read] = '\0';
 
-    static Received received;
+    // Straight into the portal's own: a copy more would take 3 KB. The main task reads it only after m_hasReceived.
+    taskENTER_CRITICAL( &portal->m_lock );
+    portal->m_hasReceived = false;
+    taskEXIT_CRITICAL( &portal->m_lock );
+    Received &received = portal->m_received;
     received = {};
     received.faceShow = -1;
     char value[24];
@@ -847,7 +854,6 @@ esp_err_t Portal::onSave( httpd_req_t *request )
     received.keepRunning = httpd_query_key_value( body, "keep", value, sizeof( value ) ) == ESP_OK;
     ESP_LOGI( TAG, "Setup page saved: %s", body );
     taskENTER_CRITICAL( &portal->m_lock );
-    portal->m_received = received;
     portal->m_hasReceived = true;
     taskEXIT_CRITICAL( &portal->m_lock );
     noCache( request );

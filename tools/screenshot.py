@@ -50,6 +50,7 @@ import serial
 ALWAYS_ON_STYLES = 8
 # The watch face page and its default face pages (FaceConfig::defaults): "F <page>" shows one.
 FACE_PAGE = 0
+# (the first eight; the others have pictures by name, site/faces.js)
 FACE_STYLES = 8
 # Parts that ask the main task for their values once they show (the Milky Way window): the first
 # picture only opens them, the second one, after the answer, is kept.

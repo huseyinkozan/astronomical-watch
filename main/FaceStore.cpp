@@ -63,6 +63,11 @@ void FaceStore::save( const FaceConfig::Pages &pages )
     esp_err_t err = nvs_open( s_namespace, NVS_READWRITE, &handle );
     if ( err == ESP_OK ) {
         err = nvs_set_blob( handle, s_key, &pages, usedSize( pages.count ) );
+        if ( err == ESP_ERR_NVS_NOT_ENOUGH_SPACE ) {
+            // The new list is written beside the old one: without room for both, the old one goes first.
+            nvs_erase_key( handle, s_key );
+            err = nvs_set_blob( handle, s_key, &pages, usedSize( pages.count ) );
+        }
         if ( err == ESP_OK ) {
             nvs_erase_key( handle, s_oldKey );  // not found after the first save
             err = nvs_commit( handle );

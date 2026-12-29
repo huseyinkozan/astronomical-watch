@@ -11,7 +11,7 @@
 class FaceConfig
 {
 public:
-    static const int MaxPages = 38;  // every different face of the site's examples at once
+    static const int MaxPages = 64;  // what it costs: docs/face.md, The number of pages
     static const int SlotCount = 8;
 
     enum Template : uint8_t
@@ -319,7 +319,7 @@ public:
         Last100Days
     };
 
-    // The pages come last: FaceStore saves only those in use. About 1.3 KB: not for a task's stack.
+    // The pages come last: FaceStore saves only those in use. About 2.2 KB: not for a task's stack.
     struct Pages
     {
         uint8_t count;

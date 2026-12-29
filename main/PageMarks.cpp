@@ -15,6 +15,7 @@ static const int s_bottom = Panel::HEIGHT - 1 - Corners::CornerRadius - s_gapToG
 static const int s_left = Corners::CornerRadius + s_gapToGauge;
 static const int s_right = Panel::WIDTH - 1 - Corners::CornerRadius - s_gapToGauge;
 static const int s_gap = 6;  // between the marks
+static const int s_shortest = 4;
 static const uint32_t s_current = 0xD0D0D0;
 static const uint32_t s_other = 0x303030;
 static const uint32_t s_flashMs = 1200;
@@ -74,6 +75,11 @@ void PageMarks::onDraw( lv_event_t *event )
             const int gap = room / 3 < s_gap ? room / 3 : s_gap;
             start = i * ( span + gap ) / count;
             length = ( i + 1 ) * ( span + gap ) / count - gap - start;
+        }
+        // The light one stays easy to see among dots of 2 or 3 pixels.
+        if ( light && length < s_shortest ) {
+            start = start < span - s_shortest ? start : span - s_shortest;
+            length = s_shortest;
         }
         lv_area_t area = all;
         if ( marks->m_horizontal ) {

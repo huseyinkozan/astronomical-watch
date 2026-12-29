@@ -24,18 +24,19 @@ int main( int argc, char **argv )
 {
     FaceConfig::Pages pages = {};
     FaceConfig::defaults( pages );
-    // The owner's choice of 2026-12-26: eight different ways to see the time.
-    static const int defaultCount = 8;
-    check( "defaults: eight pages", pages.count == defaultCount );
+    // Every different face (the owner, 2026-12-29); first the eight of 2026-12-26, each another way to see the time.
+    static const int defaultCount = 38;
+    static const int firstCount = 8;
+    check( "defaults: every face", pages.count == defaultCount );
     check( "defaults: valid", FaceConfig::valid( pages ) );
     int list[FaceConfig::MaxPages] = {};
     check( "defaults: all shown", FaceConfig::shown( pages, list ) == defaultCount );
-    static const uint8_t layouts[defaultCount] = { FaceConfig::FullArcs, FaceConfig::Large, FaceConfig::Large, FaceConfig::HalfArcs,
+    static const uint8_t layouts[firstCount] = { FaceConfig::FullArcs, FaceConfig::Large, FaceConfig::Large, FaceConfig::HalfArcs,
                                                            FaceConfig::Large,    FaceConfig::Large, FaceConfig::Large, FaceConfig::Large };
-    static const uint8_t clocks[defaultCount] = { FaceConfig::AnalogClock,  FaceConfig::AnalogClock,   FaceConfig::SunDayFace,
+    static const uint8_t clocks[firstCount] = { FaceConfig::AnalogClock,  FaceConfig::AnalogClock,   FaceConfig::SunDayFace,
                                                           FaceConfig::DigitalClock, FaceConfig::HourglassFace, FaceConfig::SunStarFace,
                                                           FaceConfig::DivisionFace, FaceConfig::TowerFace };
-    for ( int i = 0; i < pages.count; ++i ) {
+    for ( int i = 0; i < firstCount; ++i ) {
         const FaceConfig::Page &page = pages.pages[i];
         check( "defaults: the page's clock", page.layout == layouts[i] && page.clock == clocks[i] );
         // Faces without digits of their own have the time on the top edge, the others the date.
@@ -204,6 +205,12 @@ int main( int argc, char **argv )
     char text[FaceConfig::EncodedSize];
     const int length = FaceConfig::encode( pages, text, sizeof( text ) );
     check( "encode: fits", length > 0 );
+    check( "defaults: their text is encode()'s", strcmp( text, FaceConfig::defaultText() ) == 0 );
+    for ( int i = 0; i < pages.count; ++i ) {
+        for ( int j = i + 1; j < pages.count; ++j ) {
+            check( "defaults: no page twice", memcmp( &pages.pages[i], &pages.pages[j], sizeof( FaceConfig::Page ) ) != 0 );
+        }
+    }
     FaceConfig::Pages decoded = {};
     check( "decode: encoded text", FaceConfig::decode( text, decoded ) );
     check( "decode: same pages", memcmp( &decoded, &pages, sizeof( pages ) ) == 0 );
