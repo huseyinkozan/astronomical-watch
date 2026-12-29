@@ -89,6 +89,7 @@ public:
         SyncInterval,    // hours between two updates
         SyncMinute,      // the last good update's minute since 1970 UTC, 0: never; set by the watch
         SyncTriedMinute, // the last failed one's
+        SyncResult,      // Internet::Result of the last one, 0: none; kept, as the watch may power off between looks
         ItemCount
     };
 

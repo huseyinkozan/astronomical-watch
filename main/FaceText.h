@@ -43,9 +43,11 @@ public:
         double moonAltitude;
         bool altitudesValid;
         AlarmIconState alarms;
-        // FaceConfig::WifiIcon: the setup portal or an internet update runs; the updates are set up.
+        // FaceConfig::WifiIcon: the setup portal or an internet update runs; the updates are set up;
+        // the last one failed (a wrong password, no answer).
         bool wifiOn;
         bool internetSet;
+        bool internetProblem;
         const char *dialText;  // FaceConfig::DialTime (TimeFaces::dialTime), null: none
         const Corners::Input *corners;  // the Sun's rises and sets for PlanetOfHour, null: none
         bool cycleColour;  // the cycle page is unlocked: its icon in the phase colours

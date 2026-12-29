@@ -1488,6 +1488,7 @@ void Display::showSky( const Sky::Day &day, const Sky::Now &now, const Astronomy
     inputs.alarms = m_alarmIcons;
     inputs.wifiOn = m_setup.running || m_setup.updating;
     inputs.internetSet = m_setup.networkKnown && m_setup.internetOn;
+    inputs.internetProblem = inputs.internetSet && m_setup.updateProblem;
     inputs.cycleColour = m_cycleLog != nullptr && ( m_cycleLog->pinHash == 0 || m_cycle.unlocked() );
     m_face.update( inputs );
     bsp_display_unlock();

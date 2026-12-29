@@ -134,6 +134,7 @@ static const ItemInfo s_items[Settings::ItemCount] = {
     { "sync_hours", 6, 4, { 3, 6, 12, 24 }, 0, 0 },
     { "sync_min", 0, 0, {}, 0, 70000000 },
     { "sync_tried", 0, 0, {}, 0, 70000000 },
+    { "sync_result", 0, 0, {}, 0, 6 },
 };
 
 static int indexOf( const ItemInfo &info, int value )

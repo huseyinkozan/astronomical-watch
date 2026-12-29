@@ -164,7 +164,6 @@ static Internet s_internet;
 // The internet updates (SyncRules): copied from the settings when active mode starts and when they
 // change, so that the minute wakes read NVS only when an update is due.
 RTC_DATA_ATTR static SyncRules::State s_sync;
-RTC_DATA_ATTR static uint8_t s_syncResult;    // Internet::Result of the last one, 0: none since power-on
 RTC_DATA_ATTR static bool s_syncKeyPressed;   // PWR pressed during one: the next wake is a PWR wake
 static bool s_networkKnown = false;
 static bool s_syncByHand = false;
@@ -1144,8 +1143,9 @@ static void updateText( char *text, int size, bool on, bool updating )
         return;
     }
     int length = 0;
-    if ( s_syncResult >= Internet::NoNetwork && s_syncResult <= Internet::Failed ) {
-        length = snprintf( text, size, "%s\n", Language::text( s_failures[s_syncResult - Internet::NoNetwork] ) );
+    const int result = s_settings.value( Settings::SyncResult );
+    if ( result >= Internet::NoNetwork ) {
+        length = snprintf( text, size, "%s\n", Language::text( s_failures[result - Internet::NoNetwork] ) );
     }
     const int minute = s_settings.value( Settings::SyncMinute );
     if ( minute == 0 ) {
@@ -1170,6 +1170,8 @@ static void showSetup()
     setup.networkKnown = s_networkKnown;
     setup.internetOn = s_settings.value( Settings::InternetOn ) != 0;
     setup.updating = s_internet.isRunning();
+    // No known network in reach is normal away from home.
+    setup.updateProblem = s_settings.value( Settings::SyncResult ) > Internet::NoNetwork;
     updateText( setup.updateText, sizeof( setup.updateText ), setup.internetOn, setup.updating );
     s_display.showSetup( setup );
 }
@@ -1287,6 +1289,13 @@ static void refreshSync()
     }
 }
 
+// After the wearer changed something: due, or the last one failed (the wait after it is for tries
+// that nothing changed between).
+static bool syncWanted()
+{
+    return s_sync.on && ( s_settings.value( Settings::SyncResult ) > Internet::Ok || SyncRules::due( s_sync, rtcUnixTime() ) );
+}
+
 static void startSync( bool byHand )
 {
     if ( !s_internet.isRunning() && !s_portal.isRunning() ) {
@@ -1312,7 +1321,7 @@ static bool applySync( const Internet::Outcome &outcome )
     }
     const bool good = outcome.result == Internet::Ok;
     SyncRules::tried( s_sync, now, good );
-    s_syncResult = outcome.result;
+    s_settings.setValue( Settings::SyncResult, outcome.result );
     s_settings.setValue( good ? Settings::SyncMinute : Settings::SyncTriedMinute, static_cast<int>( now / 60 ) );
     s_settings.save();
     EventLog::Entry entry = {};
@@ -1507,7 +1516,7 @@ static bool servicePortal( bool everySecond )
         refreshSync();
         if ( !s_sync.on ) {
             s_internet.cancel();
-        } else if ( SyncRules::due( s_sync, s_rtcNow ) ) {
+        } else if ( syncWanted() ) {
             startSync( false );
         }
     }
@@ -1545,8 +1554,8 @@ static bool servicePortal( bool everySecond )
             // Let the browser receive its answer before the access point goes.
             vTaskDelay( pdMS_TO_TICKS( 500 ) );
             s_portal.stop();
-            // The first update at once, so that a wrong password is seen now.
-            if ( !s_languageChanged && SyncRules::due( s_sync, rtcUnixTime() ) ) {
+            // The first update, and one after a failure, at once: a password is seen to be right now.
+            if ( !s_languageChanged && syncWanted() ) {
                 startSync( false );
             }
         }

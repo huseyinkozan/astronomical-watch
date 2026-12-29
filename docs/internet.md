@@ -24,7 +24,8 @@ sea): `docs/superpowers/specs/2026-12-29-internet-design.md`.
   during these seconds.
 - **Always-on off:** the watch never wakes by itself, so a due update goes before the power-off or the alarm sleep, the
   screen dark. The hourly wakes of the alarm sleep make none.
-- **Active mode:** by hand, when switched on, and after a save in the portal (a wrong password is seen at once); by itself
+- **Active mode:** by hand; when switched on or after a save in the portal, if one is due or the last one failed (a wrong
+  password is seen at once, a right one too); by itself
   only while USB keeps active mode on. It keeps active mode on until it ends.
 - Not below 20 % battery without USB power.
 - After a failure 15, 30, 60, ... minutes, up to the interval; the last try is kept in NVS, so that a watch that powers

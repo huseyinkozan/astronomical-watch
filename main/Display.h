@@ -79,6 +79,7 @@ public:
         bool networkKnown;
         bool internetOn;
         bool updating;
+        bool updateProblem;  // the last one failed in a way that may need the wearer
         char updateText[64];
     };
 

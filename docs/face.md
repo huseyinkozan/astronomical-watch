@@ -17,7 +17,8 @@ days, else the bell dim; `main/FaceText.*`; today's and tomorrow's events, the c
 `main/FaceTable.*`), each marked whether the always-on face shows it too. The texts include the emergency
 card's blood type (else "Emergency" for a card without it), in red, also without a valid time; a tap opens the
 card. The corners include the Wi-Fi icon (grey with a gear while no internet updates are set up, dim blue without the gear
-while they wait, light blue while an update or the setup portal runs, none on the always-on face; a tap opens the setup part), bottom right on the default pages but the plain dial (the owner's choice of
+while they wait, light blue while an update or the setup portal runs, red with an exclamation mark after an update failed by a wrong
+password, a refused join or no answer, not when no known network is in reach, which is normal away from home, none on the always-on face; a tap opens the setup part), bottom right on the default pages but the plain dial (the owner's choice of
 2026-11-22), and the tide's wave in a round window (`Tide::waveHeight`: a calm line at a fifth of the ring's
 box at low water, the crest at the top at high water, blue under a lighter line, cut to a grey ring; the
 always-on face the ring and the line in white; one per page as the other drawn icons; a tap opens the tide

@@ -348,7 +348,8 @@ void FacePage::onCometTimer( lv_timer_t *timer )
 void FacePage::update( const FaceText::Inputs &inputs )
 {
     const bool alarmsChanged = memcmp( &inputs.alarms, &m_inputs.alarms, sizeof( inputs.alarms ) ) != 0;
-    const bool wifiChanged = inputs.wifiOn != m_inputs.wifiOn || inputs.internetSet != m_inputs.internetSet;
+    const bool wifiChanged = inputs.wifiOn != m_inputs.wifiOn || inputs.internetSet != m_inputs.internetSet ||
+                             inputs.internetProblem != m_inputs.internetProblem;
     m_inputs = inputs;
     if ( alarmsChanged && m_root != nullptr ) {
         lv_obj_invalidate( m_timeIcon );
@@ -1414,7 +1415,8 @@ void FacePage::onDrawTideIcon( lv_event_t *event )
 
 // The Wi-Fi sign: light blue while the setup portal or an internet update runs, dim blue while
 // the updates wait for their next time. Without them it is the way to the setup: a gear at its
-// lower right, dim like the bell without an alarm.
+// lower right, dim like the bell without an alarm. After a failed update it is red with an
+// exclamation mark there, which also tells it in the red night mode.
 void FacePage::onDrawWifiIcon( lv_event_t *event )
 {
     const FacePage *face = static_cast<FacePage *>( lv_event_get_user_data( event ) );
@@ -1423,12 +1425,13 @@ void FacePage::onDrawWifiIcon( lv_event_t *event )
     int32_t cy = 0;
     boxCentre( face->m_wifiIcon, cx, cy );
     const bool internetSet = face->m_inputs.internetSet;
-    const lv_color_t colour = face->m_inputs.wifiOn ? s_wifiOn : ( internetSet ? s_wifiWaiting : s_notchOff );
+    const bool problem = face->m_inputs.internetProblem && !face->m_inputs.wifiOn;
+    const lv_color_t colour = face->m_inputs.wifiOn ? s_wifiOn : ( problem ? s_red : ( internetSet ? s_wifiWaiting : s_notchOff ) );
     lv_draw_rect_dsc_t disc;
     lv_draw_rect_dsc_init( &disc );
     disc.radius = LV_RADIUS_CIRCLE;
     // The sign left of the middle: the dot, then three arcs above it.
-    const int32_t signX = internetSet ? cx : cx - 4;
+    const int32_t signX = internetSet && !problem ? cx : cx - 4;
     const int32_t signY = cy + 9;
     disc.bg_color = colour;
     const lv_area_t dotArea = { signX - 3, signY - 3, signX + 3, signY + 3 };
@@ -1447,6 +1450,17 @@ void FacePage::onDrawWifiIcon( lv_event_t *event )
     for ( int i = 0; i < 3; ++i ) {
         arc.radius = s_radii[i];
         lv_draw_arc( layer, &arc );
+    }
+    if ( problem ) {
+        disc.bg_color = lv_color_black();
+        const lv_area_t gap = { cx + 6, cy - 6, cx + 18, cy + 18 };
+        lv_draw_rect( layer, &disc, &gap );
+        disc.bg_color = colour;
+        const lv_area_t stroke = { cx + 10, cy - 3, cx + 13, cy + 7 };
+        lv_draw_rect( layer, &disc, &stroke );
+        const lv_area_t point = { cx + 10, cy + 11, cx + 13, cy + 14 };
+        lv_draw_rect( layer, &disc, &point );
+        return;
     }
     if ( internetSet ) {
         return;
