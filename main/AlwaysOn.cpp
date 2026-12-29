@@ -1,4 +1,5 @@
 #include "AlwaysOn.h"
+#include "StarSymbol.h"
 #include "Weather.h"
 #include "WeatherSymbol.h"
 
@@ -101,6 +102,9 @@ static const int s_maxFailedMinutes = 30;
 
 static uint8_t s_moonBits[( s_moonSize * s_moonSize + 7 ) / 8];
 static AodGlyph s_moon;
+static const int s_starSize = 2 * StarSymbol::CornerRadius + 1;
+static uint8_t s_starBits[( s_starSize * s_starSize + 7 ) / 8];
+static AodGlyph s_star;
 static uint8_t s_skyMoonBits[( ( 2 * s_skyMoonRadius + 1 ) * ( 2 * s_skyMoonRadius + 1 ) + 7 ) / 8];
 static AodGlyph s_skyMoon;
 
@@ -327,6 +331,40 @@ static void addWeatherIcon( AlwaysOn::Face &face, const Weather *weather, int64_
     char text[8];
     snprintf( text, sizeof( text ), "%d°", Weather::wholeDegrees( hour.temperature ) );
     addSmallText( face, text, cx, cy + WeatherSymbol::CornerTextY, AlwaysOn::White );
+}
+
+// The observing star as on the active face: yellow, full or its left half; only a white outline on a bad night.
+static void addTonightIcon( AlwaysOn::Face &face, Tonight::Verdict verdict, int cx, int cy )
+{
+    if ( verdict == Tonight::NoVerdict ) {
+        return;
+    }
+    const AlwaysOn::Colour colour = verdict == Tonight::Unsuitable ? AlwaysOn::White : AlwaysOn::Yellow;
+    const int radius = StarSymbol::CornerRadius;
+    if ( verdict != Tonight::Unsuitable ) {
+        memset( s_starBits, 0, sizeof( s_starBits ) );
+        for ( int y = 0; y < s_starSize; ++y ) {
+            float from[2];
+            float to[2];
+            const int count = StarSymbol::row( radius, static_cast<float>( y - radius ), verdict == Tonight::Partly, from, to );
+            for ( int i = 0; i < count; ++i ) {
+                for ( int x = static_cast<int>( lroundf( from[i] ) ); x <= static_cast<int>( lroundf( to[i] ) ); ++x ) {
+                    const int bit = y * s_starSize + x + radius;
+                    s_starBits[bit / 8] |= static_cast<uint8_t>( 0x80 >> ( bit % 8 ) );
+                }
+            }
+        }
+        s_star = { static_cast<int16_t>( s_starSize ), static_cast<int16_t>( s_starSize ), s_starBits };
+        addSprite( face, cx - radius, cy - radius, &s_star, colour );
+    }
+    float px[StarSymbol::PointCount];
+    float py[StarSymbol::PointCount];
+    StarSymbol::points( radius, px, py );
+    for ( int i = 0; i < StarSymbol::PointCount; ++i ) {
+        const int next = ( i + 1 ) % StarSymbol::PointCount;
+        addShape( face, AlwaysOn::LineShape, colour, cx + static_cast<int>( lroundf( px[i] ) ), cy + static_cast<int>( lroundf( py[i] ) ), 0, 2,
+                  cx + static_cast<int>( lroundf( px[next] ) ), cy + static_cast<int>( lroundf( py[next] ) ) );
+    }
 }
 
 // The weekday icon: the lit notches (the first n on the n-th day of the week, Monday one) as
@@ -884,6 +922,10 @@ const AlwaysOn::Face &AlwaysOn::layout( const Look &look, const Rtc::DateTime &t
             addTideIcon( face, look.table.tide( in.now ), x, y );
         } else if ( item == FaceConfig::WeatherIcon ) {
             addWeatherIcon( face, look.weather, in.now, x, y );
+        } else if ( item == FaceConfig::ObservingIcon ) {
+            if ( look.tonight != nullptr ) {
+                addTonightIcon( face, Tonight::judge( *look.tonight, look.weather, in.now ).verdict, x, y );
+            }
         } else if ( item == FaceConfig::CycleIcon ) {
             if ( in.timeValid ) {
                 addCycleIcon( face, look.table, Dates::dayNumber( in.year, in.month, in.day ), x, y );
@@ -1528,6 +1570,9 @@ uint64_t AlwaysOn::update( const Rtc::DateTime &time, int64_t utcNow, bool timeR
             ESP_LOGI( TAG, "New day: the Sun and the Moon computed in %d ms, main stack %u bytes never used", ms,
                       static_cast<unsigned>( uxTaskGetStackHighWaterMark( nullptr ) ) );
         }
+    }
+    if ( s_look.tonight != nullptr && s_look.weather != nullptr ) {
+        Tonight::follow( s_look.tonight->night, shownUtc, s_look.observer );
     }
     const Look &look = s_look;
     Corners::Gauge gauges[Corners::CornerCount] = {};

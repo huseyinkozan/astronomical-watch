@@ -4,6 +4,7 @@
 #include <cstring>
 
 #include "OpenMeteo.h"
+#include "SevenTimer.h"
 #include "SyncRules.h"
 #include "WifiNetworks.h"
 #include "esp_http_client.h"
@@ -185,6 +186,9 @@ void Internet::run( Outcome &outcome )
         const bool timeGood = askTime( outcome );
         const bool asked = m_question.weather || m_zoneName[0] != '\0';
         const bool forecastGood = !asked || askForecast( outcome );
+        if ( m_question.seeing ) {
+            askSeeing( outcome );
+        }
         outcome.result = timeGood && forecastGood ? Ok : NoAnswer;
     }
     esp_event_handler_instance_unregister( WIFI_EVENT, ESP_EVENT_ANY_ID, wifiHandler );
@@ -356,6 +360,54 @@ bool Internet::askTime( Outcome &outcome )
     return outcome.timeValid;
 }
 
+int Internet::fetch( const char *url, JsonReader &reader )
+{
+    if ( cancelled() || esp_timer_get_time() >= m_deadlineUs ) {
+        return 0;
+    }
+    esp_http_client_config_t config = {};
+    config.url = url;
+    config.timeout_ms = 5000;
+    // The request line holds the whole address.
+    config.buffer_size_tx = 1024;
+    esp_http_client_handle_t client = esp_http_client_init( &config );
+    if ( client == nullptr ) {
+        return 0;
+    }
+    int status = 0;
+    int received = 0;
+    if ( esp_http_client_open( client, 0 ) == ESP_OK && esp_http_client_fetch_headers( client ) >= 0 ) {
+        status = esp_http_client_get_status_code( client );
+        char piece[256];
+        int read = 0;
+        while ( status == 200 && !cancelled() && esp_timer_get_time() < m_deadlineUs &&
+                ( read = esp_http_client_read( client, piece, sizeof( piece ) ) ) > 0 ) {
+            reader.feed( piece, read );
+            received += read;
+        }
+    }
+    esp_http_client_cleanup( client );
+    if ( status != 200 ) {
+        ESP_LOGW( TAG, "HTTP status %d", status );
+    }
+    return received;
+}
+
+// How steady and clear the air is. Not part of the update's result: without it the sky page shows "--".
+void Internet::askSeeing( Outcome &outcome )
+{
+    char url[160];
+    if ( SevenTimer::url( m_question.latitude, m_question.longitude, url, sizeof( url ) ) == 0 ) {
+        return;
+    }
+    SevenTimer answer( outcome.seeing );
+    const int received = fetch( url, answer );
+    outcome.seeingValid = answer.complete();
+    outcome.seeing.latitude = static_cast<int16_t>( m_question.latitude );
+    outcome.seeing.longitude = static_cast<int16_t>( m_question.longitude );
+    ESP_LOGI( TAG, "Seeing: %d bytes, %s", received, outcome.seeingValid ? "complete" : "not complete" );
+}
+
 // The weather and the UTC offset of the zone now, daylight saving included, in one question; without a place
 // for the weather only the offset.
 bool Internet::askForecast( Outcome &outcome )
@@ -367,35 +419,17 @@ bool Internet::askForecast( Outcome &outcome )
     const int length = m_question.weather
                            ? OpenMeteo::forecastUrl( m_question.latitude, m_question.longitude, m_zoneName, url, sizeof( url ) )
                            : OpenMeteo::offsetUrl( m_zoneName, url, sizeof( url ) );
-    esp_http_client_config_t config = {};
-    config.url = url;
-    config.timeout_ms = 5000;
-    // The request line holds the whole address.
-    config.buffer_size_tx = 1024;
-    esp_http_client_handle_t client = length > 0 ? esp_http_client_init( &config ) : nullptr;
-    if ( client == nullptr ) {
+    if ( length == 0 ) {
         return false;
     }
     OpenMeteo answer( outcome.weather );
-    int status = 0;
-    int received = 0;
-    if ( esp_http_client_open( client, 0 ) == ESP_OK && esp_http_client_fetch_headers( client ) >= 0 ) {
-        status = esp_http_client_get_status_code( client );
-        char piece[256];
-        int read = 0;
-        while ( status == 200 && !cancelled() && esp_timer_get_time() < m_deadlineUs &&
-                ( read = esp_http_client_read( client, piece, sizeof( piece ) ) ) > 0 ) {
-            answer.feed( piece, read );
-            received += read;
-        }
-    }
-    esp_http_client_cleanup( client );
+    const int received = fetch( url, answer );
     // Without a zone of its own (an offset set by hand) the watch keeps its offset.
     outcome.offsetValid = m_zoneName[0] != '\0' && answer.offsetMinutes( outcome.offsetMinutes );
     outcome.weatherValid = m_question.weather && answer.complete();
     outcome.weather.latitude = static_cast<int16_t>( m_question.latitude );
     outcome.weather.longitude = static_cast<int16_t>( m_question.longitude );
-    ESP_LOGI( TAG, "Forecast: status %d, %d bytes, weather %s, UTC offset %s", status, received,
+    ESP_LOGI( TAG, "Forecast: %d bytes, weather %s, UTC offset %s", received,
               outcome.weatherValid ? "complete" : ( m_question.weather ? "not complete" : "not asked" ),
               outcome.offsetValid ? "answered" : "none" );
     return ( outcome.weatherValid || !m_question.weather ) && ( outcome.offsetValid || m_zoneName[0] == '\0' );

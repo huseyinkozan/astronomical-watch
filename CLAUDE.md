@@ -51,7 +51,7 @@ the owner's decisions, constraints and reasons that the code does not say.
 | Tools page / observing page / cycle page | `docs/page-tools.md` / `docs/page-observing.md` / `docs/page-cycle.md` |
 | Sun and Moon, Hijri and other calendars, prayer times, tide, time zones, alarms | `docs/astronomy.md` |
 | Setup portal, its Wi-Fi, firmware update through it | `docs/portal.md` |
-| Internet updates: networks, when and what, services, later weather and sky pages | `docs/internet.md` |
+| Internet updates: networks, when and what, services, weather and sky pages | `docs/internet.md` |
 | Host commands over USB, event log, core dumps, the site | `docs/development.md` |
 | Where a calendar, an hour system or a time face comes from | `docs/sources.md` |
 | The new 3D-printed case (a design on paper) | `docs/case.md` |

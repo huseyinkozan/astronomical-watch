@@ -93,6 +93,9 @@ public:
         WeatherPlace,    // the weather page's place in the launcher (PartOrder::insert)
         WeatherOrder,    // its parts (PartOrder)
         WeatherHidden,
+        SkyNewsPlace,    // the sky page's, the same three
+        SkyNewsOrder,
+        SkyNewsHidden,
         ItemCount
     };
 

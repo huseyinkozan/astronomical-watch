@@ -1,13 +1,17 @@
 #pragma once
 
+#include "Seeing.h"
 #include "Weather.h"
 
-// The last forecast in NVS (namespace "weather", one blob of about 570 bytes), written after an update
-// that brought one (at most eight times a day): a watch that powers off between looks starts with it.
+// The last forecast (about 570 bytes) and the last seeing (80) in an NVS partition of their own (a blob each), written after an
+// update that brought one (at most eight times a day): a watch that powers off between looks starts with it.
 class WeatherStore
 {
 public:
     // No data when nothing (or a blob of another size) is saved.
-    static void load( Weather &weather );
+    static void load( Weather &weather, Seeing &seeing );
     static void save( const Weather &weather );
+    static void save( const Seeing &seeing );
+    // For the factory reset.
+    static void erase();
 };

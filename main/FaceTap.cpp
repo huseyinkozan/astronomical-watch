@@ -116,6 +116,8 @@ FaceTap::Target FaceTap::cornerTarget( int item, bool stopwatchRunning, bool cou
         return TidePart;
     case FaceConfig::WeatherIcon:
         return WeatherPart;
+    case FaceConfig::ObservingIcon:
+        return TonightPart;
     case FaceConfig::CycleIcon:
         return CyclePart;
     default:

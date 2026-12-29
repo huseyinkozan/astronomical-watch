@@ -10,3 +10,4 @@ ota_0,    app,  ota_0,   0x20000,  4M
 ota_1,    app,  ota_1,   0x420000, 4M
 # A crash writes its core dump here (EventLog, idf.py coredump-info; the portal offers it too).
 coredump, data, coredump, 0x820000, 64K
+# 0x830000, 32K: taken by the program for the internet data (main/WeatherStore.cpp), not to be used here.

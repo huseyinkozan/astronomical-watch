@@ -729,6 +729,27 @@ public:
         FaceWholeNumbers,
         FaceLetterTable,
         FaceHijri,
+        SkyNewsPageName,
+        SkyTonight,
+        // By Tonight::Verdict, from Suitable.
+        TonightSuitable,
+        TonightPartly,
+        TonightUnsuitable,
+        TonightClearest,
+        TonightDark,
+        TonightSeeing,
+        TonightTransparency,
+        TonightNone,
+        // By Tonight::Moon: the lit part, then the time.
+        MoonDownFmt,
+        MoonUpFmt,
+        MoonRisesFmt,
+        MoonSetsFmt,
+        // By Seeing::Grade.
+        GradeExcellent,
+        GradeGood,
+        GradeFair,
+        GradePoor,
         TextCount
     };
 

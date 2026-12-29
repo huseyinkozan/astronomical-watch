@@ -23,6 +23,8 @@
 #include "ToolPages.h"
 #include "CycleLog.h"
 #include "CalendarPages.h"
+#include "SkyNewsPages.h"
+#include "Tonight.h"
 #include "WeatherPages.h"
 #include "CyclePages.h"
 #include "ObservingPages.h"
@@ -133,9 +135,10 @@ public:
 
     void showSetup( const Setup &setup );
 
-    // The forecast for the face and the weather page (null: none), and whether that page is in the launcher.
+    // The forecast for the face, the weather and the sky page (null: none), and whether those pages are in the launcher.
     // `place`: its name, empty when the portal gave none. `weather` stays valid and changes only under the display lock.
-    void setWeather( const Weather *weather, bool pageShown, const char *place );
+    // `tonight` (null: none) likewise; its night is computed here when a new one begins.
+    void setForecast( const Weather *weather, Tonight::Data *tonight, bool pagesShown, const char *place );
 
     // The tiles side by side (Display.cpp: face, launcher, the opened page).
     static const int TileCount = 3;
@@ -345,7 +348,7 @@ private:
     void applySetup();
     // The orders and hidden parts set in the portal (PartOrder), on the opened page.
     void applyOrders();
-    // The weather page only while the internet is on.
+    // The weather and the sky page only while the internet is on.
     bool pageShown( int page ) const;
     // The face page of Settings::FaceStyle, one of those shown (FaceConfig::shown).
     void showFacePage( int direction );
@@ -360,6 +363,8 @@ private:
     CyclePages m_cycle;
     CalendarPages m_calendars;
     WeatherPages m_weatherPages;
+    SkyNewsPages m_skyNews;
+    Tonight::Data *m_tonight = nullptr;
     const Weather *m_weather = nullptr;
     bool m_weatherShown = false;
     // The calendar page's texts from the last sky day, for its build and every second.

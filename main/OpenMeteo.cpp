@@ -138,103 +138,44 @@ OpenMeteo::OpenMeteo( Weather &weather )
     m_weather.clear();
 }
 
-void OpenMeteo::feed( const char *text, int length )
+void OpenMeteo::onObjectEnd( const char *object )
 {
-    for ( int i = 0; i < length; ++i ) {
-        const char c = text[i];
-        if ( m_inString ) {
-            if ( c == '"' ) {
-                m_inString = false;
-            } else if ( m_wordLength < static_cast<int>( sizeof( m_word ) ) - 1 ) {
-                m_word[m_wordLength++] = c;
-                m_word[m_wordLength] = '\0';
-            }
-            continue;
-        }
-        switch ( c ) {
-        case '"':
-            m_inString = true;
-            m_wordLength = 0;
-            m_word[0] = '\0';
-            break;
-        case '{':
-            ++m_depth;
-            snprintf( m_section, sizeof( m_section ), "%.15s", m_depth == 2 ? m_word : "" );
-            break;
-        case '[':
-            m_index = 0;
-            break;
-        case ',':
-            endNumber();
-            m_index += m_index >= 0 ? 1 : 0;
-            break;
-        case ']':
-            endNumber();
-            m_index = -1;
-            break;
-        case '}':
-            endNumber();
-            if ( --m_depth == 0 ) {
-                // The local midnight as Unix time: the offset may stand anywhere in the answer.
-                m_weather.firstDay = static_cast<int32_t>( ( m_firstDayTime + m_offsetSeconds ) / 86400 );
-            }
-            m_section[0] = '\0';
-            break;
-        case ':':
-        case ' ':
-        case '\n':
-        case '\r':
-        case '\t':
-            break;
-        default:
-            // A number, or "null", "true", "false".
-            if ( m_numberLength < static_cast<int>( sizeof( m_number ) ) - 1 ) {
-                m_number[m_numberLength++] = c;
-            }
-            break;
-        }
+    if ( object[0] == '\0' ) {
+        // The local midnight as Unix time: the offset may stand anywhere in the answer.
+        m_weather.firstDay = static_cast<int32_t>( ( m_firstDayTime + m_offsetSeconds ) / 86400 );
     }
 }
 
-void OpenMeteo::endNumber()
+void OpenMeteo::onValue( const char *object, const char *key, int index, const char *text )
 {
-    if ( m_numberLength == 0 ) {
+    char *end = nullptr;
+    const double value = strtod( text, &end );
+    // Not "null": a value missing at some places (the rain probability).
+    if ( end == text || *end != '\0' || !std::isfinite( value ) ) {
         return;
     }
-    m_number[m_numberLength] = '\0';
-    m_numberLength = 0;
-    char *end = nullptr;
-    const double value = strtod( m_number, &end );
-    // Not for "null": a value missing at some places (the rain probability).
-    if ( end != m_number && *end == '\0' && std::isfinite( value ) ) {
-        take( value );
-    }
-}
-
-void OpenMeteo::take( double value )
-{
-    if ( m_depth == 1 && m_index < 0 && strcmp( m_word, s_offsetKey ) == 0 ) {
+    if ( object[0] == '\0' && index < 0 && strcmp( key, s_offsetKey ) == 0 ) {
         m_hasOffset = true;
         m_offsetSeconds = static_cast<int>( value );
         return;
     }
     int field = 0;
-    while ( field < s_fieldCount && ( strcmp( m_section, s_fields[field].section ) != 0 || strcmp( m_word, s_fields[field].key ) != 0 ) ) {
+    while ( field < s_fieldCount && ( strcmp( object, s_fields[field].section ) != 0 || strcmp( key, s_fields[field].key ) != 0 ) ) {
         ++field;
     }
-    if ( field == s_fieldCount || m_index < 0 || m_index >= ( isHour( field ) ? Weather::HourCount : Weather::DayCount ) ) {
+    if ( field == s_fieldCount || index < 0 || index >= ( isHour( field ) ? Weather::HourCount : Weather::DayCount ) ) {
         return;
     }
     ++m_received[field];
     // Of the hours or of the days, whichever the field belongs to.
-    Weather::Hour &hour = m_weather.hours[m_index];
-    Weather::Day &day = m_weather.days[isHour( field ) ? 0 : m_index];
+    Weather::Hour &hour = m_weather.hours[index];
+    Weather::Day &day = m_weather.days[isHour( field ) ? 0 : index];
     switch ( field ) {
     case HourTime:
-        if ( m_index == 0 ) {
+        if ( index == 0 ) {
             m_weather.firstHour = static_cast<int64_t>( value );
         }
-        m_weather.hourCount = static_cast<uint8_t>( m_index + 1 );
+        m_weather.hourCount = static_cast<uint8_t>( index + 1 );
         break;
     case HourTemperature: hour.temperature = Weather::tenths( std::fmin( std::fmax( value, -99 ), 99 ) ); break;
     case HourFeels: hour.feels = degrees( value ); break;
@@ -247,10 +188,10 @@ void OpenMeteo::take( double value )
     case HourCloud: hour.cloud = small( value ); break;
     case HourPressure: hour.pressure = static_cast<int16_t>( std::lround( std::fmin( std::fmax( value, 0 ), 2000 ) ) ); break;
     case DayTime:
-        if ( m_index == 0 ) {
+        if ( index == 0 ) {
             m_firstDayTime = static_cast<int64_t>( value );
         }
-        m_weather.dayCount = static_cast<uint8_t>( m_index + 1 );
+        m_weather.dayCount = static_cast<uint8_t>( index + 1 );
         break;
     case DayCode: day.kind = kindOf( static_cast<int>( value ) ); break;
     case DayLowest: day.lowest = degrees( value ); break;
@@ -262,7 +203,7 @@ void OpenMeteo::take( double value )
 
 bool OpenMeteo::complete() const
 {
-    bool all = m_depth == 0;
+    bool all = ended();
     for ( int i = 0; i < s_fieldCount; ++i ) {
         all = all && ( !s_fields[i].needed || m_received[i] == ( isHour( i ) ? Weather::HourCount : Weather::DayCount ) );
     }
@@ -273,5 +214,5 @@ bool OpenMeteo::offsetMinutes( int &minutes ) const
 {
     minutes = m_offsetSeconds / 60;
     // Only an answer that arrived whole: a number cut in the middle would be believed otherwise.
-    return m_depth == 0 && m_hasOffset && m_offsetSeconds % 60 == 0 && minutes >= -12 * 60 && minutes <= 14 * 60;
+    return ended() && m_hasOffset && m_offsetSeconds % 60 == 0 && minutes >= -12 * 60 && minutes <= 14 * 60;
 }

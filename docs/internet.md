@@ -2,8 +2,9 @@
 
 `main/Internet.*` (joining and asking), `main/SyncRules.*` (when, and what is believed; host tests), `main/WifiNetworks.*`
 (the list), `main.cpp` (`syncIfDue`, `startSync`, `applySync`, `weatherHere`), `main/Weather.*` (the forecast), `main/OpenMeteo.*` (its
-source), `main/WeatherStore.*`, `main/WeatherPages.*`, `main/WeatherSymbol.*`. The whole plan with the later steps (sky,
-sea): `docs/superpowers/specs/2026-12-29-internet-design.md`.
+source), `main/WeatherStore.*`, `main/WeatherPages.*`, `main/WeatherSymbol.*`; `main/Seeing.*`, `main/SevenTimer.*` (its source),
+`main/Tonight.*` (the verdict), `main/SkyNewsPages.*`, `main/StarSymbol.*`; `main/JsonReader.*` (reads both sources' answers in
+pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the later steps (sea, the rest of the sky): `docs/superpowers/specs/2026-12-29-internet-design.md`.
 
 ## What the owner decided
 
@@ -48,6 +49,7 @@ sea): `docs/superpowers/specs/2026-12-29-internet-design.md`.
    clock's other cities still need the portal. Without a zone name (an offset set by hand) nothing is asked.
 
 4. The weather, in the same question as the offset, once a location is set (rounded to 0.1 degrees).
+5. The seeing, from 7Timer, only while the Tonight part is shown. Without it the update still counts as done.
 
 ## The weather
 
@@ -59,13 +61,28 @@ sea): `docs/superpowers/specs/2026-12-29-internet-design.md`.
   `tests/open_meteo_answer.json` is a real answer: after a change of format, take a new one and let the test say what is missing.
 - 49 hours and 7 days in one answer of 3.4 KB, read in pieces of 256 bytes. Every value is hourly, also those of "Now": the page
   shows the hour it is looked at in, not the moment of the update hours ago. The nearest hour counts.
-- Kept in RTC memory (the always-on face reads it at its minute wakes) and in NVS (one blob, written after an update that brought one). Not shown
+- Kept in RTC memory (the always-on face reads it at its minute wakes) and in an NVS partition of its own (`main/WeatherStore.cpp`, `docs/development.md`; written after an update that brought one, erased by the factory reset). Not shown
   when older than 36 hours, when the location has changed since (a save in the portal then asks at once), or while the internet is off.
 - The place's name stands over the source on every part (the owner's wish), as the portal saved it; without one the coordinates asked for.
 - The place is the watch's location in tenths of a degree; the days are those of the watch's zone, of the place when no zone name is set.
 - Terms: Open-Meteo is free without a key for non-commercial use, up to 10,000 questions a day, its data under CC BY 4.0: the name stands
   under every part, the link in the help page and the README.
 - Temperatures only in degrees Celsius, the wind in km/h.
+
+## The sky tonight
+
+- The dark hours and the Moon are computed on the watch, the cloud is the weather's, only the seeing and the transparency are
+  asked for. `Tonight::follow` computes the night once and keeps it in RTC memory until its darkness ends or the place changes
+  (47 ms), `Tonight::judge` gives the verdict from what is kept, so the always-on face shows it without the network.
+- **Seeing** has four grades of the watch's own; 7Timer's eight steps are joined two by two, in `main/SevenTimer.*` only. 24 steps of
+  3 hours, not shown when older than 48 hours. A real answer: `tests/seven_timer_answer.json`.
+- 7Timer is asked over plain HTTP at `astro.php`; its documented `api.pl` sometimes redirects to HTTPS. Free, without a key.
+- **The verdict** counts only the dark hours that are left, so it can fall during the night. An hour with at most 25 % cloud is clear.
+  Suitable (a full star): at least 3 clear dark hours (or three quarters of what is left) and a seeing and transparency that are not poor.
+  Partly (a half star): at least 1 hour, or half of what is left. Else not suitable (an outline). These limits are our own choice, not a standard.
+- Where the Sun does not go 18 degrees below the horizon, the four hours around the darkest moment count, at most "partly".
+- The Moon is shown but is not in the verdict: it spoils galaxies, not planets or itself.
+- Without a forecast there is no verdict, and no star on the face; without the seeing the clouds alone decide.
 
 The setup part shows the last outcome; the event log keeps each one (`EventLog::Internet`: the result, by itself or by
 hand, the time until joined and in all). Host command (development build): `u` starts one.
@@ -76,5 +93,5 @@ hand, the time until joined and in all). Host command (development build): `u` s
 3.1 KB free of 6 KB. With the owner's network (-53 dBm): 4.6 to 5.0 s until joined, 4.9 to 5.4 s in all; a wrong password
 ends after 5.9 s. In an always-on wake it set back a clock put 9 s wrong and an offset put 1 h wrong. The portal's search
 takes 2.9 s, the computer joined to the watch stays joined. With the weather: joined after 4.6 to 4.7 s,
-5.0 to 5.1 s in all, the task's stack 2.4 KB free. Not tried (the owner chose to skip it): a hidden network, PWR during an update, and an
+5.0 to 5.1 s in all, the task's stack 2.4 KB free. With the seeing too (5.4 KB): 5.5 s in all, 2.1 KB free. Not tried (the owner chose to skip it): a hidden network, PWR during an update, and an
 update before the power-off with always-on off.

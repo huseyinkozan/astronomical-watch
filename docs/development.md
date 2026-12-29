@@ -6,6 +6,9 @@ Event log (`main/EventLog.*`, NVS): boots with their reset reason, the end of ea
 touch controller state), the end of always-on, power-offs, alarms and internet updates, with battery, smallest heap and stack margins.
 It keeps the last 96: the 24 KB NVS partition cannot grow (its table entry survives updates through the portal), and
 128 entries once filled it so far that the face pages could not be saved ("Save failed: ESP_ERR_NVS_NOT_ENOUGH_SPACE").
+On 2026-12-29 589 of the 630 places were taken (the log 289, Raise 64, the radio's calibration 68), too few to rewrite the forecast: the
+internet's data has its own 32 KB after the core dump, registered by the program (`main/WeatherStore.cpp`), as the table cannot change.
+New saved data that can be fetched again belongs there.
 The first event after an update from v0.0.12 or older cuts the log to 96: up to 32 entries go, on some watches the newest
 ones, and the order has one break until the ring has turned once. Read the log before such an update.
 Written once at the event, never at every minute wake; the development mode setting (in the portal) adds an

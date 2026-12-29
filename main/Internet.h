@@ -2,6 +2,8 @@
 
 #include <cstdint>
 
+#include "JsonReader.h"
+#include "Seeing.h"
 #include "Weather.h"
 #include "WorldClock.h"
 #include "esp_err.h"
@@ -38,6 +40,8 @@ public:
         int offsetMinutes;
         bool weatherValid;
         Weather weather;  // without the moment it was taken
+        bool seeingValid;  // asked for and answered; without it the update is still good
+        Seeing seeing;     // likewise
     };
 
     // The network stack, once after each boot; shared with the portal.
@@ -47,6 +51,7 @@ public:
     {
         const char *zoneName;  // the own zone's IANA name; empty: the offset is not asked for
         bool weather;
+        bool seeing;
         int latitude;          // tenths of a degree (Weather::tenths)
         int longitude;
     };
@@ -69,6 +74,9 @@ private:
     Result join( int64_t deadlineUs );
     bool askTime( Outcome &outcome );
     bool askForecast( Outcome &outcome );
+    void askSeeing( Outcome &outcome );
+    // Asks over HTTP and hands the answer to `reader` piece by piece; the bytes read, 0 without an answer.
+    int fetch( const char *url, JsonReader &reader );
     // Waits for one of `bits`; 0 at the deadline or when cancelled.
     EventBits_t wait( EventBits_t bits, int64_t deadlineUs );
     bool cancelled() const;

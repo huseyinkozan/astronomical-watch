@@ -2,7 +2,7 @@
 
 A personal low-power astronomical watch on the **Waveshare ESP32-S3-Touch-AMOLED-2.06**. Everything
 is computed on the watch from the time and the location set on its own setup page; no internet,
-GPS or phone application is needed (the internet only for the weather, if switched on). Battery life comes first: the processor sleeps most of the time.
+GPS or phone application is needed (the internet only for the weather and tonight's sky, if switched on). Battery life comes first: the processor sleeps most of the time.
 
 Try it in the browser and install it from there: **https://huseyinkozan.gitlab.io/astronomical-watch/**
 (also on [GitHub Pages](https://huseyinkozan.github.io/astronomical-watch/)).
@@ -47,6 +47,8 @@ Try it in the browser and install it from there: **https://huseyinkozan.gitlab.i
   daylight saving and the weather
 - Weather, while the internet is on: this hour, the next 24 hours, six days, a corner icon with the
   temperature; data by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
+- Tonight's sky, while the internet is on: how good the night is for observing, from the clouds, the seeing
+  ([7Timer](http://www.7timer.info/)), the dark hours and the Moon; a star as a corner icon
 - English and Turkish
 
 ## Screenshots

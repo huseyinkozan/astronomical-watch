@@ -52,6 +52,7 @@ public:
         const char *dialText;  // FaceConfig::DialTime (TimeFaces::dialTime), null: none
         const Corners::Input *corners;  // the Sun's rises and sets for PlanetOfHour, null: none
         const Weather *weather;  // FaceConfig::WeatherIcon, null: none
+        uint8_t tonight;         // FaceConfig::ObservingIcon: Tonight::Verdict
         bool cycleColour;  // the cycle page is unlocked: its icon in the phase colours
     };
 

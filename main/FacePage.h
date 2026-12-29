@@ -53,6 +53,7 @@ private:
     static void onDrawWifiIcon( lv_event_t *event );
     static void onDrawTideIcon( lv_event_t *event );
     static void onDrawWeatherIcon( lv_event_t *event );
+    static void onDrawTonightIcon( lv_event_t *event );
     static void onDrawCycleIcon( lv_event_t *event );
     void apply();
     void setMonoText( int hour, int minute );
@@ -76,6 +77,8 @@ private:
     lv_obj_t *m_tideIcon = nullptr;  // FaceConfig::TideIcon, from the table's tide
     lv_obj_t *m_weatherIcon = nullptr;  // FaceConfig::WeatherIcon: the symbol, the temperature under it
     lv_obj_t *m_weatherText = nullptr;
+    lv_obj_t *m_tonightIcon = nullptr;  // FaceConfig::ObservingIcon
+    uint8_t m_tonight = 0;              // the Tonight::Verdict it shows
     lv_obj_t *m_cycleIcon = nullptr;  // FaceConfig::CycleIcon, from the face table's cycle
     int64_t m_cycleKey = 0;               // what the cycle icon shows, to draw it again on a change
     int m_weatherKey = -1;            // the weather icon's kind and night (-1: none), likewise

@@ -139,6 +139,10 @@ static const ItemInfo s_items[Settings::ItemCount] = {
     { "weather_place", 2, 0, {}, 0, 8 },
     { "weather_order", 0, 0, {}, 0, 16777215 },
     { "weather_hidden", 0, 0, {}, 0, 255 },
+    // After the weather.
+    { "sky_place", 3, 0, {}, 0, 9 },
+    { "sky_order", 0, 0, {}, 0, 16777215 },
+    { "sky_hidden", 0, 0, {}, 0, 255 },
 };
 
 static int indexOf( const ItemInfo &info, int value )

@@ -228,9 +228,9 @@
 
 <fieldset>
   <legend data-tr="İnternet">Internet</legend>
-  <small data-tr="Kapalıyken saat hiçbir ağa bağlanmaz. Açıkken saat belirtilen aralıkla bilinen bir ağa birkaç saniyeliğine katılır; saati ve yaz saati değişimini ve bulunduğunuz yerin hava tahminini alır, sonra ağdan ayrılır. Yalnız saat diliminin adı ve hava tahmini için konumunuzun 0,1 dereceye (yaklaşık 10 km) yuvarlanmış hali gönderilir. Pil biraz daha hızlı azalır; aralık kısaldıkça daha çok.">While this is off the watch joins no network. While it is on, the watch joins a known network for a few seconds at the chosen
-  interval, takes the time, the daylight saving changes and the weather forecast of your place, and leaves again. It sends only
-  the name of your time zone and, for the forecast, your location rounded to 0.1 degrees (about 10 km). The battery
+  <small data-tr="Kapalıyken saat hiçbir ağa bağlanmaz. Açıkken saat belirtilen aralıkla bilinen bir ağa birkaç saniyeliğine katılır; saati ve yaz saati değişimini ve bulunduğunuz yerin hava ve gözlem tahminini alır, sonra ağdan ayrılır. Yalnız saat diliminin adı ve tahminler için konumunuzun 0,1 dereceye (yaklaşık 10 km) yuvarlanmış hali gönderilir. Pil biraz daha hızlı azalır; aralık kısaldıkça daha çok.">While this is off the watch joins no network. While it is on, the watch joins a known network for a few seconds at the chosen
+  interval, takes the time, the daylight saving changes and the weather and observing forecasts of your place, and leaves again. It sends only
+  the name of your time zone and, for the forecasts, your location rounded to 0.1 degrees (about 10 km). The battery
   runs down a little faster, more so with a shorter interval.</small>
   <label for="internet" data-tr="İnternetten güncelleme">Updates from the internet</label>
   <select id="internet"></select>
@@ -632,9 +632,10 @@ const orderLists = [
   { title: ['Order of the pages', 'Sayfaların sırası'], order: 'pagesOrder',
     names: [['Clock', 'Saat'], ['Information', 'Bilgi'], ['Planets', 'Gezegen'], ['Settings', 'Ayar'],
             ['Tools', 'Araçlar'], observingParts.length > 0 ? ['Observing', 'Gözlem'] : null,
-            ['Cycle', 'Döngü'], ['Calendar', 'Takvim'], ['Weather (while the internet is on)', 'Hava (internet açıkken)']],
+            ['Cycle', 'Döngü'], ['Calendar', 'Takvim'], ['Weather (while the internet is on)', 'Hava (internet açıkken)'],
+            ['Sky (while the internet is on)', 'Gök (internet açıkken)']],
     // The pages past the eighth have no number in the saved order but a place of their own (PartOrder::insert).
-    places: ['weatherPlace'] },
+    places: ['weatherPlace', 'skyNewsPlace'] },
   { title: ['Clock page', 'Saat sayfası'], order: 'clockOrder', hidden: 'clockHidden',
     names: [['World clock', 'Dünya saati'], ['Stopwatch', 'Kronometre'], ['Timer', 'Geri sayım'],
             ['Day counters', 'Gün sayaçları'], ['Alarms', 'Alarmlar']] },
@@ -644,6 +645,8 @@ const orderLists = [
             ['Old hours', 'Eski saatler']] },
   { title: ['Weather page', 'Hava sayfası'], order: 'weatherOrder', hidden: 'weatherHidden',
     names: [['Now', 'Şimdi'], ['Hours', 'Saatler'], ['Days', 'Günler']] },
+  { title: ['Sky page', 'Gök sayfası'], order: 'skyNewsOrder', hidden: 'skyNewsHidden', wholly: true,
+    names: [['Tonight', 'Bu gece']] },
   { title: ['Information page', 'Bilgi sayfası'], order: 'infoOrder', hidden: 'infoHidden',
     names: [['Sun', 'Güneş'], ['Twilight', 'Alacakaranlık'], ['Prayer times', 'Namaz vakitleri'], ['Moon', 'Ay'],
             ['Sun compass', 'Güneş pusulası'], ['Time', 'Zaman'], ['Tide', 'Gelgit']] },
@@ -691,7 +694,7 @@ function drawOrder(list) {
       // The Wi-Fi setup part always shows: without it the portal could not be started again.
       check.disabled = part === list.fixed;
       check.addEventListener('change', () => {
-        // At least one part stays shown, but the cycle page may be hidden wholly.
+        // At least one part stays shown, but the cycle and sky pages may be hidden wholly.
         if (!check.checked && !list.wholly && list.off.size + 1 >= list.names.length) { check.checked = true; return; }
         if (check.checked) list.off.delete(part); else list.off.add(part);
       });
@@ -769,7 +772,8 @@ const faceCorners = [['Nothing', 'Boş'], ['Moon phase', 'Ay evresi'], ['Weekday
   ['Wi-Fi icon (setup and internet)', 'Wi-Fi simgesi (kurulum ve internet)'],
   ['Cycle icon (colours only while the cycle page is unlocked)', 'Döngü simgesi (renkler yalnız döngü sayfası açıkken)'],
   ['Tide wave icon (needs the tide interval)', 'Gelgit dalga simgesi (gelgit gecikmesi gerekir)'],
-  ['Weather icon with the temperature (needs the internet)', 'Hava simgesi ve sıcaklık (internet gerekir)']];
+  ['Weather icon with the temperature (needs the internet)', 'Hava simgesi ve sıcaklık (internet gerekir)'],
+  ['Observing star: how good tonight is (needs the internet)', 'Gözlem yıldızı: bu gece ne kadar uygun (internet gerekir)']];
 // FaceConfig::TimeIcon: the alarm days and the hourglass of their own (AlarmDays, TimerGlass,
 // offered no more) show as it.
 const AlarmDaysCorner = 13, TimeIconCorner = 14, TimerGlassCorner = 15;

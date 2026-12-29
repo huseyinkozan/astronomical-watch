@@ -37,6 +37,8 @@ const features = [
    'Takvim sayfası: Miladi ve Hicri aylar, sekiz takvimde tarih, Türklerin ve Çinlilerin hayvanlı takvimleri, gezegen saatleri, eski saatler, Anadolu halk takvimi', 'v0.0.13'],
   ['Weather, only if you switch the internet on: this hour, the next 24 hours and six days, and a corner icon with the temperature',
    'Hava durumu, yalnız interneti açarsanız: içinde bulunulan saat, sonraki 24 saat ve altı gün; sıcaklıklı bir köşe simgesi', 'v0.0.15'],
+  ['Tonight\'s sky, only if you switch the internet on: how good the night is for observing, from the clouds, the seeing, the dark hours and the Moon, and a star as a corner icon',
+   'Bu gecenin göğü, yalnız interneti açarsanız: bulut, görüş, karanlık saatler ve Ay\'dan gecenin gözleme ne kadar uygun olduğu; köşe simgesi olarak bir yıldız', 'v0.0.15'],
 ];
 
 // Features, parts and face items newer than the latest release (their third or fourth field: the

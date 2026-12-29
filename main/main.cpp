@@ -171,8 +171,10 @@ static bool s_syncByHand = false;
 // The last forecast (Weather): the faces and the weather page read it where it is, the always-on face over
 // the deep sleep; from NVS after a power-on.
 RTC_DATA_ATTR static Weather s_weather;
+RTC_DATA_ATTR static Tonight::Data s_tonight;  // likewise
 #if CONFIG_WATCH_DEV_LOGGING
 static Weather s_sceneWeather;
+static Tonight::Data s_sceneTonight;
 static void makeSceneWeather();
 #endif
 static bool s_portalWanted = false;  // the portal's row tapped while an update ran: it starts after it
@@ -649,7 +651,7 @@ static bool pollHostCommands()
             s_display.setPages( s_facePages );
 #if CONFIG_WATCH_SETUP_PORTAL
             makeSceneWeather();
-            s_display.setWeather( &s_sceneWeather, true, Language::current() == 1 ? "İstanbul" : "Istanbul" );
+            s_display.setForecast( &s_sceneWeather, &s_sceneTonight, true, Language::current() == 1 ? "İstanbul" : "Istanbul" );
 #endif
             // A sample emergency card, never the owner's (RAM only: s_card stays as loaded).
             EmergencyCard sceneCard = {};
@@ -914,6 +916,7 @@ static FaceText::AlarmIconState alarmIcons()
 
 #if CONFIG_WATCH_SETUP_PORTAL
 static const Weather *lookWeather();
+static Tonight::Data *lookTonight();
 #endif
 
 static void fillLook( int page )
@@ -935,6 +938,7 @@ static void fillLook( int page )
     s_look.alarms = alarmIcons();
 #if CONFIG_WATCH_SETUP_PORTAL
     s_look.weather = lookWeather();
+    s_look.tonight = lookTonight();
 #endif
     if ( s_skyValid ) {
         s_look.moonPercent = static_cast<int>( s_skyDay.phase.illumination * 100 + 0.5 );
@@ -1325,19 +1329,29 @@ static void makeSceneWeather()
     w.firstDay = static_cast<int32_t>( ( now + offsetMinutes * 60 ) / 86400 );
     w.hourCount = Weather::HourCount;
     w.dayCount = Weather::DayCount;
+    static const uint8_t s_clouds[12] = { 45, 60, 72, 50, 20, 8, 5, 12, 30, 64, 80, 70 };
     static const Weather::Kind s_hourKinds[4] = { Weather::PartlyCloudy, Weather::Clear, Weather::Showers, Weather::MostlyClear };
     for ( int i = 0; i < Weather::HourCount; ++i ) {
         const int hour = static_cast<int>( ( w.firstHour + i * 3600LL + offsetMinutes * 60 ) / 3600 % 24 );
         const double degrees = 23 + 5 * cos( ( hour - 15 ) * M_PI / 12 );
         const uint8_t rain = static_cast<uint8_t>( i > 9 && i < 17 ? 70 - 15 * abs( i - 13 ) : 0 );
         w.hours[i] = { Weather::tenths( degrees ), static_cast<int8_t>( lround( degrees + 1 ) ), s_hourKinds[( i + 3 ) / 6 % 4],
-                       hour < 6 || hour > 20, rain, 14, 1, 62, 45, 1014 };
+                       hour < 6 || hour > 20, rain, 14, 1, 62, s_clouds[i % 12], 1014 };
     }
     static const Weather::Day s_days[Weather::DayCount] = {
         { 18, 28, Weather::PartlyCloudy, 5 }, { 19, 27, Weather::Showers, 70 }, { 17, 24, Weather::Rain, 85 }, { 16, 26, Weather::Overcast, 20 },
         { 18, 30, Weather::Clear, 0 },        { 21, 33, Weather::Clear, 0 },    { 22, 34, Weather::Thunderstorm, 40 } };
     for ( int i = 0; i < Weather::DayCount; ++i ) {
         w.days[i] = s_days[i];
+    }
+    Seeing &seeing = s_sceneTonight.seeing;
+    seeing.clear();
+    seeing.takenAt = w.takenAt;
+    seeing.firstStep = w.firstHour;
+    seeing.stepHours = 3;
+    seeing.count = Seeing::StepCount;
+    for ( int i = 0; i < Seeing::StepCount; ++i ) {
+        seeing.steps[i] = { Seeing::Fair, Seeing::Good };
     }
 }
 #endif
@@ -1352,6 +1366,16 @@ static const Weather *lookWeather()
     return weatherHere();
 }
 
+static Tonight::Data *lookTonight()
+{
+#if CONFIG_WATCH_DEV_LOGGING
+    if ( s_scene ) {
+        return &s_sceneTonight;
+    }
+#endif
+    return &s_tonight;
+}
+
 static void showWeather()
 {
 #if CONFIG_WATCH_DEV_LOGGING
@@ -1359,7 +1383,7 @@ static void showWeather()
         return;
     }
 #endif
-    s_display.setWeather( weatherHere(), s_settings.value( Settings::InternetOn ) != 0, s_worldClock.homePlace() );
+    s_display.setForecast( weatherHere(), &s_tonight, s_settings.value( Settings::InternetOn ) != 0, s_worldClock.homePlace() );
 }
 
 // What the minute wakes need of the updates' settings.
@@ -1375,7 +1399,7 @@ static void refreshSync()
         s_sync.okAt = s_settings.value( Settings::SyncMinute ) * 60LL;
         s_sync.triedAt = s_settings.value( Settings::SyncTriedMinute ) * 60LL;
         s_sync.failures = s_sync.triedAt > s_sync.okAt ? 1 : 0;
-        WeatherStore::load( s_weather );
+        WeatherStore::load( s_weather, s_tonight.seeing );
     }
     showWeather();
 }
@@ -1395,6 +1419,7 @@ static void startSync( bool byHand )
         Internet::Question question = {};
         question.zoneName = s_worldClock.homeZoneName();
         question.weather = located();
+        question.seeing = located() && ( s_settings.value( Settings::SkyNewsHidden ) & ( 1 << SkyNewsPages::TonightPart ) ) == 0;
         question.latitude = Weather::tenths( s_settings.value( Settings::Latitude ) / 1e6 );
         question.longitude = Weather::tenths( s_settings.value( Settings::Longitude ) / 1e6 );
         const esp_err_t err = s_internet.start( question );
@@ -1422,11 +1447,18 @@ static bool applySync( const Internet::Outcome &outcome )
         if ( locked || !s_displayOn ) {
             s_weather = outcome.weather;
             s_weather.takenAt = now;
+            if ( outcome.seeingValid ) {
+                s_tonight.seeing = outcome.seeing;
+                s_tonight.seeing.takenAt = now;
+            }
         }
         if ( locked ) {
             bsp_display_unlock();
         }
         WeatherStore::save( s_weather );
+        if ( outcome.seeingValid ) {
+            WeatherStore::save( s_tonight.seeing );
+        }
         showWeather();
     }
     const bool good = outcome.result == Internet::Ok;
@@ -1570,6 +1602,7 @@ static void applyPortalData( const Portal::Received &received )
             nvs_close( handle );
         }
     }
+    WeatherStore::erase();
     s_settings.factoryReset();
     // The browser's answer on its way before the Wi-Fi goes.
     vTaskDelay( pdMS_TO_TICKS( 500 ) );

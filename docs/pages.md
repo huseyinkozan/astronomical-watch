@@ -75,11 +75,12 @@ tools, observing and the cycle page (their own files), and the calendar page (be
 The `Page` numbers are kept in the saved launcher order, so new pages come last in the enum; the default order
 is clock, calendar, information, tools, observing, planets, settings, cycle. The portal saves the orders with every
 save, changed or not: a new default reaches the watches set up before only with a new NVS key (`pages_order2`).
-That order has room for eight numbers. A page after them has a setting with its place among the others instead (`Settings::WeatherPlace`,
+That order has room for eight numbers. A page after them has a setting with its place among the others instead (`Settings::WeatherPlace`, `SkyNewsPlace`,
 `PartOrder::insert`; `places` in the portal's list), so that saved orders stay as they are.
 
 The weather page (`main/WeatherPages.*`: this hour, 24 hours, six days; third in the launcher) is there only while the internet
-is on. What it shows and where it comes from: `docs/internet.md`.
+is on. So is the sky page after it (`main/SkyNewsPages.*`: tonight; more parts later). What they show and where it comes from:
+`docs/internet.md`.
 
 ## Going back, swipes and page header
 

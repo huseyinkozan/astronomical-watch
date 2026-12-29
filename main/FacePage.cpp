@@ -1,4 +1,6 @@
 #include "FacePage.h"
+#include "SkyNewsPages.h"
+#include "StarSymbol.h"
 #include "WeatherPages.h"
 #include "WeatherSymbol.h"
 
@@ -180,6 +182,8 @@ void FacePage::build( lv_obj_t *tile )
     lv_obj_add_event_cb( m_weatherIcon, onDrawWeatherIcon, LV_EVENT_DRAW_MAIN, this );
     m_weatherText = createLabel( m_weatherIcon, &jetbrains_mono_26, lv_color_white() );
     lv_obj_align( m_weatherText, LV_ALIGN_CENTER, 0, WeatherSymbol::CornerTextY );
+    m_tonightIcon = createBox( m_root, 2 * StarSymbol::CornerRadius + 6, 2 * StarSymbol::CornerRadius + 6 );
+    lv_obj_add_event_cb( m_tonightIcon, onDrawTonightIcon, LV_EVENT_DRAW_MAIN, this );
     // Larger than the ring: today's mark sits outside it.
     m_cycleIcon = createBox( m_root, weekdaySize + 22, weekdaySize + 22 );
     lv_obj_add_event_cb( m_cycleIcon, onDrawCycleIcon, LV_EVENT_DRAW_MAIN, this );
@@ -259,6 +263,7 @@ void FacePage::apply()
     bool cycleIcon = false;
     bool tideIcon = false;
     bool weatherIcon = false;
+    bool tonightIcon = false;
     for ( int i = 0; i < 4; ++i ) {
         const int item = m_page.items[FaceConfig::TopLeft + i];
         // One icon of each kind: the first corner that asks for it.
@@ -281,6 +286,10 @@ void FacePage::apply()
         if ( item == FaceConfig::TideIcon && !tideIcon ) {
             tideIcon = true;
             centreAt( m_tideIcon, FaceConfig::CornerX[i], FaceConfig::CornerY[i] );
+        }
+        if ( item == FaceConfig::ObservingIcon && !tonightIcon ) {
+            tonightIcon = true;
+            centreAt( m_tonightIcon, FaceConfig::CornerX[i], FaceConfig::CornerY[i] );
         }
         if ( item == FaceConfig::WeatherIcon && !weatherIcon ) {
             weatherIcon = true;
@@ -312,6 +321,7 @@ void FacePage::apply()
     lv_obj_set_hidden( m_cycleIcon, !cycleIcon );
     lv_obj_set_hidden( m_tideIcon, !tideIcon );
     lv_obj_set_hidden( m_weatherIcon, !weatherIcon );
+    lv_obj_set_hidden( m_tonightIcon, !tonightIcon );
     // The clock and the texts again for the new page.
     m_hour = -1;
     update( m_inputs );
@@ -401,6 +411,10 @@ void FacePage::update( const FaceText::Inputs &inputs )
     if ( weatherKey != m_weatherKey ) {
         m_weatherKey = weatherKey;
         lv_obj_invalidate( m_weatherIcon );
+    }
+    if ( inputs.tonight != m_tonight ) {
+        m_tonight = inputs.tonight;
+        lv_obj_invalidate( m_tonightIcon );
     }
     if ( strcmp( lv_label_get_text( m_weatherText ), degrees ) != 0 ) {
         lv_label_set_text( m_weatherText, degrees );
@@ -1456,6 +1470,18 @@ void FacePage::onDrawWeatherIcon( lv_event_t *event )
     boxCentre( face->m_weatherIcon, cx, cy );
     WeatherPages::drawSymbol( lv_event_get_layer( event ), cx, cy + WeatherSymbol::CornerSymbolY, WeatherSymbol::CornerSize,
                               static_cast<Weather::Kind>( face->m_weatherKey / 2 ), face->m_weatherKey % 2 == 1 );
+}
+
+void FacePage::onDrawTonightIcon( lv_event_t *event )
+{
+    const FacePage *face = static_cast<FacePage *>( lv_event_get_user_data( event ) );
+    if ( face->m_tonight == Tonight::NoVerdict ) {
+        return;
+    }
+    int32_t cx = 0;
+    int32_t cy = 0;
+    boxCentre( face->m_tonightIcon, cx, cy );
+    SkyNewsPages::drawStar( lv_event_get_layer( event ), cx, cy, StarSymbol::CornerRadius, static_cast<Tonight::Verdict>( face->m_tonight ) );
 }
 
 void FacePage::onDrawWifiIcon( lv_event_t *event )

@@ -246,6 +246,7 @@ public:
         CycleIcon,   // the cycle's ring around its day (CyclePages); neutral while the page is locked
         TideIcon,    // a wave as high as the tide (Tide); nothing without the interval
         WeatherIcon,  // this hour's weather and temperature (Weather); nothing without data
+        ObservingIcon,  // a star: how good tonight is for observing (Tonight); nothing without data
         CornerItemCount
     };
 

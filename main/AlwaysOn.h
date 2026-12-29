@@ -9,6 +9,7 @@
 #include "FaceConfig.h"
 #include "FaceTable.h"
 #include "FaceText.h"
+#include "Tonight.h"
 #include "Rtc.h"
 #include "sdkconfig.h"
 
@@ -45,6 +46,8 @@ public:
         FaceText::AlarmIconState alarms;
         // The forecast in RTC memory (main.cpp), null: none; an update changes it under the running face.
         const Weather *weather;
+        // This night likewise; a minute wake after its end computes the next one.
+        Tonight::Data *tonight;
     };
 
     // Look::nightMode beyond the setting's 0 (off) and 1 (from civil dusk to civil dawn).

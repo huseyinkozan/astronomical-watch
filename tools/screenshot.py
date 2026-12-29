@@ -14,7 +14,8 @@ the parts added after it (the tools page: 26 torch, 27 counter, 28 random, 29 ca
 30 unit converter, 31 spirit level; the observing page: 32 astrolabe, 33 polar alignment,
 34 Milky Way window, 35 deep-sky finder, 36 eyepieces, 37 night photo, 38 nautical almanac,
 39 aiming; 40 metronome, 41 emergency card; the settings page's 42 factory reset; 43 to 49 the cycle page, 50 tide; the calendar page: 51 calendars,
-52 animals, 53 planetary hours, 54 old hours, 55 folk calendar; the weather page: 56 now, 57 hours, 58 days).
+52 animals, 53 planetary hours, 54 old hours, 55 folk calendar; the weather page: 56 now, 57 hours, 58 days;
+the sky page: 59 tonight).
 
 Run inside the ESP-IDF environment, which provides pyserial:
     python tools/screenshot.py [--port /dev/ttyACM0] [--out docs/screenshots] [pages...]
