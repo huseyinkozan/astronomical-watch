@@ -835,6 +835,18 @@ const palette = [['None', 'Yok', '#000'], ['White', 'Beyaz', '#fff'], ['Light gr
   ['Amber', 'Kehribar', '#ffb040'], ['Yellow', 'Sarı', '#ffe040'], ['Orange', 'Turuncu', '#ff7a1a'], ['Red', 'Kırmızı', '#ff3030'],
   ['Pink', 'Pembe', '#ff9ab8'], ['Magenta', 'Macenta', '#ff40e0'], ['Purple', 'Mor', '#a060ff'], ['Blue', 'Mavi', '#3060ff'],
   ['Light blue', 'Açık mavi', '#80b8ff'], ['Cyan', 'Camgöbeği', '#50dcff'], ['Green', 'Yeşil', '#30d060'], ['Lime', 'Limon yeşili', '#b0f040']];
+const faceTemplates = [['Large', 'Büyük'], ['Full arcs', 'Tam yay'], ['Half arcs', 'Yarım yay'], ['Two lines', 'İki satır']];
+// What tells a page from the others in the list of pages.
+function faceName(v) {
+  const names = [clockTypes[v[1]][L]];
+  if (!isTimeFace(v) && v[0] > 0) names.unshift(faceTemplates[v[0]][L]);
+  if (v[1] === 1 && v[4] & OneHand) names.push(t('one hand', 'tek ibre'));
+  if (v[1] === 1 && v[MarksAt] > 0) names.push(dialMarks[v[MarksAt]][L]);
+  if (v[1] === DayDial && v[OuterRingAt] > 0) names.push(outerRings[v[OuterRingAt]][L]);
+  if (v[1] === Sunflower && v[4] & (DigitRows | DigitLine)) names.push(t('digits', 'rakamlar'));
+  if (v[1] === Rings && v[4] & HijriMonths) names.push(t('Hijri', 'hicri'));
+  return names.join(', ');
+}
 let faces = [];
 let faceLimits = [faceTexts.length, faceCorners.length];
 
@@ -1381,7 +1393,7 @@ function drawFaces() {
   const head = document.createElement('div');
   head.className = 'head';
   const chooser = document.createElement('select');
-  fill(chooser, faces.map((f, i) => [i, t('Page ', 'Sayfa ') + (i + 1) + ((f[4] & Hidden) ? t(' (hidden)', ' (gizli)') : '')]), p);
+  fill(chooser, faces.map((f, i) => [i, (i + 1) + '. ' + faceName(f) + ((f[4] & Hidden) ? t(' (hidden)', ' (gizli)') : '')]), p);
   chooser.addEventListener('change', () => { facePage = Number(chooser.value); drawFaces(); });
   head.appendChild(chooser);
   const move = (to) => { [faces[p], faces[to]] = [faces[to], faces[p]]; facePage = to; drawFaces(); };
@@ -1413,7 +1425,7 @@ function drawFaces() {
   }));
   // The time faces are drawn on the Large template only.
   if (!isTimeFace(v)) page.appendChild(labelOf(t('Template', 'Şablon')));
-  if (!isTimeFace(v)) page.appendChild(selectOf([['Large', 'Büyük'], ['Full arcs', 'Tam yay'], ['Half arcs', 'Yarım yay'], ['Two lines', 'İki satır']], 4, v[0],
+  if (!isTimeFace(v)) page.appendChild(selectOf(faceTemplates, 4, v[0],
                             (n) => { v[0] = n; drawFaces(); }));
   // The Milky Way band and the planets between the arcs (FaceConfig::MilkyWayFlag, PlanetsFlag).
   if (v[0] === 1 || v[0] === 2) {

@@ -20,7 +20,7 @@ static const uint32_t s_current = 0xD0D0D0;
 static const uint32_t s_other = 0x303030;
 static const uint32_t s_flashMs = 1200;
 
-// The object over the marks' span; they are drawn on it (one object: 38 would take too much heap).
+// The object over the marks' span; they are drawn on it (one object: dozens would take too much heap).
 void PageMarks::create( lv_obj_t *parent )
 {
     m_object = lv_obj_create( parent );

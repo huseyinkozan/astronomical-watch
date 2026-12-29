@@ -24,10 +24,10 @@ int main( int argc, char **argv )
 {
     FaceConfig::Pages pages = {};
     FaceConfig::defaults( pages );
-    // Every different face (the owner, 2026-12-29); first the eight of 2026-12-26, each another way to see the time.
-    static const int defaultCount = 38;
+    // The owner's choice of 2026-12-29 among all faces; first the eight of 2026-12-26, each another way to see the time.
+    static const int defaultCount = 25;
     static const int firstCount = 8;
-    check( "defaults: every face", pages.count == defaultCount );
+    check( "defaults: how many", pages.count == defaultCount );
     check( "defaults: valid", FaceConfig::valid( pages ) );
     int list[FaceConfig::MaxPages] = {};
     check( "defaults: all shown", FaceConfig::shown( pages, list ) == defaultCount );

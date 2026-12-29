@@ -39,7 +39,7 @@ int main()
     }
     FaceConfig::Pages pages = {};
     FaceConfig::defaults( pages );
-    check( "the turned default pages are read", pages.count == 38, 0, pages.count );
+    check( "the turned default pages are read", pages.count == 25, 0, pages.count );
     for ( int i = 0; i < pages.count; ++i ) {
         const FaceConfig::Page &page = pages.pages[i];
         check( "no inner texts", FaceConfig::wide( page ), i, 0 );
