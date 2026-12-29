@@ -15,6 +15,8 @@
                   background: #222; color: #eee; border: 1px solid #555; border-radius: 6px; }
   .row { display: flex; gap: 8px; }
   .row > div { flex: 1; }
+  .network { margin-bottom: 8px; }
+  #found button { display: block; width: 100%; margin: 0 0 6px; text-align: left; background: #333; overflow-wrap: anywhere; }
   button { width: 100%; font-size: 1.1em; padding: 12px; border: 0; border-radius: 8px;
            background: #3a6ea5; color: #fff; }
   #status { margin-top: 6px; min-height: 1.4em; }
@@ -225,6 +227,23 @@
 </fieldset>
 
 <fieldset>
+  <legend data-tr="İnternet">Internet</legend>
+  <small data-tr="Kapalıyken saat hiçbir ağa bağlanmaz. Açıkken saat belirtilen aralıkla bilinen bir ağa birkaç saniyeliğine katılır; saati ve yaz saati değişimini alır, sonra ağdan ayrılır. Yalnız saat diliminin adı gönderilir. Pil biraz daha hızlı azalır; aralık kısaldıkça daha çok.">While this is off the watch joins no network. While it is on, the watch joins a known network for a few seconds at the chosen
+  interval, takes the time and the daylight saving changes, and leaves again. It sends only the name of your time zone. The battery
+  runs down a little faster, more so with a shorter interval.</small>
+  <label for="internet" data-tr="İnternetten güncelleme">Updates from the internet</label>
+  <select id="internet"></select>
+  <label for="syncHours" data-tr="Aralık">Interval</label>
+  <select id="syncHours"></select>
+  <label data-tr="Wi-Fi ağları (en çok 5)">Wi-Fi networks (up to 5)</label>
+  <p><button type="button" id="scan" data-tr="Ağları tara">Search for networks</button> <span id="scanStatus"></span></p>
+  <div id="found"></div>
+  <div id="networks"></div>
+  <small data-tr="Listeden bir ağa dokunun ya da adını elle yazın; adını gizleyen ağlar elle yazılır. Yalnız 2,4 GHz ağlar görülür; tarayıcıda giriş isteyen ağlar (otel, kafe) kullanılamaz. Bir ağı kaldırmak için adını silin. Şifreler saatte saklanır ve bu sayfaya geri gönderilmez.">Tap a network in the list or type its name; hidden networks are typed. Only 2.4 GHz networks are seen; those with
+  a sign-in page (hotels, cafés) cannot be used. To remove a network, clear its name. The passwords are kept on the watch and are never sent back to this page.</small>
+</fieldset>
+
+<fieldset>
   <legend data-tr="Gözlem donanımı">Observing equipment</legend>
   <small data-tr="Gözlem sayfasının mercek, gece fotoğrafı ve çanak hesapları bunları kullanır.">The Observing page's eyepiece, night photo and dish calculators use these.</small>
   <div class="row">
@@ -313,9 +332,9 @@
 
 <fieldset>
   <legend data-tr="Fabrika ayarları">Factory reset</legend>
-  <small data-tr="Ayarlar, yüzler, köşe göstergeleri, alarmlar, şehirler, gün sayaçları ve acil durum kartı silinir; saat yeniden başlar. Saat ve tarih, saatin hız düzeltmesi, olay kaydı ve Wi-Fi şifresi korunur.">The settings, faces, corner gauges, alarms, cities, day counters and the emergency card are
+  <small data-tr="Ayarlar, yüzler, köşe göstergeleri, alarmlar, şehirler, gün sayaçları ve acil durum kartı silinir, Wi-Fi ağları da; saat yeniden başlar. Saat ve tarih, saatin hız düzeltmesi, olay kaydı ve kurulum ağının şifresi korunur.">The settings, faces, corner gauges, alarms, cities, day counters, Wi-Fi networks and the emergency card are
   cleared and the watch restarts. The time and date, the clock's rate correction, the event log
-  and the Wi-Fi password stay.</small>
+  and the setup network's password stay.</small>
   <p><button type="button" id="factoryReset" data-tr="Fabrika ayarlarına sıfırla">Reset to factory settings</button></p>
 </fieldset>
 
@@ -391,6 +410,8 @@ function fillLists() {
   fill($('bootCounter'), [[1, t('Counts (+1)', 'Sayar (+1)')], [0, t('Goes back', 'Geri gider')]], keep('bootCounter'));
   fill($('powerSound'), [[1, on], [0, off]], keep('powerSound'));
   fill($('nightMode'), [[1, t('Auto', 'Oto')], [0, off]], keep('nightMode'));
+  fill($('internet'), [[0, off], [1, on]], keep('internet'));
+  fill($('syncHours'), [3, 6, 12, 24].map((h) => [h, t('every ' + h + ' hours', h + ' saatte bir')]), keep('syncHours'));
   fill($('raiseWake'), [[0, off], [1, t('Low', 'Düşük')], [2, t('Medium', 'Orta')], [3, t('High', 'Yüksek')]], keep('raiseWake'));
   fill($('isha'), [[17, t('17° (Turkey)', '17° (Türkiye)')], [16, '16°']], keep('isha'));
   // Optics::Sensors and Optics::shutterSeconds.
@@ -737,7 +758,7 @@ const faceCorners = [['Nothing', 'Boş'], ['Moon phase', 'Ay evresi'], ['Weekday
   ['Moon altitude', 'Ay yüksekliği', '25°', '25°'], ['Hour (HH)', 'Saat (SS)', '19', '19'],
   ['Minute (MM)', 'Dakika (DD)', '19', '19'], ['Second', 'Saniye', '42', '42'], null,
   ['Time icon', 'Zaman simgesi'], null, ['Time (HH:MM)', 'Saat (SS:DD)', '19:19', '19:19'],
-  ['Wi-Fi icon (lit while the setup portal runs)', 'Wi-Fi simgesi (kurulum portalı açıkken yanar)'],
+  ['Wi-Fi icon (setup and internet)', 'Wi-Fi simgesi (kurulum ve internet)'],
   ['Cycle icon (colours only while the cycle page is unlocked)', 'Döngü simgesi (renkler yalnız döngü sayfası açıkken)'],
   ['Tide wave icon (needs the tide interval)', 'Gelgit dalga simgesi (gelgit gecikmesi gerekir)']];
 // FaceConfig::TimeIcon: the alarm days and the hourglass of their own (AlarmDays, TimerGlass,
@@ -1575,6 +1596,104 @@ tabButtons.forEach((button, i) => button.addEventListener('click', () => { showT
 // A link may name the tab: /#faces.
 showTab(Math.max(0, ['#time', '#faces', '#settings', '#update'].indexOf(location.hash)));
 
+// The Wi-Fi networks of the internet updates (main/WifiNetworks.h): their own request before the
+// save. The watch says which have a password stored, never the password; an empty field keeps it.
+const MaxNetworks = 5;
+let networksLoaded = false;
+const networks = [];  // { name, password: typed here, stored: a password is on the watch }
+for (let i = 0; i < MaxNetworks; i++) networks.push({ name: '', password: '', stored: false });
+function drawNetworks() {
+  const box = $('networks');
+  box.textContent = '';
+  networks.forEach((network, i) => {
+    const row = document.createElement('div');
+    row.className = 'row network';
+    for (const key of ['name', 'password']) {
+      const cell = document.createElement('div');
+      const input = document.createElement('input');
+      const hint = key === 'name' ? t('Network', 'Ağ') : t('Password', 'Şifre');
+      input.autocomplete = 'off';
+      input.autocapitalize = 'none';
+      input.spellcheck = false;
+      input.value = network[key];
+      input.placeholder = hint;
+      input.setAttribute('aria-label', hint + ' ' + (i + 1));
+      cell.append(input);
+      row.append(cell);
+      input.addEventListener('input', () => {
+        network[key] = input.value;
+        // Another name is another network: the stored password does not belong to it.
+        if (key === 'name') { network.stored = false; row.lastChild.firstChild.placeholder = t('Password', 'Şifre'); }
+      });
+    }
+    if (network.stored) row.lastChild.firstChild.placeholder = t('(stored)', '(kayıtlı)');
+    box.append(row);
+  });
+}
+fetch('/api/wifi').then((r) => r.json()).then((list) => {
+  list.forEach(([name, stored], i) => { networks[i] = { name, password: '', stored: stored === 1 }; });
+  networksLoaded = true;
+  drawNetworks();
+}).catch(() => {});
+// The networks in reach, from the watch: a tap writes the name into its row, or the first empty one.
+$('scan').addEventListener('click', async () => {
+  const say = (en, tr) => { $('scanStatus').textContent = t(en, tr); };
+  $('scan').disabled = true;
+  $('found').textContent = '';
+  say('Searching…', 'Aranıyor…');
+  try {
+    const response = await fetch('/api/scan', { cache: 'no-store' });
+    if (!response.ok) throw new Error();
+    // Several access points may share a name: the strongest stays.
+    const found = (await response.json()).sort((a, b) => b[1] - a[1]).filter((n, i, all) => all.findIndex((m) => m[0] === n[0]) === i);
+    if (found.length === 0) say('None found.', 'Ağ bulunamadı.'); else say('Tap yours:', 'Ağınıza dokunun:');
+    for (const [name, , open] of found) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = name + (open ? t(' (open)', ' (şifresiz)') : '');
+      button.addEventListener('click', () => {
+        let row = networks.findIndex((n) => n.name.toLowerCase() === name.toLowerCase());
+        if (row < 0) row = networks.findIndex((n) => n.name === '');
+        if (row < 0) { say('All five rows are in use: clear one.', 'Beş satır da dolu: birini silin.'); return; }
+        networks[row].name = name;
+        drawNetworks();
+        $('found').textContent = '';
+        $('scanStatus').textContent = '';
+        $('networks').children[row].lastChild.firstChild.focus();
+      });
+      $('found').append(button);
+    }
+  } catch (e) {
+    say('The search failed; try again or type the name.', 'Arama başarısız; yeniden deneyin ya da adı yazın.');
+  }
+  $('scan').disabled = false;
+});
+// What is wrong with the list, in words; '' when nothing is.
+function networksProblem() {
+  const bytes = (text) => new TextEncoder().encode(text).length;
+  for (const { name, password } of networks) {
+    const length = bytes(password);
+    if (name === '' && length > 0) return t('A Wi-Fi password without a network name.', 'Ağ adı olmayan bir Wi-Fi şifresi var.');
+    if (bytes(name) > 32) return t('The network name is too long: ', 'Ağ adı çok uzun: ') + name;
+    if (length > 0 && length < 8) return t('The password needs at least 8 characters: ', 'Şifre en az 8 karakter olmalı: ') + name;
+    if (length > 64) return t('The password is too long: ', 'Şifre çok uzun: ') + name;
+    if (name !== '' && networks.filter((n) => n.name.toLowerCase() === name.toLowerCase()).length > 1) return t('The network is there twice: ', 'Ağ iki kez yazılmış: ') + name;
+  }
+  if ($('internet').value === '1' && networksLoaded && networks.every((n) => n.name === '')) {
+    return t('Internet is on without a Wi-Fi network: add one or switch it off.', 'İnternet açık ama Wi-Fi ağı yok: bir ağ ekleyin ya da kapatın.');
+  }
+  return '';
+}
+async function saveNetworks() {
+  // Not read from the watch: sending empty rows would clear its networks.
+  if (!networksLoaded) return;
+  const fields = new URLSearchParams();
+  networks.forEach(({ name, password }, i) => {
+    if (name !== '') { fields.set('n' + i, name); fields.set('p' + i, password); }
+  });
+  await fetch('/api/wifi', { method: 'POST', body: fields });
+}
+
 function setLanguage(language) {
   L = language === 1 ? 1 : 0;
   $('language').value = String(L);
@@ -1585,6 +1704,7 @@ function setLanguage(language) {
   drawFaces();
   drawGauges();
   drawAlarms();
+  drawNetworks();
   showZone();
 }
 $('language').addEventListener('change', () => setLanguage(Number($('language').value)));
@@ -1596,7 +1716,7 @@ setInterval(() => { $('now').textContent = t('This device: ', 'Bu cihaz: ') + ne
 fetch('/api/state').then((r) => r.json()).then((s) => {
   if (s.language !== undefined) setLanguage(s.language);
   $('version').textContent = s.version || '?';
-  for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset']) if (s[id] !== undefined) $(id).value = String(s[id]);
+  for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset', 'internet', 'syncHours']) if (s[id] !== undefined) $(id).value = String(s[id]);
   setEquipment(s);
   setOrders(s);
   if (s.faceItems) faceLimits = s.faceItems;
@@ -1697,11 +1817,14 @@ function equipmentFields(fields) {
 }
 
 $('save').addEventListener('click', async () => {
+  const problem = networksProblem();
+  if (problem !== '') { $('status').textContent = problem; return; }
   $('status').textContent = t('Saving…', 'Kaydediliyor…');
   try {
     await saveCard();
+    await saveNetworks();
     const fields = new URLSearchParams();
-    for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'offset', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'language', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset']) fields.set(id, $(id).value);
+    for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'offset', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'language', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset', 'internet', 'syncHours']) fields.set(id, $(id).value);
     equipmentFields(fields);
     // The own zone's clock changes, unless the offset was set by hand.
     const home = zoneValid(homeZone) ? zoneInfo(homeZone) : null;

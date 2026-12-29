@@ -109,6 +109,16 @@ public:
         NewPassword,
         TimeLeft,  // "%s  %d:%02d left"
         NotStarted,
+        InternetRow,
+        UpdateNow,
+        Updating,
+        UpdatedAt,  // "%d %s %02d:%02d"
+        NotUpdated,
+        UpdateNoNetwork,
+        UpdateWrongPassword,
+        UpdateNotJoined,
+        UpdateNoAnswer,
+        UpdateFailed,
         // What the portal set.
         SetupTitle,
         Place,

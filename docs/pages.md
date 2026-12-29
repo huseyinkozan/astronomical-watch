@@ -66,7 +66,8 @@ system on a logarithmic scale, the sky seen from the south, the day's rise and s
 `main/PlanetPages.*`, the day's rise and set computed in the main task on the page's request, 0.4 s; design:
 `docs/superpowers/specs/2026-11-19-planets-design.md`) and settings (settings, raise test, what the portal
 set, setup portal, its QR code, factory reset, battery, about, the last two shown before the reset; the setup
-part always shown; the reset, tapped twice within 3 s or confirmed on the portal's update tab, erases every
+part always shown, with the internet updates' switch, last outcome and "Update now" in place of the network and password
+while the portal is off and a Wi-Fi network is stored, "New password" while they are switched off; the reset, tapped twice within 3 s or confirmed on the portal's update tab, erases every
 NVS store but the event log, the portal's password and the RTC's rate correction, then restarts:
 `factoryReset` in `main.cpp`, `Settings::factoryReset`),
 tools, observing and the cycle page (their own files), and the calendar page (below).

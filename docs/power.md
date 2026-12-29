@@ -5,8 +5,9 @@ measured. The measurements themselves are in `docs/hardware.md`.
 
 ## Rules and modes
 
-- Bluetooth stays disabled. GPS is not used. Wi-Fi runs only for the setup portal: started by the user on the
-  watch, on battery or USB power, for a limited time (a soft AP draws roughly 100–150 mA, so a 5 min setup
+- Bluetooth stays disabled. GPS is not used. Wi-Fi runs only for the internet updates (`docs/internet.md`; off by
+  default, a few seconds every 3 to 24 hours, not below 20 % battery; an estimate, not measured: about 0.15 mAh for 5 s at
+  100 mA) and for the setup portal: started by the user on the watch, on battery or USB power, for a limited time (a soft AP draws roughly 100–150 mA, so a 5 min setup
   costs about 6–8 % of the cell, which is labelled 400 mAh but behaves like about 150 mAh (docs/hardware.md,
   run R); an estimate).
 - The watch has three modes, and a variant of off while an alarm is pending:

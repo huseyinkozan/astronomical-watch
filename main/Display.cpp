@@ -902,6 +902,11 @@ void Display::freeApp()
         m_portalValue = nullptr;
         m_portalSwitch = nullptr;
         m_passwordRow = nullptr;
+        m_passwordRowLabel = nullptr;
+        m_internetRow = nullptr;
+        m_internetSwitch = nullptr;
+        m_joinCaptions[0] = nullptr;
+        m_joinCaptions[1] = nullptr;
         m_networkLabel = nullptr;
         m_passwordLabel = nullptr;
         m_setupInfo = nullptr;
@@ -1183,7 +1188,9 @@ static lv_obj_t *createInfoLabel( lv_obj_t *parent, const lv_font_t *font, lv_co
 
 // The portal switch at the top, then what a phone needs to join (grey captions, white values),
 // and a button for a new password at the bottom: centred text with an icon, unlike the
-// name-and-value rows, so that it does not look like an input field.
+// name-and-value rows, so that it does not look like an input field. While the portal is off and
+// a network is stored, the internet updates take the place of the network and password: their
+// switch, how the last one ended, and the button starts one (applySetup).
 void Display::buildSetupPage( lv_obj_t *page )
 {
     lv_obj_set_flex_flow( page, LV_FLEX_FLOW_COLUMN );
@@ -1197,6 +1204,12 @@ void Display::buildSetupPage( lv_obj_t *page )
     m_portalSwitch = Selection::createSwitch( m_portalRow, false );
     lv_obj_align( m_portalSwitch, LV_ALIGN_RIGHT_MID, 0, 0 );
 
+    lv_obj_t *internetValue = createRow( page, Language::text( Language::InternetRow ), onSetupClicked );
+    m_internetRow = lv_obj_get_parent( internetValue );
+    lv_obj_set_hidden( internetValue, true );
+    m_internetSwitch = Selection::createSwitch( m_internetRow, false );
+    lv_obj_align( m_internetSwitch, LV_ALIGN_RIGHT_MID, 0, 0 );
+
     lv_obj_t *info = lv_obj_create( page );
     lv_obj_set_size( info, lv_pct( 100 ), LV_SIZE_CONTENT );
     lv_obj_set_style_bg_opa( info, LV_OPA_TRANSP, 0 );
@@ -1208,17 +1221,19 @@ void Display::buildSetupPage( lv_obj_t *page )
     lv_obj_set_flex_flow( info, LV_FLEX_FLOW_COLUMN );
     lv_obj_set_flex_align( info, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER );
     const lv_color_t grey = lv_color_hex( 0xA0A0A0 );
-    createInfoLabel( info, &jetbrains_mono_26, grey, Language::text( Language::Network ) );
+    m_joinCaptions[0] = createInfoLabel( info, &jetbrains_mono_26, grey, Language::text( Language::Network ) );
     m_networkLabel = createInfoLabel( info, &jetbrains_mono_26, lv_color_white(), "" );
     // A gap separates the network from the password.
-    lv_obj_set_style_margin_top( createInfoLabel( info, &jetbrains_mono_26, grey, Language::text( Language::Password ) ), 12, 0 );
+    m_joinCaptions[1] = createInfoLabel( info, &jetbrains_mono_26, grey, Language::text( Language::Password ) );
+    lv_obj_set_style_margin_top( m_joinCaptions[1], 12, 0 );
     m_passwordLabel = createInfoLabel( info, &jetbrains_mono_48, lv_color_white(), "" );
     m_setupInfo = createInfoLabel( info, &jetbrains_mono_26, grey, "" );
+    lv_obj_set_style_text_align( m_setupInfo, LV_TEXT_ALIGN_CENTER, 0 );
 
     lv_obj_t *buttonLabel = createRow( page, "", onSetupClicked );
     m_passwordRow = lv_obj_get_parent( buttonLabel );
     lv_obj_align( buttonLabel, LV_ALIGN_CENTER, 0, 0 );
-    lv_label_set_text( buttonLabel, Language::text( Language::NewPassword ) );
+    m_passwordRowLabel = buttonLabel;
 }
 
 void Display::onSetupClicked( lv_event_t *event )
@@ -1229,8 +1244,13 @@ void Display::onSetupClicked( lv_event_t *event )
         display->m_requests |= TogglePortal;
         ESP_LOGI( TAG, "Setup portal tapped" );
     } else if ( row == display->m_passwordRow ) {
-        display->m_requests |= NewPassword;
-        ESP_LOGI( TAG, "New password tapped" );
+        const Setup &setup = display->m_setup;
+        const bool update = !setup.running && setup.networkKnown && setup.internetOn;
+        display->m_requests |= update ? UpdateNow : NewPassword;
+        ESP_LOGI( TAG, "%s tapped", update ? "Update now" : "New password" );
+    } else if ( row == display->m_internetRow ) {
+        display->m_requests |= ToggleInternet;
+        ESP_LOGI( TAG, "Internet tapped" );
     }
 }
 
@@ -1342,6 +1362,11 @@ int Display::takeRequests()
     return m_requests.exchange( 0 );
 }
 
+void Display::darken()
+{
+    setBrightness( 0 );
+}
+
 void Display::showSetup( const Setup &setup )
 {
     if ( !m_started || !bsp_display_lock( s_lockTimeoutMs ) ) {
@@ -1376,9 +1401,21 @@ void Display::applySetup()
     }
     lv_obj_set_hidden( m_joinCode, !setup.running );
     lv_obj_set_hidden( m_joinHint, setup.running );
-    // A new password only while the access point is off; the button dims meanwhile.
-    lv_obj_set_style_opa( m_passwordRow, setup.running ? LV_OPA_40 : LV_OPA_COVER, 0 );
-    if ( setup.running ) {
+    const bool internet = !setup.running && setup.networkKnown;
+    lv_obj_set_hidden( m_internetRow, !internet );
+    Selection::setSwitch( m_internetSwitch, setup.internetOn );
+    lv_obj_set_hidden( m_joinCaptions[0], internet );
+    lv_obj_set_hidden( m_joinCaptions[1], internet );
+    lv_obj_set_hidden( m_networkLabel, internet );
+    lv_obj_set_hidden( m_passwordLabel, internet );
+    const bool update = internet && setup.internetOn;
+    lv_label_set_text( m_passwordRowLabel, Language::text( update ? Language::UpdateNow : Language::NewPassword ) );
+    // A new password only while the access point is off; the button dims meanwhile, and while an
+    // update runs.
+    lv_obj_set_style_opa( m_passwordRow, setup.running || ( update && setup.updating ) ? LV_OPA_40 : LV_OPA_COVER, 0 );
+    if ( internet ) {
+        lv_label_set_text( m_setupInfo, setup.updateText );
+    } else if ( setup.running ) {
         lv_label_set_text_fmt( m_setupInfo, Language::text( Language::TimeLeft ), setup.address, setup.secondsLeft / 60,
                                setup.secondsLeft % 60 );
     } else {
@@ -1449,7 +1486,8 @@ void Display::showSky( const Sky::Day &day, const Sky::Now &now, const Astronomy
     inputs.moonAltitude = now.moon.altitude;
     inputs.altitudesValid = located;
     inputs.alarms = m_alarmIcons;
-    inputs.wifiOn = m_setup.running;
+    inputs.wifiOn = m_setup.running || m_setup.updating;
+    inputs.internetSet = m_setup.networkKnown && m_setup.internetOn;
     inputs.cycleColour = m_cycleLog != nullptr && ( m_cycleLog->pinHash == 0 || m_cycle.unlocked() );
     m_face.update( inputs );
     bsp_display_unlock();

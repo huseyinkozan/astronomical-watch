@@ -85,6 +85,10 @@ public:
         HijriSunset,     // 1: the Hijri day begins at sunset, 0: at midnight (FaceTable::hijri)
         CalendarOrder,   // the calendar page's parts (PartOrder)
         CalendarHidden,
+        InternetOn,      // 1: the internet updates (Internet), 0: Wi-Fi for the setup portal only
+        SyncInterval,    // hours between two updates
+        SyncMinute,      // the last good update's minute since 1970 UTC, 0: never; set by the watch
+        SyncTriedMinute, // the last failed one's
         ItemCount
     };
 

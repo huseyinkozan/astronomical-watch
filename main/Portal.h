@@ -100,6 +100,9 @@ private:
     static esp_err_t onToolsHelp( httpd_req_t *request );
     static esp_err_t onCard( httpd_req_t *request );
     static esp_err_t onCardSave( httpd_req_t *request );
+    static esp_err_t onWifi( httpd_req_t *request );
+    static esp_err_t onScan( httpd_req_t *request );
+    static esp_err_t onWifiSave( httpd_req_t *request );
     static esp_err_t onUpdatePage( httpd_req_t *request );
     static esp_err_t onState( httpd_req_t *request );
     static esp_err_t onPing( httpd_req_t *request );

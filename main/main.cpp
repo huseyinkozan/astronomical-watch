@@ -33,7 +33,10 @@
 #include "Peripherals.h"
 #include "RaiseWake.h"
 #if CONFIG_WATCH_SETUP_PORTAL
+#include "Internet.h"
 #include "Portal.h"
+#include "SyncRules.h"
+#include "WifiNetworks.h"
 #endif
 #include "Rtc.h"
 #include "Settings.h"
@@ -157,6 +160,17 @@ RTC_DATA_ATTR static int s_lookBrightness;  // copied when active mode ends
 static bool s_timerRunning = false;
 #if CONFIG_WATCH_SETUP_PORTAL
 static Portal s_portal;
+static Internet s_internet;
+// The internet updates (SyncRules): copied from the settings when active mode starts and when they
+// change, so that the minute wakes read NVS only when an update is due.
+RTC_DATA_ATTR static SyncRules::State s_sync;
+RTC_DATA_ATTR static uint8_t s_syncResult;    // Internet::Result of the last one, 0: none since power-on
+RTC_DATA_ATTR static bool s_syncKeyPressed;   // PWR pressed during one: the next wake is a PWR wake
+static bool s_networkKnown = false;
+static bool s_syncByHand = false;
+static bool s_portalWanted = false;  // the portal's row tapped while an update ran: it starts after it
+// Not below this without USB power: the radio takes more current than anything else but the speaker.
+static const int s_syncMinPercent = 20;
 #endif
 
 // A restart from active mode (a new language, an update, the factory reset): the display stops
@@ -479,6 +493,11 @@ static bool pollHostCommands()
                 s_facePages.pages[style].items[slot] = static_cast<uint8_t>( item );
             }
             s_display.setFaceSlot( style, slot, item );
+            continue;
+        }
+        // "u": an internet update now, as the setup part's row.
+        if ( s_hostLine[0] == 'u' && s_hostLine[1] == '\0' ) {
+            s_hostRequests |= Display::UpdateNow;
             continue;
         }
         if ( s_hostLine[0] == 'N' && s_hostLine[1] == '\0' ) {
@@ -1113,6 +1132,33 @@ static void updateDisplay()
 }
 
 #if CONFIG_WATCH_SETUP_PORTAL
+// The internet updates in words, for the setup part: why the last one failed, and under it when the
+// last good one was.
+static void updateText( char *text, int size, bool on, bool updating )
+{
+    static const Language::Text s_failures[] = { Language::UpdateNoNetwork, Language::UpdateWrongPassword,
+                                                 Language::UpdateNotJoined, Language::UpdateNoAnswer, Language::UpdateFailed };
+    text[0] = '\0';
+    if ( !on || updating ) {
+        snprintf( text, size, "%s", on ? Language::text( Language::Updating ) : "" );
+        return;
+    }
+    int length = 0;
+    if ( s_syncResult >= Internet::NoNetwork && s_syncResult <= Internet::Failed ) {
+        length = snprintf( text, size, "%s\n", Language::text( s_failures[s_syncResult - Internet::NoNetwork] ) );
+    }
+    const int minute = s_settings.value( Settings::SyncMinute );
+    if ( minute == 0 ) {
+        snprintf( text + length, size - length, "%s", Language::text( Language::NotUpdated ) );
+        return;
+    }
+    const time_t when = static_cast<time_t>( minute ) * 60 + homeZone().offset * 60;
+    tm fields = {};
+    gmtime_r( &when, &fields );
+    snprintf( text + length, size - length, Language::text( Language::UpdatedAt ), fields.tm_mday,
+              Language::shortMonth( fields.tm_mon + 1 ), fields.tm_hour, fields.tm_min );
+}
+
 static void showSetup()
 {
     Display::Setup setup = {};
@@ -1121,6 +1167,10 @@ static void showSetup()
     setup.password = s_portal.password();
     setup.address = s_portal.address();
     setup.secondsLeft = CONFIG_WATCH_SETUP_PORTAL_TIMEOUT_S - s_portal.idleSeconds();
+    setup.networkKnown = s_networkKnown;
+    setup.internetOn = s_settings.value( Settings::InternetOn ) != 0;
+    setup.updating = s_internet.isRunning();
+    updateText( setup.updateText, sizeof( setup.updateText ), setup.internetOn, setup.updating );
     s_display.showSetup( setup );
 }
 
@@ -1177,18 +1227,12 @@ static void showSetupInfo()
     s_display.showSetupInfo( values );
 }
 
-// The clock's rate from its error since the portal last set it: the Offset register is corrected
-// by whole steps of 4.34 ppm (docs/hardware.md, PCF85063A).
-static void correctRtcRate( const Portal::Received &received )
+// The clock's rate from its error since it was last set from the portal or the internet: the Offset
+// register is corrected by whole steps of 4.34 ppm (docs/hardware.md, PCF85063A).
+static void correctRtcRate( int64_t errorMs, int64_t elapsedS )
 {
-    const int lastSetMinute = s_settings.value( Settings::RtcSetMinute );
-    int64_t errorMs = 0;
-    if ( lastSetMinute == 0 || s_rtc.measureErrorMs( received.unixMs, received.atTimerUs, errorMs ) != ESP_OK ) {
-        return;
-    }
-    const int64_t elapsedS = received.unixMs / 1000 - static_cast<int64_t>( lastSetMinute ) * 60;
     // Two days at least: the browser's time is good to about 0.1 s, under 1 ppm over two days.
-    if ( elapsedS < 2 * 86400 ) {
+    if ( elapsedS < SyncRules::RateSeconds ) {
         return;
     }
     const double ppm = errorMs * 1000.0 / elapsedS;
@@ -1203,6 +1247,116 @@ static void correctRtcRate( const Portal::Received &received )
     s_rtc.applyCalibration( s_settings.value( Settings::RtcOffset ) );
     ESP_LOGI( TAG, "RTC error %lld ms over %lld s (%.1f ppm): offset %d steps", errorMs, elapsedS, ppm,
               s_settings.value( Settings::RtcOffset ) );
+}
+
+// Sets the clock to a true time from the portal or the internet, and corrects its rate.
+// `onlyIfWrong`: the time stays while SyncRules::setsClock finds nothing to set. True when the time
+// moved by half a second or more.
+static bool setClock( int64_t unixMs, int64_t atTimerUs, bool onlyIfWrong )
+{
+    const int lastSetMinute = s_settings.value( Settings::RtcSetMinute );
+    const int64_t elapsedS = unixMs / 1000 - static_cast<int64_t>( lastSetMinute ) * 60;
+    int64_t errorMs = 0;
+    const bool measured = rtcUnixTime() != 0 && s_rtc.measureErrorMs( unixMs, atTimerUs, errorMs ) == ESP_OK;
+    if ( measured && onlyIfWrong && !SyncRules::setsClock( errorMs, elapsedS ) ) {
+        return false;
+    }
+    if ( measured && lastSetMinute != 0 ) {
+        correctRtcRate( errorMs, elapsedS );
+    }
+    s_settings.setValue( Settings::RtcSetMinute, static_cast<int>( unixMs / 60000 ) );
+    s_settings.save();
+    const esp_err_t err = s_rtc.setFromUnixMs( unixMs, atTimerUs );
+    ESP_LOGI( TAG, "RTC set, it was %lld ms wrong: %s", static_cast<long long>( errorMs ), esp_err_to_name( err ) );
+    return !measured || errorMs <= -500 || errorMs >= 500;
+}
+
+// What the minute wakes need of the updates' settings.
+static void refreshSync()
+{
+    WifiNetworks networks;
+    networks.load();
+    s_networkKnown = networks.count > 0;
+    s_sync.on = s_networkKnown && s_settings.value( Settings::InternetOn ) != 0;
+    s_sync.intervalMinutes = s_settings.value( Settings::SyncInterval ) * 60;
+    if ( s_sync.okAt == 0 && s_sync.triedAt == 0 ) {
+        // After a power-on: what NVS keeps.
+        s_sync.okAt = s_settings.value( Settings::SyncMinute ) * 60LL;
+        s_sync.triedAt = s_settings.value( Settings::SyncTriedMinute ) * 60LL;
+        s_sync.failures = s_sync.triedAt > s_sync.okAt ? 1 : 0;
+    }
+}
+
+static void startSync( bool byHand )
+{
+    if ( !s_internet.isRunning() && !s_portal.isRunning() ) {
+        s_syncByHand = byHand;
+        const esp_err_t err = s_internet.start( s_worldClock.homeZoneName() );
+        ESP_LOGI( TAG, "Internet update %s: %s", byHand ? "by hand" : "due", esp_err_to_name( err ) );
+    }
+}
+
+// Applies an update's outcome and writes it to the event log; true when the time or the UTC offset
+// changed. Needs the settings loaded.
+static bool applySync( const Internet::Outcome &outcome )
+{
+    bool changed = false;
+    if ( outcome.timeValid ) {
+        changed = setClock( outcome.unixMs, outcome.atTimerUs, true );
+    }
+    const int64_t now = rtcUnixTime();
+    if ( outcome.offsetValid && now != 0 && SyncRules::changesOffset( homeZone(), now, outcome.offsetMinutes ) ) {
+        ESP_LOGI( TAG, "UTC offset from the internet: %d min", outcome.offsetMinutes );
+        s_settings.setValue( Settings::UtcOffset, outcome.offsetMinutes );
+        changed = true;
+    }
+    const bool good = outcome.result == Internet::Ok;
+    SyncRules::tried( s_sync, now, good );
+    s_syncResult = outcome.result;
+    s_settings.setValue( good ? Settings::SyncMinute : Settings::SyncTriedMinute, static_cast<int>( now / 60 ) );
+    s_settings.save();
+    EventLog::Entry entry = {};
+    entry.type = EventLog::Internet;
+    entry.code = outcome.result;
+    entry.duration = static_cast<uint16_t>( outcome.totalMs < 65535 ? outcome.totalMs : 65535 );
+    entry.wakes = static_cast<uint16_t>( outcome.joinedMs < 65535 ? outcome.joinedMs : 65535 );
+    entry.touches = s_syncByHand ? 2 : 1;
+    logEvent( entry, s_pmuReady );
+    return changed;
+}
+
+static void restartOnKey();
+
+// An update while the display is off, if one is due: waits for its end. A press of PWR ends it and
+// restarts into active mode. True when the time or the UTC offset changed. `percent` -1: unknown.
+static bool syncIfDue( int percent, bool usb, bool settingsLoaded )
+{
+    // `on` first: it saves the minute wakes a read of the RTC. One still ending is not started again.
+    if ( !s_sync.on || s_internet.isRunning() || ( !usb && percent < s_syncMinPercent ) ||
+         !SyncRules::due( s_sync, rtcUnixTime() ) ) {
+        return false;
+    }
+    if ( !settingsLoaded ) {
+        s_settings.load();
+        s_worldClock.load();
+    }
+    startSync( false );
+    int pressedMs = 0;
+    // The update ends by itself well before this.
+    for ( int elapsedMs = 0; s_internet.isRunning() && elapsedMs < 50000; elapsedMs += 20 ) {
+        pressedMs = gpio_get_level( s_powerKeyGpio ) == 1 ? pressedMs + 20 : 0;
+        if ( pressedMs >= 40 ) {
+            s_internet.abandon();
+            restartOnKey();
+        }
+        vTaskDelay( pdMS_TO_TICKS( 20 ) );
+    }
+    s_internet.abandon();
+    Internet::Outcome outcome = {};
+    if ( !s_internet.take( outcome ) ) {
+        outcome.result = Internet::Failed;
+    }
+    return applySync( outcome );
 }
 
 // Set by applyPortalData when the page changed the language: the watch restarts once the portal
@@ -1275,12 +1429,9 @@ static void applyPortalData( const Portal::Received &received )
     }
     showSetupInfo();
     if ( received.timeValid ) {
-        correctRtcRate( received );
-        s_settings.setValue( Settings::RtcSetMinute, static_cast<int>( received.unixMs / 60000 ) );
-        s_settings.save();
-        const esp_err_t err = s_rtc.setFromUnixMs( received.unixMs, received.atTimerUs );
-        ESP_LOGI( TAG, "RTC set from the setup page: %s", esp_err_to_name( err ) );
+        setClock( received.unixMs, received.atTimerUs, false );
     }
+    refreshSync();
 }
 
 // The settings page's or the portal's factory reset: every saved choice goes but the clock's
@@ -1290,9 +1441,9 @@ static void applyPortalData( const Portal::Received &received )
 {
     ESP_LOGW( TAG, "Factory reset" );
     // The namespaces of FaceStore, AlarmStore, DayCounters, EmergencyCard, Timers, WorldClock and
-    // CycleStore.
-    static const char *const s_stores[7] = { "faces", "alarms", "days", "card", "timers", "world", "cycle" };
-    for ( int i = 0; i < 7; ++i ) {
+    // CycleStore and WifiNetworks.
+    static const char *const s_stores[8] = { "faces", "alarms", "days", "card", "timers", "world", "cycle", "wifi" };
+    for ( int i = 0; i < 8; ++i ) {
         nvs_handle_t handle = 0;
         if ( nvs_open( s_stores[i], NVS_READWRITE, &handle ) == ESP_OK ) {
             nvs_erase_all( handle );
@@ -1341,9 +1492,37 @@ static bool servicePortal( bool everySecond )
         if ( s_portal.isRunning() ) {
             s_portal.stop();
         } else {
-            s_portal.start( s_settings, s_worldClock, s_dayCounters, s_facePages, s_alarms, s_card );
-            s_portalUsed = true;
+            s_portalWanted = true;
+            s_internet.cancel();
         }
+    }
+    if ( s_portalWanted && !s_internet.isRunning() ) {
+        s_portalWanted = false;
+        s_portal.start( s_settings, s_worldClock, s_dayCounters, s_facePages, s_alarms, s_card );
+        s_portalUsed = true;
+    }
+    if ( requests & Display::ToggleInternet ) {
+        s_settings.next( Settings::InternetOn );
+        s_settings.save();
+        refreshSync();
+        if ( !s_sync.on ) {
+            s_internet.cancel();
+        } else if ( SyncRules::due( s_sync, s_rtcNow ) ) {
+            startSync( false );
+        }
+    }
+    if ( requests & Display::UpdateNow ) {
+        startSync( true );
+    }
+    // By itself only while USB keeps active mode on; otherwise after it (syncIfDue).
+    if ( everySecond && s_usbPower && s_settings.value( Settings::UsbStayOn ) != 0 && SyncRules::due( s_sync, s_rtcNow ) ) {
+        startSync( false );
+    }
+    Internet::Outcome outcome = {};
+    if ( s_internet.take( outcome ) && applySync( outcome ) ) {
+        s_faceTableStale = true;
+        s_alarmsChanged = true;  // planned again
+        showSetupInfo();
     }
     if ( requests & Display::NewPassword ) {
         s_portal.newPassword();
@@ -1366,6 +1545,10 @@ static bool servicePortal( bool everySecond )
             // Let the browser receive its answer before the access point goes.
             vTaskDelay( pdMS_TO_TICKS( 500 ) );
             s_portal.stop();
+            // The first update at once, so that a wrong password is seen now.
+            if ( !s_languageChanged && SyncRules::due( s_sync, rtcUnixTime() ) ) {
+                startSync( false );
+            }
         }
         if ( s_languageChanged ) {
             ESP_LOGI( TAG, "Language changed: restart" );
@@ -1387,7 +1570,7 @@ static bool servicePortal( bool everySecond )
     if ( requests != 0 || everySecond ) {
         showSetup();
     }
-    return s_portal.isRunning();
+    return s_portal.isRunning() || s_internet.isRunning();
 }
 #endif
 
@@ -2051,6 +2234,20 @@ static void pendingTick( i2c_master_bus_handle_t bus, bool pmuReady )
     s_deepSleep.enter( static_cast<uint64_t>( seconds ) * 1000000 );
 }
 
+#if CONFIG_WATCH_SETUP_PORTAL
+// PWR pressed while the watch worked with the display off: a restart into active mode through the
+// shortest deep sleep, which app_main takes for a PWR wake. It ends the radio with everything it
+// holds, and active mode starts as always. The sleep waits for the key's release.
+static void restartOnKey()
+{
+    ESP_LOGI( TAG, "PWR press during an internet update: active mode" );
+    s_syncKeyPressed = true;
+    Panel::holdPins();
+    s_peripherals.holdSleepLines();
+    s_deepSleep.enter( 1000 );
+}
+#endif
+
 // Always-on: sleeps until the next tick or the end of a look, or until Raise's INT1 wake. Motion
 // does not wake while the face shows for a look.
 [[noreturn]] static void sleepAlwaysOn()
@@ -2126,12 +2323,14 @@ static void alwaysOnTick( i2c_master_bus_handle_t bus, bool pmuReady, bool motio
     // For the battery gauge; at the power-off limit (and not charging) the watch switches off.
     int batteryPercent = -1;
     bool charging = false;
+    [[maybe_unused]] bool usb = false;
     if ( pmuReady ) {
         uint16_t millivolts = 0;
         uint8_t percent = 0;
         bool vbusGood = false;
         if ( s_pmu.readBattery( millivolts, percent, vbusGood ) == ESP_OK ) {
             batteryPercent = percent;
+            usb = vbusGood;
             if ( !vbusGood && batteryEmpty( millivolts, percent ) ) {
                 // Below 10 % the face goes; with an alarm pending the watch sleeps on to the floor.
                 if ( alarmPending() && !BatteryLimit::atFloor( millivolts, percent ) ) {
@@ -2198,6 +2397,17 @@ static void alwaysOnTick( i2c_master_bus_handle_t bus, bool pmuReady, bool motio
         logEvent( entry, pmuReady );
     }
     s_nextTickUs = systemUs() + static_cast<int64_t>( sleepUs );
+#if CONFIG_WATCH_SETUP_PORTAL
+    // The face is drawn: the rest of its minute is free, unless an alarm needs it. A look goes first.
+    const bool alarmSoon = due != 0 && sleepUs < 60 * 1000000ULL;
+    if ( s_lookEndUs == 0 && !alarmSoon && syncIfDue( batteryPercent, usb, false ) ) {
+        s_alwaysOnZone = homeZone();
+        s_rtcNow = rtcUnixTime();
+        AlarmStore::load( s_alarms );
+        planAlarms( true );
+        s_nextTickUs = 0;  // the face again, in the new time
+    }
+#endif
     sleepAlwaysOn();
 }
 
@@ -2208,6 +2418,16 @@ static void alwaysOnTick( i2c_master_bus_handle_t bus, bool pmuReady, bool motio
     const int raise = s_settings.value( Settings::RaiseWake );
     const bool faceOff = s_settings.value( Settings::AlwaysOnFace ) == 0;
     if ( !s_displayOn || ( faceOff && raise == 0 ) || s_hostNoFace ) {
+#if CONFIG_WATCH_SETUP_PORTAL
+        // Off, the watch never wakes by itself: a due update goes before it, the screen dark.
+        if ( s_sync.on ) {
+            s_display.darken();
+            if ( syncIfDue( s_batteryPercent, s_usbPower, true ) ) {
+                s_rtcNow = rtcUnixTime();
+                planAlarms( true );
+            }
+        }
+#endif
         if ( alarmPending() ) {
             enterPendingSleep( bus );
         }
@@ -2623,7 +2843,13 @@ extern "C" void app_main( void )
     // Before onBoot, which waits for the USB host.
     isolateUsbPads( false );
 #endif
-    [[maybe_unused]] const DeepSleep::Event wake = s_deepSleep.onBoot();
+    [[maybe_unused]] DeepSleep::Event wake = s_deepSleep.onBoot();
+#if CONFIG_WATCH_SETUP_PORTAL
+    if ( s_syncKeyPressed ) {
+        s_syncKeyPressed = false;
+        wake = DeepSleep::Event::WakePowerKey;
+    }
+#endif
 #if CONFIG_WATCH_DEV_LOGGING
     if ( wake != DeepSleep::Event::WakeTimer && wake != DeepSleep::Event::WakeMotion ) {
         logPadLevels();
@@ -2836,6 +3062,7 @@ extern "C" void app_main( void )
         AlarmStore::load( s_alarms );
         s_display.setCounters( s_dayCounters );
         showSetupInfo();
+        refreshSync();
 #endif
         s_touchModeStart = s_peripherals.touchPowerMode( bus );
         // After a wake from always-on the BSP's reset does not always wake the touch controller
@@ -2888,6 +3115,7 @@ extern "C" void app_main( void )
                    ( s_powerKeyPullUpSwitched ? EventLog::PowerKeyPullUp : 0 );
 #if CONFIG_WATCH_SETUP_PORTAL
     s_portal.stop();
+    s_internet.abandon();
 #endif
     if ( endCode == s_endPowerHold ) {
         // The last picture needs a moment to be drawn; stopping the display would end the sound.

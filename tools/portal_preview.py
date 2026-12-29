@@ -31,7 +31,7 @@ STATE = {
     'bootCounter': 1,
     'scopeFocal': 1000, 'scopeAperture': 125, 'ep1Focal': 250, 'ep1Field': 52, 'ep2Focal': 100, 'ep2Field': 52,
     'ep3Focal': 0, 'ep3Field': 52, 'ep4Focal': 0, 'ep4Field': 52, 'camFocal': 24, 'camFNumber': 28, 'camSensor': 1,
-    'baseShutter': 7, 'ndStops': 10, 'trailMinutes': 60, 'trailInterval': 30, 'satLon': 420, 'tideInterval': -1, 'raiseWake': 0, 'powerSound': 1, 'hijriSunset': 1, 'calendarOrder': 0, 'calendarHidden': 0,
+    'baseShutter': 7, 'ndStops': 10, 'trailMinutes': 60, 'trailInterval': 30, 'satLon': 420, 'tideInterval': -1, 'raiseWake': 0, 'powerSound': 1, 'hijriSunset': 1, 'calendarOrder': 0, 'calendarHidden': 0, 'internet': 1, 'syncHours': 6, 'syncMinute': 0, 'syncTried': 0,
     'version': 'preview', 'battery': 80, 'usb': 0, 'updateMin': 30, 'coreDump': 0,
     'zone': 'Europe/Istanbul', 'place': 'Istanbul',
     'cities': [['London', 'Europe/London'], ['New York', 'America/New_York']],
@@ -46,6 +46,8 @@ STATE = {
 # The emergency card (/api/card), a made-up one.
 CARD = {'name': 'Ayşe Yılmaz', 'blood': 'A Rh+', 'allergies': 'Penisilin', 'medication': '', 'contact': 'Mehmet Yılmaz',
         'phone': '+90 555 000 00 00', 'note': ''}
+# The Wi-Fi networks (/api/wifi), made-up ones.
+WIFI = [['Home', 1], ['Phone', 1]]
 FILES = {'/': ('index.html', 'text/html'), '/help': ('help.html', 'text/html'), '/tools': ('tools.html', 'text/html'),
          '/update': ('update.html', 'text/html'),
          '/cities.js': ('cities.js', 'text/javascript')}
@@ -66,6 +68,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send(json.dumps(STATE), 'application/json')
         elif path == '/api/card':
             self.send(json.dumps(CARD), 'application/json')
+        elif path == '/api/wifi':
+            self.send(json.dumps(WIFI), 'application/json')
+        elif path == '/api/scan':
+            self.send(json.dumps([['Home', -52, 0], ['A neighbour with a long name', -78, 0], ['Cafe', -80, 1]]), 'application/json')
         elif path == '/api/ping':
             self.send('pong', 'text/plain')
         else:
@@ -79,7 +85,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             print(f'Update: {len(body)} bytes (not applied)')
             self.send('Updated', 'text/plain')
             return
-        print('Card:' if self.path == '/api/card' else 'Saved:', body.decode())
+        print({'/api/card': 'Card:', '/api/wifi': 'Wi-Fi:'}.get(self.path, 'Saved:'), body.decode())
         self.send('Saved', 'text/plain')
 
     def log_message(self, format, *args):

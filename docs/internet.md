@@ -1,0 +1,57 @@
+# Internet Updates
+
+`main/Internet.*` (joining and asking), `main/SyncRules.*` (when, and what is believed; host tests), `main/WifiNetworks.*`
+(the list), `main.cpp` (`syncIfDue`, `startSync`, `applySync`). The whole plan with the later steps (weather, sky,
+sea): `docs/superpowers/specs/2026-12-29-internet-design.md`.
+
+## What the owner decided
+
+- Off by default. The watch joins a known network itself; no phone application and no Bluetooth (the ESP32-S3 has no
+  Bluetooth Classic, which calls and messages need, and a phone gives a watch no internet without an application).
+- Up to five networks, entered in the setup portal, passwords kept on the watch. An update every 3, 6 (default), 12 or
+  24 hours; the switch and "Update now" are also on the watch (the setup part), the interval only in the portal.
+- Never at the same time as the portal: a tap on the portal's row ends an update first.
+- Only services without an account, a key or a permission. The place never leaves the watch more exactly than 0.1
+  degrees (about 10 km); the time and offset need no place at all.
+- The consumption is not measured with the meter: the event log keeps each update's length and the battery. What the
+  documents say about it is an estimate, never "low-power".
+
+## When one runs
+
+- **Always-on and the dark mode:** in a minute (or 10 min) wake, after the face is drawn, so that the face is never
+  late. Not during a look, nor within the last minute before an alarm. PWR during it restarts into active mode (`restartOnKey`:
+  the shortest deep sleep, taken for a PWR wake; it ends the radio with everything it holds). A raised wrist is not seen
+  during these seconds.
+- **Always-on off:** the watch never wakes by itself, so a due update goes before the power-off or the alarm sleep, the
+  screen dark. The hourly wakes of the alarm sleep make none.
+- **Active mode:** by hand, when switched on, and after a save in the portal (a wrong password is seen at once); by itself
+  only while USB keeps active mode on. It keeps active mode on until it ends.
+- Not below 20 % battery without USB power.
+- After a failure 15, 30, 60, ... minutes, up to the interval; the last try is kept in NVS, so that a watch that powers
+  off between looks does not try at each of them. While the clock is not set, three tries.
+
+## What an update does
+
+1. Scan, and where some networks hide their names, each stored one not found is called by its name on those channels
+   (on every update such a name is sent in the clear, as any device does for a hidden network); then the strongest known network, then the next (20 s in all). A network whose security does not fit the stored
+   password (open, or one is missing) is not joined. Capitals in a name do not matter (the owner's own first try had them wrong). 5 GHz is beyond the ESP32-S3; a
+   sign-in page gives "No answer".
+2. The time: NTP with its own small client (`Internet::askTime`), as ESP-IDF's would set the system clock, which times
+   the always-on wakes. `time.cloudflare.com`, then `time.google.com`: public services; `pool.ntp.org` asks makers for a
+   zone of their own. The clock is set when it is wrong by half a second or more, or two days after it was last set: the
+   rate correction (`correctRtcRate`) needs two days between two settings.
+3. The UTC offset now of the own zone's name, from Open-Meteo over plain HTTP (TLS costs heap and time; there is
+   nothing secret in it). The portal's two next clock changes stay the first source: for a day around one the answer is
+   ignored. So the internet takes over after a year without the portal, or when a country changes its rules. The world
+   clock's other cities still need the portal. Without a zone name (an offset set by hand) nothing is asked.
+
+The setup part shows the last outcome; the event log keeps each one (`EventLog::Internet`: the result, by itself or by
+hand, the time until joined and in all). Host command (development build): `u` starts one.
+
+## Measured
+
+2026-12-29, development build: 2.5 s from the start to "no known network" (the scan of all channels), the task's stack
+3.1 KB free of 6 KB. With the owner's network (-53 dBm): 4.6 to 5.0 s until joined, 4.9 to 5.4 s in all; a wrong password
+ends after 5.9 s. In an always-on wake it set back a clock put 9 s wrong and an offset put 1 h wrong. The portal's search
+takes 2.9 s, the computer joined to the watch stays joined. Not tried yet: a hidden network, PWR during an update, and an
+update before the power-off with always-on off.

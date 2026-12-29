@@ -18,9 +18,11 @@ import time
 
 import serial
 
-TYPES = {1: 'boot', 2: 'active end', 3: 'always-on end', 4: 'power off', 5: 'always-on status', 6: 'alarm'}
+TYPES = {1: 'boot', 2: 'active end', 3: 'always-on end', 4: 'power off', 5: 'always-on status', 6: 'alarm', 7: 'internet update'}
 # EventLog::AlarmEnd.
 ALARM_ENDS = {1: 'stopped by a tap', 2: 'stopped by PWR', 3: 'ended after 60 s', 4: 'skipped, too late', 5: 'active mode ended', 6: 'stopped by BOOT'}
+# Internet::Result.
+UPDATE_RESULTS = {1: 'good', 2: 'no known network', 3: 'wrong password', 4: 'not joined', 5: 'no answer', 6: 'Wi-Fi failed'}
 RESETS = ['unknown', 'power-on', 'external pin', 'software', 'PANIC', 'INTERRUPT WATCHDOG', 'TASK WATCHDOG',
           'WATCHDOG', 'deep sleep', 'BROWNOUT', 'SDIO', 'USB', 'JTAG', 'EFUSE', 'POWER GLITCH', 'CPU LOCKUP']
 ACTIVE_ENDS = {1: 'display timeout', 2: 'PWR press', 3: 'touch held 60 s (stuck)', 4: 'PWR held'}
@@ -60,6 +62,12 @@ def words(fields):
         parts.append('countdown' if code == 4 else f'alarm {code + 1}')
         parts.append(ALARM_ENDS.get(int(fields['touches']), fields['touches']))
         parts.append(f'{fields["duration"]} s')
+    elif kind == 7:
+        parts.append(UPDATE_RESULTS.get(code, str(code)))
+        parts.append('by hand' if fields['touches'] == '2' else 'by itself')
+        joined = int(fields['wakes'])
+        parts.append(f'joined after {joined / 1000:.1f} s' if joined else 'not joined')
+        parts.append(f'{int(fields["duration"]) / 1000:.1f} s in all')
     if kind in (3, 4, 5) and fields['duration'] != '0':
         parts.append(f'always-on {fields["duration"]} min, longest wake {fields["longest"]}')
     if fields.get('raise', '0/0') != '0/0':

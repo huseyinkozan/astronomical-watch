@@ -2,8 +2,8 @@
 
 A personal, low-power astronomical watch on the Waveshare ESP32-S3-Touch-AMOLED-2.06.
 It shows time, date, sun and moon data computed on the device from a location, date/time and UTC
-offset entered by the user. No Bluetooth, GPS, internet or network time; Wi-Fi only for the setup
-portal, started by the user.
+offset entered by the user. No Bluetooth, GPS or phone application; Wi-Fi only for the setup portal,
+started by the user, and for short internet updates, off until the user switches them on.
 The goal is a guide, not a fixed specification; it may be refined during development.
 
 **Battery life has priority over functionality and visual complexity.** The ESP32 stays in
@@ -51,6 +51,7 @@ the owner's decisions, constraints and reasons that the code does not say.
 | Tools page / observing page / cycle page | `docs/page-tools.md` / `docs/page-observing.md` / `docs/page-cycle.md` |
 | Sun and Moon, Hijri and other calendars, prayer times, tide, time zones, alarms | `docs/astronomy.md` |
 | Setup portal, its Wi-Fi, firmware update through it | `docs/portal.md` |
+| Internet updates: networks, when and what, services, later weather and sky pages | `docs/internet.md` |
 | Host commands over USB, event log, core dumps, the site | `docs/development.md` |
 | Where a calendar, an hour system or a time face comes from | `docs/sources.md` |
 | The new 3D-printed case (a design on paper) | `docs/case.md` |
@@ -111,8 +112,8 @@ Details, limits and reasons: `docs/power.md`.
 - Wake sources: PWR (GPIO10), the timer, with Raise the QMI8658 (GPIO21). Touch (GPIO38) and the RTC interrupt
   (GPIO39) cannot wake the watch.
 - RTC memory is lost at power-off: what must last goes to NVS, written at an event, never at every minute wake.
-- Bluetooth stays disabled, GPS is not used. Wi-Fi runs only for the setup portal, started by the user, for a limited
-  time.
+- Bluetooth stays disabled, GPS is not used. Wi-Fi runs only for the setup portal, started by the user, and for the
+  internet updates the user switched on; both for a limited time, never together.
 - Avoid periodic wakeups and background tasks unless they provide a necessary function; never a CPU that stays awake
   for always-on. Do not call a mode low-power without evidence from the board.
 - Always-on wakes never start the BSP display or LVGL: they draw through `main/Panel.*`.

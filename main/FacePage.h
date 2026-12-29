@@ -71,7 +71,7 @@ private:
     lv_obj_t *m_weekdayLetter = nullptr;
     // The time icon (FaceConfig::TimeIcon), drawn from m_inputs.alarms.
     lv_obj_t *m_timeIcon = nullptr;
-    lv_obj_t *m_wifiIcon = nullptr;  // FaceConfig::WifiIcon, from m_inputs.wifiOn
+    lv_obj_t *m_wifiIcon = nullptr;  // FaceConfig::WifiIcon, from m_inputs
     lv_obj_t *m_tideIcon = nullptr;  // FaceConfig::TideIcon, from the table's tide
     lv_obj_t *m_cycleIcon = nullptr;  // FaceConfig::CycleIcon, from the face table's cycle
     int64_t m_cycleKey = 0;               // what the cycle icon shows, to draw it again on a change

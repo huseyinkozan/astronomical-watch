@@ -3,7 +3,7 @@
 ## Event log and crashes
 
 Event log (`main/EventLog.*`, NVS): boots with their reset reason, the end of each active session (touches,
-touch controller state), the end of always-on and power-offs, with battery, smallest heap and stack margins.
+touch controller state), the end of always-on, power-offs, alarms and internet updates, with battery, smallest heap and stack margins.
 It keeps the last 96: the 24 KB NVS partition cannot grow (its table entry survives updates through the portal), and
 128 entries once filled it so far that the face pages could not be saved ("Save failed: ESP_ERR_NVS_NOT_ENOUGH_SPACE").
 The first event after an update from v0.0.12 or older cuts the log to 96: up to 32 entries go, on some watches the newest

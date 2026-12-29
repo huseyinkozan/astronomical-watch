@@ -23,6 +23,7 @@ static const lv_color_t s_grey = LV_COLOR_MAKE( 0xA0, 0xA0, 0xA0 );
 static const lv_color_t s_amber = LV_COLOR_MAKE( 0xFF, 0xB0, 0x40 );
 static const lv_color_t s_notchOff = LV_COLOR_MAKE( 0x40, 0x40, 0x40 );
 static const lv_color_t s_wifiOn = LV_COLOR_MAKE( 0xA0, 0xC8, 0xFF );
+static const lv_color_t s_wifiWaiting = LV_COLOR_MAKE( 0x38, 0x58, 0x90 );
 static const lv_color_t s_red = LV_COLOR_MAKE( 0xFF, 0x40, 0x30 );
 static const lv_color_t s_moonDark = LV_COLOR_MAKE( 0x30, 0x30, 0x38 );
 static const lv_color_t s_moonLit = LV_COLOR_MAKE( 0xE6, 0xE8, 0xF0 );
@@ -347,7 +348,7 @@ void FacePage::onCometTimer( lv_timer_t *timer )
 void FacePage::update( const FaceText::Inputs &inputs )
 {
     const bool alarmsChanged = memcmp( &inputs.alarms, &m_inputs.alarms, sizeof( inputs.alarms ) ) != 0;
-    const bool wifiChanged = inputs.wifiOn != m_inputs.wifiOn;
+    const bool wifiChanged = inputs.wifiOn != m_inputs.wifiOn || inputs.internetSet != m_inputs.internetSet;
     m_inputs = inputs;
     if ( alarmsChanged && m_root != nullptr ) {
         lv_obj_invalidate( m_timeIcon );
@@ -1411,8 +1412,9 @@ void FacePage::onDrawTideIcon( lv_event_t *event )
     }
 }
 
-// The Wi-Fi sign with a gear at its lower right (the setup portal's settings), lit while the
-// portal runs, else dim like the bell without an alarm.
+// The Wi-Fi sign: light blue while the setup portal or an internet update runs, dim blue while
+// the updates wait for their next time. Without them it is the way to the setup: a gear at its
+// lower right, dim like the bell without an alarm.
 void FacePage::onDrawWifiIcon( lv_event_t *event )
 {
     const FacePage *face = static_cast<FacePage *>( lv_event_get_user_data( event ) );
@@ -1420,12 +1422,13 @@ void FacePage::onDrawWifiIcon( lv_event_t *event )
     int32_t cx = 0;
     int32_t cy = 0;
     boxCentre( face->m_wifiIcon, cx, cy );
-    const lv_color_t colour = face->m_inputs.wifiOn ? s_wifiOn : s_notchOff;
+    const bool internetSet = face->m_inputs.internetSet;
+    const lv_color_t colour = face->m_inputs.wifiOn ? s_wifiOn : ( internetSet ? s_wifiWaiting : s_notchOff );
     lv_draw_rect_dsc_t disc;
     lv_draw_rect_dsc_init( &disc );
     disc.radius = LV_RADIUS_CIRCLE;
     // The sign left of the middle: the dot, then three arcs above it.
-    const int32_t signX = cx - 4;
+    const int32_t signX = internetSet ? cx : cx - 4;
     const int32_t signY = cy + 9;
     disc.bg_color = colour;
     const lv_area_t dotArea = { signX - 3, signY - 3, signX + 3, signY + 3 };
@@ -1444,6 +1447,9 @@ void FacePage::onDrawWifiIcon( lv_event_t *event )
     for ( int i = 0; i < 3; ++i ) {
         arc.radius = s_radii[i];
         lv_draw_arc( layer, &arc );
+    }
+    if ( internetSet ) {
+        return;
     }
     // The gear on a black disc that cuts the arcs: a body, eight teeth and a hole.
     const int32_t gearX = cx + 12;

@@ -8,11 +8,11 @@ set(srcs "BatteryLimit.cpp" "NightRed.cpp" "BatteryLog.cpp" "EventLog.cpp" "Peri
 # reads the configuration. Without WATCH_SETUP_PORTAL no source uses them.
 set(requires esp_driver_gpio esp_driver_i2c esp_driver_spi esp_driver_usb_serial_jtag
              esp_lcd esp_timer nvs_flash espressif__esp_lcd_touch esp_driver_i2s espressif__esp_codec_dev esp_app_format
-             esp_wifi esp_netif esp_event esp_http_server lwip espcoredump esp_driver_tsens app_update spi_flash)
+             esp_wifi esp_netif esp_event esp_http_server esp_http_client lwip espcoredump esp_driver_tsens app_update spi_flash)
 
 # Setup portal (Kconfig WATCH_SETUP_PORTAL).
 if(CONFIG_WATCH_SETUP_PORTAL)
-    list(APPEND srcs "Portal.cpp" "dns_server.c")
+    list(APPEND srcs "Portal.cpp" "dns_server.c" "Internet.cpp" "SyncRules.cpp" "WifiNetworks.cpp")
 endif()
 
 idf_component_register(SRCS ${srcs}

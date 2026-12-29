@@ -1,0 +1,387 @@
+#include "Internet.h"
+
+#include <cctype>
+#include <cstdio>
+#include <cstring>
+
+#include "SyncRules.h"
+#include "WifiNetworks.h"
+#include "esp_http_client.h"
+#include "esp_log.h"
+#include "esp_netif.h"
+#include "esp_random.h"
+#include "esp_timer.h"
+#include "esp_wifi.h"
+#include "freertos/task.h"
+#include "lwip/netdb.h"
+#include "lwip/sockets.h"
+
+static const char *TAG = "internet";
+
+static const EventBits_t s_scanDone = 1 << 0;
+static const EventBits_t s_haveAddress = 1 << 1;
+static const EventBits_t s_disconnected = 1 << 2;
+static const EventBits_t s_cancel = 1 << 3;
+
+// The joining as a whole (the scan takes about 2.5 s of it), and one network's share.
+static const int64_t s_joinUs = 20 * 1000000LL;
+static const int64_t s_oneJoinUs = 9 * 1000000LL;
+// The whole update: no new question after it.
+static const int64_t s_updateUs = 30 * 1000000LL;
+static const int s_answerMs = 2000;
+
+// Public time servers open to every device; pool.ntp.org asks makers for a zone of their own.
+static const char *const s_timeServers[2] = { "time.cloudflare.com", "time.google.com" };
+
+esp_err_t Internet::prepareNetwork()
+{
+    static bool s_ready = false;
+    if ( s_ready ) {
+        return ESP_OK;
+    }
+    esp_err_t err = esp_netif_init();
+    if ( err == ESP_OK ) {
+        err = esp_event_loop_create_default();
+    }
+    s_ready = err == ESP_OK;
+    if ( !s_ready ) {
+        ESP_LOGE( TAG, "Network init failed: %s", esp_err_to_name( err ) );
+    }
+    return err;
+}
+
+esp_err_t Internet::start( const char *zoneName )
+{
+    if ( m_running ) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    if ( m_events == nullptr ) {
+        m_events = xEventGroupCreate();
+    }
+    if ( m_events == nullptr ) {
+        return ESP_ERR_NO_MEM;
+    }
+    xEventGroupClearBits( m_events, s_scanDone | s_haveAddress | s_disconnected | s_cancel );
+    snprintf( m_zoneName, sizeof( m_zoneName ), "%s", zoneName );
+    m_hasOutcome = false;
+    m_running = true;
+    if ( xTaskCreate( task, "internet", 6144, this, 2, nullptr ) != pdPASS ) {
+        m_running = false;
+        return ESP_ERR_NO_MEM;
+    }
+    return ESP_OK;
+}
+
+bool Internet::isRunning() const
+{
+    return m_running;
+}
+
+bool Internet::take( Outcome &outcome )
+{
+    if ( !m_hasOutcome ) {
+        return false;
+    }
+    outcome = m_outcome;
+    m_hasOutcome = false;
+    return true;
+}
+
+void Internet::cancel()
+{
+    if ( m_running ) {
+        xEventGroupSetBits( m_events, s_cancel );
+    }
+}
+
+void Internet::abandon()
+{
+    if ( m_running ) {
+        cancel();
+        esp_wifi_stop();
+    }
+}
+
+bool Internet::cancelled() const
+{
+    return ( xEventGroupGetBits( m_events ) & s_cancel ) != 0;
+}
+
+EventBits_t Internet::wait( EventBits_t bits, int64_t deadlineUs )
+{
+    const int64_t leftUs = deadlineUs - esp_timer_get_time();
+    const TickType_t ticks = leftUs > 0 ? pdMS_TO_TICKS( leftUs / 1000 ) : 0;
+    const EventBits_t set = xEventGroupWaitBits( m_events, bits | s_cancel, pdFALSE, pdFALSE, ticks );
+    return ( set & s_cancel ) != 0 ? 0 : set & bits;
+}
+
+void Internet::onEvent( void *user, esp_event_base_t base, int32_t id, void *data )
+{
+    Internet *internet = static_cast<Internet *>( user );
+    if ( base == IP_EVENT ) {
+        xEventGroupSetBits( internet->m_events, s_haveAddress );
+    } else if ( id == WIFI_EVENT_SCAN_DONE ) {
+        xEventGroupSetBits( internet->m_events, s_scanDone );
+    } else if ( id == WIFI_EVENT_STA_DISCONNECTED ) {
+        internet->m_disconnectReason = static_cast<wifi_event_sta_disconnected_t *>( data )->reason;
+        xEventGroupSetBits( internet->m_events, s_disconnected );
+    }
+}
+
+void Internet::task( void *user )
+{
+    Internet *internet = static_cast<Internet *>( user );
+    Outcome outcome = {};
+    outcome.result = Failed;
+    const int64_t startUs = esp_timer_get_time();
+    internet->run( outcome );
+    outcome.totalMs = static_cast<uint32_t>( ( esp_timer_get_time() - startUs ) / 1000 );
+    ESP_LOGI( TAG, "Update ended: result %d, joined after %u ms, %u ms in all, stack free %u", outcome.result,
+              static_cast<unsigned>( outcome.joinedMs ), static_cast<unsigned>( outcome.totalMs ),
+              static_cast<unsigned>( uxTaskGetStackHighWaterMark( nullptr ) ) );
+    if ( !internet->cancelled() ) {
+        internet->m_outcome = outcome;
+        internet->m_hasOutcome = true;
+    }
+    internet->m_running = false;
+    vTaskDelete( nullptr );
+}
+
+void Internet::run( Outcome &outcome )
+{
+    if ( prepareNetwork() != ESP_OK ) {
+        return;
+    }
+    const int64_t startUs = esp_timer_get_time();
+    m_deadlineUs = startUs + s_updateUs;
+    esp_netif_t *netif = esp_netif_create_default_wifi_sta();
+    wifi_init_config_t initConfig = WIFI_INIT_CONFIG_DEFAULT();
+    esp_err_t err = esp_wifi_init( &initConfig );
+    esp_event_handler_instance_t wifiHandler = nullptr;
+    esp_event_handler_instance_t addressHandler = nullptr;
+    esp_event_handler_instance_register( WIFI_EVENT, ESP_EVENT_ANY_ID, onEvent, this, &wifiHandler );
+    esp_event_handler_instance_register( IP_EVENT, IP_EVENT_STA_GOT_IP, onEvent, this, &addressHandler );
+    if ( err == ESP_OK ) {
+        // The passwords stay in the watch's own list only.
+        err = esp_wifi_set_storage( WIFI_STORAGE_RAM );
+    }
+    if ( err == ESP_OK ) {
+        err = esp_wifi_set_mode( WIFI_MODE_STA );
+    }
+    if ( err == ESP_OK ) {
+        err = esp_wifi_start();
+    }
+    if ( err == ESP_OK ) {
+        // A few seconds at full power end sooner than with the modem's naps.
+        esp_wifi_set_ps( WIFI_PS_NONE );
+        outcome.result = join( startUs + s_joinUs );
+    } else {
+        ESP_LOGE( TAG, "Wi-Fi start failed: %s", esp_err_to_name( err ) );
+    }
+    if ( outcome.result == Ok ) {
+        outcome.joinedMs = static_cast<uint32_t>( ( esp_timer_get_time() - startUs ) / 1000 );
+        const bool timeGood = askTime( outcome );
+        const bool offsetGood = m_zoneName[0] == '\0' || askOffset( outcome );
+        outcome.result = timeGood && offsetGood ? Ok : NoAnswer;
+    }
+    esp_event_handler_instance_unregister( WIFI_EVENT, ESP_EVENT_ANY_ID, wifiHandler );
+    esp_event_handler_instance_unregister( IP_EVENT, IP_EVENT_STA_GOT_IP, addressHandler );
+    esp_wifi_disconnect();
+    esp_wifi_stop();
+    esp_wifi_deinit();
+    esp_netif_destroy_default_wifi( netif );
+}
+
+Internet::Result Internet::join( int64_t deadlineUs )
+{
+    WifiNetworks networks;
+    networks.load();
+    if ( networks.count == 0 ) {
+        return NoNetwork;
+    }
+    // The strongest access point of each known network.
+    wifi_ap_record_t best[WifiNetworks::MaxNetworks] = {};
+    bool seen[WifiNetworks::MaxNetworks] = {};
+    bool otherSecurity = false;
+    uint16_t hiddenChannels = 0;
+    wifi_scan_config_t scan = {};
+    scan.show_hidden = true;
+    // First all networks in reach; then, where some hide their names, each known one not found is
+    // called by its name on their channels.
+    for ( int i = -1; i < networks.count; ++i ) {
+        if ( i >= 0 ) {
+            if ( hiddenChannels == 0 || seen[i] ) {
+                continue;
+            }
+            scan.ssid = reinterpret_cast<uint8_t *>( networks.networks[i].name );
+            scan.channel_bitmap.ghz_2_channels = hiddenChannels;
+        }
+        xEventGroupClearBits( m_events, s_scanDone );
+        const esp_err_t err = esp_wifi_scan_start( &scan, false );
+        if ( err != ESP_OK ) {
+            ESP_LOGE( TAG, "Scan failed: %s", esp_err_to_name( err ) );
+            return Failed;
+        }
+        if ( wait( s_scanDone, deadlineUs ) == 0 ) {
+            esp_wifi_scan_stop();
+            esp_wifi_clear_ap_list();
+            return NoNetwork;
+        }
+        wifi_ap_record_t record = {};
+        while ( esp_wifi_scan_get_ap_record( &record ) == ESP_OK ) {
+            if ( record.ssid[0] == '\0' ) {
+                hiddenChannels |= i < 0 ? 1U << record.primary : 0;
+                continue;
+            }
+            const int known = networks.find( reinterpret_cast<const char *>( record.ssid ) );
+            if ( known < 0 ) {
+                continue;
+            }
+            // An open network with a stored one's name is not it, and a password missing here cannot
+            // be guessed.
+            const bool open = record.authmode == WIFI_AUTH_OPEN;
+            if ( open != ( networks.networks[known].password[0] == '\0' ) ) {
+                otherSecurity = true;
+                continue;
+            }
+            if ( !seen[known] || record.rssi > best[known].rssi ) {
+                best[known] = record;
+                seen[known] = true;
+            }
+        }
+        esp_wifi_clear_ap_list();
+    }
+    ESP_LOGI( TAG, "Channels with hidden networks: 0x%04x", hiddenChannels );
+
+    Result result = otherSecurity ? WrongPassword : NoNetwork;
+    while ( !cancelled() && esp_timer_get_time() < deadlineUs ) {
+        int next = -1;
+        for ( int i = 0; i < networks.count; ++i ) {
+            if ( seen[i] && ( next < 0 || best[i].rssi > best[next].rssi ) ) {
+                next = i;
+            }
+        }
+        if ( next < 0 ) {
+            break;
+        }
+        seen[next] = false;
+        const WifiNetworks::Network &network = networks.networks[next];
+        wifi_config_t config = {};
+        // Neither field needs its final 0 at full length.
+        memcpy( config.sta.ssid, best[next].ssid, sizeof( config.sta.ssid ) );
+        memcpy( config.sta.password, network.password, strnlen( network.password, sizeof( config.sta.password ) ) );
+        memcpy( config.sta.bssid, best[next].bssid, sizeof( config.sta.bssid ) );
+        config.sta.bssid_set = true;
+        config.sta.channel = best[next].primary;
+        config.sta.threshold.authmode = network.password[0] == '\0' ? WIFI_AUTH_OPEN : WIFI_AUTH_WPA_PSK;
+        config.sta.sae_pwe_h2e = WPA3_SAE_PWE_BOTH;
+        xEventGroupClearBits( m_events, s_haveAddress | s_disconnected );
+        m_disconnectReason = 0;
+        if ( esp_wifi_set_config( WIFI_IF_STA, &config ) != ESP_OK || esp_wifi_connect() != ESP_OK ) {
+            result = NotJoined;
+            continue;
+        }
+        const int64_t oneUs = esp_timer_get_time() + s_oneJoinUs;
+        const EventBits_t bits = wait( s_haveAddress | s_disconnected, oneUs < deadlineUs ? oneUs : deadlineUs );
+        if ( ( bits & s_haveAddress ) != 0 ) {
+            ESP_LOGI( TAG, "Joined network %d of the list, %d dBm", next + 1, best[next].rssi );
+            return Ok;
+        }
+        const bool wrong = m_disconnectReason == WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT ||
+                           m_disconnectReason == WIFI_REASON_AUTH_FAIL ||
+                           m_disconnectReason == WIFI_REASON_HANDSHAKE_TIMEOUT;
+        ESP_LOGW( TAG, "Network %d of the list not joined: reason %d", next + 1, m_disconnectReason );
+        result = wrong ? WrongPassword : NotJoined;
+        esp_wifi_disconnect();
+        // Its own event must not end the next network's wait.
+        vTaskDelay( pdMS_TO_TICKS( 100 ) );
+    }
+    return result;
+}
+
+// One NTP question (RFC 5905, client mode). ESP-IDF's SNTP client would set the system clock,
+// whose steady run the always-on timing relies on (systemUs() in main.cpp).
+bool Internet::askTime( Outcome &outcome )
+{
+    int64_t bestTripUs = 0;
+    for ( int i = 0; i < 4 && !cancelled() && esp_timer_get_time() < m_deadlineUs; ++i ) {
+        addrinfo hints = {};
+        hints.ai_family = AF_INET;
+        hints.ai_socktype = SOCK_DGRAM;
+        addrinfo *address = nullptr;
+        if ( getaddrinfo( s_timeServers[i / 2], "123", &hints, &address ) != 0 || address == nullptr ) {
+            continue;
+        }
+        const int socketId = socket( AF_INET, SOCK_DGRAM, 0 );
+        bool good = false;
+        if ( socketId >= 0 ) {
+            timeval timeout = {};
+            timeout.tv_sec = s_answerMs / 1000;
+            setsockopt( socketId, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof( timeout ) );
+            uint8_t packet[SyncRules::NtpSize] = {};
+            packet[0] = 0x23;  // version 4, client
+            // Random instead of the time: only a true answer brings it back.
+            uint8_t cookie[8];
+            esp_fill_random( cookie, sizeof( cookie ) );
+            memcpy( packet + 40, cookie, sizeof( cookie ) );
+            const int64_t sentUs = esp_timer_get_time();
+            int64_t unixMs = 0;
+            if ( sendto( socketId, packet, sizeof( packet ), 0, address->ai_addr, address->ai_addrlen ) == sizeof( packet ) &&
+                 recv( socketId, packet, sizeof( packet ), 0 ) == sizeof( packet ) &&
+                 SyncRules::parseNtp( packet, cookie, unixMs ) ) {
+                const int64_t tripUs = esp_timer_get_time() - sentUs;
+                good = true;
+                if ( !outcome.timeValid || tripUs < bestTripUs ) {
+                    bestTripUs = tripUs;
+                    outcome.timeValid = true;
+                    outcome.unixMs = unixMs;
+                    // The answer left the server about halfway.
+                    outcome.atTimerUs = sentUs + tripUs / 2;
+                }
+            }
+            close( socketId );
+        }
+        freeaddrinfo( address );
+        // The first trip includes the address lookups on the way; a second one from the same
+        // server is enough.
+        if ( good && i % 2 == 1 ) {
+            break;
+        }
+    }
+    ESP_LOGI( TAG, "Time: %s, %d ms there and back", outcome.timeValid ? "answered" : "no answer",
+              static_cast<int>( bestTripUs / 1000 ) );
+    return outcome.timeValid;
+}
+
+// Open-Meteo names the UTC offset of a zone now, daylight saving included. The place in the
+// question is 0, 0: the zone's name is enough, so the watch's own place is not sent.
+bool Internet::askOffset( Outcome &outcome )
+{
+    if ( cancelled() || esp_timer_get_time() >= m_deadlineUs ) {
+        return false;
+    }
+    char url[200];
+    int length = snprintf( url, sizeof( url ), "http://api.open-meteo.com/v1/forecast?latitude=0&longitude=0&timezone=" );
+    for ( const char *c = m_zoneName; *c != '\0' && length < static_cast<int>( sizeof( url ) ) - 4; ++c ) {
+        const bool plain = isalnum( static_cast<unsigned char>( *c ) ) || *c == '-' || *c == '_';
+        length += snprintf( url + length, sizeof( url ) - length, plain ? "%c" : "%%%02X", static_cast<unsigned char>( *c ) );
+    }
+    esp_http_client_config_t config = {};
+    config.url = url;
+    config.timeout_ms = 5000;
+    esp_http_client_handle_t client = esp_http_client_init( &config );
+    if ( client == nullptr ) {
+        return false;
+    }
+    char answer[512] = {};
+    int status = 0;
+    if ( esp_http_client_open( client, 0 ) == ESP_OK && esp_http_client_fetch_headers( client ) >= 0 ) {
+        status = esp_http_client_get_status_code( client );
+        const int read = esp_http_client_read_response( client, answer, sizeof( answer ) - 1 );
+        answer[read > 0 ? read : 0] = '\0';
+    }
+    esp_http_client_cleanup( client );
+    outcome.offsetValid = status == 200 && SyncRules::parseUtcOffset( answer, outcome.offsetMinutes );
+    ESP_LOGI( TAG, "UTC offset: status %d, %s", status, outcome.offsetValid ? "answered" : "not in the answer" );
+    return outcome.offsetValid;
+}

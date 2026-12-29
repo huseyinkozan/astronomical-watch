@@ -18,7 +18,9 @@ public:
         AlwaysOnEnd = 3,    // code: 1 PWR press, 2 an alarm due
         PowerOff = 4,       // code: PowerOffReason
         AlwaysOnStatus = 5,  // development mode: every 30 min of always-on
-        Alarm = 6            // code: the alarm (0-3, 4 the countdown); touches: how it ended (AlarmEnd)
+        Alarm = 6,           // code: the alarm (0-3, 4 the countdown); touches: how it ended (AlarmEnd)
+        Internet = 7         // an internet update; code: Internet::Result; duration: ms in all; wakes: ms until
+                             // joined, 0: never; touches: 1 by itself, 2 by hand
     };
 
     // How a ringing ended (Entry::touches of an Alarm entry).

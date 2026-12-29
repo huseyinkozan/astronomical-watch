@@ -242,7 +242,7 @@ public:
         TimeIcon,
         TimerGlass,
         TimeCorner,  // HH:MM
-        WifiIcon,    // lit while the setup portal runs; the active face only
+        WifiIcon,    // Wi-Fi: FaceText::Inputs::wifiOn, internetSet; the active face only
         CycleIcon,   // the cycle's ring around its day (CyclePages); neutral while the page is locked
         TideIcon,    // a wave as high as the tide (Tide); nothing without the interval
         CornerItemCount

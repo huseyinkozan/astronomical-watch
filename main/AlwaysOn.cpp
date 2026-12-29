@@ -849,7 +849,7 @@ const AlwaysOn::Face &AlwaysOn::layout( const Look &look, const Rtc::DateTime &t
         } else if ( FaceConfig::isTimeIcon( item ) ) {
             addTimeIcon( face, look.alarms, x, y );
         } else if ( item == FaceConfig::WifiIcon ) {
-            // Nothing: the setup portal never runs in always-on.
+            // Nothing: an update of a few seconds is over before a look at the face.
         } else if ( item == FaceConfig::TideIcon ) {
             addTideIcon( face, look.table.tide( in.now ), x, y );
         } else if ( item == FaceConfig::CycleIcon ) {

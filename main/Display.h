@@ -74,6 +74,12 @@ public:
         const char *password;
         const char *address;
         int secondsLeft;
+        // The internet updates: a network is stored (their rows show while the portal is off),
+        // switched on, one running, and its last outcome in words.
+        bool networkKnown;
+        bool internetOn;
+        bool updating;
+        char updateText[64];
     };
 
     // Taps on the setup page, handled by the main task (Wi-Fi does not start in the LVGL task).
@@ -90,7 +96,10 @@ public:
         CycleChanged = 16,
         // A settings row changed a value: the main task saves it at once, so that a restart
         // before active mode ends (a reset, a crash, a flash) does not lose it.
-        SaveSettings = 32
+        SaveSettings = 32,
+        // The setup part's rows of the internet updates.
+        ToggleInternet = 64,
+        UpdateNow = 128
     };
 
     // Starts LVGL, the panel and touch (BSP), sets the brightness and builds the pages. A tap on
@@ -178,6 +187,9 @@ public:
 
     // The Request bits tapped since the last call.
     int takeRequests();
+
+    // After stop(): the screen dark at once, for work before a power-off.
+    void darken();
 
     // Milliseconds since the last touch (LVGL inactivity time); the previous value while LVGL
     // holds the display lock.
@@ -457,6 +469,10 @@ private:
     lv_obj_t *m_resetValue = nullptr;  // "Again?" after the first tap
     int64_t m_resetArmedUs = 0;        // the first tap, 0: none
     lv_obj_t *m_passwordRow = nullptr;
+    lv_obj_t *m_passwordRowLabel = nullptr;
+    lv_obj_t *m_internetRow = nullptr;  // while the portal is off and a network is stored
+    lv_obj_t *m_internetSwitch = nullptr;
+    lv_obj_t *m_joinCaptions[2] = {};
     lv_obj_t *m_networkLabel = nullptr;
     lv_obj_t *m_passwordLabel = nullptr;
     lv_obj_t *m_setupInfo = nullptr;

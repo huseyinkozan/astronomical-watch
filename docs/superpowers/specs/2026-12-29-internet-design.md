@@ -1,0 +1,47 @@
+# Internet Data: Design
+
+Agreed with the owner on 2026-12-29 after five rounds. The rules in use are in `docs/internet.md`; this is the plan.
+
+**Why:** the weather (now and the days ahead) and how good the night is for observing are the two things the watch cannot
+compute. A phone cannot give a watch internet or weather without an application of ours, so the watch joins known
+Wi-Fi networks now and then.
+
+**Approaches:** Bluetooth with a phone application (rejected: an application to write and keep alive for two
+systems); the phone's hotspot or any known Wi-Fi, joined by the watch (chosen); a radio broadcast like the US weather
+radio (rejected: no receiver, one country).
+
+## Steps
+
+1. Networks, switch, interval, time and daylight saving, the Wi-Fi icon's states, event log. **Done 2026-12-29**, tried with
+   the owner's network.
+2. Weather: now, hours, days; its corner icon.
+3. The sky tonight (cloud, seeing, transparency) and the observing icon.
+4. The nearest airport's measurement and the sea.
+5. The ISS, then the rest of the sky page; the radar last, only if its trial looks good.
+
+## Pages
+
+- **Weather:** now, hours, days, airport measurement, sea, sea days, sea bulletin, radar.
+- **Sky:** tonight, ISS, the Sun's activity, comets, asteroids, launches, earthquakes, magnetic field (Kp).
+- The sea parts, the radar and the sky page's parts 3 to 7 are hidden by default. Only shown parts ask for data; each
+  shows its time and source. Both pages are hidden while the internet is off. No large maps.
+- Earthquakes: within 300 km and from M 3.0 by default, a silent sign for a new one, no warning text.
+- Day bars in fixed temperature colours, blue for cold to red at 45 degrees Celsius; the help page explains them.
+
+## Faces
+
+- Default faces: 7 (large digits) weather and observing icons, 14 (sundial) weather, 13 (the Sun's day, Earth) Kp.
+  Nothing is drawn without data or with very old data; "Load the default faces" does not switch the internet on.
+- Kp icon: the number with field lines at both sides: 0 to 3 green, 4 yellow, 5 and 6 orange, 7 and more red. From Kp 4 two pairs
+  of the same lines stand around the Suns on the faces.
+- The tray: up to four small signs along the corner arcs, beside the top line's text (from the middle when there is
+  none; a long text is cut with "..."), the most important nearest the text: a new earthquake, Kp from 5, storm or heavy rain, an ISS
+  pass, a running countdown or stopwatch, updates failing for long. No alarms, no setting; a sign goes once opened. It comes with
+  the earthquakes.
+- Wi-Fi icon: `docs/face.md`.
+
+## Sources (no account, key or permission)
+
+Open-Meteo (default; also the sea), MET Norway (second choice), 7Timer (seeing), aviationweather.gov (METAR), WWMIWS
+(sea bulletins, its terms still to be read), CelesTrak, NOAA SWPC, JPL, Launch Library, MPC, EMSC and USGS, RainViewer. MGM's
+service asks for a permission: left out. A service that needs an account only if a user asks for it, through the portal.

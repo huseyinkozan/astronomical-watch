@@ -1,5 +1,7 @@
 #include "Portal.h"
 #include "EventLog.h"
+#include "Internet.h"
+#include "WifiNetworks.h"
 
 #include <cctype>
 #include <cmath>
@@ -66,14 +68,15 @@ static const char *s_fieldNames[] = { "timeout", "alwaysOn", "devMode",    "auto
                                                          "baseShutter", "ndStops", "trailMinutes", "trailInterval",
                                                          "satLon", "cycleOrder", "cycleHidden", "tideInterval",
                                                          "raiseWake", "powerSound", "hijriSunset",
-                                                         "calendarOrder", "calendarHidden" };
+                                                         "calendarOrder", "calendarHidden", "internet", "syncHours",
+                                                         // Set by the watch itself.
+                                                         "syncMinute", "syncTried" };
 // One name per setting: a missing one would be read as a null name.
 static_assert( sizeof( s_fieldNames ) / sizeof( s_fieldNames[0] ) == Settings::ItemCount, "a field name per setting" );
 // The emergency card's fields (EmergencyCard::Field), in /api/card.
 static const char *s_cardNames[EmergencyCard::FieldCount] = { "name",    "blood", "allergies", "medication",
                                                               "contact", "phone", "note" };
 
-static bool s_networkReady = false;
 // The 404 handler has no user context: it reaches the running portal through this.
 static Portal *s_running = nullptr;
 
@@ -142,17 +145,9 @@ esp_err_t Portal::start( const Settings &settings, const WorldClock &worldClock,
     m_card = card;
     taskEXIT_CRITICAL( &m_lock );
     m_hasCoreDump = esp_core_dump_image_check() == ESP_OK;
-    esp_err_t err = ESP_OK;
-    if ( !s_networkReady ) {
-        err = esp_netif_init();
-        if ( err == ESP_OK ) {
-            err = esp_event_loop_create_default();
-        }
-        if ( err != ESP_OK ) {
-            ESP_LOGE( TAG, "Network init failed: %s", esp_err_to_name( err ) );
-            return err;
-        }
-        s_networkReady = true;
+    esp_err_t err = Internet::prepareNetwork();
+    if ( err != ESP_OK ) {
+        return err;
     }
     m_netif = esp_netif_create_default_wifi_ap();
 
@@ -194,7 +189,7 @@ esp_err_t Portal::start( const Settings &settings, const WorldClock &worldClock,
     esp_netif_dhcps_option( m_netif, ESP_NETIF_OP_SET, ESP_NETIF_CAPTIVEPORTAL_URI, portalUri, strlen( portalUri ) );
     esp_netif_dhcps_start( m_netif );
 
-    static const int HandlerCount = 15;
+    static const int HandlerCount = 18;
     httpd_config_t serverConfig = HTTPD_DEFAULT_CONFIG();
     serverConfig.lru_purge_enable = true;
     // lwIP has CONFIG_LWIP_MAX_SOCKETS sockets: the server keeps 3 for itself and the captive DNS
@@ -218,6 +213,9 @@ esp_err_t Portal::start( const Settings &settings, const WorldClock &worldClock,
         { "/tools", HTTP_GET, onToolsHelp, this },
         { "/api/card", HTTP_GET, onCard, this },
         { "/api/card", HTTP_POST, onCardSave, this },
+        { "/api/wifi", HTTP_GET, onWifi, this },
+        { "/api/wifi", HTTP_POST, onWifiSave, this },
+        { "/api/scan", HTTP_GET, onScan, this },
         { "/update", HTTP_GET, onUpdatePage, this },
         { "/api/update", HTTP_POST, onUpdate, this },
         { "/api/events", HTTP_GET, onEvents, this },
@@ -891,6 +889,116 @@ esp_err_t Portal::onCardSave( httpd_req_t *request )
     portal->m_hasCard = true;
     portal->m_card = card;
     taskEXIT_CRITICAL( &portal->m_lock );
+    noCache( request );
+    return httpd_resp_sendstr( request, "Saved" );
+}
+
+// A text for a JSON string, a network's name being free to hold anything. Returns its length.
+static int appendJsonText( char *json, int size, const char *text )
+{
+    int used = 0;
+    for ( const char *c = text; *c != '\0' && used < size - 7; ++c ) {
+        const bool plain = static_cast<unsigned char>( *c ) >= ' ' && *c != '"' && *c != '\\';
+        used += snprintf( json + used, size - used, plain ? "%c" : "\\u%04x", static_cast<unsigned char>( *c ) );
+    }
+    json[used] = '\0';
+    return used;
+}
+
+// The networks in reach, for the page's list: [name, dBm, open]. Those that hide their names are
+// left out. The access point needs the station beside it for the scan; its clients stay joined, as
+// the radio returns to them between two channels. It stays until the portal stops: a change back
+// right before the answer delayed it by up to 10 s. Takes about 3 s.
+esp_err_t Portal::onScan( httpd_req_t *request )
+{
+    Portal *portal = static_cast<Portal *>( request->user_ctx );
+    portal->touch();
+    esp_err_t err = esp_wifi_set_mode( WIFI_MODE_APSTA );
+    if ( err == ESP_OK ) {
+        err = esp_wifi_scan_start( nullptr, true );
+    }
+    char *json = s_buffer;
+    int used = snprintf( json, sizeof( s_buffer ), "[" );
+    wifi_ap_record_t record = {};
+    // A name takes up to 192 bytes escaped.
+    while ( err == ESP_OK && used < static_cast<int>( sizeof( s_buffer ) ) - 256 && esp_wifi_scan_get_ap_record( &record ) == ESP_OK ) {
+        if ( record.ssid[0] == '\0' ) {
+            continue;
+        }
+        used += snprintf( json + used, sizeof( s_buffer ) - used, "%s[\"", used == 1 ? "" : "," );
+        used += appendJsonText( json + used, sizeof( s_buffer ) - used, reinterpret_cast<const char *>( record.ssid ) );
+        used += snprintf( json + used, sizeof( s_buffer ) - used, "\",%d,%d]", record.rssi, record.authmode == WIFI_AUTH_OPEN ? 1 : 0 );
+    }
+    snprintf( json + used, sizeof( s_buffer ) - used, "]" );
+    esp_wifi_clear_ap_list();
+    portal->touch();
+    if ( err != ESP_OK ) {
+        ESP_LOGW( TAG, "Scan failed: %s", esp_err_to_name( err ) );
+        return httpd_resp_send_err( request, HTTPD_500_INTERNAL_SERVER_ERROR, "Scan failed" );
+    }
+    httpd_resp_set_type( request, "application/json" );
+    noCache( request );
+    return httpd_resp_sendstr( request, json );
+}
+
+// The networks of the internet updates: their names and whether a password is stored, never the
+// password. Read and written here in NVS: the main task needs only their number, after the save.
+esp_err_t Portal::onWifi( httpd_req_t *request )
+{
+    static_cast<Portal *>( request->user_ctx )->touch();
+    WifiNetworks networks;
+    networks.load();
+    char *json = s_buffer;
+    int used = snprintf( json, sizeof( s_buffer ), "[" );
+    for ( int i = 0; i < networks.count; ++i ) {
+        used += snprintf( json + used, sizeof( s_buffer ) - used, "%s[\"", i == 0 ? "" : "," );
+        used += appendJsonText( json + used, sizeof( s_buffer ) - used, networks.networks[i].name );
+        used += snprintf( json + used, sizeof( s_buffer ) - used, "\",%d]", networks.networks[i].password[0] != '\0' ? 1 : 0 );
+    }
+    snprintf( json + used, sizeof( s_buffer ) - used, "]" );
+    httpd_resp_set_type( request, "application/json" );
+    noCache( request );
+    return httpd_resp_sendstr( request, json );
+}
+
+// Body: "n0=<name>&p0=<password>&n1=...", form-encoded, the whole list. An empty password keeps
+// the one stored for that name; a new network without one is open.
+esp_err_t Portal::onWifiSave( httpd_req_t *request )
+{
+    static_cast<Portal *>( request->user_ctx )->touch();
+    char *body = s_buffer;
+    const int length = request->content_len < sizeof( s_buffer ) - 1 ? request->content_len : sizeof( s_buffer ) - 1;
+    int read = 0;
+    while ( read < length ) {
+        const int part = httpd_req_recv( request, body + read, length - read );
+        if ( part <= 0 ) {
+            return httpd_resp_send_err( request, HTTPD_400_BAD_REQUEST, "No data" );
+        }
+        read += part;
+    }
+    body[read] = '\0';
+    WifiNetworks stored;
+    stored.load();
+    WifiNetworks networks = {};
+    for ( int i = 0; i < WifiNetworks::MaxNetworks; ++i ) {
+        // Every byte may come as "%XX".
+        char name[WifiNetworks::NameSize * 3];
+        char password[WifiNetworks::PasswordSize * 3];
+        const char nameKey[3] = { 'n', static_cast<char>( '0' + i ), '\0' };
+        const char passwordKey[3] = { 'p', static_cast<char>( '0' + i ), '\0' };
+        if ( httpd_query_key_value( body, nameKey, name, sizeof( name ) ) != ESP_OK ||
+             httpd_query_key_value( body, passwordKey, password, sizeof( password ) ) != ESP_OK ) {
+            continue;
+        }
+        urlDecode( name );
+        urlDecode( password );
+        const int known = stored.find( name );
+        networks.add( name, password[0] == '\0' && known >= 0 ? stored.networks[known].password : password );
+    }
+    networks.save();
+    // The passwords do not stay in the shared buffer.
+    memset( s_buffer, 0, sizeof( s_buffer ) );
+    ESP_LOGI( TAG, "Setup page: %d Wi-Fi networks", networks.count );
     noCache( request );
     return httpd_resp_sendstr( request, "Saved" );
 }
