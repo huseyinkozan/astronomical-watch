@@ -1,7 +1,9 @@
 #pragma once
 
+#include "Language.h"
 #include "PageMarks.h"
 #include "PartOrder.h"
+#include "QuickChoice.h"
 #include "lvgl.h"
 
 // A page of the tileview whose parts lie one over the other: a vertical swipe steps between them
@@ -50,6 +52,14 @@ public:
     // While locked a vertical swipe steps no part (the torch's brightness drag).
     void setSwipeLocked( bool locked );
 
+    // The quick choice of a part: a drag along the marks. True when a swipe that starts on `pressed` steps the
+    // parts (no list or entry over them).
+    bool takesSwipe( const lv_obj_t *pressed ) const;
+    // The number and the name (`names` by part) at the screen's height `y`, over the part shown.
+    void showChoice( int y, const Language::Text *names );
+    // `keep`: goes to the part of the last showChoice(), else the one before stays.
+    void endChoice( bool keep );
+
     // Hides the page name and its line (the torch fills the screen).
     void setHeaderHidden( bool hidden );
 
@@ -71,4 +81,6 @@ private:
     lv_obj_t *m_headerLine = nullptr;
     lv_obj_t *m_headerName = nullptr;
     PageMarks m_marks;
+    QuickChoice m_choice;  // built with its first drag
+    int m_choicePlace = 0;  // in m_order
 };

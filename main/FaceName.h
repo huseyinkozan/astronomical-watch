@@ -3,7 +3,7 @@
 #include "FaceConfig.h"
 #include "Language.h"
 
-// A face page in two short texts, for choosing one without drawing it (FaceScrub); the portal's list
+// A face page in two short texts, for choosing one without drawing it (QuickChoice); the portal's list
 // says the same (`faceName` in index.html). Plain C++ for the host tests.
 class FaceName
 {

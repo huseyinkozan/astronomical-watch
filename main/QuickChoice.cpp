@@ -1,8 +1,6 @@
-#include "FaceScrub.h"
+#include "QuickChoice.h"
 
-#include "FaceName.h"
 #include "Fonts.h"
-#include "Language.h"
 #include "Panel.h"
 #include "Styles.h"
 
@@ -17,7 +15,7 @@ static lv_obj_t *createLine( lv_obj_t *parent, const lv_font_t *font, uint32_t c
     return label;
 }
 
-void FaceScrub::build( lv_obj_t *parent )
+void QuickChoice::build( lv_obj_t *parent )
 {
     m_shade = lv_obj_create( parent );
     lv_obj_remove_style_all( m_shade );
@@ -33,25 +31,35 @@ void FaceScrub::build( lv_obj_t *parent )
     hide();
 }
 
-void FaceScrub::show( int place, int count, const FaceConfig::Page &page )
+void QuickChoice::show( int place, int count, const char *name, const char *detail )
 {
     lv_label_set_text_fmt( m_number, "%d/%d", place + 1, count );
-    lv_label_set_text_static( m_name, Language::text( FaceName::clock( page ) ) );
-    const Language::Text detail = FaceName::detail( page );
-    lv_label_set_text_static( m_detail, detail == Language::TextCount ? "" : Language::text( detail ) );
+    lv_label_set_text_static( m_name, name );
+    lv_label_set_text_static( m_detail, detail );
     // Under the name, which may take two lines.
     lv_obj_align_to( m_detail, m_name, LV_ALIGN_OUT_BOTTOM_MID, 0, 8 );
     lv_obj_set_hidden( m_shade, false );
     m_shown = true;
 }
 
-void FaceScrub::hide()
+void QuickChoice::hide()
 {
     lv_obj_set_hidden( m_shade, true );
     m_shown = false;
 }
 
-bool FaceScrub::isShown() const
+bool QuickChoice::isShown() const
 {
     return m_shown;
+}
+
+lv_obj_t *QuickChoice::object() const
+{
+    return m_shade;
+}
+
+void QuickChoice::forget()
+{
+    m_shade = nullptr;
+    m_shown = false;
 }

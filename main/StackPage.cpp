@@ -211,8 +211,43 @@ void StackPage::step( int steps )
     show( PartOrder::step( m_order, m_shown, m_current, steps ), steps );
 }
 
+bool StackPage::takesSwipe( const lv_obj_t *pressed ) const
+{
+    if ( m_swipeLocked || m_shown < 2 ) {
+        return false;
+    }
+    // As LVGL looks for the taker of a gesture.
+    while ( pressed != nullptr && pressed != m_tile && lv_obj_is_gesture_bubble( pressed ) ) {
+        pressed = lv_obj_get_parent( pressed );
+    }
+    return pressed != nullptr && pressed == m_tile;
+}
+
+void StackPage::showChoice( int y, const Language::Text *names )
+{
+    if ( m_choice.object() == nullptr ) {
+        m_choice.build( m_tile );
+        // Over the parts, the tile's first children; under the page name and the marks.
+        lv_obj_move_to_index( m_choice.object(), m_count );
+    }
+    const int place = m_marks.indexAt( y );
+    if ( m_choice.isShown() && place == m_choicePlace ) {
+        return;
+    }
+    m_choicePlace = place;
+    m_marks.show( place );
+    m_choice.show( place, m_shown, Language::text( names[m_order[place]] ), "" );
+}
+
+void StackPage::endChoice( bool keep )
+{
+    m_choice.hide();
+    show( keep ? m_order[m_choicePlace] : m_current, 0 );
+}
+
 void StackPage::forget()
 {
+    m_choice.forget();
     if ( m_tile != nullptr ) {
         lv_obj_remove_event_cb_with_user_data( m_tile, onGesture, this );
     }

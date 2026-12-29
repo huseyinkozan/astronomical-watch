@@ -9,6 +9,7 @@
 #include <ctime>
 #include "Screen.h"
 #include "Styles.h"
+#include "FaceName.h"
 #include "Fonts.h"
 #include "Panel.h"
 #include "Selection.h"
@@ -482,7 +483,7 @@ bool Display::start( Settings &settings, bool red, bool resume )
     buildLauncher();
 
     m_face.build( facePage );
-    m_faceScrub.build( facePage );
+    m_faceChoice.build( facePage );
     // Over the page contents, shown only for a moment after a step.
     m_faceMarks.build( facePage, FaceConfig::MaxPages );
     m_faceMarks.setVisible( false );
@@ -496,6 +497,7 @@ bool Display::start( Settings &settings, bool red, bool resume )
     m_touch = touch;
     if ( touch != nullptr ) {
         lv_indev_add_event_cb( touch, onTouchCounted, LV_EVENT_PRESSED, this );
+        lv_indev_add_event_cb( touch, onEdgePressed, LV_EVENT_PRESSED, this );
         lv_indev_set_scroll_limit( touch, s_scrollLimitPx );
 #if CONFIG_WATCH_DEV_LOGGING
         lv_indev_add_event_cb( touch, onTouchPressed, LV_EVENT_PRESSED, nullptr );
@@ -655,8 +657,10 @@ void Display::goBack()
         m_picker.close();
     } else if ( m_adjusting ) {
         endAdjust();
-    } else if ( m_faceScrub.isShown() ) {
+    } else if ( m_faceChoice.isShown() ) {
         endScrub( false );
+    } else if ( m_edgeChoice ) {
+        endEdge( false );
     } else if ( tile == AppTile ) {
         lv_tileview_set_tile_by_index( m_pages, LauncherTile, 0, LV_ANIM_ON );
     } else if ( tile == LauncherTile ) {
@@ -892,6 +896,7 @@ void Display::freeApp()
     if ( page < 0 ) {
         return;
     }
+    endEdge( false );
     // The list lives on the app tile, cleaned below.
     m_picker.close();
     m_appReady = false;
@@ -1663,6 +1668,7 @@ void Display::startAdjust( int x, int y )
 
 // After the long press the finger must move this far before the drag's direction counts.
 static const int s_axisPx = 20;
+static const uint32_t s_edgeMs = 15;  // between two looks at a press at the marks
 
 void Display::onBrightnessDrag( lv_event_t *event )
 {
@@ -1687,7 +1693,7 @@ void Display::onBrightnessDrag( lv_event_t *event )
         }
         return;
     }
-    if ( self->m_faceScrub.isShown() ) {
+    if ( self->m_faceChoice.isShown() ) {
         if ( code == LV_EVENT_PRESSING ) {
             self->scrubTo( point.y );
         } else {
@@ -1767,7 +1773,10 @@ void Display::scrubTo( int y )
     m_scrubPlace = place;
     int list[FaceConfig::MaxPages] = {};
     const int shown = FaceConfig::shown( m_facePages, list );
-    m_faceScrub.show( place, shown, m_facePages.pages[list[place]] );
+    const FaceConfig::Page &page = m_facePages.pages[list[place]];
+    const Language::Text detail = FaceName::detail( page );
+    m_faceChoice.show( place, shown, Language::text( FaceName::clock( page ) ),
+                       detail == Language::TextCount ? "" : Language::text( detail ) );
     m_faceMarks.flash( place );
 }
 
@@ -1781,8 +1790,65 @@ void Display::endScrub( bool keep )
         m_settings->setValue( Settings::FaceStyle, list[m_scrubPlace] );
         ESP_LOGI( TAG, "Face page %d", list[m_scrubPlace] );
     }
-    m_faceScrub.hide();
+    m_faceChoice.hide();
     showFacePage( 0 );
+}
+
+void Display::onEdgePressed( lv_event_t *event )
+{
+    Display *self = static_cast<Display *>( lv_event_get_user_data( event ) );
+    lv_indev_t *touch = lv_indev_active();
+    lv_point_t point = {};
+    lv_indev_get_point( touch, &point );
+    if ( self->m_edgeTimer != nullptr || !self->m_appReady || self->activeTile() != AppTile || !PageMarks::isOnBar( point.x, point.y ) ||
+         !self->stack( self->m_appPage ).takesSwipe( lv_indev_get_active_obj() ) ) {
+        return;
+    }
+    self->m_edgeTouch = touch;
+    self->m_edgePoint = point;
+    self->m_edgeTimer = lv_timer_create( onEdgeTimer, s_edgeMs, self );
+}
+
+void Display::onEdgeTimer( lv_timer_t *timer )
+{
+    Display *self = static_cast<Display *>( lv_timer_get_user_data( timer ) );
+    lv_point_t point = {};
+    lv_indev_get_point( self->m_edgeTouch, &point );
+    if ( lv_indev_get_state( self->m_edgeTouch ) != LV_INDEV_STATE_PRESSED ) {
+        self->endEdge( true );
+        return;
+    }
+    if ( !self->m_edgeChoice ) {
+        const int movedX = abs( point.x - self->m_edgePoint.x );
+        const int movedY = abs( point.y - self->m_edgePoint.y );
+        if ( movedX < s_axisPx && movedY < s_axisPx ) {
+            return;
+        }
+        // Sideways, already a scroll, or a long press that took the drag (the torch).
+        if ( movedX >= movedY || lv_indev_get_scroll_obj( self->m_edgeTouch ) != nullptr ||
+             !self->stack( self->m_appPage ).takesSwipe( self->m_tiles[AppTile] ) ) {
+            self->endEdge( false );
+            return;
+        }
+        self->m_edgeChoice = true;
+        // What was pressed loses the press: no tap, no gesture, no page swipe.
+        lv_indev_wait_release( self->m_edgeTouch );
+    }
+    self->stack( self->m_appPage ).showChoice( point.y, s_pageEntries[self->m_appPage].parts );
+}
+
+// The press is over (`keep`: the part under the finger is chosen), or no such drag, or the BOOT key.
+void Display::endEdge( bool keep )
+{
+    if ( m_edgeTimer == nullptr ) {
+        return;
+    }
+    lv_timer_delete( m_edgeTimer );
+    m_edgeTimer = nullptr;
+    if ( m_edgeChoice ) {
+        m_edgeChoice = false;
+        stack( m_appPage ).endChoice( keep );
+    }
 }
 
 // Keeps the level set and hides the control (a release, or the BOOT key).
@@ -2155,7 +2221,7 @@ void Display::onGesture( lv_event_t *event )
     Display *display = static_cast<Display *>( lv_event_get_user_data( event ) );
     const lv_dir_t direction = lv_indev_get_gesture_dir( lv_indev_active() );
     // A drag that sets the brightness or runs along the marks is no page swipe.
-    if ( display->m_adjusting || display->m_faceScrub.isShown() || ( direction != LV_DIR_TOP && direction != LV_DIR_BOTTOM ) ) {
+    if ( display->m_adjusting || display->m_faceChoice.isShown() || ( direction != LV_DIR_TOP && direction != LV_DIR_BOTTOM ) ) {
         return;
     }
     // Up: the next page shown; down: the one before. The choice is saved with the other settings
@@ -2259,6 +2325,7 @@ void Display::simulateDrag( int fromX, int fromY, int toX, int toY, int moveMs, 
         lv_indev_set_type( s_finger, LV_INDEV_TYPE_POINTER );
         lv_indev_set_read_cb( s_finger, readSimulatedDrag );
         lv_indev_set_scroll_limit( s_finger, s_scrollLimitPx );
+        lv_indev_add_event_cb( s_finger, onEdgePressed, LV_EVENT_PRESSED, this );
     }
     s_drag = { { fromX, fromY }, { toX, toY }, moveMs > 0 ? moveMs : 1, holdMs, esp_timer_get_time() };
     bsp_display_unlock();

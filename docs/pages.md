@@ -131,7 +131,9 @@ sideways.
 
 A drag up or down along them is the quick way through what is long (the owner, 2026-12-29): a strip of 48 px at the
 right edge, beside the rows, takes it. On the face (or a long press there, in place of the brightness) the screen goes black
-with the number and the name of the face at the finger's height (`main/FaceScrub.*`, `main/FaceName.*`): a face takes
+with the number and the name of the face at the finger's height (`main/QuickChoice.*`, `main/FaceName.*`): a face takes
 a tenth of a second and more to draw, so only the one at the release is drawn; BOOT keeps the one before. In the launcher and
 the choice lists (`PageMarks::buildScroll`) the list itself follows. A sideways swipe from the strip still goes to the pages. The
-stacked pages have no such drag: at most eight parts, a swipe each.
+stacked pages do as the face, with the part's name (the owner, 2026-12-29); buttons and cells reach the edge there, so instead of a strip a timer watches
+a press at the marks and takes it from its button once it has gone up or down (`Display::onEdgePressed`). It works where a swipe steps the parts:
+not over an open list or entry.

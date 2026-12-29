@@ -9,7 +9,7 @@
 #include "PowerOffWindow.h"
 #include "CornerView.h"
 #include "FaceConfig.h"
-#include "FaceScrub.h"
+#include "QuickChoice.h"
 #include "FacePage.h"
 #include "FaceTable.h"
 #include "ListPicker.h"
@@ -443,7 +443,16 @@ private:
     bool startScrub( int y );
     void scrubTo( int y );
     void endScrub( bool keep );
-    FaceScrub m_faceScrub;
+    // The same on the stacked pages. Their buttons reach the edge, so no strip takes the drag there: a press at the
+    // marks is watched by a timer, and once it has gone up or down its button lets go.
+    static void onEdgePressed( lv_event_t *event );
+    static void onEdgeTimer( lv_timer_t *timer );
+    void endEdge( bool keep );
+    lv_timer_t *m_edgeTimer = nullptr;  // while such a press lasts
+    lv_indev_t *m_edgeTouch = nullptr;
+    lv_point_t m_edgePoint = {};  // where it started
+    bool m_edgeChoice = false;    // gone up or down: the parts' names show
+    QuickChoice m_faceChoice;
     int m_scrubPlace = 0;  // among the faces shown
     PageMarks m_pageMarks;  // the tiles, shown while they are swiped
     Rtc::DateTime m_localTime = {};
