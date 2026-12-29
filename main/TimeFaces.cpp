@@ -1061,12 +1061,12 @@ static void drawRings( const Face &face )
         { days, day - 1, ofDay, day, Digits },
         { 12, ( hijri ? in.hijriMonth : in.month ) - 1, day > 0 ? ( day - 1 + ofDay ) / days : 0, hijri ? in.hijriMonth : in.month, Now },
     };
-    const bool yearOutside = ( face.page.flags & FaceConfig::YearOutsideFlag ) != 0;
+    const bool secondsOutside = ( face.page.flags & FaceConfig::SecondsOutsideFlag ) != 0;
     // The numbers last: their discs may touch the next ring.
     for ( int layer = 0; layer < 2; ++layer ) {
         for ( int i = in.seconds ? 0 : 1; i < s_ringCount; ++i ) {
             const Unit &unit = units[i];
-            const TimeRing ring = timeRing( face.radius, yearOutside ? s_ringCount - 1 - i : i );
+            const TimeRing ring = timeRing( face.radius, secondsOutside ? i : s_ringCount - 1 - i );
             // After a 29th the Hijri day may not be known: a ring without a present day.
             const bool known = unit.now >= 0;
             if ( layer == 1 ) {
@@ -1230,8 +1230,8 @@ bool TimeFaces::secondsBox( const FaceConfig::Page &page, int radius, int second
 {
     if ( page.clock == FaceConfig::RingsFace ) {
         // The number's disc a second ago and now, with the part it has passed.
-        const bool yearOutside = ( page.flags & FaceConfig::YearOutsideFlag ) != 0;
-        const float middle = timeRing( static_cast<float>( radius ), yearOutside ? s_ringCount - 1 : 0 ).middle;
+        const bool secondsOutside = ( page.flags & FaceConfig::SecondsOutsideFlag ) != 0;
+        const float middle = timeRing( static_cast<float>( radius ), secondsOutside ? 0 : s_ringCount - 1 ).middle;
         const Point a = at( ( second - 1 ) / 60.0f, middle );
         const Point b = at( second / 60.0f, middle );
         const float margin = s_beadRadius + 2;

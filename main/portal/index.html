@@ -746,7 +746,7 @@ const AlarmDaysCorner = 13, TimeIconCorner = 14, TimerGlassCorner = 15;
 const slotNames = [['Top edge', 'Üst kenar'], ['Top', 'Üst'], ['Bottom', 'Alt'], ['Bottom edge', 'Alt kenar'],
   ['Top left', 'Sol üst'], ['Top right', 'Sağ üst'], ['Bottom left', 'Sol alt'], ['Bottom right', 'Sağ alt']];
 const CityTime = 8, DayCounter = 9, SecondsHand = 1, MilkyWay = 2, PlanetsOnArcs = 4,
-  OneHand = 8, ZodiacWheel = 16, YearOutside = 32, HijriMonths = 64, Hidden = 128, MaxFaces = 8, FaceNumbers = 34;
+  OneHand = 8, ZodiacWheel = 16, SecondsOutside = 32, HijriMonths = 64, Hidden = 128, MaxFaces = 8, FaceNumbers = 34;
 // The analog dial (FaceConfig::Hands, Ring, Marks, Positions) and the numbers it has in a page.
 const dialHands = [['Baton', 'Çubuk'], ['Sword', 'Kılıç'], ['Dauphine', 'Dauphine'], ['Leaf', 'Yaprak'], ['Pencil', 'Kalem'],
   ['Baton with an arrow', 'Oklu çubuk']];
@@ -1152,7 +1152,7 @@ function drawTimeSketch(g, k, v) {
     const units = [[60, 24], [60, 19], [24, 19], [30, 20], [12, 5]];
     units.forEach(([count, now], i) => {
       if (i === 0 && !(v[4] & SecondsHand)) return;
-      const r = 176 - 29 * (v[4] & YearOutside ? 4 - i : i);
+      const r = 176 - 29 * (v[4] & SecondsOutside ? i : 4 - i);
       g.globalAlpha = 0.5;
       piece(0, now / count, r + 9, r - 9, 1, true);
       g.globalAlpha = 1;
@@ -1339,7 +1339,7 @@ function drawTimeFaceEditor(page, v) {
       page.appendChild(labelOf(names[L]));
       page.appendChild(selectOf(items, 2, v[4] & flag ? 1 : 0, (n) => { v[4] = n ? v[4] | flag : v[4] & ~flag; drawSketch(sketch, v); }));
     };
-    choice(['Order', 'Sıra'], [['Seconds outside, year inside', 'Dışta saniye, içte yıl'], ['Year outside, seconds inside', 'Dışta yıl, içte saniye']], YearOutside);
+    choice(['Order', 'Sıra'], [['Year outside, seconds inside', 'Dışta yıl, içte saniye'], ['Seconds outside, year inside', 'Dışta saniye, içte yıl']], SecondsOutside);
     choice(['Months and days', 'Aylar ve günler'], [['Gregorian (the Sun)', 'Miladi (Güneş)'], ['Hijri (the Moon; needs the location)', 'Hicri (Ay; konum gerekir)']], HijriMonths);
   }
   if (v[1] === DayDial) {

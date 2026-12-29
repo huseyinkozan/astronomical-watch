@@ -128,7 +128,7 @@ Tower, 24-hour dial, Sun and star clock, the Sun's day. What is past is filled, 
   - Flower of life, the owner's drawing: the petals along the rings of the hour and the minute fill slowly and have one bent line
     inside, as a coffee bean; those towards a corner are leaves with veins, lit once the hour or the minute reaches it. A full hour
     shows all minutes lit for its first minute, 12:00 and 0:00 everything. Never filled areas: they would light 19 % of the panel.
-  - Rings of time: seconds, minutes, hours, days, months, the seconds outside unless `YearOutsideFlag` is set; the passed parts tiled.
+  - Rings of time: seconds, minutes, hours, days, months, the year outside unless `SecondsOutsideFlag` is set; the passed parts tiled.
     `HijriFlag` takes the Hijri month and day (`TimeFaces::setHijri`, by the watch's method and start of the day) and puts the Moon in
     the middle; a month counts 30 days until its last day shows otherwise.
   - Sunflower: 961 seeds at a radius of 189, the hands lit in them, the hour hand on top; always-on the other seeds are single pixels.

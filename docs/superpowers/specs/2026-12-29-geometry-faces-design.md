@@ -23,7 +23,7 @@ it. Three new time faces beside the nine of `2026-12-25-time-faces-design.md`, c
 **Rings of time** (sheet 10). Five rings, each turn of one is one part of the next: seconds (60), minutes (60), hours (24), days (the
 month's length), months (12), round the Sun. Passed parts filled, the present one amber, those to come outlines, a disc with
 the number at now, the year's in blue.
-- A setting per page gives the order: seconds outside (default) or the year outside.
+- A setting per page gives the order: the year outside (default, the owner after seeing it on the watch) or the seconds outside.
 - Another setting takes the months and days of the Hijri calendar instead of the Gregorian one: the year ring then has the twelve
   lunar months, the day ring the Moon's cycle. It follows the watch's Hijri method and start of the day; the Moon stands in the middle.
 - Flat fill, without gradients. The passed parts are tiled, one lit pixel in four, as large grey areas shimmered on the Tower.

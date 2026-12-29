@@ -250,8 +250,8 @@ public:
     static const uint8_t PlanetsFlag = 0x04;  // the planets between the arcs
     static const uint8_t OneHandFlag = 0x08;      // the hour hand alone, long, read on the ring
     static const uint8_t ZodiacWheelFlag = 0x10;  // Aries at 9 o'clock, counter-clockwise
-    static const uint8_t YearOutsideFlag = 0x20;  // RingsFace: the year outside, not the seconds
-    static const uint8_t HijriFlag = 0x40;        // RingsFace: the Hijri months and days
+    static const uint8_t SecondsOutsideFlag = 0x20;  // RingsFace: the seconds outside, not the year
+    static const uint8_t HijriFlag = 0x40;           // RingsFace: the Hijri months and days
     static const uint8_t HiddenFlag = 0x80;
 
     // The number of cities and day counters a slot can name (WorldClock::ShownCities,

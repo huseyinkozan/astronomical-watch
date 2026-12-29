@@ -778,19 +778,19 @@ static void ringsTests()
     // The order, and no seconds on the always-on face.
     FaceConfig::Page page = facePage( FaceConfig::RingsFace );
     for ( int outside = 0; outside < 2; ++outside ) {
-        page.flags = outside != 0 ? FaceConfig::YearOutsideFlag : 0;
+        page.flags = outside != 0 ? FaceConfig::SecondsOutsideFlag : 0;
         Parts parts;
         TimeFaces::draw( page, s_radius, inputAt( 19, 19, 24 ), collect, &parts );
         float seconds = 0;
         for ( size_t i = 0; i < parts.size() && seconds == 0; ++i ) {
             seconds = parts[i].kind == AnalogClock::Text ? hypotf( parts[i].x0, parts[i].y0 ) : 0;
         }
-        check( "rings: the seconds outside or inside", outside != 0 ? seconds < 70 : seconds > 170 );
+        check( "rings: the seconds outside or inside", outside != 0 ? seconds > 170 : seconds < 70 );
     }
     check( "rings: no seconds always-on", numberOf( partsOf( FaceConfig::RingsFace, inputAt( 19, 18, 24, false ) ), 0 ) == 18 );
     // A second's redraw holds the number's disc before and after.
     for ( int outside = 0; outside < 2; ++outside ) {
-        page.flags = outside != 0 ? FaceConfig::YearOutsideFlag : 0;
+        page.flags = outside != 0 ? FaceConfig::SecondsOutsideFlag : 0;
         bool held = true;
         for ( int second = 1; second < 60; ++second ) {
             int box[4] = {};
@@ -879,7 +879,7 @@ static void limitTests()
                 FaceConfig::Page page = facePage( clock );
                 page.outerRing = static_cast<uint8_t>( moment % FaceConfig::OuterRingCount );
                 const int radius = moment % 3 == 0 ? 140 : s_radius;
-                page.flags = static_cast<uint8_t>( moment % 5 == 0 ? FaceConfig::YearOutsideFlag : 0 );
+                page.flags = static_cast<uint8_t>( moment % 5 == 0 ? FaceConfig::SecondsOutsideFlag : 0 );
                 Parts parts;
                 TimeFaces::draw( page, radius, input, collect, &parts );
                 int points = 0;
