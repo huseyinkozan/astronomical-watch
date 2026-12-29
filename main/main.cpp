@@ -36,6 +36,7 @@
 #include "Internet.h"
 #include "Portal.h"
 #include "SyncRules.h"
+#include "WeatherStore.h"
 #include "WifiNetworks.h"
 #endif
 #include "Rtc.h"
@@ -167,6 +168,13 @@ RTC_DATA_ATTR static SyncRules::State s_sync;
 RTC_DATA_ATTR static bool s_syncKeyPressed;   // PWR pressed during one: the next wake is a PWR wake
 static bool s_networkKnown = false;
 static bool s_syncByHand = false;
+// The last forecast (Weather): the faces and the weather page read it where it is, the always-on face over
+// the deep sleep; from NVS after a power-on.
+RTC_DATA_ATTR static Weather s_weather;
+#if CONFIG_WATCH_DEV_LOGGING
+static Weather s_sceneWeather;
+static void makeSceneWeather();
+#endif
 static bool s_portalWanted = false;  // the portal's row tapped while an update ran: it starts after it
 // Not below this without USB power: the radio takes more current than anything else but the speaker.
 static const int s_syncMinPercent = 20;
@@ -633,6 +641,10 @@ static bool pollHostCommands()
             // (FaceStore keeps the owner's; only the portal saves them).
             FaceConfig::defaults( s_facePages );
             s_display.setPages( s_facePages );
+#if CONFIG_WATCH_SETUP_PORTAL
+            makeSceneWeather();
+            s_display.setWeather( &s_sceneWeather, true, Language::current() == 1 ? "İstanbul" : "Istanbul" );
+#endif
             // A sample emergency card, never the owner's (RAM only: s_card stays as loaded).
             EmergencyCard sceneCard = {};
             const bool turkish = Language::current() == 1;
@@ -894,6 +906,10 @@ static FaceText::AlarmIconState alarmIcons()
     return state;
 }
 
+#if CONFIG_WATCH_SETUP_PORTAL
+static const Weather *lookWeather();
+#endif
+
 static void fillLook( int page )
 {
     // The pages active mode showed (loaded when it started, changed by the portal).
@@ -911,6 +927,9 @@ static void fillLook( int page )
     s_look.language = s_settings.value( Settings::Language );
     s_look.nightMode = s_hostNightRed ? AlwaysOn::NightForced : s_settings.value( Settings::NightMode );
     s_look.alarms = alarmIcons();
+#if CONFIG_WATCH_SETUP_PORTAL
+    s_look.weather = lookWeather();
+#endif
     if ( s_skyValid ) {
         s_look.moonPercent = static_cast<int>( s_skyDay.phase.illumination * 100 + 0.5 );
         s_look.waxing = s_skyDay.phase.elongation < 180;
@@ -1273,6 +1292,70 @@ static bool setClock( int64_t unixMs, int64_t atTimerUs, bool onlyIfWrong )
     return !measured || errorMs <= -500 || errorMs >= 500;
 }
 
+// Whether a place is set: 0, 0 until the portal sets one.
+static bool located()
+{
+    return s_settings.value( Settings::Latitude ) != 0 || s_settings.value( Settings::Longitude ) != 0;
+}
+
+// The forecast while the internet is on and it is this place's; null: none.
+static const Weather *weatherHere()
+{
+    const bool here = s_weather.latitude == Weather::tenths( s_settings.value( Settings::Latitude ) / 1e6 ) &&
+                      s_weather.longitude == Weather::tenths( s_settings.value( Settings::Longitude ) / 1e6 );
+    return s_settings.value( Settings::InternetOn ) != 0 && located() && s_weather.takenAt != 0 && here ? &s_weather : nullptr;
+}
+
+#if CONFIG_WATCH_DEV_LOGGING
+// The published pictures' forecast, a made-up one for the scene's evening, never the owner's place.
+static void makeSceneWeather()
+{
+    const int64_t now = unixTime( s_sceneTime );
+    const int offsetMinutes = s_sceneInputs[2];
+    Weather &w = s_sceneWeather;
+    w.clear();
+    w.takenAt = now - 240;
+    w.firstHour = now / 3600 * 3600;
+    w.firstDay = static_cast<int32_t>( ( now + offsetMinutes * 60 ) / 86400 );
+    w.hourCount = Weather::HourCount;
+    w.dayCount = Weather::DayCount;
+    static const Weather::Kind s_hourKinds[4] = { Weather::PartlyCloudy, Weather::Clear, Weather::Showers, Weather::MostlyClear };
+    for ( int i = 0; i < Weather::HourCount; ++i ) {
+        const int hour = static_cast<int>( ( w.firstHour + i * 3600LL + offsetMinutes * 60 ) / 3600 % 24 );
+        const double degrees = 23 + 5 * cos( ( hour - 15 ) * M_PI / 12 );
+        const uint8_t rain = static_cast<uint8_t>( i > 9 && i < 17 ? 70 - 15 * abs( i - 13 ) : 0 );
+        w.hours[i] = { Weather::tenths( degrees ), static_cast<int8_t>( lround( degrees + 1 ) ), s_hourKinds[( i + 3 ) / 6 % 4],
+                       hour < 6 || hour > 20, rain, 14, 1, 62, 45, 1014 };
+    }
+    static const Weather::Day s_days[Weather::DayCount] = {
+        { 18, 28, Weather::PartlyCloudy, 5 }, { 19, 27, Weather::Showers, 70 }, { 17, 24, Weather::Rain, 85 }, { 16, 26, Weather::Overcast, 20 },
+        { 18, 30, Weather::Clear, 0 },        { 21, 33, Weather::Clear, 0 },    { 22, 34, Weather::Thunderstorm, 40 } };
+    for ( int i = 0; i < Weather::DayCount; ++i ) {
+        w.days[i] = s_days[i];
+    }
+}
+#endif
+
+static const Weather *lookWeather()
+{
+#if CONFIG_WATCH_DEV_LOGGING
+    if ( s_scene ) {
+        return &s_sceneWeather;
+    }
+#endif
+    return weatherHere();
+}
+
+static void showWeather()
+{
+#if CONFIG_WATCH_DEV_LOGGING
+    if ( s_scene ) {
+        return;
+    }
+#endif
+    s_display.setWeather( weatherHere(), s_settings.value( Settings::InternetOn ) != 0, s_worldClock.homePlace() );
+}
+
 // What the minute wakes need of the updates' settings.
 static void refreshSync()
 {
@@ -1286,21 +1369,29 @@ static void refreshSync()
         s_sync.okAt = s_settings.value( Settings::SyncMinute ) * 60LL;
         s_sync.triedAt = s_settings.value( Settings::SyncTriedMinute ) * 60LL;
         s_sync.failures = s_sync.triedAt > s_sync.okAt ? 1 : 0;
+        WeatherStore::load( s_weather );
     }
+    showWeather();
 }
 
-// After the wearer changed something: due, or the last one failed (the wait after it is for tries
-// that nothing changed between).
+// After the wearer changed something: due, a new place, or the last one failed (the wait after it is
+// for tries that nothing changed between).
 static bool syncWanted()
 {
-    return s_sync.on && ( s_settings.value( Settings::SyncResult ) > Internet::Ok || SyncRules::due( s_sync, rtcUnixTime() ) );
+    return s_sync.on && ( s_settings.value( Settings::SyncResult ) > Internet::Ok || ( located() && weatherHere() == nullptr ) ||
+                          SyncRules::due( s_sync, rtcUnixTime() ) );
 }
 
 static void startSync( bool byHand )
 {
     if ( !s_internet.isRunning() && !s_portal.isRunning() ) {
         s_syncByHand = byHand;
-        const esp_err_t err = s_internet.start( s_worldClock.homeZoneName() );
+        Internet::Question question = {};
+        question.zoneName = s_worldClock.homeZoneName();
+        question.weather = located();
+        question.latitude = Weather::tenths( s_settings.value( Settings::Latitude ) / 1e6 );
+        question.longitude = Weather::tenths( s_settings.value( Settings::Longitude ) / 1e6 );
+        const esp_err_t err = s_internet.start( question );
         ESP_LOGI( TAG, "Internet update %s: %s", byHand ? "by hand" : "due", esp_err_to_name( err ) );
     }
 }
@@ -1318,6 +1409,19 @@ static bool applySync( const Internet::Outcome &outcome )
         ESP_LOGI( TAG, "UTC offset from the internet: %d min", outcome.offsetMinutes );
         s_settings.setValue( Settings::UtcOffset, outcome.offsetMinutes );
         changed = true;
+    }
+    if ( outcome.weatherValid && now != 0 ) {
+        // The pages draw from it in the LVGL task.
+        const bool locked = s_displayOn && bsp_display_lock( 1000 );
+        if ( locked || !s_displayOn ) {
+            s_weather = outcome.weather;
+            s_weather.takenAt = now;
+        }
+        if ( locked ) {
+            bsp_display_unlock();
+        }
+        WeatherStore::save( s_weather );
+        showWeather();
     }
     const bool good = outcome.result == Internet::Ok;
     SyncRules::tried( s_sync, now, good );

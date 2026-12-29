@@ -75,6 +75,11 @@ tools, observing and the cycle page (their own files), and the calendar page (be
 The `Page` numbers are kept in the saved launcher order, so new pages come last in the enum; the default order
 is clock, calendar, information, tools, observing, planets, settings, cycle. The portal saves the orders with every
 save, changed or not: a new default reaches the watches set up before only with a new NVS key (`pages_order2`).
+That order has room for eight numbers. A page after them has a setting with its place among the others instead (`Settings::WeatherPlace`,
+`PartOrder::insert`; `places` in the portal's list), so that saved orders stay as they are.
+
+The weather page (`main/WeatherPages.*`: this hour, 24 hours, six days; third in the launcher) is there only while the internet
+is on. What it shows and where it comes from: `docs/internet.md`.
 
 ## Going back, swipes and page header
 
@@ -104,7 +109,7 @@ Ashura) and names the next one with the days left; below it the Ramadan count in
 method. main.cpp searches the next one with the watch's Hijri method once a day, and again at sunset when the Hijri day begins there, when the calendar asks for a
 month (up to `HolyDays::MaxMonths` months; RTC memory).
 
-The calendar page (`main/CalendarPages.*`; its `Page` number is the last one, eight pages are `PartOrder`'s limit), after the two months: the date in eight
+The calendar page (`main/CalendarPages.*`; its `Page` number is the eighth, the last one in the saved order), after the two months: the date in eight
 calendars; the animal calendar, a ring with both Turkic years framed, the old one red while the two differ (22 December to 20 March);
 the folk calendar of Anatolia, what lasts now in amber; the planetary hours; old ways to count the hours. A row has 22 letters for its name
 and value together: long month names are cut (`Language::calendarDate`, host-tested), and the folk calendar shows the days left only below 100. Rows that need the Sun

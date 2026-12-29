@@ -35,6 +35,8 @@ const features = [
    'Gelgit: Ay\'dan ve kıyının gecikmesinden yaklaşık gelgit; köşe göstergesi, dalga simgesi ve günün eğrisi', 'v0.0.11'],
   ['Calendar page: Gregorian and Hijri months, the date in eight calendars, the animal calendars of the Turks and the Chinese, planetary hours, old hours, the folk calendar of Anatolia',
    'Takvim sayfası: Miladi ve Hicri aylar, sekiz takvimde tarih, Türklerin ve Çinlilerin hayvanlı takvimleri, gezegen saatleri, eski saatler, Anadolu halk takvimi', 'v0.0.13'],
+  ['Weather, only if you switch the internet on: this hour, the next 24 hours and six days, and a corner icon with the temperature',
+   'Hava durumu, yalnız interneti açarsanız: içinde bulunulan saat, sonraki 24 saat ve altı gün; sıcaklıklı bir köşe simgesi', 'v0.0.15'],
 ];
 
 // Features, parts and face items newer than the latest release (their third or fourth field: the

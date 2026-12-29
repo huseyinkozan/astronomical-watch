@@ -1,9 +1,9 @@
 #include "Internet.h"
 
-#include <cctype>
 #include <cstdio>
 #include <cstring>
 
+#include "OpenMeteo.h"
 #include "SyncRules.h"
 #include "WifiNetworks.h"
 #include "esp_http_client.h"
@@ -50,7 +50,7 @@ esp_err_t Internet::prepareNetwork()
     return err;
 }
 
-esp_err_t Internet::start( const char *zoneName )
+esp_err_t Internet::start( const Question &question )
 {
     if ( m_running ) {
         return ESP_ERR_INVALID_STATE;
@@ -62,7 +62,9 @@ esp_err_t Internet::start( const char *zoneName )
         return ESP_ERR_NO_MEM;
     }
     xEventGroupClearBits( m_events, s_scanDone | s_haveAddress | s_disconnected | s_cancel );
-    snprintf( m_zoneName, sizeof( m_zoneName ), "%s", zoneName );
+    snprintf( m_zoneName, sizeof( m_zoneName ), "%s", question.zoneName );
+    m_question = question;
+    m_question.zoneName = m_zoneName;
     m_hasOutcome = false;
     m_running = true;
     if ( xTaskCreate( task, "internet", 6144, this, 2, nullptr ) != pdPASS ) {
@@ -181,8 +183,9 @@ void Internet::run( Outcome &outcome )
     if ( outcome.result == Ok ) {
         outcome.joinedMs = static_cast<uint32_t>( ( esp_timer_get_time() - startUs ) / 1000 );
         const bool timeGood = askTime( outcome );
-        const bool offsetGood = m_zoneName[0] == '\0' || askOffset( outcome );
-        outcome.result = timeGood && offsetGood ? Ok : NoAnswer;
+        const bool asked = m_question.weather || m_zoneName[0] != '\0';
+        const bool forecastGood = !asked || askForecast( outcome );
+        outcome.result = timeGood && forecastGood ? Ok : NoAnswer;
     }
     esp_event_handler_instance_unregister( WIFI_EVENT, ESP_EVENT_ANY_ID, wifiHandler );
     esp_event_handler_instance_unregister( IP_EVENT, IP_EVENT_STA_GOT_IP, addressHandler );
@@ -353,35 +356,47 @@ bool Internet::askTime( Outcome &outcome )
     return outcome.timeValid;
 }
 
-// Open-Meteo names the UTC offset of a zone now, daylight saving included. The place in the
-// question is 0, 0: the zone's name is enough, so the watch's own place is not sent.
-bool Internet::askOffset( Outcome &outcome )
+// The weather and the UTC offset of the zone now, daylight saving included, in one question; without a place
+// for the weather only the offset.
+bool Internet::askForecast( Outcome &outcome )
 {
     if ( cancelled() || esp_timer_get_time() >= m_deadlineUs ) {
         return false;
     }
-    char url[200];
-    int length = snprintf( url, sizeof( url ), "http://api.open-meteo.com/v1/forecast?latitude=0&longitude=0&timezone=" );
-    for ( const char *c = m_zoneName; *c != '\0' && length < static_cast<int>( sizeof( url ) ) - 4; ++c ) {
-        const bool plain = isalnum( static_cast<unsigned char>( *c ) ) || *c == '-' || *c == '_';
-        length += snprintf( url + length, sizeof( url ) - length, plain ? "%c" : "%%%02X", static_cast<unsigned char>( *c ) );
-    }
+    char url[600];
+    const int length = m_question.weather
+                           ? OpenMeteo::forecastUrl( m_question.latitude, m_question.longitude, m_zoneName, url, sizeof( url ) )
+                           : OpenMeteo::offsetUrl( m_zoneName, url, sizeof( url ) );
     esp_http_client_config_t config = {};
     config.url = url;
     config.timeout_ms = 5000;
-    esp_http_client_handle_t client = esp_http_client_init( &config );
+    // The request line holds the whole address.
+    config.buffer_size_tx = 1024;
+    esp_http_client_handle_t client = length > 0 ? esp_http_client_init( &config ) : nullptr;
     if ( client == nullptr ) {
         return false;
     }
-    char answer[512] = {};
+    OpenMeteo answer( outcome.weather );
     int status = 0;
+    int received = 0;
     if ( esp_http_client_open( client, 0 ) == ESP_OK && esp_http_client_fetch_headers( client ) >= 0 ) {
         status = esp_http_client_get_status_code( client );
-        const int read = esp_http_client_read_response( client, answer, sizeof( answer ) - 1 );
-        answer[read > 0 ? read : 0] = '\0';
+        char piece[256];
+        int read = 0;
+        while ( status == 200 && !cancelled() && esp_timer_get_time() < m_deadlineUs &&
+                ( read = esp_http_client_read( client, piece, sizeof( piece ) ) ) > 0 ) {
+            answer.feed( piece, read );
+            received += read;
+        }
     }
     esp_http_client_cleanup( client );
-    outcome.offsetValid = status == 200 && SyncRules::parseUtcOffset( answer, outcome.offsetMinutes );
-    ESP_LOGI( TAG, "UTC offset: status %d, %s", status, outcome.offsetValid ? "answered" : "not in the answer" );
-    return outcome.offsetValid;
+    // Without a zone of its own (an offset set by hand) the watch keeps its offset.
+    outcome.offsetValid = m_zoneName[0] != '\0' && answer.offsetMinutes( outcome.offsetMinutes );
+    outcome.weatherValid = m_question.weather && answer.complete();
+    outcome.weather.latitude = static_cast<int16_t>( m_question.latitude );
+    outcome.weather.longitude = static_cast<int16_t>( m_question.longitude );
+    ESP_LOGI( TAG, "Forecast: status %d, %d bytes, weather %s, UTC offset %s", status, received,
+              outcome.weatherValid ? "complete" : ( m_question.weather ? "not complete" : "not asked" ),
+              outcome.offsetValid ? "answered" : "none" );
+    return ( outcome.weatherValid || !m_question.weather ) && ( outcome.offsetValid || m_zoneName[0] == '\0' );
 }

@@ -1,7 +1,8 @@
 # Internet Updates
 
 `main/Internet.*` (joining and asking), `main/SyncRules.*` (when, and what is believed; host tests), `main/WifiNetworks.*`
-(the list), `main.cpp` (`syncIfDue`, `startSync`, `applySync`). The whole plan with the later steps (weather, sky,
+(the list), `main.cpp` (`syncIfDue`, `startSync`, `applySync`, `weatherHere`), `main/Weather.*` (the forecast), `main/OpenMeteo.*` (its
+source), `main/WeatherStore.*`, `main/WeatherPages.*`, `main/WeatherSymbol.*`. The whole plan with the later steps (sky,
 sea): `docs/superpowers/specs/2026-12-29-internet-design.md`.
 
 ## What the owner decided
@@ -46,6 +47,26 @@ sea): `docs/superpowers/specs/2026-12-29-internet-design.md`.
    ignored. So the internet takes over after a year without the portal, or when a country changes its rules. The world
    clock's other cities still need the portal. Without a zone name (an offset set by hand) nothing is asked.
 
+4. The weather, in the same question as the offset, once a location is set (rounded to 0.1 degrees).
+
+## The weather
+
+- **A service's own form stays in one file** (the owner, 2026-12-29: a change of a source's format should touch as little code as
+  possible). `Weather` holds the watch's own kinds and units; the address, names, units and weather codes of Open-Meteo are only in
+  `main/OpenMeteo.*`. A second source is another reader that fills a `Weather`. The reader does not care about the order of the
+  fields and passes over unknown ones. A value that stops coming shows as "--" (or no rain) and the rest works; without the times, the temperatures
+  or the weather codes the answer is refused, the last forecast stays and the update counts as "No answer".
+  `tests/open_meteo_answer.json` is a real answer: after a change of format, take a new one and let the test say what is missing.
+- 49 hours and 7 days in one answer of 3.4 KB, read in pieces of 256 bytes. Every value is hourly, also those of "Now": the page
+  shows the hour it is looked at in, not the moment of the update hours ago. The nearest hour counts.
+- Kept in RTC memory (the always-on face reads it at its minute wakes) and in NVS (one blob, written after an update that brought one). Not shown
+  when older than 36 hours, when the location has changed since (a save in the portal then asks at once), or while the internet is off.
+- The place's name stands over the source on every part (the owner's wish), as the portal saved it; without one the coordinates asked for.
+- The place is the watch's location in tenths of a degree; the days are those of the watch's zone, of the place when no zone name is set.
+- Terms: Open-Meteo is free without a key for non-commercial use, up to 10,000 questions a day, its data under CC BY 4.0: the name stands
+  under every part, the link in the help page and the README.
+- Temperatures only in degrees Celsius, the wind in km/h.
+
 The setup part shows the last outcome; the event log keeps each one (`EventLog::Internet`: the result, by itself or by
 hand, the time until joined and in all). Host command (development build): `u` starts one.
 
@@ -54,5 +75,6 @@ hand, the time until joined and in all). Host command (development build): `u` s
 2026-12-29, development build: 2.5 s from the start to "no known network" (the scan of all channels), the task's stack
 3.1 KB free of 6 KB. With the owner's network (-53 dBm): 4.6 to 5.0 s until joined, 4.9 to 5.4 s in all; a wrong password
 ends after 5.9 s. In an always-on wake it set back a clock put 9 s wrong and an offset put 1 h wrong. The portal's search
-takes 2.9 s, the computer joined to the watch stays joined. Not tried yet: a hidden network, PWR during an update, and an
+takes 2.9 s, the computer joined to the watch stays joined. With the weather: joined after 4.6 to 4.7 s,
+5.0 to 5.1 s in all, the task's stack 2.4 KB free. Not tried (the owner chose to skip it): a hidden network, PWR during an update, and an
 update before the power-off with always-on off.

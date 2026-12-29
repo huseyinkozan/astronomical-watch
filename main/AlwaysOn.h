@@ -43,6 +43,8 @@ public:
         int language;  // Language::Id: the minute wakes read no settings
         int nightMode;  // Settings::NightMode, or NightForced (development command "I 1")
         FaceText::AlarmIconState alarms;
+        // The forecast in RTC memory (main.cpp), null: none; an update changes it under the running face.
+        const Weather *weather;
     };
 
     // Look::nightMode beyond the setting's 0 (off) and 1 (from civil dusk to civil dawn).

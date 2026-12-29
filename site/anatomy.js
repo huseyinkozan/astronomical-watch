@@ -60,6 +60,8 @@ const cornerIcons = [
    'Adet döngüsünün günü, döngünün halkası içinde: kırmızı adet, mavi doğurgan günler. Döngü sayfası kilitliyken ve bekleme yüzünde gri. Dokununca döngü sayfası açılır.'],
   ['tide', 'Tide wave icon', 'Gelgit dalga simgesi', 'A wave as high as the tide in a round window: a calm line at low water, the crest at the top at high water. Needs the tide interval in the portal; a tap opens the tide part.',
    'Yuvarlak bir pencerede gelgit kadar yüksek bir dalga: alçak suda düz bir çizgi, yüksek suda tepe en üstte. Portalda gelgit gecikmesi gerekir; dokununca gelgit bölümü açılır.', 'v0.0.11'],
+  ['weather', 'Weather icon', 'Hava simgesi', 'This hour\'s weather with the temperature, from the last internet update. Needs the internet switched on in the portal; a tap opens the weather page.',
+   'İçinde bulunulan saatin havası ve sıcaklığı, son internet güncellemesinden. Portalda internetin açılması gerekir; dokununca hava sayfası açılır.', 'v0.0.15'],
 ];
 const cornerTexts = [['Weekday', 'Hafta günü', 'Sun', 'Paz'], ['Day of the month', 'Ayın günü', '21', '21'],
   ['Hijri day of the month', 'Hicri ayın günü', '5', '5'], ['Month', 'Ay adı', 'Jun', 'Haz'],

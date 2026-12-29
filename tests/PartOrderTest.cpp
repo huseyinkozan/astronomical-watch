@@ -57,6 +57,13 @@ int main()
     check( "older order count", PartOrder::decode( encode( six, 6 ), 0, 7, -1, parts ), 7 );
     check( "older order kept", parts[0] == 5 && parts[1] == 3 && parts[5] == 4, 1 );
     check( "older order new part last", parts[6], 6 );
+    // The ninth page at a place of its own among the eight.
+    int pages[PartOrder::MaxParts + 1] = { 0, 7, 1, 4, 5, 2, 3, 6 };
+    check( "insert: count", PartOrder::insert( pages, 8, 8, 2 ), 9 );
+    check( "insert: around it", pages[1] * 100 + pages[2] * 10 + pages[3], 781 );
+    check( "insert: the last moved", pages[8], 6 );
+    int few[3] = { 0, 1 };
+    check( "insert: past the end", PartOrder::insert( few, 2, 8, 99 ) * 10 + few[2], 38 );
     // The tide's regrouping (docs/superpowers/plans/2026-11-23-tide.md, Task 2): the defaults of
     // Settings.cpp, written out here as they are there.
     // Info: Sun 0, Twilight 1, Prayer 2, Moon 3, Compass 4, Time 5, Tide 6; the tide after the Moon.

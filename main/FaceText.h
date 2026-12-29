@@ -6,6 +6,7 @@
 #include "FaceConfig.h"
 
 class FaceTable;
+class Weather;
 
 // The text of a face slot (FaceConfig::TextItem) or of a text corner (FaceConfig::CornerItem) in
 // the current language; an empty text when its data is missing (no clock set, no location, the
@@ -50,6 +51,7 @@ public:
         bool internetProblem;
         const char *dialText;  // FaceConfig::DialTime (TimeFaces::dialTime), null: none
         const Corners::Input *corners;  // the Sun's rises and sets for PlanetOfHour, null: none
+        const Weather *weather;  // FaceConfig::WeatherIcon, null: none
         bool cycleColour;  // the cycle page is unlocked: its icon in the phase colours
     };
 

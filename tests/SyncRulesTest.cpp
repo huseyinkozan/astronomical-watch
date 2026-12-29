@@ -74,16 +74,6 @@ static void testOffset()
     const Zone fixed = { 180, { 0, 0 }, { 0, 0 } };
     check( !SyncRules::changesOffset( fixed, change, 180 ), "no changes known, the same" );
     check( SyncRules::changesOffset( fixed, change, 120 ), "no changes known, another" );
-
-    int minutes = 0;
-    check( SyncRules::parseUtcOffset( "{\"generationtime_ms\":0.002,\"utc_offset_seconds\":19800,\"timezone\":\"Asia/Calcutta\"}", minutes ) && minutes == 330, "India" );
-    check( SyncRules::parseUtcOffset( "{\"utc_offset_seconds\":-12600}", minutes ) && minutes == -210, "Newfoundland" );
-    check( SyncRules::parseUtcOffset( "{\"utc_offset_seconds\":0,", minutes ) && minutes == 0, "London" );
-    check( !SyncRules::parseUtcOffset( "{\"utc_offset_seconds\":108", minutes ), "cut in the number" );
-    check( !SyncRules::parseUtcOffset( "{\"utc_offset_seconds\":,", minutes ), "no number" );
-    check( !SyncRules::parseUtcOffset( "{\"utc_offset_seconds\":360000,", minutes ), "impossible" );
-    check( !SyncRules::parseUtcOffset( "{\"error\":true}", minutes ), "an error" );
-    check( !SyncRules::parseUtcOffset( "", minutes ), "empty" );
 }
 
 static void put( uint8_t *at, uint32_t value )

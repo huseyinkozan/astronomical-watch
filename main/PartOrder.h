@@ -13,6 +13,11 @@ public:
     // everything is hidden. `alwaysShown`: a part that cannot be hidden (-1: none).
     static int decode( int order, int hidden, int count, int alwaysShown, int parts[MaxParts] );
 
+    // Puts `part` at place `place` (0 first; at most the end) of the `shown` entries of `parts`, which
+    // needs room for one more; returns the new count. For the launcher's pages past the eighth, which the
+    // saved order has no number for: each has its place in a setting of its own.
+    static int insert( int *parts, int shown, int part, int place );
+
     // The part `steps` places after `current` in `parts` (wrapping); `current` when it is not
     // there.
     static int step( const int *parts, int shown, int current, int steps );

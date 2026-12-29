@@ -245,6 +245,7 @@ public:
         WifiIcon,    // Wi-Fi: FaceText::Inputs::wifiOn, internetSet; the active face only
         CycleIcon,   // the cycle's ring around its day (CyclePages); neutral while the page is locked
         TideIcon,    // a wave as high as the tide (Tide); nothing without the interval
+        WeatherIcon,  // this hour's weather and temperature (Weather); nothing without data
         CornerItemCount
     };
 

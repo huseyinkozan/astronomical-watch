@@ -109,6 +109,7 @@ int main()
     // The tide's gauge and wave icon open the Info page's tide part.
     check( "tide gauge opens the tide", FaceTap::gaugeTarget( FaceConfig::TideGauge ), FaceTap::TidePart );
     check( "tide icon opens the tide", FaceTap::cornerTarget( FaceConfig::TideIcon, false, false ), FaceTap::TidePart );
+    check( "weather icon opens the weather", FaceTap::cornerTarget( FaceConfig::WeatherIcon, false, false ), FaceTap::WeatherPart );
     // A wide Full arcs page (no inner texts): the ring between the arcs grows with them.
     page.layout = FaceConfig::FullArcs;
     FaceConfig::Page widePage = page;

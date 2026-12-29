@@ -102,6 +102,8 @@ enum Page
     ObservingPage,  // polar alignment ... nautical almanac, astrolabe, aiming (ObservingPages)
     CyclePage,      // the menstrual cycle, locked by an optional PIN (CyclePages)
     CalendarPage,   // the months, other calendars, the animals, planetary and old hours (CalendarPages)
+    // From here on a page has no number in Settings::PagesOrder (eight at most) but a place of its own.
+    WeatherPage,    // now, hours, days, while the internet is on (WeatherPages)
     PageCount
 };
 
@@ -140,6 +142,8 @@ static const Language::Text s_cycleParts[CyclePages::PartCount] = {
 static const Language::Text s_calendarParts[CalendarPages::PartCount] = {
     Language::PartCalendar, Language::PartHijriCalendar, Language::PartToday, Language::PartAnimals, Language::PartFolk,
     Language::PartPlanetHours, Language::PartOldHours };
+static const Language::Text s_weatherParts[WeatherPages::PartCount] = {
+    Language::WeatherNow, Language::WeatherHours, Language::WeatherDays };
 static const Language::Text s_settingsParts[SettingsPartCount] = {
     Language::PartSettings, Language::PartMoreSettings, Language::PartSetupInfo,
 #if CONFIG_WATCH_SETUP_PORTAL
@@ -164,7 +168,8 @@ static const PageEntry s_pageEntries[PageCount] = {
     { Language::ObservingPageName, s_observingParts, ObservingPages::PartCount, Settings::ObservingOrder,
       Settings::ObservingHidden },
     { Language::CyclePageName, s_cycleParts, CyclePages::PartCount, Settings::CycleOrder, Settings::CycleHidden },
-    { Language::CalendarPageName, s_calendarParts, CalendarPages::PartCount, Settings::CalendarOrder, Settings::CalendarHidden } };
+    { Language::CalendarPageName, s_calendarParts, CalendarPages::PartCount, Settings::CalendarOrder, Settings::CalendarHidden },
+    { Language::WeatherPageName, s_weatherParts, WeatherPages::PartCount, Settings::WeatherOrder, Settings::WeatherHidden } };
 
 // The page and part last opened from the launcher, for the App tile: kept over the always-on
 // wakes in RTC memory and lost at power-off (then the clock page's first part shown; -1).
@@ -242,6 +247,8 @@ struct Shot
     { "calendars", CalendarPage, CalendarPages::TodayPart }, { "animals", CalendarPage, CalendarPages::AnimalsPart },
     { "planet-hours", CalendarPage, CalendarPages::PlanetHoursPart }, { "old-hours", CalendarPage, CalendarPages::OldHoursPart },
     { "folk", CalendarPage, CalendarPages::FolkPart },
+    { "weather", WeatherPage, WeatherPages::NowPart }, { "weather-hours", WeatherPage, WeatherPages::HoursPart },
+    { "weather-days", WeatherPage, WeatherPages::DaysPart },
 };
 [[maybe_unused]] static const int s_shotCount = sizeof( s_shots ) / sizeof( s_shots[0] );
 
@@ -760,7 +767,15 @@ StackPage &Display::stack( int page )
     if ( page == CalendarPage ) {
         return m_calendars.stack();
     }
+    if ( page == WeatherPage ) {
+        return m_weatherPages.stack();
+    }
     return m_settingsPage;
+}
+
+bool Display::pageShown( int page ) const
+{
+    return page != WeatherPage || m_weatherShown;
 }
 
 void Display::applyOrders()
@@ -776,7 +791,7 @@ void Display::applyOrders()
 void Display::ensureApp()
 {
     // RTC memory left by another firmware, or a page without parts.
-    if ( s_appPage < 0 || s_appPage >= PageCount || s_pageEntries[s_appPage].partCount == 0 ) {
+    if ( s_appPage < 0 || s_appPage >= PageCount || s_pageEntries[s_appPage].partCount == 0 || !pageShown( s_appPage ) ) {
         s_appPage = ClockPage;
         s_appPart = -1;
     }
@@ -813,6 +828,9 @@ void Display::ensureApp()
     } else if ( page == CalendarPage ) {
         m_calendars.build( m_tiles[AppTile] );
         showCalendars();
+        applyOrders();
+    } else if ( page == WeatherPage ) {
+        m_weatherPages.build( m_tiles[AppTile] );
         applyOrders();
     } else {
         buildSettingsPage();
@@ -882,6 +900,8 @@ void Display::freeApp()
         m_cycle.forget();
     } else if ( page == CalendarPage ) {
         m_calendars.forget();
+    } else if ( page == WeatherPage ) {
+        m_weatherPages.forget();
     } else if ( page == InfoPage ) {
         m_info.forget();
         m_sky.forget();
@@ -1061,13 +1081,14 @@ void Display::fillLauncher()
 {
     lv_obj_clean( m_launcherList );
     int y = s_listPad;
-    int pages[PartOrder::MaxParts] = {};
-    const int pageCount = PartOrder::decode( m_settings->value( Settings::PagesOrder ), 0, PageCount, -1, pages );
+    int pages[PageCount] = {};
+    int pageCount = PartOrder::decode( m_settings->value( Settings::PagesOrder ), 0, WeatherPage, -1, pages );
+    pageCount = PartOrder::insert( pages, pageCount, WeatherPage, m_settings->value( Settings::WeatherPlace ) );
     for ( int p = 0; p < pageCount; ++p ) {
         const int page = pages[p];
         const PageEntry &entry = s_pageEntries[page];
         // No name without rows: a page whose parts are still to come.
-        if ( entry.partCount == 0 ) {
+        if ( entry.partCount == 0 || !pageShown( page ) ) {
             continue;
         }
         int parts[PartOrder::MaxParts] = {};
@@ -1489,6 +1510,7 @@ void Display::showSky( const Sky::Day &day, const Sky::Now &now, const Astronomy
     inputs.wifiOn = m_setup.running || m_setup.updating;
     inputs.internetSet = m_setup.networkKnown && m_setup.internetOn;
     inputs.internetProblem = inputs.internetSet && m_setup.updateProblem;
+    inputs.weather = m_weather;
     inputs.cycleColour = m_cycleLog != nullptr && ( m_cycleLog->pinHash == 0 || m_cycle.unlocked() );
     m_face.update( inputs );
     bsp_display_unlock();
@@ -1736,7 +1758,7 @@ void Display::onFaceClicked( lv_event_t *event )
     const FaceTap::Target target = FaceTap::at( input, self->m_pressX, self->m_pressY );
     // By FaceTap::Target: the stacked page and its part.
     static const int s_pages[] = { -1, InfoPage, InfoPage, InfoPage, SettingsPage, InfoPage, PlanetsPage, ClockPage, CalendarPage,
-                                   CalendarPage, ClockPage, ClockPage, ClockPage, ClockPage, SettingsPage, SettingsPage, ToolsPage, CyclePage, InfoPage };
+                                   CalendarPage, ClockPage, ClockPage, ClockPage, ClockPage, SettingsPage, SettingsPage, ToolsPage, CyclePage, InfoPage, WeatherPage };
     static const int s_parts[] = { -1, InfoSun, InfoMoon, InfoPrayer, SettingsBattery, InfoTime, PlanetPages::SkyPart,
                                    ClockPages::WorldPart, CalendarPages::GregorianPart, CalendarPages::HijriPart,
                                    ClockPages::DaysPart, ClockPages::AlarmsPart, ClockPages::StopwatchPart,
@@ -1746,11 +1768,11 @@ void Display::onFaceClicked( lv_event_t *event )
 #else
                                    SettingsRows,
 #endif
-                                   ToolPages::CardPart, CyclePages::SpiralPart, InfoTide };
+                                   ToolPages::CardPart, CyclePages::SpiralPart, InfoTide, WeatherPages::NowPart };
     static_assert( sizeof( s_pages ) / sizeof( s_pages[0] ) == FaceTap::TargetCount, "a page per target" );
     static_assert( sizeof( s_parts ) / sizeof( s_parts[0] ) == FaceTap::TargetCount, "a part per target" );
     ESP_LOGI( TAG, "Face tap at %d,%d: target %d", self->m_pressX, self->m_pressY, target );
-    if ( target != FaceTap::NoTarget ) {
+    if ( target != FaceTap::NoTarget && self->pageShown( s_pages[target] ) ) {
         self->openPart( s_pages[target], s_parts[target], true );
     }
 }
@@ -2503,6 +2525,20 @@ bool Display::regattaRunning() const
     return m_regattaRunning;
 }
 
+void Display::setWeather( const Weather *weather, bool pageShown, const char *place )
+{
+    if ( !m_started || !bsp_display_lock( 1000 ) ) {
+        return;
+    }
+    m_weather = weather;
+    m_weatherPages.setPlace( place );
+    if ( pageShown != m_weatherShown ) {
+        m_weatherShown = pageShown;
+        fillLauncher();
+    }
+    bsp_display_unlock();
+}
+
 void Display::showPlanets( int64_t now, const Astronomy::Observer &observer, int utcOffsetMinutes, bool located )
 {
     if ( !m_started || !bsp_display_lock( s_lockTimeoutMs ) ) {
@@ -2515,6 +2551,7 @@ void Display::showPlanets( int64_t now, const Astronomy::Observer &observer, int
     m_skyOffsetMinutes = utcOffsetMinutes;
     m_skyLocated = located;
     m_observing.show( now, observer, utcOffsetMinutes, located );
+    m_weatherPages.show( now, utcOffsetMinutes, m_weather );
     bsp_display_unlock();
 }
 

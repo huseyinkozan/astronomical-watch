@@ -14,7 +14,7 @@ radio (rejected: no receiver, one country).
 
 1. Networks, switch, interval, time and daylight saving, the Wi-Fi icon's states, event log. **Done 2026-12-29**, tried with
    the owner's network.
-2. Weather: now, hours, days; its corner icon.
+2. Weather: now, hours, days; its corner icon. **Done 2026-12-29.**
 3. The sky tonight (cloud, seeing, transparency) and the observing icon.
 4. The nearest airport's measurement and the sea.
 5. The ISS, then the rest of the sky page; the radar last, only if its trial looks good.

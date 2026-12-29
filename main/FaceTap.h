@@ -33,6 +33,7 @@ public:
         EmergencyPart,  // the tools page's emergency card
         CyclePart,      // the cycle page's spiral
         TidePart,       // the information page's tide
+        WeatherPart,    // the weather page's first part
         TargetCount     // Display's tables of pages and parts have one entry per target
     };
 

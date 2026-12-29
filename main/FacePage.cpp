@@ -1,4 +1,6 @@
 #include "FacePage.h"
+#include "WeatherPages.h"
+#include "WeatherSymbol.h"
 
 #include <algorithm>
 #include <cmath>
@@ -26,6 +28,7 @@ static const lv_color_t s_wifiOn = LV_COLOR_MAKE( 0xA0, 0xC8, 0xFF );
 static const lv_color_t s_wifiWaiting = LV_COLOR_MAKE( 0x38, 0x58, 0x90 );
 static const lv_color_t s_red = LV_COLOR_MAKE( 0xFF, 0x40, 0x30 );
 static const lv_color_t s_moonDark = LV_COLOR_MAKE( 0x30, 0x30, 0x38 );
+static const int s_weatherSize = 72;  // the weather icon with its text
 static const lv_color_t s_moonLit = LV_COLOR_MAKE( 0xE6, 0xE8, 0xF0 );
 static const uint32_t s_slideMs = 250;
 
@@ -173,6 +176,10 @@ void FacePage::build( lv_obj_t *tile )
     lv_obj_add_event_cb( m_wifiIcon, onDrawWifiIcon, LV_EVENT_DRAW_MAIN, this );
     m_tideIcon = createBox( m_root, weekdaySize, weekdaySize );
     lv_obj_add_event_cb( m_tideIcon, onDrawTideIcon, LV_EVENT_DRAW_MAIN, this );
+    m_weatherIcon = createBox( m_root, s_weatherSize, s_weatherSize );
+    lv_obj_add_event_cb( m_weatherIcon, onDrawWeatherIcon, LV_EVENT_DRAW_MAIN, this );
+    m_weatherText = createLabel( m_weatherIcon, &jetbrains_mono_26, lv_color_white() );
+    lv_obj_align( m_weatherText, LV_ALIGN_CENTER, 0, WeatherSymbol::CornerTextY );
     // Larger than the ring: today's mark sits outside it.
     m_cycleIcon = createBox( m_root, weekdaySize + 22, weekdaySize + 22 );
     lv_obj_add_event_cb( m_cycleIcon, onDrawCycleIcon, LV_EVENT_DRAW_MAIN, this );
@@ -251,6 +258,7 @@ void FacePage::apply()
     bool wifiIcon = false;
     bool cycleIcon = false;
     bool tideIcon = false;
+    bool weatherIcon = false;
     for ( int i = 0; i < 4; ++i ) {
         const int item = m_page.items[FaceConfig::TopLeft + i];
         // One icon of each kind: the first corner that asks for it.
@@ -273,6 +281,10 @@ void FacePage::apply()
         if ( item == FaceConfig::TideIcon && !tideIcon ) {
             tideIcon = true;
             centreAt( m_tideIcon, FaceConfig::CornerX[i], FaceConfig::CornerY[i] );
+        }
+        if ( item == FaceConfig::WeatherIcon && !weatherIcon ) {
+            weatherIcon = true;
+            centreAt( m_weatherIcon, FaceConfig::CornerX[i], FaceConfig::CornerY[i] );
         }
         if ( item == FaceConfig::CycleIcon && !cycleIcon ) {
             cycleIcon = true;
@@ -299,6 +311,7 @@ void FacePage::apply()
     lv_obj_set_hidden( m_wifiIcon, !wifiIcon );
     lv_obj_set_hidden( m_cycleIcon, !cycleIcon );
     lv_obj_set_hidden( m_tideIcon, !tideIcon );
+    lv_obj_set_hidden( m_weatherIcon, !weatherIcon );
     // The clock and the texts again for the new page.
     m_hour = -1;
     update( m_inputs );
@@ -376,6 +389,21 @@ void FacePage::update( const FaceText::Inputs &inputs )
     }
     if ( m_root == nullptr ) {
         return;
+    }
+    const int weatherHour = inputs.weather != nullptr ? inputs.weather->hourAt( inputs.now ) : -1;
+    char degrees[8] = "";
+    int weatherKey = -1;
+    if ( weatherHour >= 0 ) {
+        const Weather::Hour &hour = inputs.weather->hours[weatherHour];
+        weatherKey = hour.kind * 2 + ( hour.night ? 1 : 0 );
+        snprintf( degrees, sizeof( degrees ), "%d°", Weather::wholeDegrees( hour.temperature ) );
+    }
+    if ( weatherKey != m_weatherKey ) {
+        m_weatherKey = weatherKey;
+        lv_obj_invalidate( m_weatherIcon );
+    }
+    if ( strcmp( lv_label_get_text( m_weatherText ), degrees ) != 0 ) {
+        lv_label_set_text( m_weatherText, degrees );
     }
     const bool timeValid = inputs.timeValid;
     followSecond( inputs.second );
@@ -1417,6 +1445,19 @@ void FacePage::onDrawTideIcon( lv_event_t *event )
 // the updates wait for their next time. Without them it is the way to the setup: a gear at its
 // lower right, dim like the bell without an alarm. After a failed update it is red with an
 // exclamation mark there, which also tells it in the red night mode.
+void FacePage::onDrawWeatherIcon( lv_event_t *event )
+{
+    const FacePage *face = static_cast<FacePage *>( lv_event_get_user_data( event ) );
+    if ( face->m_weatherKey < 0 ) {
+        return;
+    }
+    int32_t cx = 0;
+    int32_t cy = 0;
+    boxCentre( face->m_weatherIcon, cx, cy );
+    WeatherPages::drawSymbol( lv_event_get_layer( event ), cx, cy + WeatherSymbol::CornerSymbolY, WeatherSymbol::CornerSize,
+                              static_cast<Weather::Kind>( face->m_weatherKey / 2 ), face->m_weatherKey % 2 == 1 );
+}
+
 void FacePage::onDrawWifiIcon( lv_event_t *event )
 {
     const FacePage *face = static_cast<FacePage *>( lv_event_get_user_data( event ) );

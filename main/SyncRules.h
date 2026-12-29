@@ -33,9 +33,6 @@ public:
     // portal announced: the watch makes that one itself, to the minute.
     static bool changesOffset( const Zone &zone, int64_t now, int serverOffset );
 
-    // "utc_offset_seconds" of Open-Meteo's answer, in minutes; false when missing or impossible.
-    static bool parseUtcOffset( const char *json, int &minutes );
-
     // An NTP answer (RFC 5905): the server's time in Unix milliseconds. `cookie`: the 8 bytes sent
     // as the transmit time, which a true answer returns.
     static const int NtpSize = 48;

@@ -1,4 +1,6 @@
 #include "AlwaysOn.h"
+#include "Weather.h"
+#include "WeatherSymbol.h"
 
 #include <algorithm>
 #include <cmath>
@@ -297,6 +299,34 @@ static void addTideIcon( AlwaysOn::Face &face, const Tide::State &tide, int cx, 
         lastY = py;
         lastInside = inside;
     }
+}
+
+// The weather icon as on the active face: this hour's symbol in the idle mode's colours, the temperature under it.
+static void addWeatherIcon( AlwaysOn::Face &face, const Weather *weather, int64_t now, int cx, int cy )
+{
+    const int index = weather != nullptr ? weather->hourAt( now ) : -1;
+    if ( index < 0 ) {
+        return;
+    }
+    // By WeatherSymbol::Colour.
+    static const AlwaysOn::Colour s_colourOf[] = { AlwaysOn::Yellow, AlwaysOn::White, AlwaysOn::White, AlwaysOn::White,
+                                                   AlwaysOn::Cyan,   AlwaysOn::White, AlwaysOn::Yellow, AlwaysOn::Black };
+    const Weather::Hour &hour = weather->hours[index];
+    WeatherSymbol::Part parts[WeatherSymbol::MaxParts];
+    const int count = WeatherSymbol::parts( hour.kind, hour.night, WeatherSymbol::CornerSize, parts );
+    const int y = cy + WeatherSymbol::CornerSymbolY;
+    for ( int i = 0; i < count; ++i ) {
+        const WeatherSymbol::Part &p = parts[i];
+        const AlwaysOn::ShapeKind kind = p.shape == WeatherSymbol::Disc ? AlwaysOn::DiscShape
+                                         : p.shape == WeatherSymbol::Box ? AlwaysOn::BoxShape : AlwaysOn::LineShape;
+        const int size = static_cast<int>( lroundf( p.size ) );
+        addShape( face, kind, s_colourOf[p.colour], cx + static_cast<int>( lroundf( p.x0 ) ), y + static_cast<int>( lroundf( p.y0 ) ),
+                  p.shape == WeatherSymbol::Disc ? size : 0, p.shape == WeatherSymbol::Line ? size : 0,
+                  cx + static_cast<int>( lroundf( p.x1 ) ), y + static_cast<int>( lroundf( p.y1 ) ) );
+    }
+    char text[8];
+    snprintf( text, sizeof( text ), "%d°", Weather::wholeDegrees( hour.temperature ) );
+    addSmallText( face, text, cx, cy + WeatherSymbol::CornerTextY, AlwaysOn::White );
 }
 
 // The weekday icon: the lit notches (the first n on the n-th day of the week, Monday one) as
@@ -852,6 +882,8 @@ const AlwaysOn::Face &AlwaysOn::layout( const Look &look, const Rtc::DateTime &t
             // Nothing: an update of a few seconds is over before a look at the face.
         } else if ( item == FaceConfig::TideIcon ) {
             addTideIcon( face, look.table.tide( in.now ), x, y );
+        } else if ( item == FaceConfig::WeatherIcon ) {
+            addWeatherIcon( face, look.weather, in.now, x, y );
         } else if ( item == FaceConfig::CycleIcon ) {
             if ( in.timeValid ) {
                 addCycleIcon( face, look.table, Dates::dayNumber( in.year, in.month, in.day ), x, y );
@@ -1033,7 +1065,8 @@ static void drawShape( uint16_t *pixels, int bandTop, int rows, int left, int wi
                        const AlwaysOn::Shape &shape, int shiftX, int shiftY )
 {
     const bool grey = shape.colour == AlwaysOn::Grey;
-    const uint16_t colour = colourOf( shape.colour );
+    // Black takes away what lies under it, also in the night red.
+    const uint16_t colour = shape.colour == AlwaysOn::Black ? 0 : colourOf( shape.colour );
     const int x0 = shiftX + shape.x0;
     const int y0 = shiftY + shape.y0;
     switch ( shape.kind ) {

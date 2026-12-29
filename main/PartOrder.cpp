@@ -47,6 +47,16 @@ int PartOrder::decode( int order, int hidden, int count, int alwaysShown, int pa
     return shown;
 }
 
+int PartOrder::insert( int *parts, int shown, int part, int place )
+{
+    place = place < 0 ? 0 : ( place > shown ? shown : place );
+    for ( int i = shown; i > place; --i ) {
+        parts[i] = parts[i - 1];
+    }
+    parts[place] = part;
+    return shown + 1;
+}
+
 int PartOrder::position( const int *parts, int shown, int part )
 {
     for ( int i = 0; i < shown; ++i ) {

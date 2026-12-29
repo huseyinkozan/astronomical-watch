@@ -2,6 +2,7 @@
 
 #include <cstdint>
 
+#include "Weather.h"
 #include "WorldClock.h"
 #include "esp_err.h"
 #include "esp_event.h"
@@ -9,7 +10,7 @@
 #include "freertos/event_groups.h"
 
 // One internet update (docs/internet.md): joins the strongest known network, asks for the time
-// and the zone's UTC offset, and leaves again. It runs in a task of its own and changes nothing
+// and for the weather with the zone's UTC offset, and leaves again. It runs in a task of its own and changes nothing
 // itself: the main task takes the outcome and applies it. Never together with the setup portal.
 class Internet
 {
@@ -35,13 +36,21 @@ public:
         int64_t atTimerUs;
         bool offsetValid;
         int offsetMinutes;
+        bool weatherValid;
+        Weather weather;  // without the moment it was taken
     };
 
     // The network stack, once after each boot; shared with the portal.
     static esp_err_t prepareNetwork();
 
-    // `zoneName`: the own zone's IANA name; empty: the offset is not asked for.
-    esp_err_t start( const char *zoneName );
+    struct Question
+    {
+        const char *zoneName;  // the own zone's IANA name; empty: the offset is not asked for
+        bool weather;
+        int latitude;          // tenths of a degree (Weather::tenths)
+        int longitude;
+    };
+    esp_err_t start( const Question &question );
     bool isRunning() const;
 
     // True once after an update ended (not for a cancelled one).
@@ -59,12 +68,13 @@ private:
     void run( Outcome &outcome );
     Result join( int64_t deadlineUs );
     bool askTime( Outcome &outcome );
-    bool askOffset( Outcome &outcome );
+    bool askForecast( Outcome &outcome );
     // Waits for one of `bits`; 0 at the deadline or when cancelled.
     EventBits_t wait( EventBits_t bits, int64_t deadlineUs );
     bool cancelled() const;
 
     char m_zoneName[WorldClock::ZoneNameLength] = {};
+    Question m_question = {};
     EventGroupHandle_t m_events = nullptr;
     int64_t m_deadlineUs = 0;  // no new question after it
     int m_disconnectReason = 0;

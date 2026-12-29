@@ -57,24 +57,6 @@ bool SyncRules::changesOffset( const Zone &zone, int64_t now, int serverOffset )
     return Zones::offsetAt( zone, now ) != serverOffset;
 }
 
-bool SyncRules::parseUtcOffset( const char *json, int &minutes )
-{
-    static const char *s_key = "\"utc_offset_seconds\":";
-    const char *found = strstr( json, s_key );
-    if ( found == nullptr ) {
-        return false;
-    }
-    found += strlen( s_key );
-    char *end = nullptr;
-    const long seconds = strtol( found, &end, 10 );
-    // The number must have ended: an answer cut in the middle of it would be believed otherwise.
-    if ( end == found || ( *end != ',' && *end != '}' ) || seconds % 60 != 0 || seconds < -12 * 3600 || seconds > 14 * 3600 ) {
-        return false;
-    }
-    minutes = static_cast<int>( seconds / 60 );
-    return true;
-}
-
 bool SyncRules::parseNtp( const uint8_t packet[NtpSize], const uint8_t cookie[8], int64_t &unixMs )
 {
     const int leap = packet[0] >> 6;
