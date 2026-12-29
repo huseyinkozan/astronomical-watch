@@ -143,6 +143,31 @@ int main()
         printf( "FAIL polar day: known %d alwaysUp %d\n", place.known, place.alwaysUp );
     }
 
+    // The Moon keeps its place all year. On 28 December 2026 it rises at 23:12 and next at 00:22 two days later:
+    // no moonrise on the day between, and the arcs were without the Moon from 23:12 to midnight.
+    {
+        int unknown = 0;
+        const int first = dayNumber( 2026, 1, 1 );
+        for ( int day = first; day < first + 365; ++day ) {
+            const Sky::Day moonSky = Sky::computeBodies( day, offsetMinutes, istanbul, 17 );
+            const Corners::Input input = Corners::fromSky( moonSky );
+            for ( int minute = 0; minute < 1440; ++minute ) {
+                const int64_t now = moonSky.localMidnight + minute * 60;
+                const Corners::ArcPlace moon = Corners::arcPlace( input.moon, now, true, false );
+                // Away from rise and set the side of the horizon must agree with the altitude.
+                const double altitude = minute % 60 == 0 ? Astronomy::moonPosition( now, istanbul ).altitude : 0;
+                if ( !moon.known || ( altitude > 1 && !moon.up ) || ( altitude < -2 && moon.up ) ) {
+                    ++unknown;
+                }
+            }
+        }
+        ++s_checks;
+        if ( unknown > 0 ) {
+            ++s_failures;
+            printf( "FAIL the Moon's place unknown or wrong for %d minutes of 2026\n", unknown );
+        }
+    }
+
     // The next-sunset gauge around sunset on days whose sunsets differ from the day before
     // (yesterday's sunset a day later must not stand for today's).
     {

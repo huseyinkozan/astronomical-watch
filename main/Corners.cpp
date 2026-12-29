@@ -8,6 +8,7 @@
 #include "FaceConfig.h"
 
 static const int64_t s_dayS = 86400;
+static const int64_t s_lunarDayS = 89428;  // the mean time from one moonrise to the next
 
 void Corners::geometry( Corner corner, int width, int height, int &centreX, int &centreY, int &lowerAngle,
                         int &upperAngle )
@@ -48,6 +49,21 @@ static void addCrossings( Corners::Events &events, const Astronomy::Crossings &c
     addEvent( events, crossings.setting, false );
 }
 
+// About once a month a day has no moonrise, and another no moonset. When that is yesterday or tomorrow, the
+// event beyond it is taken a mean lunar day from its neighbour, as a pass needs the events around it.
+static void addMissingMoonEvents( Corners::Events &events, const Sky::Day &day )
+{
+    const Astronomy::Crossings &before = day.moonBefore;
+    if ( events.count >= 2 && before.rising.occurs != before.setting.occurs ) {
+        addEvent( events, { true, events.times[1] }, events.rising[1], -s_lunarDayS );
+    }
+    const Astronomy::Crossings &after = day.moonAfter;
+    if ( events.count >= 2 && after.rising.occurs != after.setting.occurs ) {
+        const int i = events.count - 2;
+        addEvent( events, { true, events.times[i] }, events.rising[i], s_lunarDayS );
+    }
+}
+
 Corners::Gauge Corners::timeoutGauge( int left )
 {
     left = left < 0 ? 0 : ( left > 1000 ? 1000 : left );
@@ -81,6 +97,7 @@ Corners::Input Corners::fromSky( const Sky::Day &day )
     addCrossings( input.moon, day.moonBefore );
     addCrossings( input.moon, day.moon );
     addCrossings( input.moon, day.moonAfter );
+    addMissingMoonEvents( input.moon, day );
     input.moonPercent = static_cast<int>( day.phase.illumination * 100 + 0.5 );
     input.waxing = day.phase.elongation < 180;
     for ( int i = 0; i < Sky::PrayerCount && i < 6; ++i ) {
