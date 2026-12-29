@@ -988,7 +988,7 @@ static void wordsTests()
     Language::set( Language::Turkish );
     check( "words, Turkish: to", wordsAt( 19, 47 ) == "Sekize çeyrek var" && wordsAt( 23, 47 ) == "On ikiye çeyrek var" && wordsAt( 10, 35 ) == "On bire yirmi beş var" );
     check( "words, Turkish: past", wordsAt( 15, 10 ) == "Üçü on geçiyor" && wordsAt( 0, 4 ) == "On ikiyi beş geçiyor" );
-    check( "words, Turkish: the hour and the half", wordsAt( 19, 58 ) == "Saat Sekiz" && wordsAt( 7, 30 ) == "Yedi buçuk" && wordsAt( 12, 31 ) == "Yarım" );
+    check( "words, Turkish: the hour and the half", wordsAt( 19, 58 ) == "Saat sekiz" && wordsAt( 7, 30 ) == "Yedi buçuk" && wordsAt( 12, 31 ) == "Yarım" );
     check( "table, Turkish", litAt( 19, 47, dots ) == "ON DOKUZ KIRK YEDİ" && litAt( 0, 0, dots ) == "SIFIR" && litAt( 20, 10, dots ) == "YİRMİ ON" && dots == 0 );
     check( "table, Turkish: 10:01 is not 11:00", litAt( 10, 1, dots ) == "ON SIFIR BİR" && litAt( 11, 0, dots ) == "ON BİR" );
     // Every minute has its own words in the table.

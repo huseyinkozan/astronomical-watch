@@ -1284,7 +1284,7 @@ static const int s_unlitFade = 191;
 
 static void drawLetterTable( const Face &face )
 {
-    const float halfHeight = Screen::Landscape ? 135 : 155;
+    const float halfHeight = Screen::Landscape ? 130 : 155;
     const float halfWidth = 165;
     Language::LitWord words[Language::MaxLitWords];
     int dots = 0;
@@ -1314,7 +1314,7 @@ static void drawLetterTable( const Face &face )
     }
     // The minutes since the five shown.
     for ( int i = 0; i < 4 && dots >= 0; ++i ) {
-        drawDisc( face, { i * 20.0f - 30, halfHeight + 27 }, 4, i < dots ? Amount : ToCome, i < dots ? 0 : s_unlitFade );
+        drawDisc( face, { i * 20.0f - 30, halfHeight + ( Screen::Landscape ? 24 : 27 ) }, 4, i < dots ? Amount : ToCome, i < dots ? 0 : s_unlitFade );
     }
 }
 

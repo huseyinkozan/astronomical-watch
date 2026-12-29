@@ -805,11 +805,12 @@ const char *Language::text( Text id )
 static const char *const s_englishHours[2][12] = {
     { "Twelve", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven" },
     { "twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven" } };
-// "On iki", past it "On ikiyi ... geçiyor", before it "On ikiye ... var".
-static const char *const s_turkishHours[3][12] = {
+// "On iki buçuk", past it "On ikiyi ... geçiyor", before it "On ikiye ... var"; "Saat on iki".
+static const char *const s_turkishHours[4][12] = {
     { "On iki", "Bir", "İki", "Üç", "Dört", "Beş", "Altı", "Yedi", "Sekiz", "Dokuz", "On", "On bir" },
     { "On ikiyi", "Biri", "İkiyi", "Üçü", "Dördü", "Beşi", "Altıyı", "Yediyi", "Sekizi", "Dokuzu", "Onu", "On biri" },
-    { "On ikiye", "Bire", "İkiye", "Üçe", "Dörde", "Beşe", "Altıya", "Yediye", "Sekize", "Dokuza", "Ona", "On bire" } };
+    { "On ikiye", "Bire", "İkiye", "Üçe", "Dörde", "Beşe", "Altıya", "Yediye", "Sekize", "Dokuza", "Ona", "On bire" },
+    { "on iki", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz", "on", "on bir" } };
 // Fives of minutes past or before the hour, 1 to 5.
 static const char *const s_fives[2][6] = { { "", "Five", "Ten", "Quarter", "Twenty", "Twenty-five" },
                                            { "", "beş", "on", "çeyrek", "yirmi", "yirmi beş" } };
@@ -823,7 +824,7 @@ int Language::timeInWords( int hour, int minute, TimeWord words[3] )
     const bool turkish = s_language == Turkish;
     if ( amount == 0 ) {
         words[0] = { turkish ? "Saat" : s_englishHours[0][h], !turkish };
-        words[1] = { turkish ? s_turkishHours[0][h] : "o'clock", turkish };
+        words[1] = { turkish ? s_turkishHours[3][h] : "o'clock", turkish };
         return 2;
     }
     if ( amount == 6 && turkish ) {
