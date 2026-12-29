@@ -174,6 +174,32 @@ Zamanı görmenin başka yolları; yanlarında bekleme yüzleri.
 <td><img src="face-sun-day-earth.png" width="130" alt="face-sun-day-earth"></td>
 <td><img src="always-on-sun-day-earth.png" width="130" alt="always-on-sun-day-earth"></td>
 </tr>
+<tr>
+<th colspan="2">Yaşam çiçeği</th>
+<th colspan="2">Zaman halkaları</th>
+<th colspan="2">Zaman halkaları, hicri</th>
+</tr>
+<tr>
+<td><img src="face-flower.png" width="130" alt="face-flower"></td>
+<td><img src="always-on-flower.png" width="130" alt="always-on-flower"></td>
+<td><img src="face-rings.png" width="130" alt="face-rings"></td>
+<td><img src="always-on-rings.png" width="130" alt="always-on-rings"></td>
+<td><img src="face-rings-hijri.png" width="130" alt="face-rings-hijri"></td>
+<td><img src="always-on-rings-hijri.png" width="130" alt="always-on-rings-hijri"></td>
+</tr>
+<tr>
+<th colspan="2">Ayçiçeği</th>
+<th colspan="2">Ayçiçeği, rakamlı</th>
+<th colspan="2">Ayçiçeği, tek satır</th>
+</tr>
+<tr>
+<td><img src="face-sunflower.png" width="130" alt="face-sunflower"></td>
+<td><img src="always-on-sunflower.png" width="130" alt="always-on-sunflower"></td>
+<td><img src="face-sunflower-rows.png" width="130" alt="face-sunflower-rows"></td>
+<td><img src="always-on-sunflower-rows.png" width="130" alt="always-on-sunflower-rows"></td>
+<td><img src="face-sunflower-line.png" width="130" alt="face-sunflower-line"></td>
+<td><img src="always-on-sunflower-line.png" width="130" alt="always-on-sunflower-line"></td>
+</tr>
 </table>
 
 ## Sayfalar

@@ -174,6 +174,32 @@ Other ways to see the time, each beside its always-on face.
 <td><img src="face-sun-day-earth.png" width="130" alt="face-sun-day-earth"></td>
 <td><img src="always-on-sun-day-earth.png" width="130" alt="always-on-sun-day-earth"></td>
 </tr>
+<tr>
+<th colspan="2">Flower of life</th>
+<th colspan="2">Rings of time</th>
+<th colspan="2">Rings of time, Hijri</th>
+</tr>
+<tr>
+<td><img src="face-flower.png" width="130" alt="face-flower"></td>
+<td><img src="always-on-flower.png" width="130" alt="always-on-flower"></td>
+<td><img src="face-rings.png" width="130" alt="face-rings"></td>
+<td><img src="always-on-rings.png" width="130" alt="always-on-rings"></td>
+<td><img src="face-rings-hijri.png" width="130" alt="face-rings-hijri"></td>
+<td><img src="always-on-rings-hijri.png" width="130" alt="always-on-rings-hijri"></td>
+</tr>
+<tr>
+<th colspan="2">Sunflower</th>
+<th colspan="2">Sunflower, digits</th>
+<th colspan="2">Sunflower, one row</th>
+</tr>
+<tr>
+<td><img src="face-sunflower.png" width="130" alt="face-sunflower"></td>
+<td><img src="always-on-sunflower.png" width="130" alt="always-on-sunflower"></td>
+<td><img src="face-sunflower-rows.png" width="130" alt="face-sunflower-rows"></td>
+<td><img src="always-on-sunflower-rows.png" width="130" alt="always-on-sunflower-rows"></td>
+<td><img src="face-sunflower-line.png" width="130" alt="face-sunflower-line"></td>
+<td><img src="always-on-sunflower-line.png" width="130" alt="always-on-sunflower-line"></td>
+</tr>
 </table>
 
 ## Pages

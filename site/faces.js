@@ -64,6 +64,18 @@ const faces = {
   'sun-day': { name: ['The Sun\'s day', 'Güneş\'in günü'],
        text: ['The Sun on its orbit of 24 hours, highest at the top; the bright part is the day at your place.', 'Güneş 24 saatlik yörüngesinde, en yüksek anı tepede; parlak kısım bulunduğunuz yerin gündüzüdür.'] },
   'sun-day-earth': { name: ['The Sun\'s day, Earth', 'Güneş\'in günü, Dünya'], text: ['The same with the Earth in the middle, seen from above the north pole.', 'Aynısı, ortada kuzey kutbunun üstünden görünen Dünya ile.'] },
+  'flower': { name: ['Flower of life', 'Yaşam çiçeği'], since: 'v0.0.14',
+       text: ['The hours light the petals of the inner flower, the minutes those around it; at twelve o\'clock all are lit.', 'Saatler içteki çiçeğin, dakikalar çevresindekilerin yapraklarını yakar; saat on ikide hepsi yanar.'] },
+  'rings': { name: ['Rings of time', 'Zaman halkaları'], since: 'v0.0.14',
+       text: ['Month, day, hour, minute and second on five rings; a full turn of one is a step of the next. The order can be turned round.', 'Ay, gün, saat, dakika ve saniye beş halkada; birinin tam turu ötekinin bir adımıdır. Sırası ters çevrilebilir.'] },
+  'rings-hijri': { name: ['Rings of time, Hijri', 'Zaman halkaları, hicri'], since: 'v0.0.14',
+       text: ['The same with the months and days of the Moon, and the Moon\'s phase in the middle.', 'Aynısı, Ay\'a göre aylar ve günlerle; ortada Ay\'ın evresi.'] },
+  'sunflower': { name: ['Sunflower', 'Ayçiçeği'], since: 'v0.0.14',
+       text: ['The seeds of a sunflower, each 137.5 degrees on from the last; those under the two hands are lit.', 'Her biri bir öncekinden 137,5 derece ötede ayçiçeği tohumları; akrep ile yelkovanın altındakiler yanar.'] },
+  'sunflower-rows': { name: ['Sunflower, digits', 'Ayçiçeği, rakamlı'], since: 'v0.0.14',
+       text: ['The time in digits of lit seeds, the hours above the minutes.', 'Yanan tohumlardan rakamlar; saat dakikanın üstünde.'] },
+  'sunflower-line': { name: ['Sunflower, one row', 'Ayçiçeği, tek satır'], since: 'v0.0.14',
+       text: ['The digits of lit seeds in one row.', 'Yanan tohumlardan rakamlar tek satırda.'] },
 };
 
 const faceSets = [
@@ -72,5 +84,6 @@ const faceSets = [
   { name: ['Analog dials', 'Analog kadranlar'], shots: ['dial-latin', 'dial-arabic', 'dial-roman', 'dial-quarters', 'dial-diver', 'dial-pilot',
                                                           'dial-dress', 'dial-one-hand', 'dial-zodiac', 'dial-constellations'] },
   { name: ['Time faces', 'Zaman yüzleri'], shots: ['division', 'calendar', 'hourglass', 'sand-star', 'spiral', 'tower', 'day-dial', 'day-dial-ezani',
-                                                    'day-dial-italian', 'day-dial-japanese', 'sundial', 'star-clock', 'sun-day', 'sun-day-earth'] },
+                                                    'day-dial-italian', 'day-dial-japanese', 'sundial', 'star-clock', 'sun-day', 'sun-day-earth',
+                                                    'flower', 'rings', 'rings-hijri', 'sunflower', 'sunflower-rows', 'sunflower-line'] },
 ];

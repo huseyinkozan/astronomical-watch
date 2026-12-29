@@ -41,3 +41,13 @@ followed by `<always-on bits>,0,1,0,0,3,2,1,1,1,4,0,0` (template, clock, digits,
 | `large` | `0,0,0,0,0,0,2,4,20,0,0,0,0` + eight 0 | 8 |
 | `seven-segment` | `0,0,1,0,0,2,5,0,20,2,8,1,17` + eight 0 | 89 |
 | `two-lines` | as `seven-segment`, the first number 3 | 89 |
+
+The geometry faces, all `0,<clock>,0,0,<flags>,<top>,0,0,2` + twelve 0, then `9,0,1,0,0,<six colours>,0,0`; `D` and 2.5 s before each, or the
+picture may show the watch's own time:
+
+| Name | Clock | Flags | Top | Colours |
+|---|---|---|---|---|
+| `flower` | 12 | 1 | 12 | `3,2,1,4,1,1` |
+| `rings`, `rings-hijri` | 13 | 1, 65 | 12 | `3,2,1,12,4,1` |
+| `sunflower` | 14 | 1 | 12 | `3,4,1,4,1,1` |
+| `sunflower-rows`, `sunflower-line` | 14 | 33, 65 | 0 | `3,4,1,4,1,1` |
