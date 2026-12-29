@@ -5,6 +5,7 @@
 #include "AnalogClock.h"
 #include "Corners.h"
 #include "FaceConfig.h"
+#include "FaceTable.h"
 
 // The time faces (docs/superpowers/specs/2026-12-25-time-faces-design.md): other ways to show the time
 // than digits and hands, made of AnalogClock's parts for the active and the always-on face. What
@@ -39,25 +40,57 @@ public:
         float sunset;
         float lastSunset;
         float dayPart;  // how much of the day (sunUp) or the night has passed, 0 to 1
+        // setHijri(): month 0 without it; day 0 when it is not known.
+        int hijriMonth;
+        int hijriDay;
+        int hijriLength;     // days in the month
+        float hijriDayPart;  // how much of the Hijri day has passed, 0 to 1
     };
 
     // The sky's part of `input`, whose time is already set. `now`: the same moment as Unix time.
     static void setSky( Input &input, const Corners::Input &corners, double latitude, double longitude, int equationOfTime, int64_t now );
 
+    // The Hijri date at `now`, for the rings.
+    static void setHijri( Input &input, const FaceTable &table, int64_t now );
+
     // Hands the page's time face to `drawPart` part by part, from the back, around the clock's centre;
     // nothing without a valid time or when ready() is false.
     static void draw( const FaceConfig::Page &page, int radius, const Input &input, AnalogClock::DrawPart drawPart, void *context );
 
-    // False for the sun and star clock without a location.
+    // False for the sun and star clock and the Hijri rings without a location.
     static bool ready( const FaceConfig::Page &page, const Input &input );
 
     // The part of the face that changes with the second (left, top, right, bottom around the clock's
-    // centre); false when none does.
-    static bool secondsBox( const FaceConfig::Page &page, int box[4] );
+    // centre) from the second before `second` to it; false when none does.
+    static bool secondsBox( const FaceConfig::Page &page, int radius, int second, int box[4] );
 
     // The comet's part at `second`, with its path of the last second; false on a face without a comet.
     static bool cometBox( const FaceConfig::Page &page, int radius, float second, int box[4] );
 
     // The time in the face's own count, e.g. "Ezani 10:40"; empty on a face without one.
     static void dialTime( const FaceConfig::Page &page, const Input &input, char *out, int size );
+
+    // The lines (x0, y0, x1, y1) of a Petal part, from its place: the rim up to `filled` (0 to 250) of its
+    // length, then what is inside. Returns how many.
+    enum PetalInside
+    {
+        PetalEmpty,
+        PetalLeaf,  // a midrib and veins
+        PetalBean   // one bent line, as on a coffee bean
+    };
+    static const int PetalRimLines = 16;
+    static const int MaxPetalLines = 28;
+    static int petalLines( int x1, int y1, int filled, int inside, float lines[MaxPetalLines][4] );
+
+    // The seeds of a sunflower one by one from the middle: each 137.508 degrees further, on circles that give
+    // every seed the same room. Begin with a Seed of zeros; false beyond `reach`.
+    struct Seed
+    {
+        int count;
+        float x;
+        float y;
+        float cosine;
+        float sine;
+    };
+    static bool nextSeed( Seed &seed, float reach );
 };

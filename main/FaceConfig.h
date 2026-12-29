@@ -38,6 +38,10 @@ public:
         DayDialFace,  // 24 hours, noon at the top
         SunStarFace,  // a sundial by day, a nocturnal by night
         SunDayFace,   // the Sun on its orbit of 24 hours, around a digital clock
+        // docs/superpowers/specs/2026-12-29-geometry-faces-design.md
+        FlowerFace,     // the flower of life: the hours inside, the minutes around them
+        RingsFace,      // a ring for the second, the minute, the hour, the day and the month
+        SunflowerFace,  // the hands or digits in the seeds of a sunflower
         ClockTypeCount
     };
 
@@ -246,6 +250,11 @@ public:
     static const uint8_t PlanetsFlag = 0x04;  // the planets between the arcs
     static const uint8_t OneHandFlag = 0x08;      // the hour hand alone, long, read on the ring
     static const uint8_t ZodiacWheelFlag = 0x10;  // Aries at 9 o'clock, counter-clockwise
+    static const uint8_t SecondsOutsideFlag = 0x20;  // RingsFace: the seconds outside, not the year
+    static const uint8_t HijriFlag = 0x40;           // RingsFace: the Hijri months and days
+    // SunflowerFace, in the bits of the rings: the time in digits instead of the hands.
+    static const uint8_t DigitRowsFlag = 0x20;  // the hours above the minutes
+    static const uint8_t DigitLineFlag = 0x40;  // in one line
     static const uint8_t HiddenFlag = 0x80;
 
     // The number of cities and day counters a slot can name (WorldClock::ShownCities,

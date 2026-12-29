@@ -23,6 +23,11 @@ static SevenSegment::Hexagon hexagon( float x0, float y0, float x1, float y1 )
     return h;
 }
 
+int SevenSegment::segmentBits( int digit )
+{
+    return s_digits[digit];
+}
+
 float SevenSegment::digitWidth( float height )
 {
     return height * s_widthShare;

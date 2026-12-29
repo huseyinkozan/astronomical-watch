@@ -1,5 +1,6 @@
 #include "FacePage.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -390,7 +391,7 @@ void FacePage::update( const FaceText::Inputs &inputs )
         // onCometTimer().
         if ( !FaceConfig::isTimeFace( m_page ) || inputs.second != m_second + 1 ) {
             lv_obj_invalidate( m_analog );
-        } else if ( TimeFaces::secondsBox( m_page, box ) ) {
+        } else if ( TimeFaces::secondsBox( m_page, m_place.analogRadius, inputs.second, box ) ) {
             invalidateDial( box );
         }
     }
@@ -662,6 +663,9 @@ TimeFaces::Input FacePage::dialInput() const
     input.cometSecond = cometSecond();
     if ( m_located && FaceConfig::isTimeFace( m_page ) ) {
         TimeFaces::setSky( input, m_corners, m_observer.latitude, m_observer.longitude, m_sky.equationOfTime, m_inputs.now );
+        if ( m_inputs.table != nullptr ) {
+            TimeFaces::setHijri( input, *m_inputs.table, m_inputs.now );
+        }
     }
     return input;
 }
@@ -861,6 +865,88 @@ static void drawFigure( const DialTarget &target, const AnalogClock::Part &part,
     }
 }
 
+// A piece of a ring in tiles: every second row, from pixel to pixel.
+static void drawTiledSector( const DialTarget &target, const AnalogClock::Part &part, lv_color_t colour )
+{
+    const float outer = part.radius;
+    const float inner = outer - part.thickness;
+    const float a = part.from * static_cast<float>( M_PI ) / 180;
+    const float b = ( part.from + part.span ) * static_cast<float>( M_PI ) / 180;
+    // The box around the corners, and around the arc's middle for its bulge.
+    const float middle = ( a + b ) / 2;
+    const float xs[5] = { outer * sinf( a ), inner * sinf( a ), outer * sinf( b ), inner * sinf( b ), outer * sinf( middle ) };
+    const float ys[5] = { -outer * cosf( a ), -inner * cosf( a ), -outer * cosf( b ), -inner * cosf( b ), -outer * cosf( middle ) };
+    const lv_area_t box = { target.cx + static_cast<int32_t>( *std::min_element( xs, xs + 5 ) ) - 1,
+                            target.cy + static_cast<int32_t>( *std::min_element( ys, ys + 5 ) ) - 1,
+                            target.cx + static_cast<int32_t>( *std::max_element( xs, xs + 5 ) ) + 1,
+                            target.cy + static_cast<int32_t>( *std::max_element( ys, ys + 5 ) ) + 1 };
+    if ( !inClip( target.layer, box ) ) {
+        return;
+    }
+    const lv_area_t &clip = target.layer->_clip_area;
+    for ( int y = LV_MAX( box.y1, clip.y1 ); y <= LV_MIN( box.y2, clip.y2 ); ++y ) {
+        const float dy = static_cast<float>( y - target.cy );
+        lv_area_t row = { 1, y, 0, y };
+        for ( int x = box.x1; x <= box.x2 + 1; ++x ) {
+            const float dx = static_cast<float>( x - target.cx );
+            const float d = dx * dx + dy * dy;
+            // Clockwise from the first side, before the second one (pieces of less than half a turn).
+            const bool in = x <= box.x2 && d <= outer * outer && d >= inner * inner && sinf( a ) * dy + cosf( a ) * dx >= 0 &&
+                            sinf( b ) * dy + cosf( b ) * dx <= 0;
+            if ( in && row.x1 > row.x2 ) {
+                row.x1 = x;
+            }
+            if ( in ) {
+                row.x2 = x;
+            } else if ( row.x1 <= row.x2 ) {
+                drawDashes( target.layer, row, 1, 1, 2, colour );
+                row = { 1, y, 0, y };
+            }
+        }
+    }
+}
+
+// A petal's lines, as fine as the marks'.
+static void drawPetal( const DialTarget &target, const AnalogClock::Part &part, lv_color_t colour )
+{
+    const int x = target.cx + part.x0;
+    const int y = target.cy + part.y0;
+    const int room = ( LV_ABS( part.x1 - part.x0 ) + LV_ABS( part.y1 - part.y0 ) ) / 4 + 2;
+    const lv_area_t box = { target.cx + LV_MIN( part.x0, part.x1 ) - room, target.cy + LV_MIN( part.y0, part.y1 ) - room,
+                            target.cx + LV_MAX( part.x0, part.x1 ) + room, target.cy + LV_MAX( part.y0, part.y1 ) + room };
+    if ( !inClip( target.layer, box ) ) {
+        return;
+    }
+    float lines[TimeFaces::MaxPetalLines][4];
+    const int count = TimeFaces::petalLines( part.x1 - part.x0, part.y1 - part.y0, part.from, part.value, lines );
+    for ( int i = 0; i < count; ++i ) {
+        drawSolidLine( target.layer, x + static_cast<int>( lroundf( lines[i][0] ) ), y + static_cast<int>( lroundf( lines[i][1] ) ),
+                       x + static_cast<int>( lroundf( lines[i][2] ) ), y + static_cast<int>( lroundf( lines[i][3] ) ), i < TimeFaces::PetalRimLines ? part.width : 1, false,
+                       colour );
+    }
+}
+
+// The seeds as small rings, darker towards the middle.
+static void drawSeeds( const DialTarget &target, const AnalogClock::Part &part, lv_color_t colour )
+{
+    lv_draw_rect_dsc_t ring;
+    lv_draw_rect_dsc_init( &ring );
+    ring.bg_opa = LV_OPA_TRANSP;
+    ring.border_width = 1;
+    ring.radius = LV_RADIUS_CIRCLE;
+    TimeFaces::Seed seed = {};
+    while ( TimeFaces::nextSeed( seed, part.radius ) ) {
+        const int32_t x = target.cx + static_cast<int32_t>( lroundf( seed.x ) );
+        const int32_t y = target.cy + static_cast<int32_t>( lroundf( seed.y ) );
+        const lv_area_t box = { x - 3, y - 3, x + 3, y + 3 };
+        if ( inClip( target.layer, box ) ) {
+            const float out = ( seed.x * seed.x + seed.y * seed.y ) / static_cast<float>( part.radius * part.radius );
+            ring.border_color = lv_color_mix( colour, lv_color_black(), static_cast<uint8_t>( 75 + 65 * out ) );
+            lv_draw_rect( target.layer, &ring, &box );
+        }
+    }
+}
+
 // A piece of a ring, filled or its outline.
 static void drawSector( const DialTarget &target, const AnalogClock::Part &part, lv_color_t colour )
 {
@@ -1030,7 +1116,11 @@ static void drawDialPart( void *context, const AnalogClock::Part &part )
         drawBox( target, part, colour );
         break;
     case AnalogClock::Sector:
-        drawSector( target, part, colour );
+        if ( part.pattern == AnalogClock::Tiles ) {
+            drawTiledSector( target, part, colour );
+        } else {
+            drawSector( target, part, colour );
+        }
         break;
     case AnalogClock::Text: {
         const lv_font_t *const fonts[3] = { &jetbrains_mono_18, &jetbrains_mono_26, &dial_36 };
@@ -1045,6 +1135,12 @@ static void drawDialPart( void *context, const AnalogClock::Part &part )
     }
     case AnalogClock::Globe:
         drawEarth( target, part );
+        break;
+    case AnalogClock::Petal:
+        drawPetal( target, part, colour );
+        break;
+    case AnalogClock::Seeds:
+        drawSeeds( target, part, colour );
         break;
     }
 }
