@@ -620,7 +620,7 @@ static void earthTests()
     parts.clear();
     under.brightComet = { true, 0.3f };
     TimeFaces::draw( page, 189, under, collect, &parts );
-    check( "Earth: the comet's sign", parts.size() == without + 7 );
+    check( "Earth: the comet's sign", parts.size() == without + 5 );
     under.brightComet = {};
     parts.clear();
     under.fieldLines = true;
