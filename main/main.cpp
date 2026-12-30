@@ -172,8 +172,10 @@ static bool s_syncByHand = false;
 // the deep sleep; from NVS after a power-on.
 RTC_DATA_ATTR static Weather s_weather;
 RTC_DATA_ATTR static Tonight::Data s_tonight;  // likewise
+RTC_DATA_ATTR static Sea s_sea;                // likewise, also that there is none
 #if CONFIG_WATCH_DEV_LOGGING
 static Weather s_sceneWeather;
+static Sea s_sceneSea;
 static Tonight::Data s_sceneTonight;
 static void makeSceneWeather();
 #endif
@@ -651,7 +653,7 @@ static bool pollHostCommands()
             s_display.setPages( s_facePages );
 #if CONFIG_WATCH_SETUP_PORTAL
             makeSceneWeather();
-            s_display.setForecast( &s_sceneWeather, &s_sceneTonight, true, Language::current() == 1 ? "İstanbul" : "Istanbul" );
+            s_display.setForecast( &s_sceneWeather, &s_sceneSea, &s_sceneTonight, true, Language::current() == 1 ? "İstanbul" : "Istanbul" );
 #endif
             // A sample emergency card, never the owner's (RAM only: s_card stays as loaded).
             EmergencyCard sceneCard = {};
@@ -1308,12 +1310,31 @@ static bool located()
     return s_settings.value( Settings::Latitude ) != 0 || s_settings.value( Settings::Longitude ) != 0;
 }
 
+// Whether data asked for at `latitude`, `longitude` (tenths of a degree) is this place's, and the internet is on.
+static bool isHere( int latitude, int longitude )
+{
+    return s_settings.value( Settings::InternetOn ) != 0 && located() &&
+           latitude == Weather::tenths( s_settings.value( Settings::Latitude ) / 1e6 ) &&
+           longitude == Weather::tenths( s_settings.value( Settings::Longitude ) / 1e6 );
+}
+
 // The forecast while the internet is on and it is this place's; null: none.
 static const Weather *weatherHere()
 {
-    const bool here = s_weather.latitude == Weather::tenths( s_settings.value( Settings::Latitude ) / 1e6 ) &&
-                      s_weather.longitude == Weather::tenths( s_settings.value( Settings::Longitude ) / 1e6 );
-    return s_settings.value( Settings::InternetOn ) != 0 && located() && s_weather.takenAt != 0 && here ? &s_weather : nullptr;
+    return s_weather.takenAt != 0 && isHere( s_weather.latitude, s_weather.longitude ) ? &s_weather : nullptr;
+}
+
+// Whether it is known if this place has a sea.
+static bool seaKnown()
+{
+    return s_sea.takenAt != 0 && isHere( s_sea.latitude, s_sea.longitude );
+}
+
+// Whether a part shows the sea, if there is one.
+static bool seaWanted()
+{
+    const int parts = 1 << WeatherPages::SeaPart | 1 << WeatherPages::SeaDaysPart;
+    return located() && ( s_settings.value( Settings::WeatherHidden ) & parts ) != parts;
 }
 
 #if CONFIG_WATCH_DEV_LOGGING
@@ -1343,6 +1364,17 @@ static void makeSceneWeather()
         { 18, 30, Weather::Clear, 0 },        { 21, 33, Weather::Clear, 0 },    { 22, 34, Weather::Thunderstorm, 40 } };
     for ( int i = 0; i < Weather::DayCount; ++i ) {
         w.days[i] = s_days[i];
+    }
+    Sea &sea = s_sceneSea;
+    sea.clear();
+    sea.takenAt = w.takenAt;
+    sea.firstStep = w.firstDay * 86400LL - offsetMinutes * 60;
+    sea.count = Sea::StepCount;
+    sea.exists = true;
+    for ( int i = 0; i < Sea::StepCount; ++i ) {
+        const double wave = 7 + 5 * sin( i * 0.23 ) + 2 * sin( i * 0.9 );
+        sea.steps[i] = { static_cast<uint8_t>( lround( wave ) ), static_cast<uint8_t>( 4 + i / 12 ), static_cast<uint8_t>( 32 + i % 9 ),
+                         static_cast<uint8_t>( 6 + i % 5 ), static_cast<int8_t>( 23 + i / 24 ) };
     }
     Seeing &seeing = s_sceneTonight.seeing;
     seeing.clear();
@@ -1383,7 +1415,7 @@ static void showWeather()
         return;
     }
 #endif
-    s_display.setForecast( weatherHere(), &s_tonight, s_settings.value( Settings::InternetOn ) != 0, s_worldClock.homePlace() );
+    s_display.setForecast( weatherHere(), seaKnown() && s_sea.exists ? &s_sea : nullptr, &s_tonight, s_settings.value( Settings::InternetOn ) != 0, s_worldClock.homePlace() );
 }
 
 // What the minute wakes need of the updates' settings.
@@ -1399,7 +1431,7 @@ static void refreshSync()
         s_sync.okAt = s_settings.value( Settings::SyncMinute ) * 60LL;
         s_sync.triedAt = s_settings.value( Settings::SyncTriedMinute ) * 60LL;
         s_sync.failures = s_sync.triedAt > s_sync.okAt ? 1 : 0;
-        WeatherStore::load( s_weather, s_tonight.seeing );
+        WeatherStore::load( s_weather, s_tonight.seeing, s_sea );
     }
     showWeather();
 }
@@ -1409,6 +1441,7 @@ static void refreshSync()
 static bool syncWanted()
 {
     return s_sync.on && ( s_settings.value( Settings::SyncResult ) > Internet::Ok || ( located() && weatherHere() == nullptr ) ||
+                          ( seaWanted() && !seaKnown() ) ||
                           SyncRules::due( s_sync, rtcUnixTime() ) );
 }
 
@@ -1420,6 +1453,8 @@ static void startSync( bool byHand )
         question.zoneName = s_worldClock.homeZoneName();
         question.weather = located();
         question.seeing = located() && ( s_settings.value( Settings::SkyNewsHidden ) & ( 1 << SkyNewsPages::TonightPart ) ) == 0;
+        // A place without a sea is asked about once, by itself; an update by hand asks again.
+        question.sea = seaWanted() && ( byHand || !seaKnown() || s_sea.exists );
         question.latitude = Weather::tenths( s_settings.value( Settings::Latitude ) / 1e6 );
         question.longitude = Weather::tenths( s_settings.value( Settings::Longitude ) / 1e6 );
         const esp_err_t err = s_internet.start( question );
@@ -1459,6 +1494,18 @@ static bool applySync( const Internet::Outcome &outcome )
         if ( outcome.seeingValid ) {
             WeatherStore::save( s_tonight.seeing );
         }
+        showWeather();
+    }
+    if ( outcome.seaValid && now != 0 ) {
+        const bool locked = s_displayOn && bsp_display_lock( 1000 );
+        if ( locked || !s_displayOn ) {
+            s_sea = outcome.sea;
+            s_sea.takenAt = now;
+        }
+        if ( locked ) {
+            bsp_display_unlock();
+        }
+        WeatherStore::save( s_sea );
         showWeather();
     }
     const bool good = outcome.result == Internet::Ok;

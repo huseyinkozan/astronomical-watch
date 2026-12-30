@@ -136,9 +136,10 @@ public:
     void showSetup( const Setup &setup );
 
     // The forecast for the face, the weather and the sky page (null: none), and whether those pages are in the launcher.
-    // `place`: its name, empty when the portal gave none. `weather` stays valid and changes only under the display lock.
+    // `place`: its name, empty when the portal gave none. `weather` and `sea` stay valid and change only under the display lock.
+    // `sea` null: no sea here, its parts are left out whatever the settings say.
     // `tonight` (null: none) likewise; its night is computed here when a new one begins.
-    void setForecast( const Weather *weather, Tonight::Data *tonight, bool pagesShown, const char *place );
+    void setForecast( const Weather *weather, const Sea *sea, Tonight::Data *tonight, bool pagesShown, const char *place );
 
     // The tiles side by side (Display.cpp: face, launcher, the opened page).
     static const int TileCount = 3;
@@ -366,6 +367,7 @@ private:
     SkyNewsPages m_skyNews;
     Tonight::Data *m_tonight = nullptr;
     const Weather *m_weather = nullptr;
+    const Sea *m_sea = nullptr;
     bool m_weatherShown = false;
     // The calendar page's texts from the last sky day, for its build and every second.
     void showCalendars();

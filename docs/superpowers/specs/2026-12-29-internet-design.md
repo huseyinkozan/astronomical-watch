@@ -16,7 +16,7 @@ radio (rejected: no receiver, one country).
    the owner's network.
 2. Weather: now, hours, days; its corner icon. **Done 2026-12-29.**
 3. The sky tonight (cloud, seeing, transparency) and the observing icon. **Done 2026-12-29.**
-4. The sea. The nearest airport's measurement was left out (the owner, 2026-12-30): nearly the same rows as Now from a place that can be
+4. The sea: now and days. **Done 2026-12-30**; the sea bulletin is left for later. The nearest airport's measurement was left out (the owner, 2026-12-30): nearly the same rows as Now from a place that can be
    far away (46 km in the owner's case), rarely needed, and its service answers only over HTTPS (tried on the board: it works, 0.8 s, but needs
    mbedTLS's dynamic buffers and 3 KB more stack; 20.8 KB of internal heap left at the tightest moment).
 5. The ISS, then the rest of the sky page; the radar last, only if its trial looks good.
@@ -25,7 +25,7 @@ radio (rejected: no receiver, one country).
 
 - **Weather:** now, hours, days, sea, sea days, sea bulletin, radar.
 - **Sky:** tonight, ISS, the Sun's activity, comets, asteroids, launches, earthquakes, magnetic field (Kp).
-- The sea parts, the radar and the sky page's parts 3 to 7 are hidden by default. Only shown parts ask for data; each
+- The sea parts are shown by default, but only where there is a sea (the owner, 2026-12-30). The radar and the sky page's parts 3 to 7 are hidden by default. Only shown parts ask for data; each
   shows its time and source. Both pages are hidden while the internet is off. No large maps.
 - Earthquakes: within 300 km and from M 3.0 by default, a silent sign for a new one, no warning text.
 - Day bars in fixed temperature colours, blue for cold to red at 45 degrees Celsius; the help page explains them.

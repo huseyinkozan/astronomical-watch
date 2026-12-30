@@ -9,6 +9,7 @@ static const char *TAG = "weather";
 static const char *s_namespace = "weather";
 static const char *s_forecastKey = "forecast";
 static const char *s_seeingKey = "seeing";
+static const char *s_seaKey = "sea";
 
 // The settings' NVS partition is almost full, and an update through the portal cannot change the partition table. So this
 // part of the flash, after the last entry of partitions.csv (the core dump), is a partition only the program knows.
@@ -76,7 +77,7 @@ static void saveBlob( const char *key, const void *data, size_t size )
     }
 }
 
-void WeatherStore::load( Weather &weather, Seeing &seeing )
+void WeatherStore::load( Weather &weather, Seeing &seeing, Sea &sea )
 {
     nvs_handle_t handle = 0;
     // Fails until the first save: the namespace is not there yet.
@@ -87,6 +88,9 @@ void WeatherStore::load( Weather &weather, Seeing &seeing )
     }
     if ( !open || !loadBlob( handle, s_seeingKey, &seeing, sizeof( seeing ) ) || seeing.count > Seeing::StepCount ) {
         seeing = {};
+    }
+    if ( !open || !loadBlob( handle, s_seaKey, &sea, sizeof( sea ) ) || sea.count > Sea::StepCount ) {
+        sea = {};
     }
     if ( open ) {
         closeStore( handle );
@@ -101,6 +105,11 @@ void WeatherStore::save( const Weather &weather )
 void WeatherStore::save( const Seeing &seeing )
 {
     saveBlob( s_seeingKey, &seeing, sizeof( seeing ) );
+}
+
+void WeatherStore::save( const Sea &sea )
+{
+    saveBlob( s_seaKey, &sea, sizeof( sea ) );
 }
 
 void WeatherStore::erase()

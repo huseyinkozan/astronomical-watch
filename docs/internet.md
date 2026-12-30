@@ -1,10 +1,10 @@
 # Internet Updates
 
 `main/Internet.*` (joining and asking), `main/SyncRules.*` (when, and what is believed; host tests), `main/WifiNetworks.*`
-(the list), `main.cpp` (`syncIfDue`, `startSync`, `applySync`, `weatherHere`), `main/Weather.*` (the forecast), `main/OpenMeteo.*` (its
+(the list), `main.cpp` (`syncIfDue`, `startSync`, `applySync`, `weatherHere`), `main/Weather.*` (the forecast), `main/Sea.*` (the sea), `main/OpenMeteo.*` (its
 source), `main/WeatherStore.*`, `main/WeatherPages.*`, `main/WeatherSymbol.*`; `main/Seeing.*`, `main/SevenTimer.*` (its source),
 `main/Tonight.*` (the verdict), `main/SkyNewsPages.*`, `main/StarSymbol.*`; `main/JsonReader.*` (reads both sources' answers in
-pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the later steps (sea, the rest of the sky): `docs/superpowers/specs/2026-12-29-internet-design.md`.
+pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the later steps (the rest of the sky): `docs/superpowers/specs/2026-12-29-internet-design.md`.
 
 ## What the owner decided
 
@@ -50,6 +50,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 
 4. The weather, in the same question as the offset, once a location is set (rounded to 0.1 degrees).
 5. The seeing, from 7Timer, only while the Tonight part is shown. Without it the update still counts as done.
+6. The sea, from Open-Meteo's marine service, only while one of its two parts is ticked, and not again by itself where there is none.
 
 ## The weather
 
@@ -68,6 +69,19 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - Terms: Open-Meteo is free without a key for non-commercial use, up to 10,000 questions a day, its data under CC BY 4.0: the name stands
   under every part, the link in the help page and the README.
 - Temperatures only in degrees Celsius, the wind in km/h.
+- The nearest airport's measurement was left out (the owner, 2026-12-30): `docs/superpowers/specs/2026-12-29-internet-design.md`.
+
+## The sea
+
+- Two parts of the weather page: now (wave height, the way the waves go, period, water, current, the next 24 hours' waves) and six days
+  (the highest wave, the water). Ticked by default, but **shown only where the service has a sea** (the owner, 2026-12-30): inland they are out of the
+  page and the launcher whatever the settings say, and come by themselves after the first update at a place with a sea
+  (`Display::decodeOrder`). The watch has no GPS: the place is the one set in the portal.
+- `Sea::exists` is false when all wave heights are null. The watch remembers this with the place and does not ask again until the place changes;
+  "Update now" asks. Some towns a few kilometres inland get the nearest sea (Serik, Tarsus), others none (Selçuk): the service's grid decides.
+- Seven days in steps of three hours (`temporal_resolution=hourly_3`): one answer of 2.4 KB, 310 bytes in RTC memory; the days are made from the steps on the watch.
+- The words for the waves follow the heights of the Douglas scale (0.1, 0.5, 1.25, 2.5, 4 m). The arrow points where the waves go, the row says where they come from.
+- Real answers for the host test: `tests/open_meteo_sea_answer.json` (Nice), `tests/open_meteo_no_sea_answer.json` (Madrid).
 
 ## The sky tonight
 
@@ -93,5 +107,5 @@ hand, the time until joined and in all). Host command (development build): `u` s
 3.1 KB free of 6 KB. With the owner's network (-53 dBm): 4.6 to 5.0 s until joined, 4.9 to 5.4 s in all; a wrong password
 ends after 5.9 s. In an always-on wake it set back a clock put 9 s wrong and an offset put 1 h wrong. The portal's search
 takes 2.9 s, the computer joined to the watch stays joined. With the weather: joined after 4.6 to 4.7 s,
-5.0 to 5.1 s in all, the task's stack 2.4 KB free. With the seeing too (5.4 KB): 5.5 s in all, 2.1 KB free. Not tried (the owner chose to skip it): a hidden network, PWR during an update, and an
+5.0 to 5.1 s in all, the task's stack 2.4 KB free. With the seeing too (5.4 KB): 5.5 s in all, 2.1 KB free; with the sea (2026-12-30) 5.7 to 6.2 s, 1.8 KB free. Not tried (the owner chose to skip it): a hidden network, PWR during an update, and an
 update before the power-off with always-on off.

@@ -57,6 +57,13 @@ const int s_fieldCount = sizeof( s_fields ) / sizeof( s_fields[0] );
 const char *const s_offsetKey = "utc_offset_seconds";
 const char *const s_address = "http://api.open-meteo.com/v1/forecast";
 
+const char *const s_seaAddress = "http://marine-api.open-meteo.com/v1/marine";
+const char *const s_seaWave = "wave_height";
+const char *const s_seaDirection = "wave_direction";
+const char *const s_seaPeriod = "wave_period";
+const char *const s_seaWater = "sea_surface_temperature";
+const char *const s_seaCurrent = "ocean_current_velocity";  // km/h
+
 bool isHour( int field )
 {
     return field < DayTime;
@@ -89,6 +96,14 @@ int8_t degrees( double value )
 uint8_t small( double value )
 {
     return static_cast<uint8_t>( std::lround( std::fmin( std::fmax( value, 0 ), 254 ) ) );
+}
+
+// False for "null": a value missing at some places (the rain probability, the sea inland).
+bool number( const char *text, double &value )
+{
+    char *end = nullptr;
+    value = strtod( text, &end );
+    return end != text && *end == '\0' && std::isfinite( value );
 }
 
 // Appends the zone's name with its slashes as %2F; returns the new length, 0 when it does not fit.
@@ -148,10 +163,8 @@ void OpenMeteo::onObjectEnd( const char *object )
 
 void OpenMeteo::onValue( const char *object, const char *key, int index, const char *text )
 {
-    char *end = nullptr;
-    const double value = strtod( text, &end );
-    // Not "null": a value missing at some places (the rain probability).
-    if ( end == text || *end != '\0' || !std::isfinite( value ) ) {
+    double value = 0;
+    if ( !number( text, value ) ) {
         return;
     }
     if ( object[0] == '\0' && index < 0 && strcmp( key, s_offsetKey ) == 0 ) {
@@ -215,4 +228,59 @@ bool OpenMeteo::offsetMinutes( int &minutes ) const
     minutes = m_offsetSeconds / 60;
     // Only an answer that arrived whole: a number cut in the middle would be believed otherwise.
     return ended() && m_hasOffset && m_offsetSeconds % 60 == 0 && minutes >= -12 * 60 && minutes <= 14 * 60;
+}
+
+int OpenMeteoSea::url( int latitude, int longitude, char *url, int size )
+{
+    // From the place's own midnight on. Three-hour steps bring seven days in 2.4 KB; the sea changes slowly.
+    static_assert( Sea::StepHours == 3 && Sea::StepCount == 7 * 24 / 3, "as asked" );
+    const int length = snprintf( url, size,
+                                 "%s?latitude=%.1f&longitude=%.1f&timeformat=unixtime&forecast_days=7&temporal_resolution=hourly_3"
+                                 "&timezone=auto&hourly=%s,%s,%s,%s,%s",
+                                 s_seaAddress, latitude / 10.0, longitude / 10.0, s_seaWave, s_seaDirection, s_seaPeriod, s_seaWater,
+                                 s_seaCurrent );
+    return length < size ? length : 0;
+}
+
+OpenMeteoSea::OpenMeteoSea( Sea &sea )
+    : m_sea( sea )
+{
+    m_sea.clear();
+}
+
+void OpenMeteoSea::onObjectEnd( const char * )
+{
+}
+
+void OpenMeteoSea::onValue( const char *object, const char *key, int index, const char *text )
+{
+    double value = 0;
+    if ( strcmp( object, "hourly" ) != 0 || index < 0 || index >= Sea::StepCount || !number( text, value ) ) {
+        return;
+    }
+    Sea::Step &step = m_sea.steps[index];
+    if ( strcmp( key, "time" ) == 0 ) {
+        const int64_t time = static_cast<int64_t>( value );
+        if ( index == 0 ) {
+            m_sea.firstStep = time;
+        }
+        m_uneven = m_uneven || time != m_sea.firstStep + index * Sea::StepHours * 3600LL;
+        m_sea.count = static_cast<uint8_t>( index + 1 );
+    } else if ( strcmp( key, s_seaWave ) == 0 ) {
+        step.wave = small( value * 10 );
+        m_sea.exists = true;
+    } else if ( strcmp( key, s_seaDirection ) == 0 ) {
+        step.direction = static_cast<uint8_t>( ( std::lround( value / 10 ) % 36 + 36 ) % 36 );
+    } else if ( strcmp( key, s_seaPeriod ) == 0 ) {
+        step.period = small( value * 10 );
+    } else if ( strcmp( key, s_seaWater ) == 0 ) {
+        step.water = degrees( value );
+    } else if ( strcmp( key, s_seaCurrent ) == 0 ) {
+        step.current = small( value * 10 );
+    }
+}
+
+bool OpenMeteoSea::complete() const
+{
+    return ended() && m_sea.firstStep != 0 && m_sea.count == Sea::StepCount && !m_uneven;
 }

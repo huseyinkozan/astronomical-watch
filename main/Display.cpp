@@ -104,7 +104,7 @@ enum Page
     CyclePage,      // the menstrual cycle, locked by an optional PIN (CyclePages)
     CalendarPage,   // the months, other calendars, the animals, planetary and old hours (CalendarPages)
     // From here on a page has no number in Settings::PagesOrder (eight at most) but a place of its own.
-    WeatherPage,    // now, hours, days, while the internet is on (WeatherPages)
+    WeatherPage,    // now, hours, days, the sea, while the internet is on (WeatherPages)
     SkyNewsPage,    // tonight, likewise (SkyNewsPages)
     PageCount
 };
@@ -145,7 +145,7 @@ static const Language::Text s_calendarParts[CalendarPages::PartCount] = {
     Language::PartCalendar, Language::PartHijriCalendar, Language::PartToday, Language::PartAnimals, Language::PartFolk,
     Language::PartPlanetHours, Language::PartOldHours };
 static const Language::Text s_weatherParts[WeatherPages::PartCount] = {
-    Language::WeatherNow, Language::WeatherHours, Language::WeatherDays };
+    Language::WeatherNow, Language::WeatherHours, Language::WeatherDays, Language::SeaName, Language::SeaDays };
 static const Language::Text s_skyNewsParts[SkyNewsPages::PartCount] = { Language::SkyTonight };
 static const Language::Text s_settingsParts[SettingsPartCount] = {
     Language::PartSettings, Language::PartMoreSettings, Language::PartSetupInfo,
@@ -253,6 +253,7 @@ struct Shot
     { "folk", CalendarPage, CalendarPages::FolkPart },
     { "weather", WeatherPage, WeatherPages::NowPart }, { "weather-hours", WeatherPage, WeatherPages::HoursPart },
     { "weather-days", WeatherPage, WeatherPages::DaysPart }, { "tonight", SkyNewsPage, SkyNewsPages::TonightPart },
+    { "sea", WeatherPage, WeatherPages::SeaPart }, { "sea-days", WeatherPage, WeatherPages::SeaDaysPart },
 };
 [[maybe_unused]] static const int s_shotCount = sizeof( s_shots ) / sizeof( s_shots[0] );
 
@@ -750,6 +751,10 @@ int Display::decodeOrder( int page, int parts[PartOrder::MaxParts] ) const
     // The emergency card shows only once the portal has given it a text.
     if ( page == ToolsPage && m_card.empty() ) {
         hidden |= 1 << ToolPages::CardPart;
+    }
+    // The sea parts show where there is a sea.
+    if ( page == WeatherPage && m_sea == nullptr ) {
+        hidden |= 1 << WeatherPages::SeaPart | 1 << WeatherPages::SeaDaysPart;
     }
     return PartOrder::decode( m_settings->value( entry.order ), hidden, entry.partCount, alwaysShown, parts );
 }
@@ -2702,7 +2707,7 @@ bool Display::regattaRunning() const
     return m_regattaRunning;
 }
 
-void Display::setForecast( const Weather *weather, Tonight::Data *tonight, bool pagesShown, const char *place )
+void Display::setForecast( const Weather *weather, const Sea *sea, Tonight::Data *tonight, bool pagesShown, const char *place )
 {
     if ( !m_started || !bsp_display_lock( 1000 ) ) {
         return;
@@ -2711,9 +2716,12 @@ void Display::setForecast( const Weather *weather, Tonight::Data *tonight, bool 
     m_tonight = tonight;
     m_weatherPages.setPlace( place );
     m_skyNews.setPlace( place );
-    if ( pagesShown != m_weatherShown ) {
+    const bool seaChanged = ( sea != nullptr ) != ( m_sea != nullptr );
+    m_sea = sea;
+    if ( pagesShown != m_weatherShown || seaChanged ) {
         m_weatherShown = pagesShown;
         fillLauncher();
+        applyOrders();
     }
     bsp_display_unlock();
 }
@@ -2730,7 +2738,7 @@ void Display::showPlanets( int64_t now, const Astronomy::Observer &observer, int
     m_skyOffsetMinutes = utcOffsetMinutes;
     m_skyLocated = located;
     m_observing.show( now, observer, utcOffsetMinutes, located );
-    m_weatherPages.show( now, utcOffsetMinutes, m_weather );
+    m_weatherPages.show( now, utcOffsetMinutes, m_weather, m_sea );
     if ( m_tonight != nullptr && m_weather != nullptr && located ) {
         const int64_t start = esp_timer_get_time();
         if ( Tonight::follow( m_tonight->night, now, observer ) ) {

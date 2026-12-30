@@ -3,9 +3,10 @@
 #include <cstdint>
 
 #include "JsonReader.h"
+#include "Sea.h"
 #include "Weather.h"
 
-// Open-Meteo (docs/internet.md): its question, and the reader of its answer. All that depends on the
+// Open-Meteo (docs/internet.md): its questions, and the readers of its answers. All that depends on the
 // service is here and in OpenMeteo.cpp: the address, the names of the values, their units and the weather codes. When it
 // changes its form, or another service takes its place, nothing else changes. Names it does not know are passed over.
 class OpenMeteo : public JsonReader
@@ -37,4 +38,24 @@ private:
     int m_offsetSeconds = 0;
     int64_t m_firstDayTime = 0;
     uint8_t m_received[FieldCount] = {};  // how many values each field brought
+};
+
+// Its sea forecast, another address with an answer of the same form.
+class OpenMeteoSea : public JsonReader
+{
+public:
+    static int url( int latitude, int longitude, char *url, int size );
+
+    explicit OpenMeteoSea( Sea &sea );
+
+    // The whole answer arrived with evenly spaced times. Where there is no sea all its values are null: Sea::exists
+    // stays false.
+    bool complete() const;
+
+private:
+    void onValue( const char *object, const char *key, int index, const char *text ) override;
+    void onObjectEnd( const char *object ) override;
+
+    Sea &m_sea;
+    bool m_uneven = false;
 };

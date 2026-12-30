@@ -189,6 +189,9 @@ void Internet::run( Outcome &outcome )
         if ( m_question.seeing ) {
             askSeeing( outcome );
         }
+        if ( m_question.sea ) {
+            askSea( outcome );
+        }
         outcome.result = timeGood && forecastGood ? Ok : NoAnswer;
     }
     esp_event_handler_instance_unregister( WIFI_EVENT, ESP_EVENT_ANY_ID, wifiHandler );
@@ -406,6 +409,22 @@ void Internet::askSeeing( Outcome &outcome )
     outcome.seeing.latitude = static_cast<int16_t>( m_question.latitude );
     outcome.seeing.longitude = static_cast<int16_t>( m_question.longitude );
     ESP_LOGI( TAG, "Seeing: %d bytes, %s", received, outcome.seeingValid ? "complete" : "not complete" );
+}
+
+// The sea, or that there is none. Not part of the update's result either.
+void Internet::askSea( Outcome &outcome )
+{
+    char url[320];
+    if ( OpenMeteoSea::url( m_question.latitude, m_question.longitude, url, sizeof( url ) ) == 0 ) {
+        return;
+    }
+    OpenMeteoSea answer( outcome.sea );
+    const int received = fetch( url, answer );
+    outcome.seaValid = answer.complete();
+    outcome.sea.latitude = static_cast<int16_t>( m_question.latitude );
+    outcome.sea.longitude = static_cast<int16_t>( m_question.longitude );
+    ESP_LOGI( TAG, "Sea: %d bytes, %s", received,
+              !outcome.seaValid ? "not complete" : ( outcome.sea.exists ? "complete" : "none at this place" ) );
 }
 
 // The weather and the UTC offset of the zone now, daylight saving included, in one question; without a place

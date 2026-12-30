@@ -83,7 +83,7 @@ save, changed or not: a new default reaches the watches set up before only with 
 That order has room for eight numbers. A page after them has a setting with its place among the others instead (`Settings::WeatherPlace`, `SkyNewsPlace`,
 `PartOrder::insert`; `places` in the portal's list), so that saved orders stay as they are.
 
-The weather page (`main/WeatherPages.*`: this hour, 24 hours, six days; third in the launcher) is there only while the internet
+The weather page (`main/WeatherPages.*`: this hour, 24 hours, six days, where there is a sea its waves and days; third in the launcher) is there only while the internet
 is on. So is the sky page after it (`main/SkyNewsPages.*`: tonight; more parts later). What they show and where it comes from:
 `docs/internet.md`.
 

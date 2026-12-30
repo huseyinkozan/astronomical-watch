@@ -45,8 +45,8 @@ Try it in the browser and install it from there: **https://huseyinkozan.gitlab.i
   updates, a factory reset
 - Internet updates (off by default): joins a known Wi-Fi for a few seconds now and then for the time,
   daylight saving and the weather
-- Weather, while the internet is on: this hour, the next 24 hours, six days, a corner icon with the
-  temperature; data by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
+- Weather, while the internet is on: this hour, the next 24 hours, six days, on the coast the waves and
+  the water, a corner icon with the temperature; data by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
 - Tonight's sky, while the internet is on: how good the night is for observing, from the clouds, the seeing
   ([7Timer](http://www.7timer.info/)), the dark hours and the Moon; a star as a corner icon
 - English and Turkish

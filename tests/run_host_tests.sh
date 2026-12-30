@@ -13,7 +13,7 @@ g++ -std=c++17 -O2 -Wall -Wextra -I main tests/RegattaTest.cpp main/Regatta.cpp 
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/CornersTest.cpp main/Corners.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp -o build-host/corners_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/ZonesTest.cpp main/Zones.cpp -o build-host/zones_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/SyncRulesTest.cpp main/SyncRules.cpp main/WifiNetworks.cpp main/Zones.cpp -o build-host/sync_rules_test
-g++ -std=c++17 -O2 -Wall -Wextra -I main tests/WeatherTest.cpp main/Weather.cpp main/JsonReader.cpp main/OpenMeteo.cpp main/WeatherSymbol.cpp -o build-host/weather_test
+g++ -std=c++17 -O2 -Wall -Wextra -I main tests/WeatherTest.cpp main/Weather.cpp main/Sea.cpp main/JsonReader.cpp main/OpenMeteo.cpp main/WeatherSymbol.cpp -o build-host/weather_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/TonightTest.cpp main/Tonight.cpp main/Seeing.cpp main/JsonReader.cpp main/SevenTimer.cpp main/StarSymbol.cpp main/Weather.cpp main/Observing.cpp main/Messier.cpp main/Dates.cpp main/Astronomy.cpp -o build-host/tonight_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/SkyTest.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp -o build-host/sky_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/PrayerTest.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp -o build-host/prayer_test
@@ -62,7 +62,7 @@ build-host/hijri_test
 build-host/corners_test
 build-host/zones_test
 build-host/sync_rules_test
-build-host/weather_test tests/open_meteo_answer.json
+build-host/weather_test tests/open_meteo_answer.json tests/open_meteo_sea_answer.json tests/open_meteo_no_sea_answer.json
 build-host/tonight_test tests/seven_timer_answer.json
 build-host/sky_test
 build-host/prayer_test

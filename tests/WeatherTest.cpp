@@ -1,11 +1,13 @@
 // Host test of main/Weather.cpp, OpenMeteo.cpp and WeatherSymbol.cpp. Build and run: sh tests/run_host_tests.sh
 // open_meteo_answer.json: the answer for 51.5 N 0.0 E of 2026-12-29 (the watch's own question).
+// open_meteo_sea_answer.json: the sea at 43.7 N 7.3 E of 2026-12-30; open_meteo_no_sea_answer.json: at 40.4 N 3.7 W, inland.
 
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 
 #include "OpenMeteo.h"
+#include "Sea.h"
 #include "Weather.h"
 #include "WeatherSymbol.h"
 
@@ -29,6 +31,76 @@ static bool parse( const char *text, int length, int piece, Weather &weather, in
     }
     parser.offsetMinutes( offset );
     return parser.complete();
+}
+
+static int readFile( const char *path, char *text, int size )
+{
+    FILE *file = fopen( path, "r" );
+    const int length = file != nullptr ? static_cast<int>( fread( text, 1, size - 1, file ) ) : 0;
+    text[length] = '\0';
+    if ( file != nullptr ) {
+        fclose( file );
+    }
+    return length;
+}
+
+static bool parseSea( const char *text, int length, int piece, Sea &sea )
+{
+    OpenMeteoSea parser( sea );
+    for ( int at = 0; at < length; at += piece ) {
+        parser.feed( text + at, length - at < piece ? length - at : piece );
+    }
+    return parser.complete();
+}
+
+static void testSea( const char *seaPath, const char *inlandPath )
+{
+    static char text[8192] = {};
+    Sea sea = {};
+    int length = readFile( seaPath, text, sizeof( text ) );
+    const int pieces[3] = { 8192, 256, 1 };
+    for ( int i = 0; i < 3; ++i ) {
+        check( "sea: complete", parseSea( text, length, pieces[i], sea ), 1 );
+        check( "sea: there", sea.exists, 1 );
+        check( "sea: steps", sea.count, 56 );
+        check( "sea: first step", sea.firstStep, 1798585200 );
+        check( "sea: 0.28 m", sea.steps[0].wave, 3 );
+        check( "sea: from 176 degrees", sea.steps[0].direction, 18 );
+        check( "sea: 4.5 s", sea.steps[0].period, 45 );
+        check( "sea: 0.3 km/h", sea.steps[0].current, 3 );
+        check( "sea: 16 degrees", sea.steps[55].water, 16 );
+    }
+    const int64_t start = sea.firstStep;
+    check( "sea: not taken yet", sea.stepAt( start ), -1 );
+    sea.takenAt = start + 3600;
+    check( "sea: the nearest step", sea.stepAt( start + 3600 ), 0 );
+    check( "sea: the next one", sea.stepAt( start + 5401 ), 1 );
+    check( "sea: too old", sea.stepAt( start + 38 * 3600 ), -1 );
+    const int today = static_cast<int>( ( start + 3600 ) / 86400 );
+    const Sea::Day tomorrow = sea.dayOf( today + 1, 60 );
+    check( "sea: the day's highest wave, 1.34 m", tomorrow.wave, 13 );
+    check( "sea: the day's water", tomorrow.water, 16 );
+    check( "sea: no such day", sea.dayOf( today + 7, 60 ).wave, Sea::Unknown );
+    check( "sea: no such day's water", sea.dayOf( today - 1, 60 ).water, Sea::UnknownDegrees );
+    check( "sea: cut answer refused", parseSea( text, length - 40, 256, sea ), 0 );
+    check( "sea: error answer refused", parseSea( "{\"error\":true}", 14, 256, sea ), 0 );
+
+    length = readFile( inlandPath, text, sizeof( text ) );
+    check( "inland: a whole answer", parseSea( text, length, 256, sea ), 1 );
+    check( "inland: no sea", sea.exists, 0 );
+    sea.takenAt = sea.firstStep;
+    check( "inland: no step", sea.stepAt( sea.firstStep ), -1 );
+
+    const uint8_t waves[] = { 0, 1, 4, 5, 12, 13, 24, 25, 39, 40, 250 };
+    const Sea::State states[] = { Sea::Calm, Sea::Smooth, Sea::Smooth, Sea::Slight, Sea::Slight, Sea::Moderate, Sea::Moderate,
+                                  Sea::Rough, Sea::Rough, Sea::VeryRough, Sea::VeryRough };
+    for ( int i = 0; i < 11; ++i ) {
+        check( "sea: state", Sea::stateOf( waves[i] ), states[i] );
+    }
+    char url[320];
+    const int urlLength = OpenMeteoSea::url( -339, -1512, url, sizeof( url ) );
+    check( "sea: question fits", urlLength, static_cast<long long>( strlen( url ) ) );
+    check( "sea: the place to 0.1 degrees", strstr( url, "latitude=-33.9&longitude=-151.2&" ) != nullptr, 1 );
 }
 
 int main( int argc, char **argv )
@@ -161,6 +233,11 @@ int main( int argc, char **argv )
             }
             check( "symbol: in its box", inside, 1 );
         }
+    }
+
+    check( "three answers given", argc, 4 );
+    if ( argc == 4 ) {
+        testSea( argv[2], argv[3] );
     }
 
     printf( "Weather: %d checks, %d failures\n", s_checks, s_failures );

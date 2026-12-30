@@ -63,6 +63,32 @@ uint32_t heatColour( float value )
     return colour;
 }
 
+// `value` in tenths by `format` ("%d.%d ..."), "--" when unknown.
+void tenthsText( char *text, int size, const char *format, uint8_t value )
+{
+    if ( value == Sea::Unknown ) {
+        snprintf( text, size, "--" );
+    } else {
+        snprintf( text, size, format, value / 10, value % 10 );
+    }
+}
+
+// The way the waves go: an arrow around (x, y), `size` from its middle to its point.
+void drawArrow( lv_layer_t *layer, const lv_point_t &origin, float x, float y, float size, uint8_t direction )
+{
+    if ( direction == Sea::Unknown ) {
+        return;
+    }
+    const float to = ( direction * 10 + 180 ) * static_cast<float>( M_PI ) / 180;
+    const float pointX = x + size * sinf( to );
+    const float pointY = y - size * cosf( to );
+    PageDraw::line( layer, origin, x - size * sinf( to ), y + size * cosf( to ), pointX, pointY, s_cyan, 3 );
+    for ( int side = -1; side <= 1; side += 2 ) {
+        const float back = to + side * 2.6f;
+        PageDraw::line( layer, origin, pointX, pointY, pointX + 0.7f * size * sinf( back ), pointY - 0.7f * size * cosf( back ), s_cyan, 3 );
+    }
+}
+
 }  // namespace
 
 void WeatherPages::drawSymbol( lv_layer_t *layer, int x, int y, int size, Weather::Kind kind, bool night )
@@ -104,13 +130,20 @@ StackPage &WeatherPages::stack()
     return m_stack;
 }
 
-void WeatherPages::show( int64_t now, int utcOffsetMinutes, const Weather *weather )
+void WeatherPages::show( int64_t now, int utcOffsetMinutes, const Weather *weather, const Sea *sea )
 {
     const int localDay = static_cast<int>( ( now + utcOffsetMinutes * 60 ) / 86400 );
     const int hour = weather != nullptr ? weather->hourAt( now ) : -1;
     const int day = weather != nullptr ? weather->dayAt( localDay, now ) : -1;
     const int64_t takenAt = weather != nullptr ? weather->takenAt : 0;
-    const bool changed = hour != m_hour || day != m_day || takenAt != m_takenAt || utcOffsetMinutes != m_offsetMinutes;
+    const int seaStep = sea != nullptr ? sea->stepAt( now ) : -1;
+    const int64_t seaTakenAt = sea != nullptr ? sea->takenAt : 0;
+    const bool newDay = localDay != static_cast<int>( ( m_now + m_offsetMinutes * 60 ) / 86400 );
+    const bool changed = hour != m_hour || day != m_day || takenAt != m_takenAt || utcOffsetMinutes != m_offsetMinutes ||
+                         seaStep != m_seaStep || seaTakenAt != m_seaTakenAt || newDay;
+    m_sea = sea;
+    m_seaStep = seaStep;
+    m_seaTakenAt = seaTakenAt;
     m_weather = weather;
     m_now = now;
     m_offsetMinutes = utcOffsetMinutes;
@@ -144,12 +177,24 @@ void WeatherPages::onDraw( lv_event_t *event )
     const int part = static_cast<int>( reinterpret_cast<intptr_t>( lv_obj_get_user_data( object ) ) );
     lv_layer_t *layer = lv_event_get_layer( event );
     const lv_point_t origin = PageDraw::origin( event );
-    static const Language::Text s_titles[PartCount] = { Language::WeatherNow, Language::WeatherHours, Language::WeatherDays };
+    static const Language::Text s_titles[PartCount] = { Language::WeatherNow, Language::WeatherHours, Language::WeatherDays,
+                                                        Language::SeaName, Language::SeaDays };
     PageDraw::title( layer, origin, Language::text( s_titles[part] ) );
-    const int index = part == DaysPart ? page->m_day : page->m_hour;
-    if ( page->m_weather == nullptr || index < 0 ) {
+    const bool sea = part == SeaPart || part == SeaDaysPart;
+    const int index = sea ? page->m_seaStep : ( part == DaysPart ? page->m_day : page->m_hour );
+    if ( index < 0 ) {
         PageDraw::text( layer, origin, &jetbrains_mono_26, StackPage::PartWidth / 2, Screen::Height / 2, PageDraw::Middle, PageDraw::White,
                   Language::text( Language::WeatherNone ) );
+        return;
+    }
+    if ( sea ) {
+        if ( part == SeaPart ) {
+            page->drawSea( layer, origin, index );
+        } else {
+            page->drawSeaDays( layer, origin );
+        }
+        PageDraw::source( layer, origin, page->m_place, page->m_sea->latitude, page->m_sea->longitude, page->m_seaTakenAt, page->m_now,
+                          page->m_offsetMinutes, "Open-Meteo" );
         return;
     }
     if ( part == NowPart ) {
@@ -313,5 +358,107 @@ void WeatherPages::drawDays( lv_layer_t *layer, const lv_point_t &origin, int fi
             percentText( text, sizeof( text ), day.rain );
             PageDraw::text( layer, origin, &jetbrains_mono_14, 388, y, PageDraw::Right, s_cyan, text );
         }
+    }
+}
+
+void WeatherPages::drawSea( lv_layer_t *layer, const lv_point_t &origin, int first ) const
+{
+    const Sea &sea = *m_sea;
+    const Sea::Step &now = sea.steps[first];
+    const int middle = StackPage::PartWidth / 2;
+    char text[24];
+    const int waveY = Screen::fit( 142, 100 );
+    tenthsText( text, sizeof( text ), "%d.%d m", now.wave );
+    PageDraw::text( layer, origin, &jetbrains_mono_48, 185, waveY, PageDraw::Middle, PageDraw::White, text );
+    drawArrow( layer, origin, 310, waveY, 17, now.direction );
+    if ( now.wave != Sea::Unknown ) {
+        PageDraw::text( layer, origin, &jetbrains_mono_26, middle, Screen::fit( 186, 138 ), PageDraw::Middle, PageDraw::Amber,
+                        Language::text( static_cast<Language::Text>( Language::SeaCalm + Sea::stateOf( now.wave ) ) ) );
+    }
+    static const Language::Text s_names[] = { Language::SeaWaveFrom, Language::SeaPeriod, Language::SeaWater, Language::SeaCurrent };
+    for ( int i = 0; i < 4; ++i ) {
+        const int y = Screen::fit( 222, 170 ) + i * Screen::fit( 31, 28 );
+        if ( i == 0 && now.direction == Sea::Unknown ) {
+            snprintf( text, sizeof( text ), "--" );
+        } else if ( i == 0 ) {
+            // The nearest of the eight winds, 45 degrees each.
+            snprintf( text, sizeof( text ), "%s", Language::text( static_cast<Language::Text>( Language::WindN + ( now.direction * 10 + 22 ) / 45 % 8 ) ) );
+        } else if ( i == 1 ) {
+            tenthsText( text, sizeof( text ), Language::text( Language::SeaPeriodFmt ), now.period );
+        } else if ( i == 2 ) {
+            degreesText( text, sizeof( text ), now.water );
+        } else {
+            tenthsText( text, sizeof( text ), Language::text( Language::SeaCurrentFmt ), now.current );
+        }
+        PageDraw::text( layer, origin, &jetbrains_mono_26, PageDraw::LeftX, y, PageDraw::Left, PageDraw::Grey, Language::text( s_names[i] ) );
+        PageDraw::text( layer, origin, &jetbrains_mono_26, PageDraw::RightX, y, PageDraw::Right, PageDraw::White, text );
+    }
+
+    // The next 24 hours' wave height, at least half a metre high, so that a calm sea looks calm.
+    const int steps = 24 / Sea::StepHours;
+    const int last = first + steps < sea.count ? first + steps : sea.count - 1;
+    int highest = first;
+    for ( int i = first; i <= last; ++i ) {
+        if ( sea.steps[i].wave != Sea::Unknown && ( sea.steps[highest].wave == Sea::Unknown || sea.steps[i].wave > sea.steps[highest].wave ) ) {
+            highest = i;
+        }
+    }
+    const float left = 45;
+    const float width = 320.0f / steps;
+    const int bottom = Screen::fit( 396, 318 );
+    PageDraw::line( layer, origin, left, bottom, left + steps * width, bottom, s_line, 1 );
+    if ( sea.steps[highest].wave == Sea::Unknown ) {
+        return;
+    }
+    const float scale = Screen::fit( 40, 30 ) / std::fmax( 5.0f, static_cast<float>( sea.steps[highest].wave ) );
+    for ( int i = first; i < last; ++i ) {
+        if ( sea.steps[i].wave != Sea::Unknown && sea.steps[i + 1].wave != Sea::Unknown ) {
+            PageDraw::line( layer, origin, left + ( i - first ) * width, bottom - sea.steps[i].wave * scale, left + ( i + 1 - first ) * width,
+                            bottom - sea.steps[i + 1].wave * scale, s_cyan, 3 );
+        }
+    }
+    const float highX = left + ( highest - first ) * width;
+    const float highY = bottom - sea.steps[highest].wave * scale;
+    PageDraw::box( layer, origin, highX - 4, highY - 4, highX + 4, highY + 4, s_cyan, LV_RADIUS_CIRCLE );
+    tenthsText( text, sizeof( text ), "%d.%d m", sea.steps[highest].wave );
+    PageDraw::text( layer, origin, &jetbrains_mono_16, static_cast<int>( std::fmin( std::fmax( highX, 60 ), 350 ) ), static_cast<int>( highY ) - 14,
+                    PageDraw::Middle, PageDraw::White, text );
+    for ( int i = first; i <= last; i += 2 ) {
+        const int64_t local = sea.firstStep + i * Sea::StepHours * 3600LL + m_offsetMinutes * 60;
+        snprintf( text, sizeof( text ), "%02d", static_cast<int>( local / 3600 % 24 ) );
+        PageDraw::text( layer, origin, &jetbrains_mono_16, static_cast<int>( left + ( i - first ) * width ), bottom + 12, PageDraw::Middle,
+                        PageDraw::Grey, text );
+    }
+}
+
+void WeatherPages::drawSeaDays( lv_layer_t *layer, const lv_point_t &origin ) const
+{
+    const int today = static_cast<int>( ( m_now + m_offsetMinutes * 60 ) / 86400 );
+    const int count = 6;
+    Sea::Day days[count];
+    int highest = 20;  // the bars reach at least 2 m
+    for ( int i = 0; i < count; ++i ) {
+        days[i] = m_sea->dayOf( today + i, m_offsetMinutes );
+        highest = days[i].wave != Sea::Unknown && days[i].wave > highest ? days[i].wave : highest;
+    }
+    const int headY = Screen::fit( 118, 84 );
+    PageDraw::text( layer, origin, &jetbrains_mono_16, 200, headY, PageDraw::Middle, PageDraw::Grey, Language::text( Language::SeaHighestWave ) );
+    PageDraw::text( layer, origin, &jetbrains_mono_16, 388, headY, PageDraw::Right, PageDraw::Grey, Language::text( Language::SeaWater ) );
+    char text[16];
+    for ( int i = 0; i < count; ++i ) {
+        const int y = Screen::fit( 150, 112 ) + i * Screen::fit( 46, 42 );
+        const char *name = i == 0 ? Language::text( Language::WeatherToday ) : Language::shortDay( Dates::weekday( today + i ) );
+        PageDraw::text( layer, origin, &jetbrains_mono_26, PageDraw::LeftX, y, PageDraw::Left, i == 0 ? PageDraw::White : PageDraw::Grey, name );
+        const float left = 94;
+        const float width = 100;
+        PageDraw::box( layer, origin, left, y - 3, left + width, y + 3, 0x2D2D2D, 3 );
+        if ( days[i].wave != Sea::Unknown ) {
+            PageDraw::box( layer, origin, left, y - 3, left + width * std::fmax( days[i].wave, 1 ) / highest, y + 3, s_cyan, 3 );
+        }
+        tenthsText( text, sizeof( text ), "%d.%d m", days[i].wave );
+        PageDraw::text( layer, origin, &jetbrains_mono_26, 298, y, PageDraw::Right, PageDraw::White, text );
+        drawArrow( layer, origin, 320, y, 9, days[i].direction );
+        degreesText( text, sizeof( text ), days[i].water );
+        PageDraw::text( layer, origin, &jetbrains_mono_26, 388, y, PageDraw::Right, PageDraw::White, text );
     }
 }
