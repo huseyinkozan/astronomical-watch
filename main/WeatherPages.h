@@ -78,7 +78,7 @@ private:
     int m_hour = -1;        // Weather::hourAt() drawn
     int m_day = -1;         // Weather::dayAt() drawn
     const Radar *m_radar = nullptr;
-    const char *m_radarNote = nullptr;
+    char m_radarNote[40] = {};
     bool m_hasPlace = false;
     Astronomy::Observer m_observer = {};
     int m_radarSeconds = 0;  // the part has been shown

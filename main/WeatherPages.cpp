@@ -521,8 +521,8 @@ void WeatherPages::drawRadar( lv_layer_t *layer, const lv_point_t &origin ) cons
     uint32_t colour = PageDraw::Grey;
     if ( !m_hasPlace ) {
         snprintf( text, sizeof( text ), "%s", Language::text( Language::WeatherNone ) );
-    } else if ( !shown || m_radarNote != nullptr ) {
-        snprintf( text, sizeof( text ), "%s", m_radarNote != nullptr ? m_radarNote : Language::text( Language::RadarAsking ) );
+    } else if ( !shown || m_radarNote[0] != '\0' ) {
+        snprintf( text, sizeof( text ), "%s", m_radarNote[0] != '\0' ? m_radarNote : Language::text( Language::RadarJoining ) );
     } else {
         const Radar::Nearest &rain = m_radarNearest;
         colour = rain.any ? s_cyan : PageDraw::Grey;
@@ -551,7 +551,7 @@ void WeatherPages::setRadar( const Radar *radar, const char *note )
 {
     const bool changed = radar != m_radar;
     m_radar = radar;
-    m_radarNote = note;
+    snprintf( m_radarNote, sizeof( m_radarNote ), "%s", note != nullptr ? note : "" );
     if ( changed ) {
         showRadarFrame( radar != nullptr ? radar->count - 1 : 0 );
         if ( radar != nullptr && radar->count > 1 ) {

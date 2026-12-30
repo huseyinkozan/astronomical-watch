@@ -1801,6 +1801,17 @@ static void startSync( bool byHand, bool thorough )
 // The radar's pictures, asked for by its part (WeatherPages) alone and not with the updates: they are old within minutes.
 static void updateRadar()
 {
+    static int s_shownPercent = -1;
+    if ( s_internet.isRunning() && s_internet.asksRadar() && s_internet.radarPercent() != s_shownPercent ) {
+        s_shownPercent = s_internet.radarPercent();
+        ESP_LOGI( TAG, "Radar: %d %%", s_shownPercent );
+        char percent[16];
+        snprintf( percent, sizeof( percent ), Language::text( Language::PercentFmt ), s_shownPercent );
+        char note[40];
+        snprintf( note, sizeof( note ), "%s %s",
+                  Language::text( s_internet.progress().step == Internet::JoinStep ? Language::RadarJoining : Language::RadarAsking ), percent );
+        s_display.setRadar( s_radar, note );
+    }
     // The wish waits for a running update's end.
     if ( s_settings.value( Settings::InternetOn ) == 0 || s_internet.isRunning() || s_portal.isRunning() ) {
         return;
@@ -1825,9 +1836,7 @@ static void updateRadar()
     question.weakestSignal = -127;
     const esp_err_t err = s_internet.start( question );
     ESP_LOGI( TAG, "Radar, %d pictures: %s", frames, esp_err_to_name( err ) );
-    if ( err == ESP_OK ) {
-        s_display.setRadar( s_radar, Language::text( Language::RadarAsking ) );
-    }
+    s_shownPercent = -1;
 }
 
 static void applyRadar( const Internet::Outcome &outcome )

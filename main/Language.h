@@ -668,6 +668,7 @@ public:
         SeaName,
         SeaDays,
         RadarName,
+        RadarJoining,  // with PercentFmt after it, as RadarAsking
         RadarAsking,
         RadarHere,
         RadarAtFmt,  // km and one of the eight winds

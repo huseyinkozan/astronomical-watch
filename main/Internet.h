@@ -138,6 +138,9 @@ public:
     esp_err_t start( const Question &question );
     bool isRunning() const;
     Progress progress() const;
+    // Of a question for the radar, by the time its parts take.
+    int radarPercent() const;
+    bool asksRadar() const;
 
     // True once after an update ended (not for a cancelled one).
     bool take( Outcome &outcome );
@@ -202,6 +205,7 @@ private:
     esp_http_client_handle_t m_client = nullptr;  // a connection kept open
     int m_status = 0;                             // of the last answer
     volatile Step m_step = JoinStep;
+    volatile int m_radarDone = 0;  // quarters of a second, as measured
     volatile bool m_running = false;
     volatile bool m_hasOutcome = false;  // set last by the task, cleared by take()
     Outcome m_outcome = {};

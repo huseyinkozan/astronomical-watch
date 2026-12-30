@@ -44,6 +44,11 @@ static const int s_answerMs = 2000;
 // An HTTPS answer is asked for in parts of this size: a server encrypts up to 16 KB as one block, which has to fit the
 // internal heap in one piece, and few servers agree to smaller ones.
 static const int s_partSize = 4096;
+// What the parts of a question for the radar take, in quarters of a second (docs/internet.md).
+static const int s_radarSearch = 1;
+static const int s_radarJoin = 8;
+static const int s_radarList = 1;
+static const int s_radarPicture = 2;  // each, and that of where radars see
 static const int s_noContent = 204;  // HTTP: answered, with nothing to tell
 
 // Public time servers open to every device; pool.ntp.org asks makers for a zone of their own.
@@ -85,6 +90,7 @@ esp_err_t Internet::start( const Question &question )
     m_question = question;
     m_question.zoneName = m_zoneName;
     m_step = JoinStep;
+    m_radarDone = 0;
     m_hasOutcome = false;
     m_running = true;
     if ( xTaskCreate( task, "internet", 12288, this, 2, nullptr ) != pdPASS ) {
@@ -139,6 +145,16 @@ void Internet::begin( Step step )
                                               "sun", "quakes", "asteroids", "launches", "comet", "radar", "passes" };
     m_step = step;
     CrashNote::work( CrashNote::Internet, s_names[step] );
+}
+
+bool Internet::asksRadar() const
+{
+    return m_question.radarFrames > 0;
+}
+
+int Internet::radarPercent() const
+{
+    return m_radarDone * 100 / ( s_radarSearch + s_radarJoin + s_radarList + s_radarPicture * ( 1 + m_question.radarFrames ) );
 }
 
 Internet::Progress Internet::progress() const
@@ -447,6 +463,7 @@ Internet::Result Internet::join( int64_t deadlineUs, SyncRules::Channels &channe
     ESP_LOGI( TAG, "Scanned %s after %u ms, channels with hidden networks: 0x%04x", log.scansOfAll != 0 ? "all channels" : "the known channels",
               static_cast<unsigned>( log.searchMs ), found.hiddenChannels );
 
+    m_radarDone = s_radarSearch;
     Result result = found.otherSecurity ? WrongPassword : NoNetwork;
     bool again = false;
     while ( !cancelled() && esp_timer_get_time() < deadlineUs ) {
@@ -808,9 +825,11 @@ private:
 Internet::Result Internet::askRadar( Outcome &outcome )
 {
     begin( RadarStep );
+    m_radarDone = s_radarSearch + s_radarJoin;
     const int64_t startUs = esp_timer_get_time();
     RainViewer list;
     int received = fetch( RainViewer::Url, list );
+    m_radarDone = m_radarDone + s_radarList;
     Radar *radar = list.complete() ? static_cast<Radar *>( heap_caps_calloc( 1, sizeof( Radar ), MALLOC_CAP_SPIRAM ) ) : nullptr;
     UnpackedPicture::Work *work = static_cast<UnpackedPicture::Work *>( heap_caps_malloc( sizeof( UnpackedPicture::Work ), MALLOC_CAP_SPIRAM ) );
     if ( radar == nullptr || work == nullptr ) {
@@ -828,6 +847,7 @@ Internet::Result Internet::askRadar( Outcome &outcome )
         UnpackedPicture cover( RadarPicture::Cover, radar->latitude, radar->cover, *work );
         received += fetch( url, cover, true );
         good = cover.complete();
+        m_radarDone = m_radarDone + s_radarPicture;
     }
     const int frames = m_question.radarFrames < list.count() ? m_question.radarFrames : list.count();
     bool newest = false;
@@ -838,6 +858,7 @@ Internet::Result Internet::askRadar( Outcome &outcome )
         }
         UnpackedPicture picture( RadarPicture::Rain, radar->latitude, radar->rain[radar->count], *work );
         received += fetch( url, picture, back > 0 );
+        m_radarDone = m_radarDone + s_radarPicture;
         if ( picture.complete() ) {
             radar->times[radar->count++] = list.timeOfFrame( back );
             newest = true;

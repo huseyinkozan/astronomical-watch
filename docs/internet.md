@@ -107,7 +107,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - From RainViewer (`main/RainViewer.*`, no key, for personal use, its name shown; plain HTTP, as the check of its two servers' certificates took 7 s): a list of 13 pictures ten minutes apart, each a PNG of 512 x 512 around a place, 1 KB when
   dry to 65 KB, and one of where radars see. All of Turkey is covered; where none sees, thin stripes and "No radar here". Zoom 7 is its finest.
 - **Asked for only by the part itself**, not with the updates: after a few hours a radar picture says nothing. When the part has been shown for a second and its
-  picture is older than 5 minutes, or at a tap; a tap brings the last hour (7 pictures) and plays it, a further one plays it again. Each time the watch joins the
+  picture is older than 5 minutes, or at a tap; meanwhile a percentage by the measured times of the parts shows (the owner, 2026-12-30). A tap brings the last hour (7 pictures) and plays it, a further one plays it again. Each time the watch joins the
   network anew. Nothing is kept over a deep sleep. Such an update asks for nothing else and leaves the updates' state alone; the event log has it as "radar".
 - Read row by row (`RadarPicture`), unpacked by the ROM's inflater, into cells of a kilometre in the PSRAM (0.8 MB with 7 pictures).
 - Rain counts from RainViewer's first blue on (its sand colours are weak echoes, often dry air above the ground), and only four cells together: single ones are mostly not rain.
