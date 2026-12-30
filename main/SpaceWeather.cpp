@@ -48,15 +48,15 @@ bool SpaceWeather::disturbed( int kp )
     return kp != Unknown && levelOf( kp ) >= Active;
 }
 
-SpaceWeather::Aurora SpaceWeather::aurora( int tenths, double latitude, double longitude )
+SpaceWeather::Aurora SpaceWeather::aurora( int tenths, float latitude, float longitude )
 {
     // The magnetic latitude from the geomagnetic pole of 2025.
-    const double degree = M_PI / 180;
-    const double pole = 80.8 * degree;
-    const double magnetic = std::fabs( std::asin( std::sin( latitude * degree ) * std::sin( pole ) +
-                                                  std::cos( latitude * degree ) * std::cos( pole ) * std::cos( ( longitude + 72.8 ) * degree ) ) ) / degree;
+    const float degree = static_cast<float>( M_PI ) / 180;
+    const float pole = 80.8f * degree;
+    const float magnetic = std::fabs( std::asin( std::sin( latitude * degree ) * std::sin( pole ) +
+                                                 std::cos( latitude * degree ) * std::cos( pole ) * std::cos( ( longitude + 72.8f ) * degree ) ) ) / degree;
     // The oval's edge towards the equator by NOAA's table, 66.5 degrees at Kp 0 to 48.1 at 9; seen low from 10 degrees farther.
-    const double edge = 66.5 - 0.205 * tenths;
+    const float edge = 66.5f - 0.205f * tenths;
     return magnetic >= edge ? Overhead : ( magnetic >= edge - 10 ? OnHorizon : NotSeen );
 }
 

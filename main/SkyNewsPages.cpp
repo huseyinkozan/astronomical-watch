@@ -450,7 +450,8 @@ void SkyNewsPages::drawMagnetic( lv_layer_t *layer, const lv_point_t &origin, co
         drawRow( layer, origin, top + i * rows, static_cast<Language::Text>( Language::MagneticStorm + i ), text );
     }
     // In the dark of the coming day.
-    const SpaceWeather::Aurora aurora = SpaceWeather::aurora( magnetic.highest( m_now ), m_observer.latitude, m_observer.longitude );
+    const SpaceWeather::Aurora aurora = SpaceWeather::aurora( magnetic.highest( m_now ), static_cast<float>( m_observer.latitude ),
+                                                                static_cast<float>( m_observer.longitude ) );
     drawRow( layer, origin, top + 3 * rows, Language::MagneticAurora,
              m_located ? Language::text( static_cast<Language::Text>( Language::AuroraNotSeen + aurora ) ) : "--" );
     PageDraw::taken( layer, origin, magnetic.takenAt, m_now, m_offsetMinutes, "NOAA SWPC" );

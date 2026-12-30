@@ -79,5 +79,5 @@ public:
     // up to 7.25 degrees to us and away.
     static void place( const Spot &spot, int64_t now, float &right, float &up );
     // Where the northern or southern lights would be seen in the dark at Kp `tenths`; a rough rule.
-    static Aurora aurora( int tenths, double latitude, double longitude );
+    static Aurora aurora( int tenths, float latitude, float longitude );
 };

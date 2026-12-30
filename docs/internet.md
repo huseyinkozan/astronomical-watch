@@ -119,7 +119,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 
 ## The Sun and the magnetic field
 
-- Two parts of the sky page, **not ticked by default** (as all parts of this page after the space station): the Sun with its spots, the day's strongest flare, the
+- Two parts of the sky page, ticked by default as all parts of this page (the owner, 2026-12-30): the Sun with its spots, the day's strongest flare, the
   solar wind; Kp of the day gone and the forecast of two days, NOAA's scales and whether an aurora can be seen from the place. The place is not
   sent. Nothing is shown from data older than 36 hours (`SpaceWeather::MaxAgeHours`).
 - All from NOAA's Space Weather Prediction Center: public domain, no key. Kp and its forecast, the scales, the flares of 7 days, the solar wind and
