@@ -35,7 +35,8 @@ public:
         int16_t temperature;  // tenths of a degree Celsius (the hours' curve is stepped with whole ones)
         int8_t feels;         // degrees
         Kind kind;
-        bool night;
+        bool night : 1;
+        bool heavy : 1;       // heavy rain or snow
         uint8_t rain;        // probability, percent
         uint8_t wind;        // km/h
         uint8_t direction;   // the wind comes from: 0 north, 1 north-east, ... 7

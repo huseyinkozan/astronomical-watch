@@ -40,8 +40,8 @@ radio (rejected: no receiver, one country).
   of the same lines stand around the Suns on the faces.
 - The tray: up to four small signs along the corner arcs, beside the top line's text (from the middle when there is
   none; a long text is cut with "..."), the most important nearest the text: a new earthquake, Kp from 5 or a strong flare, storm or heavy rain,
-  a running countdown or stopwatch, updates failing for long. No alarms, no setting; a sign goes once opened. It comes with
-  the earthquakes.
+  a running countdown or stopwatch, updates failing for long. No alarms, no setting; a sign goes once opened. **Done
+  2026-12-30**, the rules now in `docs/face.md`.
 - Wi-Fi icon: `docs/face.md`.
 
 ## Sources (no account, key or permission)

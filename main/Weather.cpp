@@ -6,7 +6,7 @@ void Weather::clear()
 {
     *this = {};
     for ( int i = 0; i < HourCount; ++i ) {
-        hours[i] = { 0, UnknownDegrees, Overcast, false, Unknown, Unknown, Unknown, Unknown, Unknown, 0 };
+        hours[i] = { 0, UnknownDegrees, Overcast, false, false, Unknown, Unknown, Unknown, Unknown, Unknown, 0 };
     }
     for ( int i = 0; i < DayCount; ++i ) {
         days[i] = { UnknownDegrees, UnknownDegrees, Overcast, Unknown };

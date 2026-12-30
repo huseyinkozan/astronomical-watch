@@ -35,7 +35,6 @@ struct Quakes
     };
 
     int64_t takenAt;    // Unix time, 0: none
-    int64_t seenUntil;  // the newest one's time when the wearer last looked
     int16_t latitude;   // of the place asked for, tenths of a degree
     int16_t longitude;
     Limits limits;      // what was asked for
@@ -46,6 +45,4 @@ struct Quakes
     // pushed out by what follows it.
     void add( const Quake &quake );
     bool isFresh( int64_t now ) const;
-    // One of the last day that the wearer has not looked at yet.
-    bool hasNew( int64_t now ) const;
 };

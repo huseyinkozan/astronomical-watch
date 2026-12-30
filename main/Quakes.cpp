@@ -46,8 +46,3 @@ bool Quakes::isFresh( int64_t now ) const
 {
     return takenAt != 0 && now - takenAt < MaxAgeHours * 3600;
 }
-
-bool Quakes::hasNew( int64_t now ) const
-{
-    return isFresh( now ) && count > 0 && list[0].time > seenUntil && now - list[0].time < 86400;
-}

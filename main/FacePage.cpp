@@ -131,6 +131,10 @@ static void setMoonBuffer( lv_obj_t *canvas, int size )
 // A step of about 2 px at the edge of the screen; at 200 ms the owner saw it stutter.
 static const uint32_t s_cometPeriodMs = 100;
 
+// The strip of the tray's signs at the top.
+static const int s_trayWidth = 240;
+static const int s_trayHeight = 50;
+
 void FacePage::build( lv_obj_t *tile )
 {
     lv_timer_create( onCometTimer, s_cometPeriodMs, this );
@@ -190,6 +194,9 @@ void FacePage::build( lv_obj_t *tile )
     lv_obj_add_event_cb( m_kpIcon, onDrawKpIcon, LV_EVENT_DRAW_MAIN, this );
     m_kpText = createLabel( m_kpIcon, &jetbrains_mono_26, lv_color_white() );
     lv_obj_center( m_kpText );
+    m_tray = createBox( m_root, s_trayWidth, s_trayHeight );
+    lv_obj_set_pos( m_tray, FaceConfig::CentreX - s_trayWidth / 2, 0 );
+    lv_obj_add_event_cb( m_tray, onDrawTray, LV_EVENT_DRAW_MAIN, this );
     // Larger than the ring: today's mark sits outside it.
     m_cycleIcon = createBox( m_root, weekdaySize + 22, weekdaySize + 22 );
     lv_obj_add_event_cb( m_cycleIcon, onDrawCycleIcon, LV_EVENT_DRAW_MAIN, this );
@@ -480,12 +487,19 @@ void FacePage::update( const FaceText::Inputs &inputs )
     shown.dialText = dialText;
     shown.corners = &m_corners;
 
+    Tray::Sign signs[Tray::MaxSigns] = {};
+    int signCount = Tray::list( inputs.tray, m_page, inputs.now, signs );
+    int letters = 0;
+
     char text[64];
     const int advance = lv_font_get_glyph_width( &jetbrains_mono_26, 'M', 0 );
     for ( int i = 0; i < FaceConfig::TextSlotCount; ++i ) {
         const int width = FaceConfig::textWidth( m_page, i );
         FaceText::text( static_cast<FaceConfig::TextItem>( m_page.items[i] ), m_page.parameters[i], shown, text,
-                        sizeof( text ), width / advance );
+                        sizeof( text ), i == FaceConfig::TopEdge && signCount > 0 ? Tray::MostLetters : width / advance );
+        if ( i == FaceConfig::TopEdge ) {
+            signCount = Tray::fit( text, sizeof( text ), signCount, letters );
+        }
         // Cut to whole characters: a slot text never runs into the corner gauges. A space left
         // at the end would move the centred text aside.
         int bytes = FaceText::fit( text, advance, width );
@@ -496,6 +510,12 @@ void FacePage::update( const FaceText::Inputs &inputs )
         if ( strcmp( lv_label_get_text( m_texts[i] ), text ) != 0 ) {
             lv_label_set_text( m_texts[i], text );
         }
+    }
+    if ( signCount != m_signCount || letters != m_signLetters || memcmp( signs, m_signs, sizeof( signs ) ) != 0 ) {
+        memcpy( m_signs, signs, sizeof( signs ) );
+        m_signCount = signCount;
+        m_signLetters = letters;
+        lv_obj_invalidate( m_tray );
     }
     for ( int i = 0; i < 4; ++i ) {
         FaceText::corner( static_cast<FaceConfig::CornerItem>( m_page.items[FaceConfig::TopLeft + i] ), inputs, text,
@@ -1528,6 +1548,43 @@ void FacePage::onDrawKpIcon( lv_event_t *event )
             PageDraw::line( lv_event_get_layer( event ), middle, x[k - 1], y[k - 1], x[k], y[k], SkyNewsPages::kpColour( face->m_kp ), 2 );
         }
     }
+}
+
+void FacePage::onDrawTray( lv_event_t *event )
+{
+    const FacePage *face = static_cast<FacePage *>( lv_event_get_user_data( event ) );
+    // By Tray::Sign.
+    static const uint32_t s_colours[Tray::SignCount] = { PageDraw::Amber, PageDraw::Amber, PageDraw::Yellow, 0x37D2E6, PageDraw::Red };
+    lv_area_t area;
+    lv_obj_get_coords( face->m_root, &area );
+    for ( int i = 0; i < face->m_signCount; ++i ) {
+        int x = 0;
+        int y = 0;
+        Tray::place( i, face->m_signCount, face->m_signLetters, x, y );
+        const lv_point_t middle = { area.x1 + x, area.y1 + y };
+        int8_t px[Tray::MaxPoints];
+        int8_t py[Tray::MaxPoints];
+        int count = 0;
+        for ( int line = 0; ( count = Tray::points( face->m_signs[i], line, px, py ) ) > 0; ++line ) {
+            for ( int k = 1; k < count; ++k ) {
+                PageDraw::line( lv_event_get_layer( event ), middle, px[k - 1], py[k - 1], px[k], py[k], s_colours[face->m_signs[i]], 2.4f );
+            }
+        }
+    }
+}
+
+int FacePage::signAt( int x, int y ) const
+{
+    // Down to where the line below begins.
+    for ( int i = 0; i < m_signCount && y < 46; ++i ) {
+        int signX = 0;
+        int signY = 0;
+        Tray::place( i, m_signCount, m_signLetters, signX, signY );
+        if ( abs( x - signX ) <= 16 ) {
+            return m_signs[i];
+        }
+    }
+    return -1;
 }
 
 void FacePage::onDrawWifiIcon( lv_event_t *event )

@@ -37,6 +37,9 @@ public:
     // not drawn (FaceTap).
     bool bodyPoint( int body, int &x, int &y ) const;
 
+    // The tray's sign (Tray::Sign) under a finger, -1: none.
+    int signAt( int x, int y ) const;
+
 private:
     static void onDrawSegments( lv_event_t *event );
     static void onDrawBackground( lv_event_t *event );
@@ -56,6 +59,7 @@ private:
     static void onDrawWeatherIcon( lv_event_t *event );
     static void onDrawTonightIcon( lv_event_t *event );
     static void onDrawKpIcon( lv_event_t *event );
+    static void onDrawTray( lv_event_t *event );
     static void onDrawCycleIcon( lv_event_t *event );
     void apply();
     void setMonoText( int hour, int minute );
@@ -87,6 +91,10 @@ private:
     lv_obj_t *m_kpIcon = nullptr;     // FaceConfig::KpIcon: the number between the lines
     lv_obj_t *m_kpText = nullptr;
     uint8_t m_kp = SpaceWeather::Unknown;  // what it shows
+    lv_obj_t *m_tray = nullptr;  // Tray: the signs beside the top line
+    Tray::Sign m_signs[Tray::MaxSigns] = {};
+    int m_signCount = 0;
+    int m_signLetters = 0;  // of the text between them
     lv_obj_t *m_cycleIcon = nullptr;  // FaceConfig::CycleIcon, from the face table's cycle
     int64_t m_cycleKey = 0;               // what the cycle icon shows, to draw it again on a change
     int m_weatherKey = -1;            // the weather icon's kind and night (-1: none), likewise

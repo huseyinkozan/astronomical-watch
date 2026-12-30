@@ -1545,6 +1545,9 @@ void Display::showSky( const Sky::Day &day, const Sky::Now &now, const Astronomy
     inputs.wifiOn = m_setup.running || m_setup.updating;
     inputs.internetSet = m_setup.networkKnown && m_setup.internetOn;
     inputs.internetProblem = inputs.internetSet && m_setup.updateProblem;
+    lookAtSigns( now.time );
+    inputs.tray = m_data.tray;
+    inputs.tray.timerRunning = m_alarmIcons.timerRunning;
     inputs.weather = m_data.weather;
     inputs.station = m_data.station != nullptr ? &m_data.station->elements : nullptr;
     inputs.tonight = m_data.tonight != nullptr ? Tonight::judge( *m_data.tonight, m_data.weather, now.time ).verdict : Tonight::NoVerdict;
@@ -1552,6 +1555,41 @@ void Display::showSky( const Sky::Day &day, const Sky::Now &now, const Astronomy
     inputs.cycleColour = m_cycleLog != nullptr && ( m_cycleLog->pinHash == 0 || m_cycle.unlocked() );
     m_face.update( inputs );
     bsp_display_unlock();
+}
+
+#if CONFIG_WATCH_SETUP_PORTAL
+static const int s_updatesPart = SetupPart;
+#else
+static const int s_updatesPart = SettingsRows;
+#endif
+
+// The page on the screen takes its sign away from the face's tray.
+void Display::lookAtSigns( int64_t now )
+{
+    if ( activeTile() != AppTile ) {
+        return;
+    }
+    if ( s_appPage == WeatherPage ) {
+        Tray::look( Tray::StormSign, m_data.tray, now );
+    } else if ( s_appPage == SettingsPage && s_appPart == s_updatesPart ) {
+        Tray::look( Tray::UpdateSign, m_data.tray, now );
+    } else if ( s_appPage == SkyNewsPage && s_appPart == SkyNewsPages::QuakesPart ) {
+        Tray::look( Tray::QuakeSign, m_data.tray, now );
+    } else if ( s_appPage == SkyNewsPage && ( s_appPart == SkyNewsPages::SunPart || s_appPart == SkyNewsPages::MagneticPart ) ) {
+        Tray::look( Tray::SpaceSign, m_data.tray, now );
+    }
+}
+
+void Display::openSign( int sign )
+{
+    const bool storm = m_data.magnetic != nullptr && SpaceWeather::disturbed( m_data.magnetic->kpAt( m_skyNow ) );
+    // By Tray::Sign.
+    const int pages[Tray::SignCount] = { SkyNewsPage, SkyNewsPage, WeatherPage, ClockPage, SettingsPage };
+    const int parts[Tray::SignCount] = { SkyNewsPages::QuakesPart, storm ? SkyNewsPages::MagneticPart : SkyNewsPages::SunPart, WeatherPages::HoursPart,
+                                         m_clock.countdownEndMs() > 0 ? ClockPages::TimerPart : ClockPages::StopwatchPart, s_updatesPart };
+    if ( pageShown( pages[sign] ) ) {
+        openPart( pages[sign], parts[sign], true );
+    }
 }
 
 void Display::showCorners( const Corners::Gauge gauges[Corners::CornerCount], bool night, bool red )
@@ -1899,6 +1937,11 @@ void Display::onFaceClicked( lv_event_t *event )
     Display *self = static_cast<Display *>( lv_event_get_user_data( event ) );
     // Only a tap: not after a swipe, a long press or the brightness drag.
     if ( self->m_pressMoved || self->m_pressLong || self->m_adjusting ) {
+        return;
+    }
+    const int sign = self->m_face.signAt( self->m_pressX, self->m_pressY );
+    if ( sign >= 0 ) {
+        self->openSign( sign );
         return;
     }
     const FaceConfig::Page &page = self->m_facePages.pages[self->m_settings->value( Settings::FaceStyle )];

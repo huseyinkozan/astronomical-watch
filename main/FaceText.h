@@ -5,6 +5,7 @@
 #include "Corners.h"
 #include "FaceConfig.h"
 #include "Satellite.h"
+#include "Tray.h"
 
 class FaceTable;
 class Weather;
@@ -55,6 +56,7 @@ public:
         const Weather *weather;  // FaceConfig::WeatherIcon, null: none
         const Satellite::Elements *station;  // the space station over the Earth, null: none
         uint8_t tonight;         // FaceConfig::ObservingIcon: Tonight::Verdict
+        Tray::Input tray;        // the active face's signs beside the top line
         uint8_t kp;              // FaceConfig::KpIcon: SpaceWeather::Magnetic::kpAt
         bool cycleColour;  // the cycle page is unlocked: its icon in the phase colours
     };

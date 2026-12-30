@@ -7,6 +7,7 @@
 #include "Seeing.h"
 #include "SpaceWeather.h"
 #include "SyncRules.h"
+#include "Tray.h"
 #include "Weather.h"
 
 // The last forecast (about 570 bytes), seeing (80), sea (310), space station (900), Sun (80), magnetic field (64) and earthquakes (140) in an NVS
@@ -27,6 +28,9 @@ public:
     // The networks' channels, saved when one changed.
     static void load( SyncRules::Channels &channels );
     static void save( const SyncRules::Channels &channels );
+    // What of the tray's signs was looked at, saved when it changed.
+    static void load( Tray::Seen &seen );
+    static void save( const Tray::Seen &seen );
     // Adds an update to the network log (2.7 KB), or goes on with its newest entry, kept in RTC memory: tries without a
     // network are written once an hour, with their scan of all channels.
     static void log( const NetworkLog::Entry &entry );

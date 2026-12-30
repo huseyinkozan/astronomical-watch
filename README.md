@@ -55,6 +55,8 @@ Try it in the browser and install it from there: **https://huseyinkozan.gitlab.i
   corner icon; data by [NOAA SWPC](https://www.swpc.noaa.gov/)
 - The earthquakes around, the small ones near and the strong ones farther away, with distances to choose; data by
   [EMSC](https://www.emsc-csem.org/)
+- Small signs at the top of the face for what is new: an earthquake, a magnetic storm, bad weather to come, a running
+  timer; gone once looked at
 - English and Turkish
 
 ## Screenshots

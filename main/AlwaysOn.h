@@ -13,6 +13,7 @@
 #include "Rtc.h"
 #include "Satellite.h"
 #include "SpaceWeather.h"
+#include "Tray.h"
 #include "sdkconfig.h"
 
 // Always-on face (docs/face.md, docs/power.md): the face page shown when active mode ended, drawn
@@ -54,6 +55,7 @@ public:
         const Satellite::Elements *station;
         // The magnetic field, likewise.
         const SpaceWeather::Magnetic *magnetic;
+        Tray::Input tray;
     };
 
     // Look::nightMode beyond the setting's 0 (off) and 1 (from civil dusk to civil dawn).

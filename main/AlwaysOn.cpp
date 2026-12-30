@@ -395,6 +395,23 @@ static void addKpIcon( AlwaysOn::Face &face, int kp, int cx, int cy )
     addSmallText( face, text, cx, cy, colour );
 }
 
+// A sign of the tray (Tray); no orange here, as for Kp.
+static void addSign( AlwaysOn::Face &face, Tray::Sign sign, int index, int count, int letters )
+{
+    static const AlwaysOn::Colour s_colours[Tray::SignCount] = { AlwaysOn::Yellow, AlwaysOn::Yellow, AlwaysOn::Yellow, AlwaysOn::Cyan, AlwaysOn::Red };
+    int cx = 0;
+    int cy = 0;
+    Tray::place( index, count, letters, cx, cy );
+    int8_t x[Tray::MaxPoints];
+    int8_t y[Tray::MaxPoints];
+    int points = 0;
+    for ( int line = 0; ( points = Tray::points( sign, line, x, y ) ) > 0; ++line ) {
+        for ( int k = 1; k < points; ++k ) {
+            addShape( face, AlwaysOn::LineShape, s_colours[sign], cx + x[k - 1], cy + y[k - 1], 0, 2, cx + x[k], cy + y[k] );
+        }
+    }
+}
+
 // The weekday icon: the lit notches (the first n on the n-th day of the week, Monday one) as
 // chords of the ring, and the day's first letter.
 static void addWeekday( AlwaysOn::Face &face, int cx, int cy, int weekday )
@@ -912,14 +929,24 @@ const AlwaysOn::Face &AlwaysOn::layout( const Look &look, const Rtc::DateTime &t
         in.moonAltitude = Astronomy::moonPosition( utcNow, look.observer ).altitude;
     }
 
+    Tray::Input tray = look.tray;
+    tray.timerRunning = look.alarms.timerRunning;
+    Tray::Sign signs[Tray::MaxSigns] = {};
+    int signCount = Tray::list( tray, page, utcNow, signs );
+    int letters = 0;
+
     char text[64];
     for ( int slot = 0; slot < FaceConfig::TextSlotCount; ++slot ) {
         if ( !FaceConfig::alwaysOnSlot( page, slot ) ) {
             continue;
         }
         const int width = FaceConfig::textWidth( page, slot );
+        const bool top = slot == FaceConfig::TopEdge;
         FaceText::text( static_cast<FaceConfig::TextItem>( page.items[slot] ), page.parameters[slot], in, text,
-                        sizeof( text ), width / aodSmallAdvance );
+                        sizeof( text ), top && signCount > 0 ? Tray::MostLetters : width / aodSmallAdvance );
+        if ( top ) {
+            signCount = Tray::fit( text, sizeof( text ), signCount, letters );
+        }
         // Cut as on the active face; a space left at the end would move the text aside.
         int bytes = FaceText::fit( text, aodSmallAdvance, width );
         while ( bytes > 0 && text[bytes - 1] == ' ' ) {
@@ -928,6 +955,9 @@ const AlwaysOn::Face &AlwaysOn::layout( const Look &look, const Rtc::DateTime &t
         text[bytes] = '\0';
         addSmallText( face, text, FaceConfig::CentreX, FaceConfig::TextY[slot],
                       page.items[slot] == FaceConfig::EmergencyText ? Red : White );
+    }
+    for ( int i = 0; i < signCount; ++i ) {
+        addSign( face, signs[i], i, signCount, letters );
     }
     for ( int i = 0; i < 4; ++i ) {
         const int slot = FaceConfig::TopLeft + i;

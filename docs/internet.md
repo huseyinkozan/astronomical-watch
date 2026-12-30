@@ -142,7 +142,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 ## The earthquakes
 
 - The sky page's last part: up to seven of the last 14 days, the newest first: magnitude (orange from 4, red from 5), distance and direction, the day.
-  No warning and no sound; the data is minutes to hours old.
+  No warning and no sound, only a sign in the face's tray (`docs/face.md`); the data is minutes to hours old.
 - **Two rings** (the owner, 2026-12-30): all from M 3 within 300 km, and the strong ones from M 5 up to 600 km. All four numbers are set in the portal
   (`Quakes::Limits`); far 0 is off. The page's small line tells what was asked for.
 - From the European-Mediterranean Seismological Centre (EMSC), no key; other services know the small ones only in their own country. It has no filter of the magnitude by

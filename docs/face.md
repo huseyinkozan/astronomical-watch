@@ -27,6 +27,23 @@ forecast; a tap opens the weather page), top right on the first default page (th
 tonight is, `docs/internet.md`; nothing without a forecast; a tap opens the sky page), top right on the large digits, and the magnetic field's Kp between its lines (`main/KpSymbol.*`; a tap opens its part), top left on the Sun's day with the Earth. A text longer than its slot (`FaceConfig::textWidth`) is cut to whole characters, a name before its
 number.
 
+### The tray
+
+Small signs beside the top line's text (`main/Tray.*`, the same on both faces; the owner, 2026-12-30), the most important nearest to it, from the
+middle when there is no text:
+
+1. a new earthquake of the last 24 hours (`docs/internet.md`),
+2. a magnetic storm (Kp from 5) or a flare of class X in the last day,
+3. a thunderstorm, heavy rain or snow or a gale (62 km/h) in the coming 12 hours,
+4. the countdown or the stopwatch runs,
+5. no internet update for three days (four intervals when that is longer): shorter gaps are normal away from home.
+
+- At most four; beside a text of more than six letters two, and a text of more than nine is cut with "...".
+- A sign goes once its page was opened, by a tap on it or otherwise, and comes back only for something new (`Tray::Seen`, kept over a
+  power-off); the running timer's stays. No setting, no sound, no alarms, no space station.
+- What a corner icon of the page tells already (Kp, the time icon, Wi-Fi) has no sign there.
+- The development command "y <bits>" forces signs, bit 0 the earthquake, also in the fixed scene of the pictures, which has none by itself.
+
 ### The number of pages
 
 At most 64 (the owner, 2026-12-29), with room to grow; the watch comes with 24. It was eight, from the marks on

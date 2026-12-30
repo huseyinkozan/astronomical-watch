@@ -20,6 +20,7 @@ static const char *s_channelsKey = "channels";
 static const char *s_sunKey = "sun";
 static const char *s_magneticKey = "magnetic";
 static const char *s_quakesKey = "quakes";
+static const char *s_seenKey = "seen";
 
 static esp_err_t openStore( nvs_open_mode_t mode, nvs_handle_t &handle )
 {
@@ -120,6 +121,23 @@ void WeatherStore::save( const SpaceWeather::Magnetic &magnetic )
 void WeatherStore::save( const Quakes &quakes )
 {
     saveBlob( s_quakesKey, &quakes, sizeof( quakes ) );
+}
+
+void WeatherStore::load( Tray::Seen &seen )
+{
+    nvs_handle_t handle = 0;
+    seen = {};
+    if ( openStore( NVS_READONLY, handle ) == ESP_OK ) {
+        if ( !loadBlob( handle, s_seenKey, &seen, sizeof( seen ) ) ) {
+            seen = {};
+        }
+        closeStore( handle );
+    }
+}
+
+void WeatherStore::save( const Tray::Seen &seen )
+{
+    saveBlob( s_seenKey, &seen, sizeof( seen ) );
 }
 
 void WeatherStore::load( SyncRules::Channels &channels )

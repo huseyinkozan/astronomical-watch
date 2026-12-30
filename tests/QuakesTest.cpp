@@ -50,19 +50,13 @@ int main( int argc, char **argv )
         check( "third magnitude", q.list[2].magnitude, 42 );
         check( "the explosion is left out", q.list[4].magnitude, 35 );
         check( "last is the strongest of the older ones", q.list[6].magnitude, 50 );
-        check( "new", q.hasNew( now ), true );
-        q.seenUntil = q.list[0].time;
-        check( "looked at", q.hasNew( now ), false );
-        q.seenUntil = q.list[1].time;
-        check( "one more since", q.hasNew( now ), true );
         // A far one, read after the near ones, finds its place by its time.
         q.add( { q.list[1].time + 60, 3900, 2500, 55 } );
         check( "far one's place", q.list[1].magnitude, 55 );
         check( "the strongest old one stays", q.list[6].magnitude, 50 );
         check( "still full", q.count, 7 );
-        q.takenAt = now + 86400;
-        check( "no longer new after a day", q.hasNew( now + 86400 ), false );
-        check( "too old", q.isFresh( now + 86400 + 36 * 3600 ), false );
+        check( "fresh", q.isFresh( now + 86400 ), true );
+        check( "too old", q.isFresh( now + 36 * 3600 ), false );
     }
 
     // One degree along a meridian: 111.2 km.

@@ -69,6 +69,11 @@ bool isHour( int field )
     return field < DayTime;
 }
 
+bool isHeavy( int code )
+{
+    return code == 65 || code == 67 || code == 75 || code == 82 || code == 86;
+}
+
 // The WMO weather codes that Open-Meteo uses.
 Weather::Kind kindOf( int code )
 {
@@ -192,7 +197,10 @@ void OpenMeteo::onValue( const char *object, const char *key, int index, const c
         break;
     case HourTemperature: hour.temperature = Weather::tenths( std::fmin( std::fmax( value, -99 ), 99 ) ); break;
     case HourFeels: hour.feels = degrees( value ); break;
-    case HourCode: hour.kind = kindOf( static_cast<int>( value ) ); break;
+    case HourCode:
+        hour.kind = kindOf( static_cast<int>( value ) );
+        hour.heavy = isHeavy( static_cast<int>( value ) );
+        break;
     case HourIsDay: hour.night = value == 0; break;
     case HourRain: hour.rain = small( value ); break;
     case HourWind: hour.wind = small( value ); break;

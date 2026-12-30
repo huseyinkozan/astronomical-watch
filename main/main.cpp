@@ -181,6 +181,8 @@ RTC_FAST_ATTR static SyncRules::Channels s_channels;
 RTC_FAST_ATTR static SpaceWeather::Sun s_sun;
 RTC_FAST_ATTR static SpaceWeather::Magnetic s_magnetic;
 RTC_FAST_ATTR static Quakes s_quakes;
+RTC_FAST_ATTR static Tray::Seen s_seen;       // changed by the display's task
+RTC_FAST_ATTR static Tray::Seen s_savedSeen;
 #if CONFIG_WATCH_DEV_LOGGING
 static Weather s_sceneWeather;
 static Sea s_sceneSea;
@@ -190,6 +192,8 @@ static SpaceWeather::Sun s_sceneSun;
 static SpaceWeather::Magnetic s_sceneMagnetic;
 static Quakes s_sceneQuakes;
 static void makeSceneWeather();
+static void showWeather();
+static uint8_t s_forcedSigns = 0;
 #endif
 static bool s_portalWanted = false;  // the portal's row tapped while an update ran: it starts after it
 // Not below this without USB power: the radio takes more current than anything else but the speaker.
@@ -567,6 +571,16 @@ static bool pollHostCommands()
             ESP_LOGI( TAG, "Night mode %s", s_hostNightRed ? "forced on" : "as set" );
             continue;
         }
+#if CONFIG_WATCH_SETUP_PORTAL
+        int signs = 0;
+        if ( sscanf( s_hostLine, "y %d", &signs ) == 1 ) {
+            // Bits of Tray::Sign; 0: those that there are.
+            s_forcedSigns = static_cast<uint8_t>( signs );
+            showWeather();
+            ESP_LOGI( TAG, "Tray signs forced: 0x%02x", signs );
+            continue;
+        }
+#endif
         if ( s_hostLine[0] == 'H' && s_hostLine[1] == '\0' ) {
             s_hostPhantomKey = true;
             ESP_LOGI( TAG, "The next PWR wake counts as a phantom" );
@@ -679,8 +693,7 @@ static bool pollHostCommands()
             s_display.setPages( s_facePages );
 #if CONFIG_WATCH_SETUP_PORTAL
             makeSceneWeather();
-            s_display.setForecast( { &s_sceneWeather, &s_sceneSea, &s_sceneTonight, &s_sceneStation, &s_sceneSun, &s_sceneMagnetic, &s_sceneQuakes }, true,
-                                   Language::current() == 1 ? "İstanbul" : "Istanbul" );
+            showWeather();
 #endif
             // A sample emergency card, never the owner's (RAM only: s_card stays as loaded).
             EmergencyCard sceneCard = {};
@@ -948,6 +961,7 @@ static const Weather *lookWeather();
 static Tonight::Data *lookTonight();
 static const Satellite::Elements *lookStation();
 static const SpaceWeather::Magnetic *lookMagnetic();
+static Tray::Input lookTray();
 #endif
 
 static void fillLook( int page )
@@ -972,6 +986,7 @@ static void fillLook( int page )
     s_look.tonight = lookTonight();
     s_look.station = lookStation();
     s_look.magnetic = lookMagnetic();
+    s_look.tray = lookTray();
 #endif
     if ( s_skyValid ) {
         s_look.moonPercent = static_cast<int>( s_skyDay.phase.illumination * 100 + 0.5 );
@@ -1467,7 +1482,7 @@ static void makeSceneWeather()
         const double degrees = 23 + 5 * cos( ( hour - 15 ) * M_PI / 12 );
         const uint8_t rain = static_cast<uint8_t>( i > 9 && i < 17 ? 70 - 15 * abs( i - 13 ) : 0 );
         w.hours[i] = { Weather::tenths( degrees ), static_cast<int8_t>( lround( degrees + 1 ) ), s_hourKinds[( i + 3 ) / 6 % 4],
-                       hour < 6 || hour > 20, rain, 14, 1, 62, s_clouds[i % 12], 1014 };
+                       hour < 6 || hour > 20, false, rain, 14, 1, 62, s_clouds[i % 12], 1014 };
     }
     static const Weather::Day s_days[Weather::DayCount] = {
         { 18, 28, Weather::PartlyCloudy, 5 }, { 19, 27, Weather::Showers, 70 }, { 17, 24, Weather::Rain, 85 }, { 16, 26, Weather::Overcast, 20 },
@@ -1521,7 +1536,7 @@ static void makeSceneWeather()
                                      { 168, -330, -296, 54 }, { 221, -28, -94, 38 }, { 290, 190, 20, 30 } };
     const int latitude = s_sceneInputs[0] / 10000;
     const int longitude = s_sceneInputs[1] / 10000;
-    s_sceneQuakes = { w.takenAt, now, static_cast<int16_t>( latitude / 10 ), static_cast<int16_t>( longitude / 10 ), { 300, 600, 3, 5 }, 0, {} };
+    s_sceneQuakes = { w.takenAt, static_cast<int16_t>( latitude / 10 ), static_cast<int16_t>( longitude / 10 ), { 300, 600, 3, 5 }, 0, {} };
     for ( int i = 0; i < Quakes::MaxCount; ++i ) {
         s_sceneQuakes.add( { now - s_from[i][0] * 3600, static_cast<int16_t>( latitude + s_from[i][1] ), static_cast<int16_t>( longitude + s_from[i][2] ),
                              static_cast<uint8_t>( s_from[i][3] ) } );
@@ -1569,10 +1584,38 @@ static const SpaceWeather::Magnetic *lookMagnetic()
     return s_settings.value( Settings::InternetOn ) != 0 && s_magnetic.takenAt != 0 ? &s_magnetic : nullptr;
 }
 
+static const Quakes *lookQuakes()
+{
+    return s_settings.value( Settings::InternetOn ) != 0 && quakesWanted() && quakesHere() ? &s_quakes : nullptr;
+}
+
+// The fixed scene has no signs, only those asked for ("y").
+static Tray::Input lookTray()
+{
+    Tray::Input tray = {};
+#if CONFIG_WATCH_DEV_LOGGING
+    tray.forced = s_forcedSigns;
+    if ( s_scene ) {
+        return tray;
+    }
+#endif
+    // Not after a day away from the known networks.
+    const int64_t late = std::max( 3 * 86400, 4 * s_sync.intervalMinutes * 60 );
+    tray.quakes = lookQuakes();
+    tray.magnetic = magneticWanted() ? lookMagnetic() : nullptr;
+    tray.sun = s_settings.value( Settings::InternetOn ) != 0 && sunWanted() ? &s_sun : nullptr;
+    tray.weather = weatherHere();
+    tray.seen = &s_seen;
+    tray.updateLateAt = s_sync.on && s_sync.okAt != 0 ? s_sync.okAt + late : 0;
+    return tray;
+}
+
 static void showWeather()
 {
 #if CONFIG_WATCH_DEV_LOGGING
     if ( s_scene ) {
+        s_display.setForecast( { &s_sceneWeather, &s_sceneSea, &s_sceneTonight, &s_sceneStation, &s_sceneSun, &s_sceneMagnetic, &s_sceneQuakes, lookTray() }, true,
+                               Language::current() == 1 ? "İstanbul" : "Istanbul" );
         return;
     }
 #endif
@@ -1583,7 +1626,8 @@ static void showWeather()
     data.station = stationHere() ? &s_station : nullptr;
     data.sun = s_sun.takenAt != 0 ? &s_sun : nullptr;
     data.magnetic = lookMagnetic();
-    data.quakes = quakesHere() ? &s_quakes : nullptr;
+    data.quakes = lookQuakes();
+    data.tray = lookTray();
     s_display.setForecast( data, s_settings.value( Settings::InternetOn ) != 0, s_worldClock.homePlace() );
 }
 
@@ -1602,6 +1646,8 @@ static void refreshSync()
         s_sync.failures = s_sync.triedAt > s_sync.okAt ? 1 : 0;
         WeatherStore::load( s_weather, s_tonight.seeing, s_sea, s_station, s_sun, s_magnetic, s_quakes );
         WeatherStore::load( s_channels );
+        WeatherStore::load( s_seen );
+        s_savedSeen = s_seen;
     }
     showWeather();
 }
@@ -1688,9 +1734,7 @@ static bool applySync( const Internet::Outcome &outcome )
                 s_magnetic = outcome.magnetic;
             }
             if ( outcome.quakesValid ) {
-                const int64_t seenUntil = s_quakes.seenUntil;
                 s_quakes = outcome.quakes;
-                s_quakes.seenUntil = seenUntil;
             }
         }
         if ( locked ) {
@@ -1926,6 +1970,10 @@ static bool servicePortal( bool everySecond )
     }
     if ( requests & Display::UpdateNow ) {
         startSync( true, true );
+    }
+    if ( memcmp( &s_seen, &s_savedSeen, sizeof( s_seen ) ) != 0 ) {
+        s_savedSeen = s_seen;
+        WeatherStore::save( s_savedSeen );
     }
     // By itself only while USB keeps active mode on; otherwise after it (syncIfDue).
     if ( everySecond && s_usbPower && s_settings.value( Settings::UsbStayOn ) != 0 && SyncRules::due( s_sync, s_rtcNow ) ) {

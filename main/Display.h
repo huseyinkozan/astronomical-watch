@@ -368,6 +368,8 @@ private:
     SkyNewsPages m_skyNews;
     InternetData m_data = {};
     bool m_weatherShown = false;
+    void lookAtSigns( int64_t now );
+    void openSign( int sign );  // Tray::Sign
     // The calendar page's texts from the last sky day, for its build and every second.
     void showCalendars();
     CycleLog *m_cycleLog = nullptr;
