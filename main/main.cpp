@@ -330,6 +330,19 @@ static void printLine( const char *line, void * )
 // "E" (the event log, read by tools/read_events.py) and "r" (the last Raise windows, RaiseWake::printWindows)
 // also work without CONFIG_WATCH_DEV_LOGGING.
 #if CONFIG_WATCH_DEV_LOGGING
+static void printMemory()
+{
+    const bool good = heap_caps_check_integrity( MALLOC_CAP_INTERNAL, true );
+    const TaskHandle_t lvgl = xTaskGetHandle( "taskLVGL" );
+    printf( "MEMORY internal %u least %u largest %u psram %u stack %u lvgl %u heap %s\n",
+            static_cast<unsigned>( heap_caps_get_free_size( MALLOC_CAP_INTERNAL ) ),
+            static_cast<unsigned>( heap_caps_get_minimum_free_size( MALLOC_CAP_INTERNAL ) ),
+            static_cast<unsigned>( heap_caps_get_largest_free_block( MALLOC_CAP_INTERNAL ) ),
+            static_cast<unsigned>( heap_caps_get_free_size( MALLOC_CAP_SPIRAM ) ),
+            static_cast<unsigned>( uxTaskGetStackHighWaterMark( nullptr ) ),
+            static_cast<unsigned>( lvgl != nullptr ? uxTaskGetStackHighWaterMark( lvgl ) : 0 ), good ? "good" : "BROKEN" );
+}
+
 // The scene's cycle (the published pictures, never the owner's): six cycles of 26 to 31 days,
 // the current one started 11 days before the scene's day, intercourse on its days 10 and 11; in
 // RAM only (a tap that saves on the page would write it, so the scene is for pictures).
@@ -418,6 +431,11 @@ static bool pollHostCommands()
             ComputeTimes::print();
             continue;
         }
+        // "h": the free memory and the heap's state (tools/soak_test.py).
+        if ( strcmp( s_hostLine, "h" ) == 0 ) {
+            printMemory();
+            continue;
+        }
         int swipePage = 0;
         int testSeconds = 0;
         if ( sscanf( s_hostLine, "R %d", &testSeconds ) == 1 ) {
@@ -461,7 +479,7 @@ static bool pollHostCommands()
         }
         int page = 0;
         if ( sscanf( s_hostLine, "S %d", &page ) == 1 ) {
-            s_display.capture( page, strstr( s_hostLine, " keep" ) != nullptr );
+            s_display.capture( page, strstr( s_hostLine, " keep" ) != nullptr, strstr( s_hostLine, " show" ) == nullptr );
             continue;
         }
         if ( s_hostLine[0] == 'P' && s_hostLine[1] == '\0' ) {
@@ -471,7 +489,7 @@ static bool pollHostCommands()
         int style = 0;
         if ( sscanf( s_hostLine, "A %d", &style ) == 1 ) {
             fillLook( style );
-            AlwaysOn::capture( s_look, style, !s_noTime, s_sceneMinute );
+            AlwaysOn::capture( s_look, style, !s_noTime, s_sceneMinute, strstr( s_hostLine, " show" ) == nullptr );
             continue;
         }
         if ( sscanf( s_hostLine, "F %d", &style ) == 1 ) {

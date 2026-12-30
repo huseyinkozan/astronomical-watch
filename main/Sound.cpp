@@ -133,6 +133,9 @@ esp_err_t Sound::start()
 
 void Sound::setAmplifier( bool on )
 {
+#if CONFIG_WATCH_MUTE
+    on = false;
+#endif
     gpio_set_level( BSP_POWER_AMP_IO, on ? 1 : 0 );
 }
 

@@ -296,7 +296,8 @@ public:
     // tile, or a stacked page's part opened as from the launcher), redraws the whole screen
     // and writes each pixel row to the console as "SHOT <y> <x> <colour runs>". Counts as activity.
     // `asShown`: the screen as it is (a keypad over the part stays), named as the page.
-    void capture( int page, bool asShown = false );
+    // `printed` false: only shows it (tools/soak_test.py).
+    void capture( int page, bool asShown = false, bool printed = true );
 #endif
 
 private:

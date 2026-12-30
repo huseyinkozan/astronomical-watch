@@ -121,7 +121,7 @@ void TableText::fitWithDots( const char *text, int maxLetters, char *out, size_t
         return;
     }
     out[0] = '\0';
-    if ( text == nullptr || maxLetters < 3 ) {
+    if ( text == nullptr || maxLetters < 3 || size < 4 ) {
         return;
     }
     size_t length = std::strlen( text );

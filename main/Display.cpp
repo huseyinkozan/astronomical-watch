@@ -2524,7 +2524,7 @@ bool Display::pressClockButton( const char *name )
     return pressed;
 }
 
-void Display::capture( int page, bool asShown )
+void Display::capture( int page, bool asShown, bool printed )
 {
     if ( m_pages == nullptr || page < 0 || page >= s_shotCount || !bsp_display_lock( 1000 ) ) {
         return;
@@ -2546,10 +2546,12 @@ void Display::capture( int page, bool asShown )
     // The jump to the page counts as a swipe; the pictures show the pages at rest.
     m_pageMarks.setVisible( false );
     lv_display_trigger_activity( nullptr );
-    printf( "SHOT BEGIN %d %d %d %s\n", page, Panel::WIDTH, Panel::HEIGHT, shot.name );
+    if ( printed ) {
+        printf( "SHOT BEGIN %d %d %d %s\n", page, Panel::WIDTH, Panel::HEIGHT, shot.name );
+    }
     // The LVGL task draws the whole screen at its next refresh: rendering needs its larger stack
     // (the main task's overflowed). onRefreshReady() ends the capture.
-    m_capturing = true;
+    m_capturing = printed;
     lv_obj_invalidate( lv_screen_active() );
     bsp_display_unlock();
 }

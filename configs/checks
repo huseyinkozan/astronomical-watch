@@ -1,0 +1,7 @@
+# Memory checks, on top of sdkconfig.defaults, for tools/soak_test.py: each heap block is surrounded and filled with a
+# pattern that is checked when it is freed, functions watch the end of their arrays, no sound. Slower; not for the wrist.
+#     idf.py -B build-checks -D SDKCONFIG=build-checks/sdkconfig \
+#            -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;configs/checks" build flash
+CONFIG_HEAP_POISONING_COMPREHENSIVE=y
+CONFIG_COMPILER_STACK_CHECK_MODE_STRONG=y
+CONFIG_WATCH_MUTE=y

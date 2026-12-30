@@ -1507,7 +1507,7 @@ static void computeGauges( const AlwaysOn::Look &look, int64_t utcNow, int offse
 }
 
 #if CONFIG_WATCH_DEV_LOGGING
-void AlwaysOn::capture( const Look &look, int page, bool timeSet, int minuteOfDay )
+void AlwaysOn::capture( const Look &look, int page, bool timeSet, int minuteOfDay, bool printed )
 {
     const Rtc::DateTime time = { 2026, 6, 21, static_cast<uint8_t>( minuteOfDay / 60 ), static_cast<uint8_t>( minuteOfDay % 60 ), 0 };
     const int64_t utcNow = static_cast<int64_t>( Dates::dayNumber( 2026, 6, 21 ) ) * 86400 + ( minuteOfDay - 180 ) * 60;
@@ -1527,6 +1527,9 @@ void AlwaysOn::capture( const Look &look, int page, bool timeSet, int minuteOfDa
     printf( "Always-on face: %d of %d sprites, %d of %d shapes, %d of %d points, placed in %d us, drawn in %d us\n", face.count,
             MaxSprites, face.shapeCount, MaxShapes, face.pointCount, MaxPoints, static_cast<int>( placed - start ),
             static_cast<int>( esp_timer_get_time() - drawn ) );
+    if ( !printed ) {
+        return;
+    }
     Panel panel;
     panel.record();
     printf( "SHOT BEGIN -1 %d %d always-on-%d\n", Panel::WIDTH, Panel::HEIGHT, page );

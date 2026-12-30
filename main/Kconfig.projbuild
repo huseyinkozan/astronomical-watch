@@ -261,6 +261,14 @@ menu "Astronomical Watch"
         range 1 120
         depends on WATCH_WOM_WAKE_TEST
 
+    config WATCH_MUTE
+        bool "No sound"
+        default n
+        help
+            The speaker's amplifier stays off, everything else of a sound
+            runs. For tools/soak_test.py, whose random taps also reach the
+            metronome and the alarms.
+
     config WATCH_LANDSCAPE
         bool "Turned picture (502 x 410)"
         default n

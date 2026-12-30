@@ -198,7 +198,7 @@ public:
     // Development screenshot (tools/screenshot.py): `look` (face page `page`) at `minuteOfDay` (19:19
     // in the published pictures) on Sunday 21 June, with the corner gauges of that moment in Istanbul and the battery at 92 %, written
     // to the console instead of drawn. A fixed scene keeps the published picture unchanged.
-    static void capture( const Look &look, int page, bool timeSet, int minuteOfDay );
+    static void capture( const Look &look, int page, bool timeSet, int minuteOfDay, bool printed = true );
 
     // The galactic centre's altitude and azimuth and the Sun's altitude for the Milky Way from
     // now on (a picture of the band; the fixed scene's centre is below the horizon).
