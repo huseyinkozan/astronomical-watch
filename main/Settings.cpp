@@ -143,6 +143,10 @@ static const ItemInfo s_items[Settings::ItemCount] = {
     { "sky_place", 3, 0, {}, 0, 9 },
     { "sky_order", 0, 0, {}, 0, 16777215 },
     { "sky_hidden", 0, 0, {}, 0, 255 },
+    { "quake_near_km", 300, 5, { 100, 200, 300, 400, 500 }, 0, 0 },
+    { "quake_near_mag", 3, 4, { 2, 3, 4, 5 }, 0, 0 },
+    { "quake_far_km", 600, 5, { 0, 600, 800, 1000, 2000 }, 0, 0 },
+    { "quake_far_mag", 5, 4, { 4, 5, 6, 7 }, 0, 0 },
 };
 
 static int indexOf( const ItemInfo &info, int value )

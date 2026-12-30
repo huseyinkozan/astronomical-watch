@@ -821,6 +821,9 @@ public:
         AuroraNotSeen,
         AuroraOnHorizon,
         AuroraOverhead,
+        QuakesName,
+        QuakesDaysFmt,
+        QuakesNone,
         TextCount
     };
 

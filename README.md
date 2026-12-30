@@ -53,6 +53,8 @@ Try it in the browser and install it from there: **https://huseyinkozan.gitlab.i
   ([CelesTrak](https://celestrak.org/))
 - The Sun's spots and flares and the Earth's magnetic field (Kp, storms, aurora), while the internet is on; Kp as a
   corner icon; data by [NOAA SWPC](https://www.swpc.noaa.gov/)
+- The earthquakes around, the small ones near and the strong ones farther away, with distances to choose; data by
+  [EMSC](https://www.emsc-csem.org/)
 - English and Turkish
 
 ## Screenshots

@@ -5,6 +5,7 @@
 #include "JsonReader.h"
 #include "NetworkLog.h"
 #include "Passes.h"
+#include "Quakes.h"
 #include "Sea.h"
 #include "Seeing.h"
 #include "SpaceWeather.h"
@@ -60,6 +61,8 @@ public:
         SpaceWeather::Sun sun;
         bool magneticValid;
         SpaceWeather::Magnetic magnetic;
+        bool quakesValid;  // asked for and answered, also that there were none
+        Quakes quakes;
     };
 
     // The network stack, once after each boot; shared with the portal.
@@ -76,6 +79,8 @@ public:
         bool orbit;            // the space station's new elements
         bool sun;              // spots and flares
         bool magnetic;         // Kp
+        bool quakes;
+        Quakes::Limits quakeLimits;
         bool passes;           // its passes, with the elements below when no new ones come
         Satellite::Elements elements;
         Astronomy::Observer observer;  // stays on the watch
@@ -123,6 +128,7 @@ private:
     void askOrbit( Outcome &outcome );
     void askSun( Outcome &outcome );
     void askMagnetic( Outcome &outcome );
+    void askQuakes( Outcome &outcome );
     void findPasses( Outcome &outcome );
     // Asks over HTTP or HTTPS and hands the answer to `reader` piece by piece; the bytes read, 0 without an answer. `keep`
     // leaves the connection open for the next question to the same server: a new HTTPS one costs most of its time.
@@ -138,6 +144,7 @@ private:
     int64_t m_deadlineUs = 0;  // no new question after it
     int m_disconnectReason = 0;
     esp_http_client_handle_t m_client = nullptr;  // a connection kept open
+    int m_status = 0;                             // of the last answer
     volatile bool m_running = false;
     volatile bool m_hasOutcome = false;  // set last by the task, cleared by take()
     Outcome m_outcome = {};

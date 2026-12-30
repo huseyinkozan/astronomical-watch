@@ -45,7 +45,8 @@ StackPage &SkyNewsPages::stack()
 void SkyNewsPages::show( int64_t now, int utcOffsetMinutes, const InternetData &data, const Astronomy::Observer *observer )
 {
     const int64_t key = ( data.weather != nullptr ? data.weather->takenAt : 0 ) + ( data.station != nullptr ? data.station->list.from : 0 ) +
-                        ( data.sun != nullptr ? data.sun->takenAt : 0 ) + ( data.magnetic != nullptr ? data.magnetic->takenAt : 0 );
+                        ( data.sun != nullptr ? data.sun->takenAt : 0 ) + ( data.magnetic != nullptr ? data.magnetic->takenAt : 0 ) +
+                        ( data.quakes != nullptr ? data.quakes->takenAt : 0 );
     const bool changed = now / 60 != m_now / 60 || key != m_dataKey || utcOffsetMinutes != m_offsetMinutes;
     m_data = data;
     m_dataKey = key;
@@ -92,7 +93,8 @@ void SkyNewsPages::onDraw( lv_event_t *event )
     lv_layer_t *layer = lv_event_get_layer( event );
     const lv_point_t origin = PageDraw::origin( event );
     const int part = static_cast<int>( reinterpret_cast<intptr_t>( lv_obj_get_user_data( lv_event_get_target_obj( event ) ) ) );
-    static const Language::Text s_titles[PartCount] = { Language::SkyTonight, Language::IssName, Language::IssListName, Language::Sun, Language::MagneticName };
+    static const Language::Text s_titles[PartCount] = { Language::SkyTonight, Language::IssName, Language::IssListName, Language::Sun, Language::MagneticName,
+                                                          Language::QuakesName };
     PageDraw::title( layer, origin, Language::text( s_titles[part] ) );
     if ( part == IssPart || part == IssListPart ) {
         page->drawStation( layer, origin, part );
@@ -103,9 +105,14 @@ void SkyNewsPages::onDraw( lv_event_t *event )
     if ( part == TonightPart && data.tonight != nullptr ) {
         forecast = Tonight::judge( *data.tonight, data.weather, page->m_now );
     }
-    const bool shown = part == SunPart ? data.sun != nullptr && data.sun->isFresh( page->m_now )
-                       : ( part == MagneticPart ? data.magnetic != nullptr && data.magnetic->stepAt( page->m_now ) >= 0
-                                                : forecast.verdict != Tonight::NoVerdict );
+    bool shown = forecast.verdict != Tonight::NoVerdict;
+    if ( part == SunPart ) {
+        shown = data.sun != nullptr && data.sun->isFresh( page->m_now );
+    } else if ( part == MagneticPart ) {
+        shown = data.magnetic != nullptr && data.magnetic->stepAt( page->m_now ) >= 0;
+    } else if ( part == QuakesPart ) {
+        shown = data.quakes != nullptr && data.quakes->isFresh( page->m_now );
+    }
     if ( !shown ) {
         PageDraw::text( layer, origin, &jetbrains_mono_26, StackPage::PartWidth / 2, Screen::Height / 2, PageDraw::Middle, PageDraw::White,
                         Language::text( Language::WeatherNone ) );
@@ -117,6 +124,10 @@ void SkyNewsPages::onDraw( lv_event_t *event )
     }
     if ( part == MagneticPart ) {
         page->drawMagnetic( layer, origin, *data.magnetic );
+        return;
+    }
+    if ( part == QuakesPart ) {
+        page->drawQuakes( layer, origin, *data.quakes );
         return;
     }
     page->drawTonight( layer, origin, forecast );
@@ -455,4 +466,46 @@ void SkyNewsPages::drawMagnetic( lv_layer_t *layer, const lv_point_t &origin, co
     drawRow( layer, origin, top + 3 * rows, Language::MagneticAurora,
              m_located ? Language::text( static_cast<Language::Text>( Language::AuroraNotSeen + aurora ) ) : "--" );
     PageDraw::taken( layer, origin, magnetic.takenAt, m_now, m_offsetMinutes, "NOAA SWPC" );
+}
+
+void SkyNewsPages::drawQuakes( lv_layer_t *layer, const lv_point_t &origin, const Quakes &quakes ) const
+{
+    char text[40];
+    const Quakes::Limits &limits = quakes.limits;
+    int length = snprintf( text, sizeof( text ), "M%d+ %d km, ", limits.nearMagnitude, limits.nearKm );
+    if ( limits.hasFar() ) {
+        length += snprintf( text + length, sizeof( text ) - length, "M%d+ %d km, ", limits.farMagnitude, limits.farKm );
+    }
+    snprintf( text + length, sizeof( text ) - length, Language::text( Language::QuakesDaysFmt ), Quakes::Days );
+    PageDraw::text( layer, origin, &jetbrains_mono_16, StackPage::PartWidth / 2, Screen::fit( 120, 94 ), PageDraw::Middle, PageDraw::Dim, text );
+    if ( quakes.count == 0 ) {
+        PageDraw::text( layer, origin, &jetbrains_mono_26, StackPage::PartWidth / 2, Screen::Height / 2, PageDraw::Middle, PageDraw::White,
+                        Language::text( Language::QuakesNone ) );
+    }
+    for ( int i = 0; i < quakes.count; ++i ) {
+        const Quakes::Quake &quake = quakes.list[i];
+        const int y = Screen::fit( 150, 122 ) + i * Screen::fit( 38, 31 );
+        snprintf( text, sizeof( text ), "%d.%d", quake.magnitude / 10, quake.magnitude % 10 );
+        PageDraw::text( layer, origin, &jetbrains_mono_26, PageDraw::LeftX, y, PageDraw::Left,
+                        quake.magnitude >= 50 ? PageDraw::Red : ( quake.magnitude >= 40 ? PageDraw::Amber : PageDraw::White ), text );
+        int wind = 0;
+        snprintf( text, sizeof( text ), "%d km", quake.distanceKm( m_observer, wind ) );
+        PageDraw::text( layer, origin, &jetbrains_mono_26, 198, y, PageDraw::Right, PageDraw::White, text );
+        PageDraw::text( layer, origin, &jetbrains_mono_26, 210, y, PageDraw::Left, PageDraw::Grey, Language::text( static_cast<Language::Text>( Language::WindN + wind ) ) );
+        int minute = 0;
+        const int ahead = daysAhead( quake.time, minute );
+        if ( ahead >= 0 ) {
+            snprintf( text, sizeof( text ), "%02d:%02d", minute / 60, minute % 60 );
+        } else if ( ahead == -1 ) {
+            snprintf( text, sizeof( text ), "%s", Language::text( Language::SunYesterday ) );
+        } else {
+            int year = 0;
+            int month = 0;
+            int day = 0;
+            Dates::civil( static_cast<int>( ( quake.time + m_offsetMinutes * 60 ) / 86400 ), year, month, day );
+            snprintf( text, sizeof( text ), "%d %s", day, Language::shortMonth( month ) );
+        }
+        PageDraw::text( layer, origin, &jetbrains_mono_26, PageDraw::RightX, y, PageDraw::Right, PageDraw::Grey, text );
+    }
+    PageDraw::source( layer, origin, m_place, quakes.latitude, quakes.longitude, quakes.takenAt, m_now, m_offsetMinutes, "EMSC" );
 }

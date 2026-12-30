@@ -96,6 +96,10 @@ public:
         SkyNewsPlace,    // the sky page's, the same three
         SkyNewsOrder,
         SkyNewsHidden,
+        QuakeNearKm,     // the earthquakes that are shown (Quakes::Limits)
+        QuakeNearMagnitude,
+        QuakeFarKm,      // 0: none beyond the near ones
+        QuakeFarMagnitude,
         ItemCount
     };
 

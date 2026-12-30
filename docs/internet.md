@@ -3,7 +3,7 @@
 `main/Internet.*` (joining and asking), `main/SyncRules.*` (when, and what is believed; host tests), `main/WifiNetworks.*`
 (the list), `main.cpp` (`syncIfDue`, `startSync`, `applySync`, `weatherHere`), `main/Weather.*` (the forecast), `main/Sea.*` (the sea), `main/OpenMeteo.*` (its
 source), `main/WeatherStore.*`, `main/WeatherPages.*`, `main/WeatherSymbol.*`; `main/Seeing.*`, `main/SevenTimer.*` (its source),
-`main/Tonight.*` (the verdict), `main/CelesTrak.*`, `main/Satellite.*`, `main/Passes.*` (the space station), `main/SpaceWeather.*`, `main/NoaaSwpc.*` (its source), `main/KpSymbol.*`, `main/SkyNewsPages.*`, `main/StarSymbol.*`, `main/InternetData.h` (what the pages and the face are given); `main/JsonReader.*` (reads both sources' answers in
+`main/Tonight.*` (the verdict), `main/CelesTrak.*`, `main/Satellite.*`, `main/Passes.*` (the space station), `main/SpaceWeather.*`, `main/NoaaSwpc.*` (its source), `main/KpSymbol.*`, `main/Quakes.*`, `main/Emsc.*` (its source), `main/SkyNewsPages.*`, `main/StarSymbol.*`, `main/InternetData.h` (what the pages and the face are given); `main/JsonReader.*` (reads both sources' answers in
 pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the later steps (the rest of the sky): `docs/superpowers/specs/2026-12-29-internet-design.md`.
 
 ## What the owner decided
@@ -60,6 +60,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 6. The sea, from Open-Meteo's marine service, only while one of its two parts is ticked, and not again by itself where there is none.
 7. The space station's orbit, from CelesTrak, while one of its two parts is ticked or a face shows the Earth, and the last one is older than 12 hours. Its passes are then computed with the radio off.
 8. The magnetic field, from NOAA, while its part is ticked or a face has the Kp icon; the Sun, likewise, while its part is ticked. Over HTTPS, below.
+9. The earthquakes, from EMSC, while their part is ticked. Likewise.
 
 ## The weather
 
@@ -138,6 +139,22 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
   day and the rings, in the page's own colour of the Sun.
 - Host test with real answers: `tests/SpaceWeatherTest.cpp`, `tests/swpc_*_answer.json`.
 
+## The earthquakes
+
+- The sky page's last part: up to seven of the last 14 days, the newest first: magnitude (orange from 4, red from 5), distance and direction, the day.
+  No warning and no sound; the data is minutes to hours old.
+- **Two rings** (the owner, 2026-12-30): all from M 3 within 300 km, and the strong ones from M 5 up to 600 km. All four numbers are set in the portal
+  (`Quakes::Limits`); far 0 is off. The page's small line tells what was asked for.
+- From the European-Mediterranean Seismological Centre (EMSC), no key; other services know the small ones only in their own country. It has no filter of the magnitude by
+  the distance, but a smallest and a largest distance: two questions over one connection. The place is sent rounded to 0.1 degrees; the distances are
+  computed on the watch from the exact one.
+- Without a single earthquake the service answers 204 and no list: that counts as answered. It ignores `Range`; 60 events (32 KB) in one piece were
+  read well on the board with the PSRAM. Explosions, mines and landslides are left out (`evtype`).
+- In a long series the last row keeps the strongest of the older ones (`Quakes::add`): on 2026-12-30 Crete had 60 from M 3 in three days.
+- Changed numbers or a new place ask again when the portal ends. Nothing is shown from data older than 36 hours.
+- Measured on 2026-12-30: the whole HTTPS part with NOAA's questions 3.5 s, least internal heap 73.7 KB, the task's stack 2.8 KB free.
+- Host test with a real answer: `tests/QuakesTest.cpp`, `tests/emsc_answer.json`.
+
 ## HTTPS
 
 - Only where a service answers nothing else (NOAA sends plain HTTP on to HTTPS). The certificate is checked with ESP-IDF's bundle.
@@ -145,7 +162,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - **An answer is asked for in parts of 4 KB** (HTTP `Range`): a server encrypts up to 16 KB as one block, which has to be in the internal heap in one
   piece, and there was no such piece in active mode (the first try failed there). Since the PSRAM (docs/hardware.md, 2026-12-30) there is room;
   the parts stay, as they work. Of five services tried only one agrees to smaller blocks.
-  A service that knows no parts must have answers below about 8 KB.
+  A service that knows no parts (EMSC) sends its answer whole.
 - `CONFIG_MBEDTLS_DYNAMIC_BUFFER` and its two companions keep the buffers and certificates in the heap only while needed.
 - Measured on the board on 2026-12-30: both questions 1.3 to 1.4 s (35 KB), the whole update 6.6 to 6.8 s, least internal heap 11.9 KB, the task's
   stack (now 10 KB) 3.2 KB free; with the PSRAM 74 KB least internal heap. The image grew by 85 KB, mostly the certificates.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Passes.h"
+#include "Quakes.h"
 #include "Sea.h"
 #include "SpaceWeather.h"
 #include "Tonight.h"
@@ -16,4 +17,5 @@ struct InternetData
     const Passes::Station *station;
     const SpaceWeather::Sun *sun;
     const SpaceWeather::Magnetic *magnetic;
+    const Quakes *quakes;
 };

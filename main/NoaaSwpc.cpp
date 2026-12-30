@@ -1,39 +1,13 @@
 #include "NoaaSwpc.h"
 
 #include <cmath>
-#include <cstdio>
-#include <cstdlib>
 #include <cstring>
-
-#include "Dates.h"
 
 const char *const NoaaSwpc::KpUrl = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json";
 const char *const NoaaSwpc::ScalesUrl = "https://services.swpc.noaa.gov/products/noaa-scales.json";
 const char *const NoaaSwpc::FlaresUrl = "https://services.swpc.noaa.gov/json/goes/primary/xray-flares-7-day.json";
 const char *const NoaaSwpc::WindUrl = "https://services.swpc.noaa.gov/products/summary/solar-wind-speed.json";
 const char *const NoaaSwpc::RegionsUrl = "https://services.swpc.noaa.gov/json/solar_regions.json";
-
-// "2026-12-30T06:00:00", with or without a Z, or the day alone, in UTC; 0: not a time.
-static int64_t timeOf( const char *text )
-{
-    int year = 0;
-    int month = 0;
-    int day = 0;
-    int hour = 0;
-    int minute = 0;
-    const int read = sscanf( text, "%4d-%2d-%2dT%2d:%2d", &year, &month, &day, &hour, &minute );
-    if ( ( read != 3 && read != 5 ) || year < 2001 || month < 1 || month > 12 ) {
-        return 0;
-    }
-    return Dates::dayNumber( year, month, day ) * 86400LL + hour * 3600 + minute * 60;
-}
-
-static bool numberOf( const char *text, double &value )
-{
-    char *end = nullptr;
-    value = strtod( text, &end );
-    return end != text && *end == '\0' && std::isfinite( value );
-}
 
 // ---- Kp ----
 

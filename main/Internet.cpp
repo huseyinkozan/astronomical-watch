@@ -5,6 +5,7 @@
 
 #include "CelesTrak.h"
 #include "CrashNote.h"
+#include "Emsc.h"
 #include "NoaaSwpc.h"
 #include "OpenMeteo.h"
 #include "SevenTimer.h"
@@ -37,6 +38,7 @@ static const int s_answerMs = 2000;
 // An HTTPS answer is asked for in parts of this size: a server encrypts up to 16 KB as one block, which has to fit the
 // internal heap in one piece, and few servers agree to smaller ones.
 static const int s_partSize = 4096;
+static const int s_noContent = 204;  // HTTP: answered, with nothing to tell
 
 // Public time servers open to every device; pool.ntp.org asks makers for a zone of their own.
 static const char *const s_timeServers[2] = { "time.cloudflare.com", "time.google.com" };
@@ -222,6 +224,10 @@ void Internet::run( Outcome &outcome )
         if ( m_question.sun ) {
             CrashNote::work( CrashNote::Internet, "sun" );
             askSun( outcome );
+        }
+        if ( m_question.quakes ) {
+            CrashNote::work( CrashNote::Internet, "quakes" );
+            askQuakes( outcome );
         }
         closeConnection();
         const int secureMs = static_cast<int>( ( esp_timer_get_time() - secureUs ) / 1000 );
@@ -505,7 +511,8 @@ int Internet::fetch( const char *url, JsonReader &reader, bool keep )
         // A server that knows no parts sent the whole (200).
     } while ( status == 206 && part == s_partSize && !reader.enough() );
     // 416: the answer ended with the part before.
-    const bool good = status == 200 || status == 206 || ( status == 416 && received > 0 );
+    m_status = status;
+    const bool good = status == 200 || status == s_noContent || status == 206 || ( status == 416 && received > 0 );
     if ( !good ) {
         ESP_LOGW( TAG, "HTTP status %d", status );
     }
@@ -594,6 +601,35 @@ void Internet::askMagnetic( Outcome &outcome )
     outcome.magnetic.takenAt = now;
     outcome.magneticValid = kp.complete();
     ESP_LOGI( TAG, "Magnetic field: %d bytes, %s", received, outcome.magneticValid ? "complete" : "not complete" );
+}
+
+// The near ones, then the strong ones of the ring around. Not part of the update's result.
+void Internet::askQuakes( Outcome &outcome )
+{
+    const int64_t now = outcome.timeValid ? outcome.unixMs / 1000 : m_question.now;
+    const Quakes::Limits &limits = m_question.quakeLimits;
+    Quakes &quakes = outcome.quakes;
+    const int rings = limits.hasFar() ? 2 : 1;
+    int received = 0;
+    bool good = true;
+    for ( int i = 0; i < rings && good; ++i ) {
+        char url[256];
+        good = Emsc::url( m_question.latitude, m_question.longitude, i == 0 ? 0 : limits.nearKm, i == 0 ? limits.nearKm : limits.farKm,
+                          i == 0 ? limits.nearMagnitude : limits.farMagnitude, now, url, sizeof( url ) ) > 0;
+        if ( good ) {
+            Emsc answer( quakes, now );
+            m_status = 0;
+            received += fetch( url, answer, i + 1 < rings );
+            // Without a single earthquake there is no list either.
+            good = answer.ended() || m_status == s_noContent;
+        }
+    }
+    outcome.quakesValid = good;
+    quakes.takenAt = now;
+    quakes.latitude = static_cast<int16_t>( m_question.latitude );
+    quakes.longitude = static_cast<int16_t>( m_question.longitude );
+    quakes.limits = limits;
+    ESP_LOGI( TAG, "Earthquakes: %d bytes, %s, %d kept", received, good ? "complete" : "not complete", quakes.count );
 }
 
 void Internet::findPasses( Outcome &outcome )

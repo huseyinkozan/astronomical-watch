@@ -74,7 +74,8 @@ static const char *s_fieldNames[] = { "timeout", "alwaysOn", "devMode",    "auto
                                                          // Set by the watch itself.
                                                          "syncMinute", "syncTried", "syncResult",
                                                          "weatherPlace", "weatherOrder", "weatherHidden",
-                                                         "skyNewsPlace", "skyNewsOrder", "skyNewsHidden" };
+                                                         "skyNewsPlace", "skyNewsOrder", "skyNewsHidden",
+                                                         "quakeNearKm", "quakeNearMag", "quakeFarKm", "quakeFarMag" };
 // One name per setting: a missing one would be read as a null name.
 static_assert( sizeof( s_fieldNames ) / sizeof( s_fieldNames[0] ) == Settings::ItemCount, "a field name per setting" );
 // The emergency card's fields (EmergencyCard::Field), in /api/card.

@@ -1,6 +1,11 @@
 #include "JsonReader.h"
 
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
+
+#include "Dates.h"
 
 void JsonReader::feed( const char *text, int length )
 {
@@ -95,4 +100,25 @@ void JsonReader::endValue()
 bool JsonReader::ended() const
 {
     return m_ended;
+}
+
+int64_t JsonReader::timeOf( const char *text )
+{
+    int year = 0;
+    int month = 0;
+    int day = 0;
+    int hour = 0;
+    int minute = 0;
+    const int read = sscanf( text, "%4d-%2d-%2dT%2d:%2d", &year, &month, &day, &hour, &minute );
+    if ( ( read != 3 && read != 5 ) || year < 2001 || month < 1 || month > 12 ) {
+        return 0;
+    }
+    return Dates::dayNumber( year, month, day ) * 86400LL + hour * 3600 + minute * 60;
+}
+
+bool JsonReader::numberOf( const char *text, double &value )
+{
+    char *end = nullptr;
+    value = strtod( text, &end );
+    return end != text && *end == '\0' && std::isfinite( value );
 }

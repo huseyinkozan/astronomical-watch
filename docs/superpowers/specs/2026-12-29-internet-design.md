@@ -28,7 +28,8 @@ radio (rejected: no receiver, one country).
   enough for binoculars is a row among the asteroids, marked as a comet, and on the Earth face a sign on the Sun's orbit in its direction.
 - The sea parts are shown by default, but only where there is a sea (the owner, 2026-12-30). The sky page's parts are shown by default too (the owner, 2026-12-30); the radar hidden. Only shown parts ask for data; each
   shows its time and source. Both pages are hidden while the internet is off. No large maps.
-- Earthquakes: within 300 km and from M 3.0 by default, a silent sign for a new one, no warning text.
+- Earthquakes: within 300 km from M 3 and, up to 600 km, from M 5, all four set in the portal (the owner, 2026-12-30); a silent sign for a new one,
+  no warning text. **Done 2026-12-30.**
 - Day bars in fixed temperature colours, blue for cold to red at 45 degrees Celsius; the help page explains them.
 
 ## Faces

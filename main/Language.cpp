@@ -749,6 +749,9 @@ static const char *s_texts[][2] = {
     { "not visible", "görünmez" },
     { "on the horizon", "ufukta" },
     { "overhead", "tepede" },
+    { "Earthquakes", "Depremler" },
+    { "%d days", "%d gün" },
+    { "No earthquake", "Deprem yok" },
 };
 // One pair per text: a missing one would shift every text after it.
 static_assert( sizeof( s_texts ) / sizeof( s_texts[0] ) == Language::TextCount, "a text pair per Language::Text" );

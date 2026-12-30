@@ -228,14 +228,24 @@
 
 <fieldset>
   <legend data-tr="İnternet">Internet</legend>
-  <small data-tr="Kapalıyken saat hiçbir ağa bağlanmaz. Açıkken saat belirtilen aralıkla bilinen bir ağa birkaç saniyeliğine katılır; saati ve yaz saati değişimini ve bulunduğunuz yerin hava ve gözlem tahminini alır, sonra ağdan ayrılır. Yalnız saat diliminin adı ve tahminler için konumunuzun 0,1 dereceye (yaklaşık 10 km) yuvarlanmış hali gönderilir. Pil biraz daha hızlı azalır; aralık kısaldıkça daha çok.">While this is off the watch joins no network. While it is on, the watch joins a known network for a few seconds at the chosen
-  interval, takes the time, the daylight saving changes and the weather and observing forecasts of your place, and leaves again. It sends only
-  the name of your time zone and, for the forecasts, your location rounded to 0.1 degrees (about 10 km). The battery
+  <small data-tr="Kapalıyken saat hiçbir ağa bağlanmaz. Açıkken saat belirtilen aralıkla bilinen bir ağa birkaç saniyeliğine katılır; saati ve yaz saati değişimini ve bulunduğunuz yerin hava ve gözlem tahminini, çevredeki depremleri alır, sonra ağdan ayrılır. Yalnız saat diliminin adı ve tahminler ile depremler için konumunuzun 0,1 dereceye (yaklaşık 10 km) yuvarlanmış hali gönderilir. Pil biraz daha hızlı azalır; aralık kısaldıkça daha çok.">While this is off the watch joins no network. While it is on, the watch joins a known network for a few seconds at the chosen
+  interval, takes the time, the daylight saving changes, the weather and observing forecasts of your place and the earthquakes around it, and leaves again. It sends only
+  the name of your time zone and, for the forecasts and earthquakes, your location rounded to 0.1 degrees (about 10 km). The battery
   runs down a little faster, more so with a shorter interval.</small>
   <label for="internet" data-tr="İnternetten güncelleme">Updates from the internet</label>
   <select id="internet"></select>
   <label for="syncHours" data-tr="Aralık">Interval</label>
   <select id="syncHours"></select>
+  <label data-tr="Depremler: yakındakiler">Earthquakes: the near ones</label>
+  <div class="row">
+    <div><select id="quakeNearKm" aria-label="km"></select></div>
+    <div><select id="quakeNearMag" aria-label="M"></select></div>
+  </div>
+  <label data-tr="Depremler: uzaktaki güçlüler">Earthquakes: the strong ones farther away</label>
+  <div class="row">
+    <div><select id="quakeFarKm" aria-label="km"></select></div>
+    <div><select id="quakeFarMag" aria-label="M"></select></div>
+  </div>
   <label data-tr="Wi-Fi ağları (en çok 5)">Wi-Fi networks (up to 5)</label>
   <p><button type="button" id="scan" data-tr="Ağları tara">Search for networks</button> <span id="scanStatus"></span></p>
   <div id="found"></div>
@@ -413,6 +423,12 @@ function fillLists() {
   fill($('nightMode'), [[1, t('Auto', 'Oto')], [0, off]], keep('nightMode'));
   fill($('internet'), [[0, off], [1, on]], keep('internet'));
   fill($('syncHours'), [3, 6, 12, 24].map((h) => [h, t('every ' + h + ' hours', h + ' saatte bir')]), keep('syncHours'));
+  const within = (km) => [km, t('within ' + km + ' km', km + ' km içinde')];
+  const from = (m) => [m, t('from magnitude ' + m, m + ' ve üzeri')];
+  fill($('quakeNearKm'), [100, 200, 300, 400, 500].map(within), keep('quakeNearKm'));
+  fill($('quakeNearMag'), [2, 3, 4, 5].map(from), keep('quakeNearMag'));
+  fill($('quakeFarKm'), [[0, off]].concat([600, 800, 1000, 2000].map(within)), keep('quakeFarKm'));
+  fill($('quakeFarMag'), [4, 5, 6, 7].map(from), keep('quakeFarMag'));
   fill($('raiseWake'), [[0, off], [1, t('Low', 'Düşük')], [2, t('Medium', 'Orta')], [3, t('High', 'Yüksek')]], keep('raiseWake'));
   fill($('isha'), [[17, t('17° (Turkey)', '17° (Türkiye)')], [16, '16°']], keep('isha'));
   // Optics::Sensors and Optics::shutterSeconds.
@@ -648,7 +664,7 @@ const orderLists = [
             ['Sea days (only where there is a sea)', 'Deniz günleri (yalnız deniz olan yerde)']] },
   { title: ['Sky page', 'Gök sayfası'], order: 'skyNewsOrder', hidden: 'skyNewsHidden', wholly: true,
     names: [['Tonight', 'Bu gece'], ['Space station, next pass', 'Uzay istasyonu, sıradaki geçiş'], ['Space station, coming passes', 'Uzay istasyonu, sonraki geçişler'],
-            ['Sun: spots and flares', 'Güneş: lekeler ve patlamalar'], ['Magnetic field (Kp)', 'Manyetik alan (Kp)']] },
+            ['Sun: spots and flares', 'Güneş: lekeler ve patlamalar'], ['Magnetic field (Kp)', 'Manyetik alan (Kp)'], ['Earthquakes', 'Depremler']] },
   { title: ['Information page', 'Bilgi sayfası'], order: 'infoOrder', hidden: 'infoHidden',
     names: [['Sun', 'Güneş'], ['Twilight', 'Alacakaranlık'], ['Prayer times', 'Namaz vakitleri'], ['Moon', 'Ay'],
             ['Sun compass', 'Güneş pusulası'], ['Time', 'Zaman'], ['Tide', 'Gelgit']] },
@@ -1732,7 +1748,7 @@ setInterval(() => { $('now').textContent = t('This device: ', 'Bu cihaz: ') + ne
 fetch('/api/state').then((r) => r.json()).then((s) => {
   if (s.language !== undefined) setLanguage(s.language);
   $('version').textContent = s.version || '?';
-  for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset', 'internet', 'syncHours']) if (s[id] !== undefined) $(id).value = String(s[id]);
+  for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset', 'internet', 'syncHours', 'quakeNearKm', 'quakeNearMag', 'quakeFarKm', 'quakeFarMag']) if (s[id] !== undefined) $(id).value = String(s[id]);
   setEquipment(s);
   setOrders(s);
   if (s.faceItems) faceLimits = s.faceItems;
@@ -1840,7 +1856,7 @@ $('save').addEventListener('click', async () => {
     await saveCard();
     await saveNetworks();
     const fields = new URLSearchParams();
-    for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'offset', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'language', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset', 'internet', 'syncHours']) fields.set(id, $(id).value);
+    for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'offset', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'language', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset', 'internet', 'syncHours', 'quakeNearKm', 'quakeNearMag', 'quakeFarKm', 'quakeFarMag']) fields.set(id, $(id).value);
     equipmentFields(fields);
     // The own zone's clock changes, unless the offset was set by hand.
     const home = zoneValid(homeZone) ? zoneInfo(homeZone) : null;

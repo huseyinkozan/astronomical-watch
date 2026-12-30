@@ -180,6 +180,7 @@ RTC_FAST_ATTR static Passes::Station s_station;
 RTC_FAST_ATTR static SyncRules::Channels s_channels;
 RTC_FAST_ATTR static SpaceWeather::Sun s_sun;
 RTC_FAST_ATTR static SpaceWeather::Magnetic s_magnetic;
+RTC_FAST_ATTR static Quakes s_quakes;
 #if CONFIG_WATCH_DEV_LOGGING
 static Weather s_sceneWeather;
 static Sea s_sceneSea;
@@ -187,6 +188,7 @@ static Passes::Station s_sceneStation;
 static Tonight::Data s_sceneTonight;
 static SpaceWeather::Sun s_sceneSun;
 static SpaceWeather::Magnetic s_sceneMagnetic;
+static Quakes s_sceneQuakes;
 static void makeSceneWeather();
 #endif
 static bool s_portalWanted = false;  // the portal's row tapped while an update ran: it starts after it
@@ -677,7 +679,7 @@ static bool pollHostCommands()
             s_display.setPages( s_facePages );
 #if CONFIG_WATCH_SETUP_PORTAL
             makeSceneWeather();
-            s_display.setForecast( { &s_sceneWeather, &s_sceneSea, &s_sceneTonight, &s_sceneStation, &s_sceneSun, &s_sceneMagnetic }, true,
+            s_display.setForecast( { &s_sceneWeather, &s_sceneSea, &s_sceneTonight, &s_sceneStation, &s_sceneSun, &s_sceneMagnetic, &s_sceneQuakes }, true,
                                    Language::current() == 1 ? "İstanbul" : "Istanbul" );
 #endif
             // A sample emergency card, never the owner's (RAM only: s_card stays as loaded).
@@ -1417,6 +1419,22 @@ static bool sunWanted()
     return ( s_settings.value( Settings::SkyNewsHidden ) & 1 << SkyNewsPages::SunPart ) == 0;
 }
 
+static bool quakesHere()
+{
+    return s_quakes.takenAt != 0 && isHere( s_quakes.latitude, s_quakes.longitude );
+}
+
+static Quakes::Limits quakeLimits()
+{
+    return { static_cast<uint16_t>( s_settings.value( Settings::QuakeNearKm ) ), static_cast<uint16_t>( s_settings.value( Settings::QuakeFarKm ) ),
+             static_cast<uint8_t>( s_settings.value( Settings::QuakeNearMagnitude ) ), static_cast<uint8_t>( s_settings.value( Settings::QuakeFarMagnitude ) ) };
+}
+
+static bool quakesWanted()
+{
+    return located() && ( s_settings.value( Settings::SkyNewsHidden ) & 1 << SkyNewsPages::QuakesPart ) == 0;
+}
+
 // Whether the magnetic field's part or a face's Kp icon is shown.
 static bool magneticWanted()
 {
@@ -1498,6 +1516,16 @@ static void makeSceneWeather()
     s_sceneMagnetic.radio = 1;
     s_sceneMagnetic.particles = 0;
     s_sceneMagnetic.flareChance = 30;
+    // Hours ago, hundredths of a degree from the scene's place.
+    static const int s_from[][4] = { { 5, -120, 60, 34 }, { 27, -118, 62, 42 }, { 30, 45, -210, 31 }, { 95, 80, 150, 33 },
+                                     { 168, -330, -296, 54 }, { 221, -28, -94, 38 }, { 290, 190, 20, 30 } };
+    const int latitude = s_sceneInputs[0] / 10000;
+    const int longitude = s_sceneInputs[1] / 10000;
+    s_sceneQuakes = { w.takenAt, now, static_cast<int16_t>( latitude / 10 ), static_cast<int16_t>( longitude / 10 ), { 300, 600, 3, 5 }, 0, {} };
+    for ( int i = 0; i < Quakes::MaxCount; ++i ) {
+        s_sceneQuakes.add( { now - s_from[i][0] * 3600, static_cast<int16_t>( latitude + s_from[i][1] ), static_cast<int16_t>( longitude + s_from[i][2] ),
+                             static_cast<uint8_t>( s_from[i][3] ) } );
+    }
 }
 #endif
 
@@ -1555,6 +1583,7 @@ static void showWeather()
     data.station = stationHere() ? &s_station : nullptr;
     data.sun = s_sun.takenAt != 0 ? &s_sun : nullptr;
     data.magnetic = lookMagnetic();
+    data.quakes = quakesHere() ? &s_quakes : nullptr;
     s_display.setForecast( data, s_settings.value( Settings::InternetOn ) != 0, s_worldClock.homePlace() );
 }
 
@@ -1571,7 +1600,7 @@ static void refreshSync()
         s_sync.okAt = s_settings.value( Settings::SyncMinute ) * 60LL;
         s_sync.triedAt = s_settings.value( Settings::SyncTriedMinute ) * 60LL;
         s_sync.failures = s_sync.triedAt > s_sync.okAt ? 1 : 0;
-        WeatherStore::load( s_weather, s_tonight.seeing, s_sea, s_station, s_sun, s_magnetic );
+        WeatherStore::load( s_weather, s_tonight.seeing, s_sea, s_station, s_sun, s_magnetic, s_quakes );
         WeatherStore::load( s_channels );
     }
     showWeather();
@@ -1583,7 +1612,7 @@ static bool syncWanted()
 {
     return s_sync.on && ( s_settings.value( Settings::SyncResult ) > Internet::Ok || ( located() && weatherHere() == nullptr ) ||
                           ( seaWanted() && !seaKnown() ) || ( stationWanted() && !stationHere() ) ||
-                          ( sunWanted() && s_sun.takenAt == 0 ) || ( magneticWanted() && s_magnetic.takenAt == 0 ) ||
+                          ( sunWanted() && s_sun.takenAt == 0 ) || ( magneticWanted() && s_magnetic.takenAt == 0 ) || ( quakesWanted() && ( !quakesHere() || !( s_quakes.limits == quakeLimits() ) ) ) ||
                           SyncRules::due( s_sync, rtcUnixTime() ) );
 }
 
@@ -1600,6 +1629,8 @@ static void startSync( bool byHand, bool thorough )
         question.sea = seaWanted() && ( byHand || !seaKnown() || s_sea.exists );
         question.sun = sunWanted();
         question.magnetic = magneticWanted();
+        question.quakes = quakesWanted();
+        question.quakeLimits = quakeLimits();
         question.latitude = Weather::tenths( s_settings.value( Settings::Latitude ) / 1e6 );
         question.longitude = Weather::tenths( s_settings.value( Settings::Longitude ) / 1e6 );
         // CelesTrak makes new elements a few times a day and refuses the same question within two hours.
@@ -1630,7 +1661,8 @@ static bool applySync( const Internet::Outcome &outcome )
         s_settings.setValue( Settings::UtcOffset, outcome.offsetMinutes );
         changed = true;
     }
-    if ( now != 0 && ( outcome.weatherValid || outcome.seaValid || outcome.stationValid || outcome.sunValid || outcome.magneticValid ) ) {
+    if ( now != 0 && ( outcome.weatherValid || outcome.seaValid || outcome.stationValid || outcome.sunValid || outcome.magneticValid ||
+                       outcome.quakesValid ) ) {
         // The pages draw from it in the LVGL task.
         const bool locked = s_displayOn && bsp_display_lock( 1000 );
         if ( locked || !s_displayOn ) {
@@ -1655,6 +1687,11 @@ static bool applySync( const Internet::Outcome &outcome )
             if ( outcome.magneticValid ) {
                 s_magnetic = outcome.magnetic;
             }
+            if ( outcome.quakesValid ) {
+                const int64_t seenUntil = s_quakes.seenUntil;
+                s_quakes = outcome.quakes;
+                s_quakes.seenUntil = seenUntil;
+            }
         }
         if ( locked ) {
             bsp_display_unlock();
@@ -1676,6 +1713,9 @@ static bool applySync( const Internet::Outcome &outcome )
         }
         if ( outcome.magneticValid ) {
             WeatherStore::save( s_magnetic );
+        }
+        if ( outcome.quakesValid ) {
+            WeatherStore::save( s_quakes );
         }
         showWeather();
     }

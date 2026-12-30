@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 // Reads a JSON answer piece by piece, so that it is never in memory at once, and hands each value to the
 // reader of a service (OpenMeteo, SevenTimer) with the names around it. The order of the names does not matter.
 // Plain C++ for the host tests.
@@ -22,6 +24,11 @@ protected:
     // its quotes, "null", "true" or "false"; cut to 31 characters.
     virtual void onValue( const char *object, const char *key, int index, const char *text ) = 0;
     virtual void onObjectEnd( const char *object ) = 0;
+
+    // "2026-12-30T06:00:00", with or without a Z, or the day alone, in UTC, to the minute; 0: not a time.
+    static int64_t timeOf( const char *text );
+    // False, with an unusable `value`: not a number.
+    static bool numberOf( const char *text, double &value );
 
 private:
     static const int WordSize = 32;
