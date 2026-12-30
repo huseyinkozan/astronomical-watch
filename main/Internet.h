@@ -7,11 +7,14 @@
 #include "Sea.h"
 #include "Seeing.h"
 #include "SpaceWeather.h"
+#include "SyncRules.h"
+#include "WifiNetworks.h"
 #include "Weather.h"
 #include "WorldClock.h"
 #include "esp_err.h"
 #include "esp_event.h"
 #include "esp_http_client.h"
+#include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
 
@@ -35,6 +38,7 @@ public:
     struct Outcome
     {
         Result result;
+        SyncRules::Channels channels;  // Question::channels with what this update saw
         uint32_t joinedMs;  // from the start to an address, 0: never
         uint32_t totalMs;
         bool timeValid;
@@ -73,6 +77,9 @@ public:
         bool passes;           // its passes, with the elements below when no new ones come
         Satellite::Elements elements;
         Astronomy::Observer observer;  // stays on the watch
+        SyncRules::Channels channels;  // where to look for the networks first
+        bool allChannels;      // scan all of them at once
+        int weakestSignal;     // dBm
         int64_t now;           // the watch's clock, Unix time
     };
     esp_err_t start( const Question &question );
@@ -91,7 +98,18 @@ private:
     static void onEvent( void *user, esp_event_base_t base, int32_t id, void *data );
     static void task( void *user );
     void run( Outcome &outcome );
-    Result join( int64_t deadlineUs );
+    // What the scans found: the strongest access point of each known network.
+    struct Found
+    {
+        wifi_ap_record_t best[WifiNetworks::MaxNetworks];
+        bool seen[WifiNetworks::MaxNetworks];
+        bool any;
+        bool otherSecurity;
+        uint16_t hiddenChannels;
+    };
+    Result join( int64_t deadlineUs, SyncRules::Channels &channels );
+    // Result Ok: the scan ended, whatever it found.
+    Result scan( wifi_scan_config_t &config, const WifiNetworks &networks, int64_t deadlineUs, SyncRules::Channels &channels, Found &found );
     bool askTime( Outcome &outcome );
     bool askForecast( Outcome &outcome );
     void askSeeing( Outcome &outcome );

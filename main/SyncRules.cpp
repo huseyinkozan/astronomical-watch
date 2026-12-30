@@ -4,7 +4,7 @@
 #include <cstring>
 
 // The first try after a failed one; each further one waits twice as long, up to the interval.
-static const int s_retryMinutes = 15;
+static const int s_retryMinutes = 10;
 // Tries while the clock is not set, when nothing can be timed.
 static const int s_unsetTries = 3;
 
@@ -38,7 +38,7 @@ void SyncRules::tried( State &state, int64_t now, bool good, bool away )
     if ( good ) {
         state.failures = 0;
     } else if ( away && now > 0 ) {
-        // Out of the house: every 15 minutes, so that a short stay at home is not missed.
+        // Out of the house: always the first wait, so that a short stay at home is not missed.
         state.failures = 1;
     } else {
         ++state.failures;
@@ -46,6 +46,17 @@ void SyncRules::tried( State &state, int64_t now, bool good, bool away )
     if ( good ) {
         state.okAt = now;
     }
+}
+
+bool SyncRules::scansAll( const Channels &channels, int64_t now )
+{
+    return now <= 0 || channels.scannedAt <= 0 || channels.scannedAt > now || now - channels.scannedAt >= 3600;
+}
+
+int SyncRules::weakestSignal( const State &state, int64_t now )
+{
+    const bool overdue = state.okAt <= 0 || state.okAt > now || now - state.okAt > 2 * state.intervalMinutes * 60LL;
+    return overdue ? -80 : -65;
 }
 
 bool SyncRules::setsClock( int64_t errorMs, int64_t secondsSinceSet )

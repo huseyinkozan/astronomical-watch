@@ -29,8 +29,8 @@ static void testDue()
     check( SyncRules::due( state, now + 360 * 60 ), "after the interval" );
     check( SyncRules::due( state, now - 60 ), "the clock set back" );
 
-    // Failures: 15, 30, 60, ... minutes, never more than the interval.
-    const int waits[7] = { 15, 30, 60, 120, 240, 360, 360 };
+    // Failures: 10, 20, 40, ... minutes, never more than the interval.
+    const int waits[7] = { 10, 20, 40, 80, 160, 320, 360 };
     int64_t at = now + 360 * 60;
     for ( int i = 0; i < 7; ++i ) {
         SyncRules::tried( state, at, false, false );
@@ -43,14 +43,26 @@ static void testDue()
     SyncRules::tried( state, at, true, false );
     check( state.failures == 0 && state.okAt == at, "a good one ends the failures" );
 
-    // Away from the known networks: always 15 minutes, also after other failures.
+    // Away from the known networks: always 10 minutes, also after other failures.
     SyncRules::tried( state, at + 360 * 60, false, false );
     SyncRules::tried( state, at + 380 * 60, false, false );
     for ( int i = 0; i < 20; ++i ) {
-        const int64_t tried = at + ( 400 + i * 15 ) * 60;
+        const int64_t tried = at + ( 400 + i * 10 ) * 60;
         SyncRules::tried( state, tried, false, true );
-        check( !SyncRules::due( state, tried + 15 * 60 - 1 ) && SyncRules::due( state, tried + 15 * 60 ), "away: every 15 minutes" );
+        check( !SyncRules::due( state, tried + 10 * 60 - 1 ) && SyncRules::due( state, tried + 10 * 60 ), "away: every 10 minutes" );
     }
+
+    SyncRules::Channels channels = {};
+    check( SyncRules::scansAll( channels, now ), "channels: never scanned" );
+    channels.scannedAt = now;
+    check( !SyncRules::scansAll( channels, now + 3599 ) && SyncRules::scansAll( channels, now + 3600 ), "channels: all once an hour" );
+    check( SyncRules::scansAll( channels, now - 60 ) && SyncRules::scansAll( channels, 0 ), "channels: the clock set back or not set" );
+
+    SyncRules::State near = { true, 360, now, now, 0 };
+    check( SyncRules::weakestSignal( near, now + 720 * 60 ) == -65, "signal: only a strong one" );
+    check( SyncRules::weakestSignal( near, now + 720 * 60 + 1 ) == -80, "signal: a weaker one after two intervals" );
+    near.okAt = 0;
+    check( SyncRules::weakestSignal( near, now ) == -80, "signal: a weaker one for the first update" );
 
     // Without a time: three tries.
     SyncRules::State unset = { true, 360, 0, 0, 0 };

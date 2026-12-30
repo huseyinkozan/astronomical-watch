@@ -142,6 +142,7 @@ void Internet::task( void *user )
     Internet *internet = static_cast<Internet *>( user );
     Outcome outcome = {};
     outcome.result = Failed;
+    outcome.channels = internet->m_question.channels;
     const int64_t startUs = esp_timer_get_time();
     internet->run( outcome );
     outcome.totalMs = static_cast<uint32_t>( ( esp_timer_get_time() - startUs ) / 1000 );
@@ -183,7 +184,7 @@ void Internet::run( Outcome &outcome )
     if ( err == ESP_OK ) {
         // A few seconds at full power end sooner than with the modem's naps.
         esp_wifi_set_ps( WIFI_PS_NONE );
-        outcome.result = join( startUs + s_joinUs );
+        outcome.result = join( startUs + s_joinUs, outcome.channels );
     } else {
         ESP_LOGE( TAG, "Wi-Fi start failed: %s", esp_err_to_name( err ) );
     }
@@ -227,87 +228,119 @@ void Internet::run( Outcome &outcome )
     }
 }
 
-Internet::Result Internet::join( int64_t deadlineUs )
+static_assert( SyncRules::NetworkCount == WifiNetworks::MaxNetworks, "a channel per network" );
+
+Internet::Result Internet::scan( wifi_scan_config_t &config, const WifiNetworks &networks, int64_t deadlineUs, SyncRules::Channels &channels, Found &found )
+{
+    config.show_hidden = true;
+    xEventGroupClearBits( m_events, s_scanDone );
+    const esp_err_t err = esp_wifi_scan_start( &config, false );
+    if ( err != ESP_OK ) {
+        ESP_LOGE( TAG, "Scan failed: %s", esp_err_to_name( err ) );
+        return Failed;
+    }
+    if ( wait( s_scanDone, deadlineUs ) == 0 ) {
+        esp_wifi_scan_stop();
+        esp_wifi_clear_ap_list();
+        return NoNetwork;
+    }
+    wifi_ap_record_t record = {};
+    while ( esp_wifi_scan_get_ap_record( &record ) == ESP_OK ) {
+        if ( record.ssid[0] == '\0' ) {
+            found.hiddenChannels |= 1U << record.primary;
+            continue;
+        }
+        const int known = networks.find( reinterpret_cast<const char *>( record.ssid ) );
+        if ( known < 0 ) {
+            continue;
+        }
+        // An open network with a stored one's name is not it, and a password missing here cannot
+        // be guessed.
+        const bool open = record.authmode == WIFI_AUTH_OPEN;
+        if ( open != ( networks.networks[known].password[0] == '\0' ) ) {
+            found.otherSecurity = true;
+            continue;
+        }
+        if ( record.rssi < m_question.weakestSignal ) {
+            ESP_LOGI( TAG, "Network %d of the list is too weak: %d dBm", known + 1, record.rssi );
+            continue;
+        }
+        if ( !found.seen[known] || record.rssi > found.best[known].rssi ) {
+            found.best[known] = record;
+            found.seen[known] = true;
+            found.any = true;
+            channels.of[known] = record.primary;
+        }
+    }
+    esp_wifi_clear_ap_list();
+    return Ok;
+}
+
+Internet::Result Internet::join( int64_t deadlineUs, SyncRules::Channels &channels )
 {
     WifiNetworks networks;
     networks.load();
     if ( networks.count == 0 ) {
         return NoNetwork;
     }
-    // The strongest access point of each known network.
-    wifi_ap_record_t best[WifiNetworks::MaxNetworks] = {};
-    bool seen[WifiNetworks::MaxNetworks] = {};
-    bool otherSecurity = false;
-    uint16_t hiddenChannels = 0;
-    wifi_scan_config_t scan = {};
-    scan.show_hidden = true;
-    // First all networks in reach; then, where some hide their names, each known one not found is
-    // called by its name on their channels.
-    for ( int i = -1; i < networks.count; ++i ) {
-        if ( i >= 0 ) {
-            if ( hiddenChannels == 0 || seen[i] ) {
-                continue;
-            }
-            scan.ssid = reinterpret_cast<uint8_t *>( networks.networks[i].name );
-            scan.channel_bitmap.ghz_2_channels = hiddenChannels;
+    Found found = {};
+    const bool all = m_question.allChannels || SyncRules::scansAll( channels, m_question.now );
+    // By its name on its last channel (0.1 to 0.2 s): the network joined last, then the others.
+    const int last = channels.last < networks.count ? channels.last : 0;
+    for ( int i = -1; i < networks.count && !m_question.allChannels && !found.any; ++i ) {
+        const int network = i < 0 ? last : i;
+        if ( i == last || channels.of[network] == 0 ) {
+            continue;
         }
-        xEventGroupClearBits( m_events, s_scanDone );
-        const esp_err_t err = esp_wifi_scan_start( &scan, false );
-        if ( err != ESP_OK ) {
-            ESP_LOGE( TAG, "Scan failed: %s", esp_err_to_name( err ) );
-            return Failed;
+        wifi_scan_config_t config = {};
+        config.ssid = reinterpret_cast<uint8_t *>( networks.networks[network].name );
+        config.channel = channels.of[network];
+        const Result result = scan( config, networks, deadlineUs, channels, found );
+        if ( result != Ok ) {
+            return result;
         }
-        if ( wait( s_scanDone, deadlineUs ) == 0 ) {
-            esp_wifi_scan_stop();
-            esp_wifi_clear_ap_list();
-            return NoNetwork;
-        }
-        wifi_ap_record_t record = {};
-        while ( esp_wifi_scan_get_ap_record( &record ) == ESP_OK ) {
-            if ( record.ssid[0] == '\0' ) {
-                hiddenChannels |= i < 0 ? 1U << record.primary : 0;
-                continue;
-            }
-            const int known = networks.find( reinterpret_cast<const char *>( record.ssid ) );
-            if ( known < 0 ) {
-                continue;
-            }
-            // An open network with a stored one's name is not it, and a password missing here cannot
-            // be guessed.
-            const bool open = record.authmode == WIFI_AUTH_OPEN;
-            if ( open != ( networks.networks[known].password[0] == '\0' ) ) {
-                otherSecurity = true;
-                continue;
-            }
-            if ( !seen[known] || record.rssi > best[known].rssi ) {
-                best[known] = record;
-                seen[known] = true;
-            }
-        }
-        esp_wifi_clear_ap_list();
     }
-    ESP_LOGI( TAG, "Channels with hidden networks: 0x%04x", hiddenChannels );
+    // Then all channels (2.5 s); where some networks hide their names, each known one not found is
+    // called by its name there.
+    wifi_scan_config_t config = {};
+    for ( int i = -1; i < networks.count && all && ( i >= 0 || !found.any ); ++i ) {
+        if ( i >= 0 ) {
+            if ( found.hiddenChannels == 0 || found.seen[i] ) {
+                continue;
+            }
+            config.ssid = reinterpret_cast<uint8_t *>( networks.networks[i].name );
+            config.channel_bitmap.ghz_2_channels = found.hiddenChannels;
+        } else {
+            channels.scannedAt = m_question.now;
+        }
+        const Result result = scan( config, networks, deadlineUs, channels, found );
+        if ( result != Ok ) {
+            return result;
+        }
+    }
+    ESP_LOGI( TAG, "Scanned %s after %d ms, channels with hidden networks: 0x%04x", channels.scannedAt == m_question.now ? "all channels" : "the known channels",
+              static_cast<int>( ( esp_timer_get_time() - ( deadlineUs - s_joinUs ) ) / 1000 ), found.hiddenChannels );
 
-    Result result = otherSecurity ? WrongPassword : NoNetwork;
+    Result result = found.otherSecurity ? WrongPassword : NoNetwork;
     while ( !cancelled() && esp_timer_get_time() < deadlineUs ) {
         int next = -1;
         for ( int i = 0; i < networks.count; ++i ) {
-            if ( seen[i] && ( next < 0 || best[i].rssi > best[next].rssi ) ) {
+            if ( found.seen[i] && ( next < 0 || found.best[i].rssi > found.best[next].rssi ) ) {
                 next = i;
             }
         }
         if ( next < 0 ) {
             break;
         }
-        seen[next] = false;
+        found.seen[next] = false;
         const WifiNetworks::Network &network = networks.networks[next];
         wifi_config_t config = {};
         // Neither field needs its final 0 at full length.
-        memcpy( config.sta.ssid, best[next].ssid, sizeof( config.sta.ssid ) );
+        memcpy( config.sta.ssid, found.best[next].ssid, sizeof( config.sta.ssid ) );
         memcpy( config.sta.password, network.password, strnlen( network.password, sizeof( config.sta.password ) ) );
-        memcpy( config.sta.bssid, best[next].bssid, sizeof( config.sta.bssid ) );
+        memcpy( config.sta.bssid, found.best[next].bssid, sizeof( config.sta.bssid ) );
         config.sta.bssid_set = true;
-        config.sta.channel = best[next].primary;
+        config.sta.channel = found.best[next].primary;
         config.sta.threshold.authmode = network.password[0] == '\0' ? WIFI_AUTH_OPEN : WIFI_AUTH_WPA_PSK;
         config.sta.sae_pwe_h2e = WPA3_SAE_PWE_BOTH;
         xEventGroupClearBits( m_events, s_haveAddress | s_disconnected );
@@ -319,7 +352,8 @@ Internet::Result Internet::join( int64_t deadlineUs )
         const int64_t oneUs = esp_timer_get_time() + s_oneJoinUs;
         const EventBits_t bits = wait( s_haveAddress | s_disconnected, oneUs < deadlineUs ? oneUs : deadlineUs );
         if ( ( bits & s_haveAddress ) != 0 ) {
-            ESP_LOGI( TAG, "Joined network %d of the list, %d dBm", next + 1, best[next].rssi );
+            ESP_LOGI( TAG, "Joined network %d of the list, %d dBm", next + 1, found.best[next].rssi );
+            channels.last = static_cast<uint8_t>( next );
             return Ok;
         }
         const bool wrong = m_disconnectReason == WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT ||

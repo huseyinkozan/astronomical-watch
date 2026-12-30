@@ -23,6 +23,21 @@ public:
     // The state after a try at `now`; `away`: it failed because no known network was in reach.
     static void tried( State &state, int64_t now, bool good, bool away );
 
+    // Where the known networks were last seen, by their place in the list; a changed list only costs a look in vain.
+    static const int NetworkCount = 5;  // WifiNetworks::MaxNetworks
+    struct Channels
+    {
+        uint8_t of[NetworkCount];  // 0: not known
+        uint8_t last;              // the network joined last
+        int64_t scannedAt;         // the last scan of all channels, Unix time; 0: none
+    };
+    // Whether a try that found no network on its channel scans all of them: at most once an hour.
+    static bool scansAll( const Channels &channels, int64_t now );
+
+    // The weakest signal in dBm an update by itself is made with. A lower one serves when none was good for two
+    // intervals: the watch may be worn and laid down only where the network is weak.
+    static int weakestSignal( const State &state, int64_t now );
+
     // Whether the clock is set to the time from the internet: when it is wrong by a visible part of
     // a second, or after days enough to measure its rate (setting it more often would leave
     // nothing to measure).

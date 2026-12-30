@@ -176,6 +176,7 @@ RTC_DATA_ATTR static Sea s_sea;                // likewise, also that there is n
 // Likewise, the space station's passes; in the fast RTC memory, which deep sleep keeps as well (a part of the heap): the slow
 // one is almost full.
 RTC_FAST_ATTR static Passes::Station s_station;
+RTC_FAST_ATTR static SyncRules::Channels s_channels;  // a power-on starts with a scan of all channels
 RTC_FAST_ATTR static SpaceWeather::Sun s_sun;
 RTC_FAST_ATTR static SpaceWeather::Magnetic s_magnetic;
 #if CONFIG_WATCH_DEV_LOGGING
@@ -1570,7 +1571,8 @@ static bool syncWanted()
                           SyncRules::due( s_sync, rtcUnixTime() ) );
 }
 
-static void startSync( bool byHand )
+// `thorough`: active mode or USB power: all channels are scanned and a weak signal is good enough.
+static void startSync( bool byHand, bool thorough )
 {
     if ( !s_internet.isRunning() && !s_portal.isRunning() ) {
         s_syncByHand = byHand;
@@ -1586,6 +1588,9 @@ static void startSync( bool byHand )
         question.longitude = Weather::tenths( s_settings.value( Settings::Longitude ) / 1e6 );
         // CelesTrak makes new elements a few times a day and refuses the same question within two hours.
         question.now = rtcUnixTime();
+        question.channels = s_channels;
+        question.allChannels = thorough;
+        question.weakestSignal = thorough ? -127 : SyncRules::weakestSignal( s_sync, question.now );
         question.elements = s_station.elements;
         question.orbit = stationWanted() && question.now - s_station.elements.takenAt > ( byHand ? 3 : 12 ) * 3600;
         question.passes = question.orbit || ( stationWanted() && !stationHere() );
@@ -1658,6 +1663,10 @@ static bool applySync( const Internet::Outcome &outcome )
         }
         showWeather();
     }
+    // An update that never ended brings none.
+    if ( outcome.totalMs != 0 ) {
+        s_channels = outcome.channels;
+    }
     const bool good = outcome.result == Internet::Ok;
     SyncRules::tried( s_sync, now, good, outcome.result == Internet::NoNetwork );
     s_settings.setValue( Settings::SyncResult, outcome.result );
@@ -1688,7 +1697,7 @@ static bool syncIfDue( int percent, bool usb, bool settingsLoaded )
         s_settings.load();
         s_worldClock.load();
     }
-    startSync( false );
+    startSync( false, usb );
     int pressedMs = 0;
     // The update ends by itself well before this.
     for ( int elapsedMs = 0; s_internet.isRunning() && elapsedMs < 50000; elapsedMs += 20 ) {
@@ -1830,15 +1839,15 @@ static bool servicePortal( bool everySecond )
         if ( !s_sync.on ) {
             s_internet.cancel();
         } else if ( syncWanted() ) {
-            startSync( false );
+            startSync( false, true );
         }
     }
     if ( requests & Display::UpdateNow ) {
-        startSync( true );
+        startSync( true, true );
     }
     // By itself only while USB keeps active mode on; otherwise after it (syncIfDue).
     if ( everySecond && s_usbPower && s_settings.value( Settings::UsbStayOn ) != 0 && SyncRules::due( s_sync, s_rtcNow ) ) {
-        startSync( false );
+        startSync( false, true );
     }
     Internet::Outcome outcome = {};
     if ( s_internet.take( outcome ) && applySync( outcome ) ) {
@@ -1869,7 +1878,7 @@ static bool servicePortal( bool everySecond )
             s_portal.stop();
             // The first update, and one after a failure, at once: a password is seen to be right now.
             if ( !s_languageChanged && syncWanted() ) {
-                startSync( false );
+                startSync( false, true );
             }
         }
         if ( s_languageChanged ) {

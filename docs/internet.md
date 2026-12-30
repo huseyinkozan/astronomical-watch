@@ -30,14 +30,20 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
   password is seen at once, a right one too); by itself
   only while USB keeps active mode on. It keeps active mode on until it ends.
 - Not below 20 % battery without USB power.
-- With no known network in reach every 15 minutes (the owner, 2026-12-30: half an hour at home after hours outside must be enough); after another failure
-  (a wrong password, no answer) 15, 30, 60, ... minutes, up to the interval; the last try is kept in NVS, so that a watch that powers
+- With no known network in reach every 10 minutes (the owner, 2026-12-30: half an hour at home after hours outside must be enough); after another failure
+  (a wrong password, no answer) 10, 20, 40, ... minutes, up to the interval; the last try is kept in NVS, so that a watch that powers
   off between looks does not try at each of them. While the clock is not set, three tries.
 
 ## What an update does
 
-1. Scan, and where some networks hide their names, each stored one not found is called by its name on those channels
-   (on every update such a name is sent in the clear, as any device does for a hidden network); then the strongest known network, then the next (20 s in all). A network whose security does not fit the stored
+1. Looking for a known network (`Internet::join`, the owner's order, 2026-12-30): the one joined last, called by its name on its last channel, then the
+   others of the list on theirs, 0.1 to 0.2 s each; the first one found is joined. Then a scan of all channels (2.5 s), at most once an hour (`SyncRules::scansAll`), which joins the
+   strongest known network, then the next (20 s in all); where some hide their names, each stored one not found is called by its name on those channels. The names are
+   sent in the clear by this, as any device does for a hidden network. The channels are in RTC memory: after a power-on all are scanned.
+   Active mode and USB power scan all channels at once, which refreshes the list, and take any signal. On battery with the screen off a network
+   under -65 dBm counts as not in reach (the owner); without an update for two intervals the limit is -80 (`SyncRules::weakestSignal`), as the watch may live in a room with a weak signal.
+   No scan of its own to refresh the channels: a channel that changed is found by the next scan of all, within the hour.
+   A network whose security does not fit the stored
    password (open, or one is missing) is not joined. Capitals in a name do not matter (the owner's own first try had them wrong). 5 GHz is beyond the ESP32-S3; a
    sign-in page gives "No answer".
 2. The time: NTP with its own small client (`Internet::askTime`), as ESP-IDF's would set the system clock, which times
@@ -157,3 +163,4 @@ update before the power-off with always-on off.
 
 2026-12-30, the steps of joining, development build (-58 dBm, channel 10): the Wi-Fi's start 0.1 s; a scan of all channels 2.5 s (1.4 s with 40 ms a channel at
 most, the known network still found); of one channel 0.1 s, with the default 120 ms 0.2 s; from the scan's end to an address 2.1 s.
+With the known channel: no network 0.37 s in all (before 2.6 s), a whole update 4.4 to 4.5 s (all channels 6.6 to 7.7 s).
