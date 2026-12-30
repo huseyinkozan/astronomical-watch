@@ -15,13 +15,13 @@ public:
         int intervalMinutes;  // between two updates
         int64_t okAt;         // the last good update, Unix time; 0: none
         int64_t triedAt;      // the last try, good or not; 0: none
-        int failures;         // tries without success since the last good one
+        int failures;         // tries without success since the last good one, those without a network counted as one
     };
 
     // `now`: the RTC's Unix time, 0 while the clock is not set (an update sets it: a few tries).
     static bool due( const State &state, int64_t now );
-    // The state after a try at `now`.
-    static void tried( State &state, int64_t now, bool good );
+    // The state after a try at `now`; `away`: it failed because no known network was in reach.
+    static void tried( State &state, int64_t now, bool good, bool away );
 
     // Whether the clock is set to the time from the internet: when it is wrong by a visible part of
     // a second, or after days enough to measure its rate (setting it more often would leave

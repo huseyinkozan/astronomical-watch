@@ -24,7 +24,7 @@ static void testDue()
     check( !SyncRules::due( state, now ), "off: never due" );
     state.on = true;
 
-    SyncRules::tried( state, now, true );
+    SyncRules::tried( state, now, true, false );
     check( !SyncRules::due( state, now + 359 * 60 ), "before the interval" );
     check( SyncRules::due( state, now + 360 * 60 ), "after the interval" );
     check( SyncRules::due( state, now - 60 ), "the clock set back" );
@@ -33,21 +33,30 @@ static void testDue()
     const int waits[7] = { 15, 30, 60, 120, 240, 360, 360 };
     int64_t at = now + 360 * 60;
     for ( int i = 0; i < 7; ++i ) {
-        SyncRules::tried( state, at, false );
+        SyncRules::tried( state, at, false, false );
         check( !SyncRules::due( state, at + waits[i] * 60 - 1 ), "retry too early" );
         check( SyncRules::due( state, at + waits[i] * 60 ), "retry due" );
         at += waits[i] * 60;
     }
     state.failures = 1000;
     check( SyncRules::due( state, at + 360 * 60 ), "many failures: the interval" );
-    SyncRules::tried( state, at, true );
+    SyncRules::tried( state, at, true, false );
     check( state.failures == 0 && state.okAt == at, "a good one ends the failures" );
+
+    // Away from the known networks: always 15 minutes, also after other failures.
+    SyncRules::tried( state, at + 360 * 60, false, false );
+    SyncRules::tried( state, at + 380 * 60, false, false );
+    for ( int i = 0; i < 20; ++i ) {
+        const int64_t tried = at + ( 400 + i * 15 ) * 60;
+        SyncRules::tried( state, tried, false, true );
+        check( !SyncRules::due( state, tried + 15 * 60 - 1 ) && SyncRules::due( state, tried + 15 * 60 ), "away: every 15 minutes" );
+    }
 
     // Without a time: three tries.
     SyncRules::State unset = { true, 360, 0, 0, 0 };
     for ( int i = 0; i < 3; ++i ) {
         check( SyncRules::due( unset, 0 ), "clock not set: tried" );
-        SyncRules::tried( unset, 0, false );
+        SyncRules::tried( unset, 0, false, i == 1 );
     }
     check( !SyncRules::due( unset, 0 ), "clock not set: no fourth try" );
 }

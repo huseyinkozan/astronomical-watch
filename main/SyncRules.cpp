@@ -32,10 +32,17 @@ bool SyncRules::due( const State &state, int64_t now )
     return now - state.triedAt >= wait * 60LL;
 }
 
-void SyncRules::tried( State &state, int64_t now, bool good )
+void SyncRules::tried( State &state, int64_t now, bool good, bool away )
 {
     state.triedAt = now;
-    state.failures = good ? 0 : state.failures + 1;
+    if ( good ) {
+        state.failures = 0;
+    } else if ( away && now > 0 ) {
+        // Out of the house: every 15 minutes, so that a short stay at home is not missed.
+        state.failures = 1;
+    } else {
+        ++state.failures;
+    }
     if ( good ) {
         state.okAt = now;
     }

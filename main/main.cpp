@@ -1659,7 +1659,7 @@ static bool applySync( const Internet::Outcome &outcome )
         showWeather();
     }
     const bool good = outcome.result == Internet::Ok;
-    SyncRules::tried( s_sync, now, good );
+    SyncRules::tried( s_sync, now, good, outcome.result == Internet::NoNetwork );
     s_settings.setValue( Settings::SyncResult, outcome.result );
     s_settings.setValue( good ? Settings::SyncMinute : Settings::SyncTriedMinute, static_cast<int>( now / 60 ) );
     s_settings.save();

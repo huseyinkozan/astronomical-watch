@@ -13,7 +13,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - Up to five networks, entered in the setup portal, passwords kept on the watch. An update every 3, 6 (default), 12 or
   24 hours; the switch and "Update now" are also on the watch (the setup part), the interval only in the portal.
 - Never at the same time as the portal: a tap on the portal's row ends an update first.
-- Only services without an account, a key or a permission. The place never leaves the watch more exactly than 0.1
+- Only services without an account, a key or a permission; one that would be of great use is told to the owner first, not added. The place never leaves the watch more exactly than 0.1
   degrees (about 10 km); the time and offset need no place at all.
 - The consumption is not measured with the meter: the event log keeps each update's length and the battery. What the
   documents say about it is an estimate, never "low-power".
@@ -30,7 +30,8 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
   password is seen at once, a right one too); by itself
   only while USB keeps active mode on. It keeps active mode on until it ends.
 - Not below 20 % battery without USB power.
-- After a failure 15, 30, 60, ... minutes, up to the interval; the last try is kept in NVS, so that a watch that powers
+- With no known network in reach every 15 minutes (the owner, 2026-12-30: half an hour at home after hours outside must be enough); after another failure
+  (a wrong password, no answer) 15, 30, 60, ... minutes, up to the interval; the last try is kept in NVS, so that a watch that powers
   off between looks does not try at each of them. While the clock is not set, three tries.
 
 ## What an update does
@@ -153,3 +154,6 @@ ends after 5.9 s. In an always-on wake it set back a clock put 9 s wrong and an 
 takes 2.9 s, the computer joined to the watch stays joined. With the weather: joined after 4.6 to 4.7 s,
 5.0 to 5.1 s in all, the task's stack 2.4 KB free. With the seeing too (5.4 KB): 5.5 s in all, 2.1 KB free; with the sea (2026-12-30) 5.7 to 6.2 s, 1.8 KB free. Not tried (the owner chose to skip it): a hidden network, PWR during an update, and an
 update before the power-off with always-on off.
+
+2026-12-30, the steps of joining, development build (-58 dBm, channel 10): the Wi-Fi's start 0.1 s; a scan of all channels 2.5 s (1.4 s with 40 ms a channel at
+most, the known network still found); of one channel 0.1 s, with the default 120 ms 0.2 s; from the scan's end to an address 2.1 s.
