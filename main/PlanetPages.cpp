@@ -20,6 +20,8 @@ const uint32_t s_moonColour = 0xDCE1EB;
 const uint32_t s_lineColour = 0x5A5A5A;
 const uint32_t s_dimLineColour = 0x373737;
 const uint32_t s_grey = 0xA0A0A0;
+const uint32_t s_nameLineColour = 0x787878;
+const uint32_t s_dimNameLineColour = 0x4B4B4B;
 
 // Mean distances (AU): the orbits on a logarithmic scale from Mercury's 30 px to Neptune's 180 px,
 // so that all eight fit and the inner ones stay apart (the owner's choice over a square root).
@@ -44,14 +46,22 @@ const Language::Text s_names[s_planetCount] = { Language::PlanetMercury, Languag
                                                 Language::PlanetJupiter, Language::PlanetSaturn, Language::PlanetUranus,
                                                 Language::PlanetNeptune };
 
-uint32_t dimmed( uint32_t rgb )
+uint32_t dimmed( uint32_t rgb, int percent )
 {
-    // A body below the horizon: about a third of its colour, as the dim half of the orbits.
-    const uint32_t r = ( ( rgb >> 16 ) & 0xFF ) * 35 / 100;
-    const uint32_t g = ( ( rgb >> 8 ) & 0xFF ) * 35 / 100;
-    const uint32_t b = ( rgb & 0xFF ) * 35 / 100;
+    const uint32_t r = ( ( rgb >> 16 ) & 0xFF ) * percent / 100;
+    const uint32_t g = ( ( rgb >> 8 ) & 0xFF ) * percent / 100;
+    const uint32_t b = ( rgb & 0xFF ) * percent / 100;
     return ( r << 16 ) | ( g << 8 ) | b;
 }
+
+// Below the horizon: a body in about a third of its colour, as the dim half of the orbits; its
+// name brighter, to stay readable.
+const int s_dimBody = 35;
+const int s_dimName = 60;
+
+// The names on the sky: small, as up to seven of them share the circle.
+const lv_font_t *const s_nameFont = &jetbrains_mono_16;
+const int s_nameHeight = 17;  // the letters' own, less than the font's line
 
 TablePart::Layout tableLayout( const char *title )
 {
@@ -240,8 +250,12 @@ void PlanetPages::place()
         dot.x = static_cast<int16_t>( lround( cx + s_skyRadius * std::cos( altitude ) * std::sin( azimuth - M_PI ) ) );
         dot.y = static_cast<int16_t>( lround( s_centreY - s_skyRadius * std::sin( altitude ) ) );
         dot.radius = m_located ? radii[i] : 0;
-        dot.colour = positions[i].altitude > 0 ? colours[i] : dimmed( colours[i] );
+        m_skyUp[i] = positions[i].altitude > 0;
+        dot.colour = m_skyUp[i] ? colours[i] : dimmed( colours[i], s_dimBody );
         dot.ring = false;
+    }
+    if ( m_located ) {
+        placeNames();
     }
     m_distance.refresh();
     if ( m_orbits != nullptr ) {
@@ -250,6 +264,25 @@ void PlanetPages::place()
     if ( m_sky != nullptr ) {
         lv_obj_invalidate( m_sky );
     }
+}
+
+// The Sun and the Moon need no name, their discs tell them.
+void PlanetPages::placeNames()
+{
+    SkyNames::Body bodies[SkyBodies] = {};
+    for ( int i = 0; i < SkyBodies; ++i ) {
+        const Dot &dot = m_skyDots[i];
+        int width = 0;
+        if ( i >= FirstPlanet ) {
+            const char *name = Language::text( s_names[i - FirstPlanet] );
+            lv_point_t size;
+            lv_text_get_size( &size, name, s_nameFont, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_EXPAND );
+            width = size.x;
+        }
+        bodies[i] = { static_cast<float>( dot.x ), static_cast<float>( dot.y ), dot.radius, m_skyUp[i], width };
+    }
+    const SkyNames::Circle circle = { 205, static_cast<float>( s_centreY ), static_cast<float>( s_skyRadius ), s_nameHeight };
+    SkyNames::place( bodies, SkyBodies, circle, m_skyNames );
 }
 
 void PlanetPages::fillRiseSet()
@@ -373,8 +406,34 @@ void PlanetPages::onDrawSky( lv_event_t *event )
     label.text = Language::text( Language::WestLetter );
     const lv_area_t west = { cx + radius + 8, cy - 16, cx + radius + 26, cy + 16 };
     lv_draw_label( layer, &label, &west );
-    if ( self->m_placedMinute < 0 ) {
+    if ( self->m_placedMinute < 0 || !self->m_located ) {
         return;
+    }
+    // The lines first: a body stays whole on a line that passes it.
+    for ( int i = FirstPlanet; i < SkyBodies; ++i ) {
+        const Dot &dot = self->m_skyDots[i];
+        const SkyNames::Name &name = self->m_skyNames[i];
+        lv_draw_line_dsc_t line;
+        lv_draw_line_dsc_init( &line );
+        line.color = lv_color_hex( self->m_skyUp[i] ? s_nameLineColour : s_dimNameLineColour );
+        line.width = 1;
+        line.p1.x = area.x1 + dot.x;
+        line.p1.y = area.y1 + dot.y;
+        line.p2.x = area.x1 + static_cast<int>( lroundf( name.lineX ) );
+        line.p2.y = area.y1 + static_cast<int>( lroundf( name.lineY ) );
+        lv_draw_line( layer, &line );
+    }
+    label.font = s_nameFont;
+    const int lineHeight = lv_font_get_line_height( s_nameFont );
+    for ( int i = FirstPlanet; i < SkyBodies; ++i ) {
+        const SkyNames::Name &name = self->m_skyNames[i];
+        const uint32_t colour = s_colours[s_planets[i - FirstPlanet]];
+        label.color = lv_color_hex( self->m_skyUp[i] ? colour : dimmed( colour, s_dimName ) );
+        label.text = Language::text( s_names[i - FirstPlanet] );
+        const int x = area.x1 + static_cast<int>( lroundf( name.left ) );
+        const int y = area.y1 + static_cast<int>( lroundf( name.middle ) ) - lineHeight / 2;
+        const lv_area_t place = { x, y, x + 100, y + lineHeight };
+        lv_draw_label( layer, &label, &place );
     }
     for ( int i = 0; i < SkyBodies; ++i ) {
         const Dot &dot = self->m_skyDots[i];

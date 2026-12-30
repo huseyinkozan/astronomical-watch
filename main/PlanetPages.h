@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "Planets.h"
+#include "SkyNames.h"
 #include "StackPage.h"
 #include "TablePart.h"
 #include "lvgl.h"
@@ -52,6 +53,7 @@ private:
     static void onDrawOrbits( lv_event_t *event );
     static void onDrawSky( lv_event_t *event );
     void place();
+    void placeNames();
     void fillRiseSet();
 
     StackPage m_stack;
@@ -71,6 +73,9 @@ private:
     Dot m_orbitDots[Planets::BodyCount] = {};
     static const int SkyBodies = Planets::BodyCount + 1;  // the seven planets, the Sun, the Moon
     Dot m_skyDots[SkyBodies] = {};
+    bool m_skyUp[SkyBodies] = {};
+    SkyNames::Name m_skyNames[SkyBodies] = {};  // the planets', from FirstPlanet on
+    static const int FirstPlanet = 2;            // after the Sun and the Moon
 
     Planets::Day m_day = {};
     int64_t m_dayMidnight = 0;

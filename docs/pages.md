@@ -62,7 +62,7 @@ after the Moon and hidden by default; the battery and about parts moved to the s
 settings order have new NVS keys for the new layout; the Sun part shows the time to sunset or sunrise and,
 while the Sun is up, a turnaround time, now plus half the daylight left, `Sky::turnaround`; the Time part's
 UTC row names its date when it is not the local one), planets (the seven planets and the Earth: the solar
-system on a logarithmic scale, the sky seen from the south, the day's rise and set, distances;
+system on a logarithmic scale, the sky seen from the south with the planets' names (below), the day's rise and set, distances;
 `main/PlanetPages.*`, the day's rise and set computed in the main task on the page's request, 0.4 s; design:
 `docs/superpowers/specs/2026-11-19-planets-design.md`) and settings (settings, raise test, what the portal
 set, setup portal, its QR code, factory reset, battery, about, the last two shown before the reset; the setup
@@ -71,6 +71,11 @@ while the portal is off and a Wi-Fi network is stored, "New password" while they
 NVS store but the event log, the portal's password and the RTC's rate correction, then restarts:
 `factoryReset` in `main.cpp`, `Settings::factoryReset`),
 tools, observing and the cycle page (their own files), and the calendar page (below).
+
+The names on the sky part (the owner, 2026-12-30): inside the circle, 16 px, in the planets' colours, each joined to its planet by a line;
+dim below the horizon; none for the Sun and the Moon. `main/SkyNames.*` chooses the places each minute (host-tested): at least 20 px
+between two names where the sky allows, no name over another, lines crossing only at close conjunctions (about 1 % of the time at 41 N).
+60 ms in the development build. Dragging the names by hand was left out: the sky moves on, and the finger already swipes the page.
 
 The `Page` numbers are kept in the saved launcher order, so new pages come last in the enum; the default order
 is clock, calendar, information, tools, observing, planets, settings, cycle. The portal saves the orders with every

@@ -6,7 +6,7 @@
 // the Turkish letters and the calculator's signs (² ± × ÷ π ↔ √ ⌫ …). Monospaced, so that
 // numbers line up in columns.
 LV_FONT_DECLARE( jetbrains_mono_14 )  // the small notes, rulers and legends of the cycle page
-LV_FONT_DECLARE( jetbrains_mono_16 )
+LV_FONT_DECLARE( jetbrains_mono_16 )  // also the planets' names on the sky
 LV_FONT_DECLARE( jetbrains_mono_18 )
 LV_FONT_DECLARE( jetbrains_mono_26 )
 LV_FONT_DECLARE( jetbrains_mono_48 )

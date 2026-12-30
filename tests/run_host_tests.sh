@@ -43,6 +43,7 @@ g++ -std=c++17 -O2 -Wall -Wextra -I main tests/CycleTest.cpp main/Cycle.cpp main
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/HayizTest.cpp main/Hayiz.cpp main/CycleLog.cpp -o build-host/hayiz_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/TideTest.cpp main/Tide.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp -o build-host/tide_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/PlanetsTest.cpp main/Planets.cpp main/Astronomy.cpp -o build-host/planets_test
+g++ -std=c++17 -O2 -Wall -Wextra -I main tests/SkyNamesTest.cpp main/SkyNames.cpp main/Planets.cpp main/Astronomy.cpp main/Dates.cpp -o build-host/sky_names_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/ListPickerTest.cpp main/ListPickerRules.cpp -o build-host/list_picker_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/RaiseDetectTest.cpp main/RaiseDetect.cpp -o build-host/raise_detect_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tools/make_corner_table.cpp main/Corners.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp -o build-host/make_corner_table
@@ -86,6 +87,7 @@ build-host/alarms_test
 build-host/astrolabe_test tests/astrolabe_reference.csv
 build-host/observing_test tests/observing_reference.csv
 build-host/navigation_test tests/navigation_reference.csv tests/wmm2025_test_values.txt
+build-host/sky_names_test
 build-host/planets_test tests/planet_reference.csv tests/planet_risings.csv tests/planet_arcs.csv
 # main/CornerTable.c must be what the corner geometry gives today.
 build-host/make_corner_table > build-host/CornerTable.c

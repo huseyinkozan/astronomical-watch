@@ -44,7 +44,7 @@ the watch from the date, time and location, no network.
   (later, if wanted).
 - Nothing on the watch faces or the always-on face; no new periodic wake; no change to the
   minute wake.
-- No label text in the drawings (no room); no zoom or touch interaction beyond the swipes.
+- No label text in the drawings (no room; the sky part got the names on 2026-12-30, see the end); no zoom or touch interaction beyond the swipes.
 - The page must not hold heap when far from the shown page (as the information and settings
   pages, `Display::keepPages`).
 
@@ -137,3 +137,13 @@ was on too, its band not drawn by day) against 285 ms without (8 wakes), the las
 234 ms: about 20 ms, as estimated. Heap in active mode at least 140 KB; stack margins main
 3764 B, LVGL 3664 B. Saved face pages of earlier versions keep the option off ("Load default
 faces" in the portal, or the box). This section replaces the non-goal "nothing on the watch faces".
+
+## Names on the sky part (2026-12-30, the owner's decisions after mock-ups)
+
+- Why: in the morning the owner could not tell from the watch which dot was which planet.
+- Inside the circle, a line from each name to its planet, a small font (16 px of 14, 16, 18 and 26 px tried), also for the
+  planets below the horizon (dim), Uranus and Neptune included; the names apart from each other, so that the lines are easy to follow.
+- Approaches: names in a table below the horizon (long lines, nothing left for the lower half); names dragged by the user (the
+  sky moves on, the swipe is taken); **places searched each minute** (chosen, `main/SkyNames.*`): each name tries 24 directions
+  and ten distances, a cost for names, lines and bodies in the way, for less than 20 px to another name and for steep lines.
+- The arc faces keep their dots without names.
