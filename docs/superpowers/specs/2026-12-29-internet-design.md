@@ -16,12 +16,14 @@ radio (rejected: no receiver, one country).
    the owner's network.
 2. Weather: now, hours, days; its corner icon. **Done 2026-12-29.**
 3. The sky tonight (cloud, seeing, transparency) and the observing icon. **Done 2026-12-29.**
-4. The nearest airport's measurement and the sea.
+4. The sea. The nearest airport's measurement was left out (the owner, 2026-12-30): nearly the same rows as Now from a place that can be
+   far away (46 km in the owner's case), rarely needed, and its service answers only over HTTPS (tried on the board: it works, 0.8 s, but needs
+   mbedTLS's dynamic buffers and 3 KB more stack; 20.8 KB of internal heap left at the tightest moment).
 5. The ISS, then the rest of the sky page; the radar last, only if its trial looks good.
 
 ## Pages
 
-- **Weather:** now, hours, days, airport measurement, sea, sea days, sea bulletin, radar.
+- **Weather:** now, hours, days, sea, sea days, sea bulletin, radar.
 - **Sky:** tonight, ISS, the Sun's activity, comets, asteroids, launches, earthquakes, magnetic field (Kp).
 - The sea parts, the radar and the sky page's parts 3 to 7 are hidden by default. Only shown parts ask for data; each
   shows its time and source. Both pages are hidden while the internet is off. No large maps.
@@ -42,6 +44,6 @@ radio (rejected: no receiver, one country).
 
 ## Sources (no account, key or permission)
 
-Open-Meteo (default; also the sea), MET Norway (second choice), 7Timer (seeing), aviationweather.gov (METAR), WWMIWS
+Open-Meteo (default; also the sea), MET Norway (second choice), 7Timer (seeing), WWMIWS
 (sea bulletins, its terms still to be read), CelesTrak, NOAA SWPC, JPL, Launch Library, MPC, EMSC and USGS, RainViewer. MGM's
 service asks for a permission: left out. A service that needs an account only if a user asks for it, through the portal.
