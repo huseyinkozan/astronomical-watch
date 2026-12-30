@@ -142,7 +142,8 @@ static const ItemInfo s_items[Settings::ItemCount] = {
     // After the weather.
     { "sky_place", 3, 0, {}, 0, 9 },
     { "sky_order", 0, 0, {}, 0, 16777215 },
-    { "sky_hidden", 0, 0, {}, 0, 255 },
+    // From the Sun on (SkyNewsPages::Part) hidden: only a part shown is asked for.
+    { "sky_hidden", 0xF8, 0, {}, 0, 255 },
 };
 
 static int indexOf( const ItemInfo &info, int value )

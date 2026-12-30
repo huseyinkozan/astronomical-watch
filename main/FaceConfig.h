@@ -247,6 +247,7 @@ public:
         TideIcon,    // a wave as high as the tide (Tide); nothing without the interval
         WeatherIcon,  // this hour's weather and temperature (Weather); nothing without data
         ObservingIcon,  // a star: how good tonight is for observing (Tonight); nothing without data
+        KpIcon,  // the magnetic field's Kp between its lines (SpaceWeather); nothing without data
         CornerItemCount
     };
 

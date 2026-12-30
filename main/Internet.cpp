@@ -4,11 +4,13 @@
 #include <cstring>
 
 #include "CelesTrak.h"
+#include "NoaaSwpc.h"
 #include "OpenMeteo.h"
 #include "SevenTimer.h"
 #include "SyncRules.h"
 #include "WifiNetworks.h"
-#include "esp_http_client.h"
+#include "esp_crt_bundle.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_random.h"
@@ -31,6 +33,9 @@ static const int64_t s_oneJoinUs = 9 * 1000000LL;
 // The whole update: no new question after it.
 static const int64_t s_updateUs = 30 * 1000000LL;
 static const int s_answerMs = 2000;
+// An HTTPS answer is asked for in parts of this size: a server encrypts up to 16 KB as one block, which has to fit the
+// internal heap in one piece, and few servers agree to smaller ones.
+static const int s_partSize = 4096;
 
 // Public time servers open to every device; pool.ntp.org asks makers for a zone of their own.
 static const char *const s_timeServers[2] = { "time.cloudflare.com", "time.google.com" };
@@ -69,7 +74,7 @@ esp_err_t Internet::start( const Question &question )
     m_question.zoneName = m_zoneName;
     m_hasOutcome = false;
     m_running = true;
-    if ( xTaskCreate( task, "internet", 8192, this, 2, nullptr ) != pdPASS ) {
+    if ( xTaskCreate( task, "internet", 10240, this, 2, nullptr ) != pdPASS ) {
         m_running = false;
         return ESP_ERR_NO_MEM;
     }
@@ -197,6 +202,17 @@ void Internet::run( Outcome &outcome )
         if ( m_question.orbit ) {
             askOrbit( outcome );
         }
+        const int64_t secureUs = esp_timer_get_time();
+        if ( m_question.magnetic ) {
+            askMagnetic( outcome );
+        }
+        if ( m_question.sun ) {
+            askSun( outcome );
+        }
+        closeConnection();
+        const int secureMs = static_cast<int>( ( esp_timer_get_time() - secureUs ) / 1000 );
+        ESP_LOGI( TAG, "HTTPS part: %d ms, least internal heap so far %u", secureMs,
+                  static_cast<unsigned>( heap_caps_get_minimum_free_size( MALLOC_CAP_INTERNAL ) ) );
         outcome.result = timeGood && forecastGood ? Ok : NoAnswer;
     }
     esp_event_handler_instance_unregister( WIFI_EVENT, ESP_EVENT_ANY_ID, wifiHandler );
@@ -372,37 +388,69 @@ bool Internet::askTime( Outcome &outcome )
     return outcome.timeValid;
 }
 
-int Internet::fetch( const char *url, JsonReader &reader )
+int Internet::fetch( const char *url, JsonReader &reader, bool keep )
 {
     if ( cancelled() || esp_timer_get_time() >= m_deadlineUs ) {
+        closeConnection();
         return 0;
     }
-    esp_http_client_config_t config = {};
-    config.url = url;
-    config.timeout_ms = 5000;
-    // The request line holds the whole address.
-    config.buffer_size_tx = 1024;
-    esp_http_client_handle_t client = esp_http_client_init( &config );
-    if ( client == nullptr ) {
+    if ( m_client == nullptr ) {
+        esp_http_client_config_t config = {};
+        config.url = url;
+        config.timeout_ms = 5000;
+        // The request line holds the whole address.
+        config.buffer_size_tx = 1024;
+        config.crt_bundle_attach = esp_crt_bundle_attach;
+        m_client = esp_http_client_init( &config );
+    } else if ( esp_http_client_set_url( m_client, url ) != ESP_OK ) {
+        closeConnection();
+    }
+    if ( m_client == nullptr ) {
         return 0;
     }
+    const bool secure = strncmp( url, "https", 5 ) == 0;
     int status = 0;
     int received = 0;
-    if ( esp_http_client_open( client, 0 ) == ESP_OK && esp_http_client_fetch_headers( client ) >= 0 ) {
-        status = esp_http_client_get_status_code( client );
-        char piece[256];
-        int read = 0;
-        while ( status == 200 && !cancelled() && esp_timer_get_time() < m_deadlineUs &&
-                ( read = esp_http_client_read( client, piece, sizeof( piece ) ) ) > 0 ) {
-            reader.feed( piece, read );
-            received += read;
+    int part = 0;
+    do {
+        if ( secure ) {
+            char range[32];
+            snprintf( range, sizeof( range ), "bytes=%d-%d", received, received + s_partSize - 1 );
+            esp_http_client_set_header( m_client, "Range", range );
         }
-    }
-    esp_http_client_cleanup( client );
-    if ( status != 200 ) {
+        status = 0;
+        part = 0;
+        if ( esp_http_client_open( m_client, 0 ) == ESP_OK && esp_http_client_fetch_headers( m_client ) >= 0 ) {
+            status = esp_http_client_get_status_code( m_client );
+            char piece[256];
+            int read = 0;
+            while ( ( status == 200 || status == 206 ) && !cancelled() && esp_timer_get_time() < m_deadlineUs &&
+                    ( read = esp_http_client_read( m_client, piece, sizeof( piece ) ) ) > 0 ) {
+                reader.feed( piece, read );
+                part += read;
+            }
+        }
+        received += part;
+        // A server that knows no parts sent the whole (200).
+    } while ( status == 206 && part == s_partSize && !reader.enough() );
+    // 416: the answer ended with the part before.
+    const bool good = status == 200 || status == 206 || ( status == 416 && received > 0 );
+    if ( !good ) {
         ESP_LOGW( TAG, "HTTP status %d", status );
     }
+    // Only after a whole answer is the next one on this connection its own.
+    if ( !keep || !good || status == 416 || !esp_http_client_is_complete_data_received( m_client ) ) {
+        closeConnection();
+    }
     return received;
+}
+
+void Internet::closeConnection()
+{
+    if ( m_client != nullptr ) {
+        esp_http_client_cleanup( m_client );
+        m_client = nullptr;
+    }
 }
 
 // How steady and clear the air is. Not part of the update's result: without it the sky page shows "--".
@@ -447,6 +495,34 @@ void Internet::askOrbit( Outcome &outcome )
         outcome.station.elements = elements;
     }
     ESP_LOGI( TAG, "Orbit: %d bytes, %s", received, answer.complete() ? "complete" : "not complete" );
+}
+
+// The Sun and the Earth's magnetic field, from the same server. Not part of the update's result.
+void Internet::askSun( Outcome &outcome )
+{
+    const int64_t now = outcome.timeValid ? outcome.unixMs / 1000 : m_question.now;
+    NoaaSwpc::FlaresReader flares( outcome.sun, now );
+    int received = fetch( NoaaSwpc::FlaresUrl, flares, true );
+    outcome.sun.flaresKnown = flares.ended();
+    NoaaSwpc::WindReader wind( outcome.sun );
+    received += fetch( NoaaSwpc::WindUrl, wind, true );
+    NoaaSwpc::RegionsReader regions( outcome.sun );
+    received += fetch( NoaaSwpc::RegionsUrl, regions );
+    outcome.sun.takenAt = now;
+    outcome.sunValid = regions.complete();
+    ESP_LOGI( TAG, "Sun: %d bytes, %s", received, outcome.sunValid ? "complete" : "not complete" );
+}
+
+void Internet::askMagnetic( Outcome &outcome )
+{
+    const int64_t now = outcome.timeValid ? outcome.unixMs / 1000 : m_question.now;
+    NoaaSwpc::KpReader kp( outcome.magnetic, now );
+    int received = fetch( NoaaSwpc::KpUrl, kp, true );
+    NoaaSwpc::ScalesReader scales( outcome.magnetic );
+    received += fetch( NoaaSwpc::ScalesUrl, scales, m_question.sun );
+    outcome.magnetic.takenAt = now;
+    outcome.magneticValid = kp.complete();
+    ESP_LOGI( TAG, "Magnetic field: %d bytes, %s", received, outcome.magneticValid ? "complete" : "not complete" );
 }
 
 void Internet::findPasses( Outcome &outcome )

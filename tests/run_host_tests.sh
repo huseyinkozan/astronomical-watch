@@ -15,6 +15,7 @@ g++ -std=c++17 -O2 -Wall -Wextra -I main tests/ZonesTest.cpp main/Zones.cpp -o b
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/SyncRulesTest.cpp main/SyncRules.cpp main/WifiNetworks.cpp main/Zones.cpp -o build-host/sync_rules_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/WeatherTest.cpp main/Weather.cpp main/Sea.cpp main/JsonReader.cpp main/OpenMeteo.cpp main/WeatherSymbol.cpp -o build-host/weather_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/TonightTest.cpp main/Tonight.cpp main/Seeing.cpp main/JsonReader.cpp main/SevenTimer.cpp main/StarSymbol.cpp main/Weather.cpp main/Observing.cpp main/Messier.cpp main/Dates.cpp main/Astronomy.cpp -o build-host/tonight_test
+g++ -std=c++17 -O2 -Wall -Wextra -I main tests/SpaceWeatherTest.cpp main/SpaceWeather.cpp main/NoaaSwpc.cpp main/KpSymbol.cpp main/JsonReader.cpp main/Dates.cpp -o build-host/space_weather_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/PassesTest.cpp main/Passes.cpp main/Satellite.cpp main/CelesTrak.cpp main/JsonReader.cpp main/Dates.cpp main/Astronomy.cpp -o build-host/passes_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/SkyTest.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp -o build-host/sky_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/PrayerTest.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp -o build-host/prayer_test
@@ -31,7 +32,7 @@ g++ -std=c++17 -O2 -Wall -Wextra -I main tests/FaceTapTest.cpp main/FaceTap.cpp 
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/FaceTextTest.cpp main/FaceName.cpp main/FaceText.cpp main/Corners.cpp main/FaceTable.cpp main/Tide.cpp main/Almanac.cpp main/Planets.cpp main/FaceConfig.cpp main/FaceFit.cpp main/SevenSegment.cpp main/Language.cpp main/Zones.cpp main/Sky.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp -o build-host/face_text_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/AodSmallTest.cpp main/FaceText.cpp main/Corners.cpp main/FaceTable.cpp main/Tide.cpp main/Almanac.cpp main/Planets.cpp main/FaceConfig.cpp main/FaceFit.cpp main/SevenSegment.cpp main/Language.cpp main/Zones.cpp main/Sky.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp -o build-host/aod_small_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/AnalogClockTest.cpp main/AnalogClock.cpp -x c++ main/Constellations.c main/AodGlyphs.c main/FaceConfig.cpp main/FaceFit.cpp main/SevenSegment.cpp -o build-host/analog_clock_test
-g++ -std=c++17 -O2 -Wall -Wextra -I main tests/TimeFacesTest.cpp main/TimeFaces.cpp main/Satellite.cpp main/FaceTable.cpp main/Tide.cpp main/Zones.cpp main/Earth.cpp -x c++ main/EarthMap.c -x none main/Astrolabe.cpp main/Corners.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp main/Language.cpp main/FaceConfig.cpp main/FaceFit.cpp main/SevenSegment.cpp -o build-host/time_faces_test
+g++ -std=c++17 -O2 -Wall -Wextra -I main tests/TimeFacesTest.cpp main/TimeFaces.cpp main/KpSymbol.cpp main/Satellite.cpp main/FaceTable.cpp main/Tide.cpp main/Zones.cpp main/Earth.cpp -x c++ main/EarthMap.c -x none main/Astrolabe.cpp main/Corners.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp main/Language.cpp main/FaceConfig.cpp main/FaceFit.cpp main/SevenSegment.cpp -o build-host/time_faces_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/MilkyWayTest.cpp main/MilkyWay.cpp main/Astronomy.cpp -o build-host/milky_way_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/SevenSegmentTest.cpp main/SevenSegment.cpp -o build-host/seven_segment_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/TableTextTest.cpp main/TableText.cpp -o build-host/table_text_test
@@ -65,6 +66,7 @@ build-host/zones_test
 build-host/sync_rules_test
 build-host/weather_test tests/open_meteo_answer.json tests/open_meteo_sea_answer.json tests/open_meteo_no_sea_answer.json
 build-host/tonight_test tests/seven_timer_answer.json
+build-host/space_weather_test tests/swpc_kp_answer.json tests/swpc_scales_answer.json tests/swpc_flares_answer.json tests/swpc_wind_answer.json tests/swpc_regions_answer.json
 build-host/passes_test tests/celestrak_answer.json tests/pass_reference.csv
 build-host/sky_test
 build-host/prayer_test

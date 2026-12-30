@@ -55,6 +55,7 @@ public:
         const Weather *weather;  // FaceConfig::WeatherIcon, null: none
         const Satellite::Elements *station;  // the space station over the Earth, null: none
         uint8_t tonight;         // FaceConfig::ObservingIcon: Tonight::Verdict
+        uint8_t kp;              // FaceConfig::KpIcon: SpaceWeather::Magnetic::kpAt
         bool cycleColour;  // the cycle page is unlocked: its icon in the phase colours
     };
 

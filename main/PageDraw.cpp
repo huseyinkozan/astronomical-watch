@@ -82,6 +82,12 @@ void PageDraw::source( lv_layer_t *layer, const lv_point_t &origin, const char *
         snprintf( line, sizeof( line ), "%.1f, %.1f", latitude / 10.0, longitude / 10.0 );
     }
     text( layer, origin, &jetbrains_mono_16, StackPage::PartWidth / 2, s_placeY, Middle, Grey, line );
+    taken( layer, origin, takenAt, now, utcOffsetMinutes, name );
+}
+
+void PageDraw::taken( lv_layer_t *layer, const lv_point_t &origin, int64_t takenAt, int64_t now, int utcOffsetMinutes, const char *name )
+{
+    char line[64];
     const time_t taken = static_cast<time_t>( takenAt + utcOffsetMinutes * 60 );
     tm fields = {};
     gmtime_r( &taken, &fields );

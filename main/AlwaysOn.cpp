@@ -17,6 +17,7 @@
 #include "MilkyWay.h"
 #include "Dates.h"
 #include "FaceText.h"
+#include "KpSymbol.h"
 #include "Language.h"
 #include "Panel.h"
 #include "Planets.h"
@@ -367,6 +368,33 @@ static void addTonightIcon( AlwaysOn::Face &face, Tonight::Verdict verdict, int 
     }
 }
 
+static int kpOf( const AlwaysOn::Look &look, int64_t now )
+{
+    return look.magnetic != nullptr ? look.magnetic->kpAt( now ) : static_cast<int>( SpaceWeather::Unknown );
+}
+
+// The Kp icon as on the active face; there is no orange here, the number tells a storm from an active field.
+static void addKpIcon( AlwaysOn::Face &face, int kp, int cx, int cy )
+{
+    if ( kp == SpaceWeather::Unknown ) {
+        return;
+    }
+    static const AlwaysOn::Colour s_colours[] = { AlwaysOn::Green, AlwaysOn::Yellow, AlwaysOn::Yellow, AlwaysOn::Red };
+    const AlwaysOn::Colour colour = s_colours[SpaceWeather::levelOf( kp )];
+    for ( int i = 0; i < KpSymbol::ArcCount; ++i ) {
+        float x[KpSymbol::PointCount];
+        float y[KpSymbol::PointCount];
+        KpSymbol::cornerArc( i, x, y );
+        for ( int k = 1; k < KpSymbol::PointCount; ++k ) {
+            addShape( face, AlwaysOn::LineShape, colour, cx + static_cast<int>( lroundf( x[k - 1] ) ), cy + static_cast<int>( lroundf( y[k - 1] ) ), 0, 2,
+                      cx + static_cast<int>( lroundf( x[k] ) ), cy + static_cast<int>( lroundf( y[k] ) ) );
+        }
+    }
+    char text[4];
+    snprintf( text, sizeof( text ), "%d", kp % 10 );
+    addSmallText( face, text, cx, cy, colour );
+}
+
 // The weekday icon: the lit notches (the first n on the n-th day of the week, Monday one) as
 // chords of the ring, and the day's first letter.
 static void addWeekday( AlwaysOn::Face &face, int cx, int cy, int weekday )
@@ -594,6 +622,7 @@ static void addTimeFace( AlwaysOn::Face &face, const AlwaysOn::Look &look, const
     input.hour = time.hour;
     input.minute = time.minute;
     input.second = time.second;
+    input.fieldLines = SpaceWeather::disturbed( kpOf( look, utcNow ) );
     if ( look.skyValid ) {
         TimeFaces::setSky( input, look.corners, look.observer.latitude, look.observer.longitude, look.equationOfTime, utcNow );
         TimeFaces::setHijri( input, look.table, utcNow );
@@ -929,6 +958,8 @@ const AlwaysOn::Face &AlwaysOn::layout( const Look &look, const Rtc::DateTime &t
             if ( look.tonight != nullptr ) {
                 addTonightIcon( face, Tonight::judge( *look.tonight, look.weather, in.now ).verdict, x, y );
             }
+        } else if ( item == FaceConfig::KpIcon ) {
+            addKpIcon( face, kpOf( look, in.now ), x, y );
         } else if ( item == FaceConfig::CycleIcon ) {
             if ( in.timeValid ) {
                 addCycleIcon( face, look.table, Dates::dayNumber( in.year, in.month, in.day ), x, y );

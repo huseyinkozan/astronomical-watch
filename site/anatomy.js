@@ -64,6 +64,8 @@ const cornerIcons = [
    'İçinde bulunulan saatin havası ve sıcaklığı, son internet güncellemesinden. Portalda internetin açılması gerekir; dokununca hava sayfası açılır.', 'v0.0.15'],
   ['observing', 'Observing star', 'Gözlem yıldızı', 'How good tonight is for looking at the sky: full, half or only an outline. Needs the internet switched on in the portal; a tap opens the sky page.',
    'Bu gecenin gökyüzüne bakmaya ne kadar uygun olduğu: dolu, yarım ya da boş yıldız. Portalda internetin açılması gerekir; dokununca gök sayfası açılır.', 'v0.0.15'],
+  ['kp', 'Kp icon', 'Kp simgesi', 'How much the Sun disturbs the Earth\'s magnetic field, from 0 to 9: green calm, yellow active, orange a storm, red a severe one. Needs the internet switched on in the portal; a tap opens the magnetic field.',
+   'Güneş\'in Dünya\'nın manyetik alanını ne kadar bozduğu, 0 ile 9 arası: yeşil sakin, sarı hareketli, turuncu fırtına, kırmızı şiddetli fırtına. Portalda internetin açılması gerekir; dokununca manyetik alan açılır.', 'v0.0.15'],
 ];
 const cornerTexts = [['Weekday', 'Hafta günü', 'Sun', 'Paz'], ['Day of the month', 'Ayın günü', '21', '21'],
   ['Hijri day of the month', 'Hicri ayın günü', '5', '5'], ['Month', 'Ay adı', 'Jun', 'Haz'],

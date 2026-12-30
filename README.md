@@ -51,6 +51,8 @@ Try it in the browser and install it from there: **https://huseyinkozan.gitlab.i
   ([7Timer](http://www.7timer.info/)), the dark hours and the Moon; a star as a corner icon
 - The space station's passes that the eye can see, seven days ahead, computed on the watch from its orbit
   ([CelesTrak](https://celestrak.org/))
+- The Sun's spots and flares and the Earth's magnetic field (Kp, storms, aurora), while the internet is on; Kp as a
+  corner icon; data by [NOAA SWPC](https://www.swpc.noaa.gov/)
 - English and Turkish
 
 ## Screenshots

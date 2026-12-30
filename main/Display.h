@@ -24,6 +24,7 @@
 #include "CycleLog.h"
 #include "CalendarPages.h"
 #include "SkyNewsPages.h"
+#include "InternetData.h"
 #include "Tonight.h"
 #include "WeatherPages.h"
 #include "CyclePages.h"
@@ -139,7 +140,7 @@ public:
     // `place`: its name, empty when the portal gave none. `weather` and `sea` stay valid and change only under the display lock.
     // `sea` null: no sea here, its parts are left out whatever the settings say.
     // `tonight` (null: none) likewise; its night is computed here when a new one begins.
-    void setForecast( const Weather *weather, const Sea *sea, Tonight::Data *tonight, const Passes::Station *station, bool pagesShown, const char *place );
+    void setForecast( const InternetData &data, bool pagesShown, const char *place );
 
     // The tiles side by side (Display.cpp: face, launcher, the opened page).
     static const int TileCount = 3;
@@ -365,10 +366,7 @@ private:
     CalendarPages m_calendars;
     WeatherPages m_weatherPages;
     SkyNewsPages m_skyNews;
-    Tonight::Data *m_tonight = nullptr;
-    const Passes::Station *m_station = nullptr;
-    const Weather *m_weather = nullptr;
-    const Sea *m_sea = nullptr;
+    InternetData m_data = {};
     bool m_weatherShown = false;
     // The calendar page's texts from the last sky day, for its build and every second.
     void showCalendars();

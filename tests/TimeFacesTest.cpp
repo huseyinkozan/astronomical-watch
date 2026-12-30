@@ -605,6 +605,11 @@ static void earthTests()
     }
     check( "Earth: the space station in its place", drawn && parts.size() == without + 7 );
     parts.clear();
+    under.station = {};
+    under.fieldLines = true;
+    TimeFaces::draw( page, 189, under, collect, &parts );
+    check( "Sun: the magnetic field's lines", parts.size() == without + 20 );
+    parts.clear();
     TimeFaces::draw( page, 189, inputAt( 10, 10 ), collect, &parts );
     check( "Earth: not without a location", countOf( parts, AnalogClock::Globe, FaceConfig::MinuteColour, true ) == 0 && !parts.empty() );
     check( "Earth: clear of the Sun at every size", FaceConfig::earthRadius( 189 ) + 19 < FaceConfig::sunOrbit( 189 ) &&

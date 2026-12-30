@@ -13,6 +13,9 @@ public:
     static const uint32_t Grey = 0x969696;
     static const uint32_t Dim = 0x6A6A6A;
     static const uint32_t Amber = 0xFFB040;
+    static const uint32_t Yellow = 0xFFCD3C;
+    static const uint32_t Green = 0x3CC85A;
+    static const uint32_t Red = 0xFF4637;
     // A row's name and value.
     static const int LeftX = 32;
     static const int RightX = 384;
@@ -41,6 +44,8 @@ public:
     // taken, with the day when that is not today, and by whom.
     static void source( lv_layer_t *layer, const lv_point_t &origin, const char *place, int latitude, int longitude, int64_t takenAt,
                         int64_t now, int utcOffsetMinutes, const char *name );
+    // Only the second line, for data that is the same everywhere.
+    static void taken( lv_layer_t *layer, const lv_point_t &origin, int64_t takenAt, int64_t now, int utcOffsetMinutes, const char *name );
 
     // A drawn object over the whole `part`; `index` is its user data.
     static lv_obj_t *drawing( lv_obj_t *part, int index, lv_event_cb_t onDraw, void *user );

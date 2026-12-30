@@ -1,4 +1,6 @@
 #include "FacePage.h"
+#include "KpSymbol.h"
+#include "PageDraw.h"
 #include "SkyNewsPages.h"
 #include "StarSymbol.h"
 #include "WeatherPages.h"
@@ -184,6 +186,10 @@ void FacePage::build( lv_obj_t *tile )
     lv_obj_align( m_weatherText, LV_ALIGN_CENTER, 0, WeatherSymbol::CornerTextY );
     m_tonightIcon = createBox( m_root, 2 * StarSymbol::CornerRadius + 6, 2 * StarSymbol::CornerRadius + 6 );
     lv_obj_add_event_cb( m_tonightIcon, onDrawTonightIcon, LV_EVENT_DRAW_MAIN, this );
+    m_kpIcon = createBox( m_root, 2 * KpSymbol::CornerRadius, 2 * KpSymbol::CornerRadius );
+    lv_obj_add_event_cb( m_kpIcon, onDrawKpIcon, LV_EVENT_DRAW_MAIN, this );
+    m_kpText = createLabel( m_kpIcon, &jetbrains_mono_26, lv_color_white() );
+    lv_obj_center( m_kpText );
     // Larger than the ring: today's mark sits outside it.
     m_cycleIcon = createBox( m_root, weekdaySize + 22, weekdaySize + 22 );
     lv_obj_add_event_cb( m_cycleIcon, onDrawCycleIcon, LV_EVENT_DRAW_MAIN, this );
@@ -264,6 +270,7 @@ void FacePage::apply()
     bool tideIcon = false;
     bool weatherIcon = false;
     bool tonightIcon = false;
+    bool kpIcon = false;
     for ( int i = 0; i < 4; ++i ) {
         const int item = m_page.items[FaceConfig::TopLeft + i];
         // One icon of each kind: the first corner that asks for it.
@@ -290,6 +297,10 @@ void FacePage::apply()
         if ( item == FaceConfig::ObservingIcon && !tonightIcon ) {
             tonightIcon = true;
             centreAt( m_tonightIcon, FaceConfig::CornerX[i], FaceConfig::CornerY[i] );
+        }
+        if ( item == FaceConfig::KpIcon && !kpIcon ) {
+            kpIcon = true;
+            centreAt( m_kpIcon, FaceConfig::CornerX[i], FaceConfig::CornerY[i] );
         }
         if ( item == FaceConfig::WeatherIcon && !weatherIcon ) {
             weatherIcon = true;
@@ -322,6 +333,7 @@ void FacePage::apply()
     lv_obj_set_hidden( m_tideIcon, !tideIcon );
     lv_obj_set_hidden( m_weatherIcon, !weatherIcon );
     lv_obj_set_hidden( m_tonightIcon, !tonightIcon );
+    lv_obj_set_hidden( m_kpIcon, !kpIcon );
     // The clock and the texts again for the new page.
     m_hour = -1;
     update( m_inputs );
@@ -415,6 +427,13 @@ void FacePage::update( const FaceText::Inputs &inputs )
     if ( inputs.tonight != m_tonight ) {
         m_tonight = inputs.tonight;
         lv_obj_invalidate( m_tonightIcon );
+    }
+    if ( inputs.kp != m_kp ) {
+        m_kp = inputs.kp;
+        const bool known = m_kp != SpaceWeather::Unknown;
+        lv_label_set_text_fmt( m_kpText, known ? "%d" : "", m_kp );
+        lv_obj_set_style_text_color( m_kpText, lv_color_hex( SkyNewsPages::kpColour( m_kp ) ), 0 );
+        lv_obj_invalidate( m_kpIcon );
     }
     if ( strcmp( lv_label_get_text( m_weatherText ), degrees ) != 0 ) {
         lv_label_set_text( m_weatherText, degrees );
@@ -710,6 +729,7 @@ TimeFaces::Input FacePage::dialInput() const
     input.second = m_inputs.second;
     input.seconds = secondsHand();
     input.cometSecond = cometSecond();
+    input.fieldLines = SpaceWeather::disturbed( m_inputs.kp );
     if ( m_located && FaceConfig::isTimeFace( m_page ) ) {
         TimeFaces::setSky( input, m_corners, m_observer.latitude, m_observer.longitude, m_sky.equationOfTime, m_inputs.now );
         if ( m_inputs.table != nullptr ) {
@@ -1488,6 +1508,26 @@ void FacePage::onDrawTonightIcon( lv_event_t *event )
     int32_t cy = 0;
     boxCentre( face->m_tonightIcon, cx, cy );
     SkyNewsPages::drawStar( lv_event_get_layer( event ), cx, cy, StarSymbol::CornerRadius, static_cast<Tonight::Verdict>( face->m_tonight ) );
+}
+
+void FacePage::onDrawKpIcon( lv_event_t *event )
+{
+    const FacePage *face = static_cast<FacePage *>( lv_event_get_user_data( event ) );
+    if ( face->m_kp == SpaceWeather::Unknown ) {
+        return;
+    }
+    int32_t cx = 0;
+    int32_t cy = 0;
+    boxCentre( face->m_kpIcon, cx, cy );
+    const lv_point_t middle = { cx, cy };
+    for ( int i = 0; i < KpSymbol::ArcCount; ++i ) {
+        float x[KpSymbol::PointCount];
+        float y[KpSymbol::PointCount];
+        KpSymbol::cornerArc( i, x, y );
+        for ( int k = 1; k < KpSymbol::PointCount; ++k ) {
+            PageDraw::line( lv_event_get_layer( event ), middle, x[k - 1], y[k - 1], x[k], y[k], SkyNewsPages::kpColour( face->m_kp ), 2 );
+        }
+    }
 }
 
 void FacePage::onDrawWifiIcon( lv_event_t *event )

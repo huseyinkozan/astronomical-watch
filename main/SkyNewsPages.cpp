@@ -42,20 +42,17 @@ StackPage &SkyNewsPages::stack()
     return m_stack;
 }
 
-void SkyNewsPages::show( int64_t now, int utcOffsetMinutes, const Weather *weather, const Tonight::Data *tonight,
-                         const Passes::Station *station )
+void SkyNewsPages::show( int64_t now, int utcOffsetMinutes, const InternetData &data, const Astronomy::Observer *observer )
 {
-    const int64_t takenAt = weather != nullptr ? weather->takenAt : 0;
-    const int64_t searchedAt = station != nullptr ? station->list.from : 0;
-    const bool changed = now / 60 != m_now / 60 || takenAt != m_takenAt || utcOffsetMinutes != m_offsetMinutes ||
-                         searchedAt != m_searchedAt;
-    m_weather = weather;
-    m_tonight = tonight;
-    m_station = station;
-    m_searchedAt = searchedAt;
+    const int64_t key = ( data.weather != nullptr ? data.weather->takenAt : 0 ) + ( data.station != nullptr ? data.station->list.from : 0 ) +
+                        ( data.sun != nullptr ? data.sun->takenAt : 0 ) + ( data.magnetic != nullptr ? data.magnetic->takenAt : 0 );
+    const bool changed = now / 60 != m_now / 60 || key != m_dataKey || utcOffsetMinutes != m_offsetMinutes;
+    m_data = data;
+    m_dataKey = key;
     m_now = now;
     m_offsetMinutes = utcOffsetMinutes;
-    m_takenAt = takenAt;
+    m_located = observer != nullptr;
+    m_observer = m_located ? *observer : Astronomy::Observer{};
     for ( int i = 0; i < PartCount && changed; ++i ) {
         if ( m_drawings[i] != nullptr ) {
             lv_obj_invalidate( m_drawings[i] );
@@ -95,30 +92,42 @@ void SkyNewsPages::onDraw( lv_event_t *event )
     lv_layer_t *layer = lv_event_get_layer( event );
     const lv_point_t origin = PageDraw::origin( event );
     const int part = static_cast<int>( reinterpret_cast<intptr_t>( lv_obj_get_user_data( lv_event_get_target_obj( event ) ) ) );
-    static const Language::Text s_titles[PartCount] = { Language::SkyTonight, Language::IssName, Language::IssListName };
+    static const Language::Text s_titles[PartCount] = { Language::SkyTonight, Language::IssName, Language::IssListName, Language::Sun, Language::MagneticName };
     PageDraw::title( layer, origin, Language::text( s_titles[part] ) );
-    if ( part != TonightPart ) {
+    if ( part == IssPart || part == IssListPart ) {
         page->drawStation( layer, origin, part );
         return;
     }
+    const InternetData &data = page->m_data;
     Tonight::Forecast forecast = {};
-    if ( page->m_tonight != nullptr ) {
-        forecast = Tonight::judge( *page->m_tonight, page->m_weather, page->m_now );
+    if ( part == TonightPart && data.tonight != nullptr ) {
+        forecast = Tonight::judge( *data.tonight, data.weather, page->m_now );
     }
-    if ( forecast.verdict == Tonight::NoVerdict ) {
+    const bool shown = part == SunPart ? data.sun != nullptr && data.sun->isFresh( page->m_now )
+                       : ( part == MagneticPart ? data.magnetic != nullptr && data.magnetic->stepAt( page->m_now ) >= 0
+                                                : forecast.verdict != Tonight::NoVerdict );
+    if ( !shown ) {
         PageDraw::text( layer, origin, &jetbrains_mono_26, StackPage::PartWidth / 2, Screen::Height / 2, PageDraw::Middle, PageDraw::White,
                         Language::text( Language::WeatherNone ) );
         return;
     }
+    if ( part == SunPart ) {
+        page->drawSun( layer, origin, *data.sun );
+        return;
+    }
+    if ( part == MagneticPart ) {
+        page->drawMagnetic( layer, origin, *data.magnetic );
+        return;
+    }
     page->drawTonight( layer, origin, forecast );
     const bool air = forecast.air.seeing != Seeing::Unknown || forecast.air.transparency != Seeing::Unknown;
-    PageDraw::source( layer, origin, page->m_place, page->m_weather->latitude, page->m_weather->longitude, page->m_takenAt, page->m_now,
+    PageDraw::source( layer, origin, page->m_place, data.weather->latitude, data.weather->longitude, data.weather->takenAt, page->m_now,
                       page->m_offsetMinutes, air ? "Open-Meteo, 7Timer" : "Open-Meteo" );
 }
 
 void SkyNewsPages::drawTonight( lv_layer_t *layer, const lv_point_t &origin, const Tonight::Forecast &forecast ) const
 {
-    const Tonight::Night &night = m_tonight->night;
+    const Tonight::Night &night = m_data.tonight->night;
     const int middle = StackPage::PartWidth / 2;
     drawStar( layer, origin.x + middle, origin.y + Screen::fit( 134, 101 ), Screen::fit( 27, 20 ), forecast.verdict );
     PageDraw::text( layer, origin, &jetbrains_mono_26, middle, Screen::fit( 180, 137 ), PageDraw::Middle,
@@ -192,10 +201,11 @@ int SkyNewsPages::daysAhead( int64_t time, int &minute ) const
 
 void SkyNewsPages::drawStation( lv_layer_t *layer, const lv_point_t &origin, int part ) const
 {
+    const Passes::Station *station = m_data.station;
     const int middle = StackPage::PartWidth / 2;
-    const int next = m_station != nullptr ? m_station->list.next( m_now ) : -1;
+    const int next = station != nullptr ? station->list.next( m_now ) : -1;
     // An old search has nothing to say about the next seven days.
-    if ( m_station == nullptr || ( next < 0 && m_now - m_station->list.from > s_noPassAge ) ) {
+    if ( station == nullptr || ( next < 0 && m_now - station->list.from > s_noPassAge ) ) {
         PageDraw::text( layer, origin, &jetbrains_mono_26, middle, Screen::Height / 2, PageDraw::Middle, PageDraw::White, Language::text( Language::WeatherNone ) );
         return;
     }
@@ -203,11 +213,11 @@ void SkyNewsPages::drawStation( lv_layer_t *layer, const lv_point_t &origin, int
         PageDraw::text( layer, origin, &jetbrains_mono_26, middle, Screen::Height / 2 - 17, PageDraw::Middle, PageDraw::White, Language::text( Language::IssNoneDays ) );
         PageDraw::text( layer, origin, &jetbrains_mono_26, middle, Screen::Height / 2 + 17, PageDraw::Middle, PageDraw::White, Language::text( Language::IssNone ) );
     } else if ( part == IssPart ) {
-        drawPass( layer, origin, m_station->list, m_station->list.passes[next] );
+        drawPass( layer, origin, station->list, station->list.passes[next] );
     } else {
-        drawPasses( layer, origin, m_station->list, next );
+        drawPasses( layer, origin, station->list, next );
     }
-    PageDraw::source( layer, origin, m_place, m_station->latitude, m_station->longitude, m_station->elements.takenAt, m_now, m_offsetMinutes, "CelesTrak" );
+    PageDraw::source( layer, origin, m_place, station->latitude, station->longitude, station->elements.takenAt, m_now, m_offsetMinutes, "CelesTrak" );
 }
 
 void SkyNewsPages::drawPass( lv_layer_t *layer, const lv_point_t &origin, const Passes::List &list, const Passes::Pass &pass ) const
@@ -300,4 +310,148 @@ void SkyNewsPages::drawPasses( lv_layer_t *layer, const lv_point_t &origin, cons
         snprintf( text, sizeof( text ), "%d°", height );
         PageDraw::text( layer, origin, &jetbrains_mono_26, s_columns[3], y, PageDraw::Right, height > s_highPass ? PageDraw::Amber : PageDraw::White, text );
     }
+}
+
+uint32_t SkyNewsPages::kpColour( int kp )
+{
+    static const uint32_t s_colours[] = { PageDraw::Green, PageDraw::Yellow, PageDraw::Amber, PageDraw::Red };
+    return s_colours[SpaceWeather::levelOf( kp )];
+}
+
+// The name and the value of a row.
+static void drawRow( lv_layer_t *layer, const lv_point_t &origin, int y, Language::Text name, const char *value )
+{
+    PageDraw::text( layer, origin, &jetbrains_mono_26, PageDraw::LeftX, y, PageDraw::Left, PageDraw::Grey, Language::text( name ) );
+    PageDraw::text( layer, origin, &jetbrains_mono_26, PageDraw::RightX, y, PageDraw::Right, PageDraw::White, value );
+}
+
+static void drawDisc( lv_layer_t *layer, const lv_point_t &origin, float x, float y, float radius, uint32_t colour )
+{
+    PageDraw::box( layer, origin, x - radius, y - radius, x + radius, y + radius, colour, LV_RADIUS_CIRCLE );
+}
+
+void SkyNewsPages::drawSun( lv_layer_t *layer, const lv_point_t &origin, const SpaceWeather::Sun &sun ) const
+{
+    // As the eye sees it from the north: north on top, east on the left.
+    const float x = 112;
+    const float y = Screen::fit( 192, 154 );
+    const float r = Screen::fit( 78, 60 );
+    drawDisc( layer, origin, x, y, r, 0xFFBE3C );
+    drawDisc( layer, origin, x, y, r - 5, 0xFFCD55 );
+    for ( int i = 0; i < sun.spotCount; ++i ) {
+        float right = 0;
+        float up = 0;
+        SpaceWeather::place( sun.spots[i], m_now, right, up );
+        const float size = std::fmax( 2.0f, std::sqrt( sun.spots[i].area * 10.0f ) * 0.55f * r / 78 );
+        drawDisc( layer, origin, x + r * right, y - r * up, size + 1.5f, 0xC8781E );
+        drawDisc( layer, origin, x + r * right, y - r * up, size, 0x46230A );
+    }
+
+    const int column = 300;
+    char text[40];
+    PageDraw::text( layer, origin, &jetbrains_mono_26, column, Screen::fit( 134, 104 ), PageDraw::Middle, PageDraw::Grey, Language::text( Language::SunFlare ) );
+    if ( sun.flareAt == 0 ) {
+        PageDraw::text( layer, origin, &jetbrains_mono_26, column, Screen::fit( 180, 142 ), PageDraw::Middle, PageDraw::White,
+                        sun.flaresKnown ? Language::text( Language::ScaleNone ) : "--" );
+    } else {
+        const int strength = sun.flareClass == 'X' ? 2 : ( sun.flareClass == 'M' ? 1 : 0 );
+        static const uint32_t s_colours[3] = { PageDraw::Green, PageDraw::Amber, PageDraw::Red };
+        snprintf( text, sizeof( text ), "%c%d.%d", sun.flareClass, sun.flareTenths / 10, sun.flareTenths % 10 );
+        PageDraw::text( layer, origin, &jetbrains_mono_48, column, Screen::fit( 180, 142 ), PageDraw::Middle, s_colours[strength], text );
+        int minute = 0;
+        const int ahead = daysAhead( sun.flareAt, minute );
+        // The day before yesterday only while the data is old: its date.
+        const int day = static_cast<int>( ( sun.flareAt + m_offsetMinutes * 60 ) / 86400 );
+        snprintf( text, sizeof( text ), "%s %02d:%02d",
+                  ahead >= 0 ? Language::text( Language::SunToday ) : ( ahead == -1 ? Language::text( Language::SunYesterday ) : Language::shortDay( Dates::weekday( day ) ) ),
+                  minute / 60, minute % 60 );
+        PageDraw::text( layer, origin, &jetbrains_mono_18, column, Screen::fit( 222, 176 ), PageDraw::Middle, PageDraw::Grey, text );
+        PageDraw::text( layer, origin, &jetbrains_mono_26, column, Screen::fit( 252, 202 ), PageDraw::Middle, s_colours[strength],
+                        Language::text( static_cast<Language::Text>( Language::FlareWeak + strength ) ) );
+    }
+
+    const int top = Screen::fit( 302, 246 );
+    const int step = Screen::fit( 32, 29 );
+    snprintf( text, sizeof( text ), "%d", sun.spotCount );
+    drawRow( layer, origin, top, Language::SunGroups, text );
+    snprintf( text, sizeof( text ), "%d", sun.spotNumber );
+    drawRow( layer, origin, top + step, Language::SunNumber, text );
+    snprintf( text, sizeof( text ), sun.wind != 0 ? "%d km/s" : "--", sun.wind );
+    drawRow( layer, origin, top + 2 * step, Language::SunWind, text );
+    const int chance = m_data.magnetic != nullptr && m_data.magnetic->stepAt( m_now ) >= 0 ? m_data.magnetic->flareChance : static_cast<int>( SpaceWeather::Unknown );
+    snprintf( text, sizeof( text ), chance != SpaceWeather::Unknown ? Language::text( Language::PercentFmt ) : "--", chance );
+    drawRow( layer, origin, top + 3 * step, Language::SunChance, text );
+    PageDraw::taken( layer, origin, sun.takenAt, m_now, m_offsetMinutes, "NOAA SWPC" );
+}
+
+void SkyNewsPages::drawMagnetic( lv_layer_t *layer, const lv_point_t &origin, const SpaceWeather::Magnetic &magnetic ) const
+{
+    const int kp = magnetic.kpAt( m_now );
+    char text[40];
+    const int head = Screen::fit( 142, 110 );
+    PageDraw::text( layer, origin, &jetbrains_mono_26, 120, head, PageDraw::Middle, PageDraw::Grey, "Kp" );
+    snprintf( text, sizeof( text ), "%d", kp );
+    PageDraw::text( layer, origin, &jetbrains_mono_48, 180, head - 2, PageDraw::Middle, kpColour( kp ), text );
+    PageDraw::text( layer, origin, &jetbrains_mono_26, 280, head, PageDraw::Middle, kpColour( kp ),
+                    Language::text( static_cast<Language::Text>( Language::KpQuiet + SpaceWeather::levelOf( kp ) ) ) );
+
+    // A bar for each three hours, from a day ago to two days ahead.
+    const int bars = 24;
+    const int past = 8;
+    const float left = 45;
+    const float step = 13.4f;
+    const int base = Screen::fit( 270, 214 );
+    const float unit = Screen::fit( 10, 8 );
+    for ( int limit = 5; limit <= 9; limit += 4 ) {
+        PageDraw::line( layer, origin, left, base - limit * unit, 365, base - limit * unit, 0x3C3C3C, 1 );
+        snprintf( text, sizeof( text ), "%d", limit );
+        PageDraw::text( layer, origin, &jetbrains_mono_14, 376, static_cast<int>( base - limit * unit ), PageDraw::Middle, PageDraw::Grey, text );
+    }
+    const int first = magnetic.stepAt( m_now ) - past;
+    for ( int i = 0; i < bars; ++i ) {
+        if ( first + i < 0 || first + i >= magnetic.count ) {
+            continue;
+        }
+        const int tenths = magnetic.steps[first + i];
+        const float x = left + i * step;
+        uint32_t colour = kpColour( ( tenths + 5 ) / 10 );
+        if ( i > past ) {
+            // The forecast darker: 60 percent of each part.
+            colour = ( colour >> 16 ) * 6 / 10 << 16 | ( colour >> 8 & 0xFF ) * 6 / 10 << 8 | ( colour & 0xFF ) * 6 / 10;
+        }
+        PageDraw::box( layer, origin, x, base - std::fmax( tenths / 10.0f, 0.3f ) * unit, x + 11, base, colour );
+    }
+    const float start = static_cast<float>( magnetic.firstStep - m_now ) / SpaceWeather::Magnetic::StepSeconds + first;
+    const float nowX = left - start * step;
+    PageDraw::line( layer, origin, nowX, base - 9.4f * unit, nowX, base, PageDraw::White, 1 );
+    const int labels = base + Screen::fit( 16, 14 );
+    PageDraw::text( layer, origin, &jetbrains_mono_16, static_cast<int>( nowX ), labels, PageDraw::Middle, PageDraw::Grey, Language::text( Language::KpNow ) );
+    const int today = static_cast<int>( ( m_now + m_offsetMinutes * 60 ) / 86400 );
+    for ( int day = today - 1; day <= today + 2; ++day ) {
+        const float noonX = nowX + static_cast<float>( day * 86400LL + 43200 - m_offsetMinutes * 60 - m_now ) / SpaceWeather::Magnetic::StepSeconds * step;
+        if ( noonX > left + 10 && noonX < 355 && std::fabs( noonX - nowX ) > 46 ) {
+            PageDraw::text( layer, origin, &jetbrains_mono_16, static_cast<int>( noonX ), labels, PageDraw::Middle, PageDraw::Grey,
+                            Language::shortDay( Dates::weekday( day ) ) );
+        }
+    }
+
+    // NOAA's scales; that of the storms is Kp from 5 on.
+    const int scales[3] = { kp > 4 ? kp - 4 : 0, magnetic.radio, magnetic.particles };
+    static const char s_letters[3] = { 'G', 'R', 'S' };
+    const int top = Screen::fit( 316, 252 );
+    const int rows = Screen::fit( 31, 28 );
+    for ( int i = 0; i < 3; ++i ) {
+        const Language::Text word = i == 1 && scales[i] == 0 ? Language::RadioNormal : static_cast<Language::Text>( Language::ScaleNone + scales[i] );
+        if ( scales[i] == SpaceWeather::Unknown ) {
+            snprintf( text, sizeof( text ), "--" );
+        } else {
+            snprintf( text, sizeof( text ), "%s  %c%d", Language::text( word ), s_letters[i], scales[i] );
+        }
+        drawRow( layer, origin, top + i * rows, static_cast<Language::Text>( Language::MagneticStorm + i ), text );
+    }
+    // In the dark of the coming day.
+    const SpaceWeather::Aurora aurora = SpaceWeather::aurora( magnetic.highest( m_now ), m_observer.latitude, m_observer.longitude );
+    drawRow( layer, origin, top + 3 * rows, Language::MagneticAurora,
+             m_located ? Language::text( static_cast<Language::Text>( Language::AuroraNotSeen + aurora ) ) : "--" );
+    PageDraw::taken( layer, origin, magnetic.takenAt, m_now, m_offsetMinutes, "NOAA SWPC" );
 }

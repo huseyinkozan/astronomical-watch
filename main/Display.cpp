@@ -146,7 +146,7 @@ static const Language::Text s_calendarParts[CalendarPages::PartCount] = {
     Language::PartPlanetHours, Language::PartOldHours };
 static const Language::Text s_weatherParts[WeatherPages::PartCount] = {
     Language::WeatherNow, Language::WeatherHours, Language::WeatherDays, Language::SeaName, Language::SeaDays };
-static const Language::Text s_skyNewsParts[SkyNewsPages::PartCount] = { Language::SkyTonight, Language::IssName, Language::IssListName };
+static const Language::Text s_skyNewsParts[SkyNewsPages::PartCount] = { Language::SkyTonight, Language::IssName, Language::IssListName, Language::Sun, Language::MagneticName };
 static const Language::Text s_settingsParts[SettingsPartCount] = {
     Language::PartSettings, Language::PartMoreSettings, Language::PartSetupInfo,
 #if CONFIG_WATCH_SETUP_PORTAL
@@ -255,6 +255,7 @@ struct Shot
     { "weather-days", WeatherPage, WeatherPages::DaysPart }, { "tonight", SkyNewsPage, SkyNewsPages::TonightPart },
     { "sea", WeatherPage, WeatherPages::SeaPart }, { "sea-days", WeatherPage, WeatherPages::SeaDaysPart },
     { "iss", SkyNewsPage, SkyNewsPages::IssPart }, { "iss-passes", SkyNewsPage, SkyNewsPages::IssListPart },
+    { "sun-activity", SkyNewsPage, SkyNewsPages::SunPart }, { "magnetic-field", SkyNewsPage, SkyNewsPages::MagneticPart },
 };
 [[maybe_unused]] static const int s_shotCount = sizeof( s_shots ) / sizeof( s_shots[0] );
 
@@ -754,7 +755,7 @@ int Display::decodeOrder( int page, int parts[PartOrder::MaxParts] ) const
         hidden |= 1 << ToolPages::CardPart;
     }
     // The sea parts show where there is a sea.
-    if ( page == WeatherPage && m_sea == nullptr ) {
+    if ( page == WeatherPage && m_data.sea == nullptr ) {
         hidden |= 1 << WeatherPages::SeaPart | 1 << WeatherPages::SeaDaysPart;
     }
     return PartOrder::decode( m_settings->value( entry.order ), hidden, entry.partCount, alwaysShown, parts );
@@ -1539,9 +1540,10 @@ void Display::showSky( const Sky::Day &day, const Sky::Now &now, const Astronomy
     inputs.wifiOn = m_setup.running || m_setup.updating;
     inputs.internetSet = m_setup.networkKnown && m_setup.internetOn;
     inputs.internetProblem = inputs.internetSet && m_setup.updateProblem;
-    inputs.weather = m_weather;
-    inputs.station = m_station != nullptr ? &m_station->elements : nullptr;
-    inputs.tonight = m_tonight != nullptr ? Tonight::judge( *m_tonight, m_weather, now.time ).verdict : Tonight::NoVerdict;
+    inputs.weather = m_data.weather;
+    inputs.station = m_data.station != nullptr ? &m_data.station->elements : nullptr;
+    inputs.tonight = m_data.tonight != nullptr ? Tonight::judge( *m_data.tonight, m_data.weather, now.time ).verdict : Tonight::NoVerdict;
+    inputs.kp = static_cast<uint8_t>( m_data.magnetic != nullptr ? m_data.magnetic->kpAt( now.time ) : SpaceWeather::Unknown );
     inputs.cycleColour = m_cycleLog != nullptr && ( m_cycleLog->pinHash == 0 || m_cycle.unlocked() );
     m_face.update( inputs );
     bsp_display_unlock();
@@ -1905,7 +1907,7 @@ void Display::onFaceClicked( lv_event_t *event )
     const FaceTap::Target target = FaceTap::at( input, self->m_pressX, self->m_pressY );
     // By FaceTap::Target: the stacked page and its part.
     static const int s_pages[] = { -1, InfoPage, InfoPage, InfoPage, SettingsPage, InfoPage, PlanetsPage, ClockPage, CalendarPage,
-                                   CalendarPage, ClockPage, ClockPage, ClockPage, ClockPage, SettingsPage, SettingsPage, ToolsPage, CyclePage, InfoPage, WeatherPage, SkyNewsPage };
+                                   CalendarPage, ClockPage, ClockPage, ClockPage, ClockPage, SettingsPage, SettingsPage, ToolsPage, CyclePage, InfoPage, WeatherPage, SkyNewsPage, SkyNewsPage };
     static const int s_parts[] = { -1, InfoSun, InfoMoon, InfoPrayer, SettingsBattery, InfoTime, PlanetPages::SkyPart,
                                    ClockPages::WorldPart, CalendarPages::GregorianPart, CalendarPages::HijriPart,
                                    ClockPages::DaysPart, ClockPages::AlarmsPart, ClockPages::StopwatchPart,
@@ -1915,7 +1917,7 @@ void Display::onFaceClicked( lv_event_t *event )
 #else
                                    SettingsRows,
 #endif
-                                   ToolPages::CardPart, CyclePages::SpiralPart, InfoTide, WeatherPages::NowPart, SkyNewsPages::TonightPart };
+                                   ToolPages::CardPart, CyclePages::SpiralPart, InfoTide, WeatherPages::NowPart, SkyNewsPages::TonightPart, SkyNewsPages::MagneticPart };
     static_assert( sizeof( s_pages ) / sizeof( s_pages[0] ) == FaceTap::TargetCount, "a page per target" );
     static_assert( sizeof( s_parts ) / sizeof( s_parts[0] ) == FaceTap::TargetCount, "a part per target" );
     ESP_LOGI( TAG, "Face tap at %d,%d: target %d", self->m_pressX, self->m_pressY, target );
@@ -2709,18 +2711,15 @@ bool Display::regattaRunning() const
     return m_regattaRunning;
 }
 
-void Display::setForecast( const Weather *weather, const Sea *sea, Tonight::Data *tonight, const Passes::Station *station, bool pagesShown, const char *place )
+void Display::setForecast( const InternetData &data, bool pagesShown, const char *place )
 {
     if ( !m_started || !bsp_display_lock( 1000 ) ) {
         return;
     }
-    m_weather = weather;
-    m_tonight = tonight;
-    m_station = station;
     m_weatherPages.setPlace( place );
     m_skyNews.setPlace( place );
-    const bool seaChanged = ( sea != nullptr ) != ( m_sea != nullptr );
-    m_sea = sea;
+    const bool seaChanged = ( data.sea != nullptr ) != ( m_data.sea != nullptr );
+    m_data = data;
     if ( pagesShown != m_weatherShown || seaChanged ) {
         m_weatherShown = pagesShown;
         fillLauncher();
@@ -2741,15 +2740,15 @@ void Display::showPlanets( int64_t now, const Astronomy::Observer &observer, int
     m_skyOffsetMinutes = utcOffsetMinutes;
     m_skyLocated = located;
     m_observing.show( now, observer, utcOffsetMinutes, located );
-    m_weatherPages.show( now, utcOffsetMinutes, m_weather, m_sea );
-    if ( m_tonight != nullptr && m_weather != nullptr && located ) {
+    m_weatherPages.show( now, utcOffsetMinutes, m_data.weather, m_data.sea );
+    if ( m_data.tonight != nullptr && m_data.weather != nullptr && located ) {
         const int64_t start = esp_timer_get_time();
-        if ( Tonight::follow( m_tonight->night, now, observer ) ) {
+        if ( Tonight::follow( m_data.tonight->night, now, observer ) ) {
             const int ms = static_cast<int>( ( esp_timer_get_time() - start ) / 1000 );
             ESP_LOGI( TAG, "Tonight computed in %d ms", ms );
         }
     }
-    m_skyNews.show( now, utcOffsetMinutes, m_weather, m_tonight, m_station );
+    m_skyNews.show( now, utcOffsetMinutes, m_data, located ? &observer : nullptr );
     bsp_display_unlock();
 }
 

@@ -24,7 +24,7 @@ box at low water, the crest at the top at high water, blue under a lighter line,
 always-on face the ring and the line in white; one per page as the other drawn icons; a tap opens the tide
 part), and the weather: this hour's symbol with the temperature under it (`main/WeatherSymbol.*` for both faces; nothing without a
 forecast; a tap opens the weather page), top right on the first default page (the owner, 2026-12-29: in place of the time icon), top left on those with the large digits and the sundial, and the observing star (`main/StarSymbol.*`: full, half or an outline, how good
-tonight is, `docs/internet.md`; nothing without a forecast; a tap opens the sky page), top right on the large digits. A text longer than its slot (`FaceConfig::textWidth`) is cut to whole characters, a name before its
+tonight is, `docs/internet.md`; nothing without a forecast; a tap opens the sky page), top right on the large digits, and the magnetic field's Kp between its lines (`main/KpSymbol.*`; a tap opens its part), top left on the Sun's day with the Earth. A text longer than its slot (`FaceConfig::textWidth`) is cut to whole characters, a name before its
 number.
 
 ### The number of pages

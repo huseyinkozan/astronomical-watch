@@ -1,5 +1,6 @@
 #pragma once
 
+#include "SpaceWeather.h"
 #include "Corners.h"
 #include "FaceConfig.h"
 #include "FaceText.h"
@@ -54,6 +55,7 @@ private:
     static void onDrawTideIcon( lv_event_t *event );
     static void onDrawWeatherIcon( lv_event_t *event );
     static void onDrawTonightIcon( lv_event_t *event );
+    static void onDrawKpIcon( lv_event_t *event );
     static void onDrawCycleIcon( lv_event_t *event );
     void apply();
     void setMonoText( int hour, int minute );
@@ -82,6 +84,9 @@ private:
     lv_obj_t *m_weatherText = nullptr;
     lv_obj_t *m_tonightIcon = nullptr;  // FaceConfig::ObservingIcon
     uint8_t m_tonight = 0;              // the Tonight::Verdict it shows
+    lv_obj_t *m_kpIcon = nullptr;     // FaceConfig::KpIcon: the number between the lines
+    lv_obj_t *m_kpText = nullptr;
+    uint8_t m_kp = SpaceWeather::Unknown;  // what it shows
     lv_obj_t *m_cycleIcon = nullptr;  // FaceConfig::CycleIcon, from the face table's cycle
     int64_t m_cycleKey = 0;               // what the cycle icon shows, to draw it again on a change
     int m_weatherKey = -1;            // the weather icon's kind and night (-1: none), likewise

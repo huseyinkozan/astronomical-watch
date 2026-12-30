@@ -6,10 +6,12 @@
 #include "Passes.h"
 #include "Sea.h"
 #include "Seeing.h"
+#include "SpaceWeather.h"
 #include "Weather.h"
 #include "WorldClock.h"
 #include "esp_err.h"
 #include "esp_event.h"
+#include "esp_http_client.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
 
@@ -48,6 +50,10 @@ public:
         Sea sea;           // likewise
         bool stationValid; // the space station's passes were searched
         Passes::Station station;
+        bool sunValid;     // asked for and answered
+        SpaceWeather::Sun sun;
+        bool magneticValid;
+        SpaceWeather::Magnetic magnetic;
     };
 
     // The network stack, once after each boot; shared with the portal.
@@ -62,6 +68,8 @@ public:
         int latitude;          // tenths of a degree (Weather::tenths)
         int longitude;
         bool orbit;            // the space station's new elements
+        bool sun;              // spots and flares
+        bool magnetic;         // Kp
         bool passes;           // its passes, with the elements below when no new ones come
         Satellite::Elements elements;
         Astronomy::Observer observer;  // stays on the watch
@@ -89,9 +97,13 @@ private:
     void askSeeing( Outcome &outcome );
     void askSea( Outcome &outcome );
     void askOrbit( Outcome &outcome );
+    void askSun( Outcome &outcome );
+    void askMagnetic( Outcome &outcome );
     void findPasses( Outcome &outcome );
-    // Asks over HTTP and hands the answer to `reader` piece by piece; the bytes read, 0 without an answer.
-    int fetch( const char *url, JsonReader &reader );
+    // Asks over HTTP or HTTPS and hands the answer to `reader` piece by piece; the bytes read, 0 without an answer. `keep`
+    // leaves the connection open for the next question to the same server: a new HTTPS one costs most of its time.
+    int fetch( const char *url, JsonReader &reader, bool keep = false );
+    void closeConnection();
     // Waits for one of `bits`; 0 at the deadline or when cancelled.
     EventBits_t wait( EventBits_t bits, int64_t deadlineUs );
     bool cancelled() const;
@@ -101,6 +113,7 @@ private:
     EventGroupHandle_t m_events = nullptr;
     int64_t m_deadlineUs = 0;  // no new question after it
     int m_disconnectReason = 0;
+    esp_http_client_handle_t m_client = nullptr;  // a connection kept open
     volatile bool m_running = false;
     volatile bool m_hasOutcome = false;  // set last by the task, cleared by take()
     Outcome m_outcome = {};

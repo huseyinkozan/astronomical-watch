@@ -57,6 +57,7 @@ public:
         int hijriLength;     // days in the month
         float hijriDayPart;  // how much of the Hijri day has passed, 0 to 1
         Station station;
+        bool fieldLines;  // SpaceWeather::disturbed: the magnetic field's lines around the Suns
     };
 
     // Computed once a minute, not at each drawing. Not known from null or old elements.

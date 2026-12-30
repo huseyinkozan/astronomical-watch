@@ -787,6 +787,40 @@ public:
         IssHeadTime,
         IssHeadLength,
         IssHeadHeight,
+        MagneticName,
+        SunFlare,
+        SunToday,
+        SunYesterday,
+        // By the flare's class: up to C, M, X.
+        FlareWeak,
+        FlareMedium,
+        FlareStrong,
+        SunGroups,
+        SunNumber,
+        SunWind,
+        SunChance,
+        // By SpaceWeather::Level.
+        KpQuiet,
+        KpActive,
+        KpStorm,
+        KpSevere,
+        KpNow,
+        MagneticStorm,
+        MagneticRadio,
+        MagneticParticles,
+        MagneticAurora,
+        // By NOAA's scales from 0 to 5.
+        ScaleNone,
+        ScaleMinor,
+        ScaleModerate,
+        ScaleStrong,
+        ScaleSevere,
+        ScaleExtreme,
+        RadioNormal,
+        // By SpaceWeather::Aurora.
+        AuroraNotSeen,
+        AuroraOnHorizon,
+        AuroraOverhead,
         TextCount
     };
 

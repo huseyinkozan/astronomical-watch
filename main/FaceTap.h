@@ -35,6 +35,7 @@ public:
         TidePart,       // the information page's tide
         WeatherPart,    // the weather page's first part
         TonightPart,    // the sky page's
+        MagneticPart,   // its magnetic field
         TargetCount     // Display's tables of pages and parts have one entry per target
     };
 

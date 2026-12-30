@@ -11,6 +11,9 @@ public:
     // The answer arrived whole.
     bool ended() const;
 
+    // The rest of the answer is not needed.
+    virtual bool enough() const { return false; }
+
 protected:
     ~JsonReader() = default;
 

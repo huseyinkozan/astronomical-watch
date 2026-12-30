@@ -9,6 +9,7 @@
 #include "Astronomy.h"
 #include "Dates.h"
 #include "Earth.h"
+#include "KpSymbol.h"
 #include "Language.h"
 #include "SevenSegment.h"
 
@@ -801,6 +802,19 @@ static void drawNocturnal( const Face &face )
 
 // ---- The Sun's day: its orbit of 24 hours, solar noon at the top. ----
 
+// The magnetic field's lines around the Sun at `p`, while the field is disturbed; `k` as the Sun's own scale.
+static void drawFieldLines( const Face &face, Point p, float k )
+{
+    for ( int i = 0; face.in.fieldLines && i < KpSymbol::ArcCount; ++i ) {
+        float x[KpSymbol::PointCount];
+        float y[KpSymbol::PointCount];
+        KpSymbol::arc( i, 25 * k, 25 * k, 8 * k, 8 * k, x, y );
+        for ( int j = 1; j < KpSymbol::PointCount; ++j ) {
+            drawLine( face, { p.x + x[j - 1], p.y + y[j - 1] }, { p.x + x[j], p.y + y[j] }, 2, Amount );
+        }
+    }
+}
+
 // The space station above the Earth, along its way: a body with two pairs of panels.
 static void drawStation( const Face &face, float radius )
 {
@@ -896,6 +910,7 @@ static void drawSunDay( const Face &face )
         drawEarth( face, sun );
     }
     const Point p = at( sun, orbit );
+    drawFieldLines( face, p, k );
     if ( !in.sunUp ) {
         drawCircle( face, p, 12 * k, 3, Amount );
         return;
@@ -1153,6 +1168,7 @@ static void drawRings( const Face &face )
     for ( int i = 0; i < 12; ++i ) {
         drawLine( face, at( i / 12.0f, middle + 4 ), at( i / 12.0f, middle + 9 ), 2, Amount );
     }
+    drawFieldLines( face, { 0, 0 }, middle / 14 );
 }
 
 // ---- The sunflower. ----

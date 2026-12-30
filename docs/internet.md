@@ -3,7 +3,7 @@
 `main/Internet.*` (joining and asking), `main/SyncRules.*` (when, and what is believed; host tests), `main/WifiNetworks.*`
 (the list), `main.cpp` (`syncIfDue`, `startSync`, `applySync`, `weatherHere`), `main/Weather.*` (the forecast), `main/Sea.*` (the sea), `main/OpenMeteo.*` (its
 source), `main/WeatherStore.*`, `main/WeatherPages.*`, `main/WeatherSymbol.*`; `main/Seeing.*`, `main/SevenTimer.*` (its source),
-`main/Tonight.*` (the verdict), `main/CelesTrak.*`, `main/Satellite.*`, `main/Passes.*` (the space station), `main/SkyNewsPages.*`, `main/StarSymbol.*`; `main/JsonReader.*` (reads both sources' answers in
+`main/Tonight.*` (the verdict), `main/CelesTrak.*`, `main/Satellite.*`, `main/Passes.*` (the space station), `main/SpaceWeather.*`, `main/NoaaSwpc.*` (its source), `main/KpSymbol.*`, `main/SkyNewsPages.*`, `main/StarSymbol.*`, `main/InternetData.h` (what the pages and the face are given); `main/JsonReader.*` (reads both sources' answers in
 pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the later steps (the rest of the sky): `docs/superpowers/specs/2026-12-29-internet-design.md`.
 
 ## What the owner decided
@@ -52,6 +52,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 5. The seeing, from 7Timer, only while the Tonight part is shown. Without it the update still counts as done.
 6. The sea, from Open-Meteo's marine service, only while one of its two parts is ticked, and not again by itself where there is none.
 7. The space station's orbit, from CelesTrak, while one of its two parts is ticked or a face shows the Earth, and the last one is older than 12 hours. Its passes are then computed with the radio off.
+8. The magnetic field, from NOAA, while its part is ticked or a face has the Kp icon; the Sun, likewise, while its part is ticked. Over HTTPS, below.
 
 ## The weather
 
@@ -115,6 +116,31 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
   the task's stack (now 8 KB) keeps 2.9 KB free. An estimate, not measured: under 0.1 mAh a day.
 - The search runs in the update's task with the radio off, in slices, so that PWR can end it. The passes and the orbit (884 bytes) are in the
   **fast** RTC memory (`RTC_FAST_ATTR`): the slow one had only about 100 bytes left with them. Deep sleep keeps the fast one on anyway, as it is part of the heap.
+
+## The Sun and the magnetic field
+
+- Two parts of the sky page, **not ticked by default** (as all parts of this page after the space station): the Sun with its spots, the day's strongest flare, the
+  solar wind; Kp of the day gone and the forecast of two days, NOAA's scales and whether an aurora can be seen from the place. The place is not
+  sent. Nothing is shown from data older than 36 hours (`SpaceWeather::MaxAgeHours`).
+- All from NOAA's Space Weather Prediction Center: public domain, no key. Kp and its forecast, the scales, the flares of 7 days, the solar wind and
+  the regions; the last answer holds a month (92 KB), the newest day first, and is left after that day (`JsonReader::enough`).
+- Whole Kp by rounding (4.67 is 5). Green to 3, yellow 4, orange 5 and 6, red from 7; the always-on face has no orange and takes yellow.
+- The aurora is a rough rule: the highest Kp of the coming day against the magnetic latitude, "on the horizon" up to 10 degrees outside the oval's edge.
+- The spots stand where NOAA saw them at the start of the day, the Sun's lean towards us included (0.4 degrees exact), its turning since then not.
+- The Kp icon stands in the default face with the Sun's day and the Earth. From Kp 4 two pairs of the same lines stand around the Suns of the Sun's
+  day and the rings, in the page's own colour of the Sun.
+- Host test with real answers: `tests/SpaceWeatherTest.cpp`, `tests/swpc_*_answer.json`.
+
+## HTTPS
+
+- Only where a service answers nothing else (NOAA sends plain HTTP on to HTTPS). The certificate is checked with ESP-IDF's bundle.
+- A new connection takes about 0.9 s, a further question over the same one about 0.1 s: `fetch( ..., keep )`.
+- **An answer is asked for in parts of 4 KB** (HTTP `Range`): a server encrypts up to 16 KB as one block, which has to be in the internal heap in one
+  piece, and there is no such piece in active mode (the first try failed there). Of five services tried only one agrees to smaller blocks.
+  A service that knows no parts must have answers below about 8 KB.
+- `CONFIG_MBEDTLS_DYNAMIC_BUFFER` and its two companions keep the buffers and certificates in the heap only while needed.
+- Measured on the board on 2026-12-30: both questions 1.3 to 1.4 s (35 KB), the whole update 6.6 to 6.8 s, least internal heap 11.9 KB, the task's
+  stack (now 10 KB) 3.2 KB free. The image grew by 85 KB, mostly the certificates.
 
 The setup part shows the last outcome; the event log keeps each one (`EventLog::Internet`: the result, by itself or by
 hand, the time until joined and in all). Host command (development build): `u` starts one.
