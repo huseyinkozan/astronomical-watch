@@ -142,7 +142,13 @@ void TableText::copyPlain( const char *text, char *out, size_t size )
     const size_t length = cutLength( text, size - 1 );
     for ( size_t i = 0; i < length; ++i ) {
         const unsigned char c = static_cast<unsigned char>( text[i] );
-        out[i] = c < 0x20 || c == 0x7F || c == '"' || c == '\\' ? ' ' : static_cast<char>( c );
+        if ( c >= 0xC2 && c <= 0xDF && i + 1 < length && ( static_cast<unsigned char>( text[i + 1] ) & 0xC0 ) == 0x80 ) {
+            out[i] = text[i];
+            ++i;
+            out[i] = text[i];
+        } else {
+            out[i] = c < 0x20 || c >= 0x7F || c == '"' || c == '\\' ? ' ' : static_cast<char>( c );
+        }
     }
     out[length] = '\0';
 }

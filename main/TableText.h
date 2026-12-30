@@ -48,8 +48,8 @@ public:
     // mode shows it.
     static void fitWithDots( const char *text, int maxLetters, char *out, size_t size );
 
-    // A text from the setup portal: cut at a whole letter; quotes, backslashes and control characters become spaces,
-    // as the portal sends it back in JSON.
+    // A text from the setup portal: cut at a whole letter; quotes, backslashes, control characters and all
+    // that is neither ASCII nor a letter of two bytes (the watch's font) become spaces, as the portal sends it back in JSON.
     static void copyPlain( const char *text, char *out, size_t size );
 
 private:

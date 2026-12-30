@@ -54,7 +54,7 @@ narrowing only; 0 one width).
 
 ## Looking for errors
 
-Four checks, each for errors that the others cannot see. The first three need no watch.
+Each check is for errors that the others cannot see. The first three need no watch.
 
 | Check | Finds | When |
 |---|---|---|
@@ -62,6 +62,10 @@ Four checks, each for errors that the others cannot see. The first three need no
 | `SANITIZE=1 sh tests/run_host_tests.sh` (about 1 min) | reads and writes past a block, undefined arithmetic, in the same tests; then `tests/FuzzTest.cpp` feeds damaged internet answers, radar pictures, portal forms, face pages and alarms to their readers, with new seeds each time | a change of a reader, before a release |
 | `python3 tools/static_check.py` (30 s) | clang-tidy over all of `main/`, also the pages and drivers that no host test reaches | before a release |
 | `python tools/soak_test.py` with the build of `configs/checks`, on USB (about 10 min) | crashes, broken heap blocks, memory that is not given back, small stacks, while the watch shows every part and face, updates and takes random taps | before a release, a change of pages or memory |
+| `python tools/portal_test.py` with the same build, on USB (about 3 min) | the watch's own portal over Wi-Fi: real, too long and damaged forms, a firmware upload that goes silent | a change of the portal |
+
+`COVERAGE=1 sh tests/run_host_tests.sh` prints how much of each file the host tests run, and the files that are in none. On 2026-12-30: 97 % of the
+code lines of 80 files; 57 files (29,000 lines: pages, drivers, storage) in none.
 
 A new reader of outside data gets its case in `tests/FuzzTest.cpp`. The static check's 20 findings
 of 2026-12-30 (136 files) were all read: no error among them, so look for those that were not there. The soak test keeps the watch's saved data and

@@ -94,6 +94,7 @@ static void testRefused()
     check( "alarm at 25 o'clock", read( "alarms=1&a0=0%7C25%7C0%7C0%7C0%7C31%7C1" )->alarms.count, 0 );
     check( "faces cut off", read( "faces=1,1,1" )->facesValid, 0 );
     checkText( "quotes", read( "place=a%22b%5Cc%0Ad" )->place, "a b c d" );
+    checkText( "half a letter", read( "place=a%C3b%87c%C3" )->place, "a b c " );
     // 24 bytes in the place's 23: cut before the letter that does not fit whole.
     checkText( "a cut letter", read( "place=12345678901234567890ab%C3%87" )->place, "12345678901234567890ab" );
     checkText( "all letters of two bytes", read( "place=%C3%87%C3%87%C3%87%C3%87%C3%87%C3%87%C3%87%C3%87%C3%87%C3%87%C3%87" )->place,

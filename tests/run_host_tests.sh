@@ -3,6 +3,8 @@
 #     sh tests/run_host_tests.sh
 # The same with every memory access and calculation checked, then damaged data for the readers (needs zlib):
 #     SANITIZE=1 sh tests/run_host_tests.sh
+# How much of main/ they run, file by file (needs gcovr):
+#     COVERAGE=1 sh tests/run_host_tests.sh
 set -e
 cd "$(dirname "$0")/.."
 out=build-host
@@ -10,6 +12,11 @@ flags="-O2"
 if [ -n "$SANITIZE" ]; then
     out=build-san
     flags="-O1 -g -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all"
+fi
+if [ -n "$COVERAGE" ]; then
+    out=build-coverage
+    flags="-O0 --coverage"
+    rm -rf $out
 fi
 mkdir -p $out
 # A line for each program: its name, then its sources. They are compiled side by side.
@@ -136,4 +143,9 @@ if [ -n "$SANITIZE" ]; then
     # Other seeds than last time: the date counts.
     first=$(date +%s)
     seq "$first" $((first + 7)) | xargs -P 8 -I{} $out/fuzz_test {} "${FUZZ_SECONDS:-20}"
+fi
+if [ -n "$COVERAGE" ]; then
+    gcovr --root . --filter main/ --gcov-ignore-parse-errors=all --merge-mode-functions=merge-use-line-min $out \
+        --json-summary $out/summary.json > /dev/null
+    python3 tests/coverage_summary.py $out/summary.json
 fi
