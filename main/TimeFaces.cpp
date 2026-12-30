@@ -841,16 +841,22 @@ static void drawStation( const Face &face, float radius )
     drawDisc( face, p, 2, Digits );
 }
 
-// A bright comet on the Sun's orbit: a head with three tails outwards.
-static void drawBrightComet( const Face &face, float orbit )
+// A bright comet on the Sun's orbit: a head with three tails along the orbit, away from the Sun as real ones. Outwards they
+// looked like a fall to the Earth (the owner).
+static void drawBrightComet( const Face &face, float orbit, float sun )
 {
     const float turn = face.in.brightComet.turn;
     const Point head = at( turn, orbit );
-    drawDisc( face, head, 8, Digits, 255 );
+    const float back = turn + ( std::remainder( turn - sun, 1.0f ) < 0 ? -0.25f : 0.25f );
+    // Clear of the orbit's dots.
+    for ( int i = 0; i < 3; ++i ) {
+        const Point dark = at( back, i * 8.0f );
+        drawDisc( face, { head.x + dark.x, head.y + dark.y }, 8, Digits, 255 );
+    }
     static const float s_leans[3] = { -0.055f, 0, 0.055f };  // turns
     static const float s_lengths[3] = { 15, 20, 15 };
     for ( int i = 0; i < 3; ++i ) {
-        const Point tail = at( turn + s_leans[i], s_lengths[i] );
+        const Point tail = at( back + s_leans[i], s_lengths[i] );
         drawLine( face, head, { head.x + tail.x, head.y + tail.y }, 2, Digits );
     }
     drawDisc( face, head, 4, Digits );
@@ -924,7 +930,7 @@ static void drawSunDay( const Face &face )
     if ( face.page.digital == FaceConfig::EarthPicture ) {
         drawEarth( face, sun );
         if ( in.brightComet.known ) {
-            drawBrightComet( face, orbit );
+            drawBrightComet( face, orbit, sun );
         }
     }
     const Point p = at( sun, orbit );

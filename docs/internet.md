@@ -62,7 +62,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 8. The magnetic field, from NOAA, while its part is ticked or a face has the Kp icon; the Sun, likewise, while its part is ticked. Over HTTPS, below.
 9. The earthquakes, from EMSC, while their part is ticked. Likewise.
 10. The asteroids, from NASA JPL, and the launches, from The Space Devs, each while its part is ticked. Likewise.
-11. The bright comet, from COBS, while the asteroids' part is ticked or a face shows the Earth. Likewise.
+11. The bright comet, from COBS, while the asteroids' part is ticked. Likewise.
 
 ## The weather
 
@@ -129,7 +129,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 
 ## The Sun and the magnetic field
 
-- Two parts of the sky page, ticked by default as all parts of this page (the owner, 2026-12-30): the Sun with its spots, the day's strongest flare, the
+- Two parts of the sky page, ticked by default (the owner, 2026-12-30): the Sun with its spots, the day's strongest flare, the
   solar wind; Kp of the day gone and the forecast of two days, NOAA's scales and whether an aurora can be seen from the place. The place is not
   sent. Nothing is shown from data older than 36 hours (`SpaceWeather::MaxAgeHours`).
 - All from NOAA's Space Weather Prediction Center: public domain, no key. Kp and its forecast, the scales, the flares of 7 days, the solar wind and
@@ -159,7 +159,8 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 
 ## The asteroids and the launches
 
-- The sky page's last two parts (mock-ups approved by the owner, 2026-12-30), ticked by default. The same for every place: the location is not sent.
+- The sky page's last two parts (mock-ups approved by the owner, 2026-12-30), **not ticked by default** (the owner, 2026-12-30: of little use every day, and the update gets
+  shorter); all other parts of this page are. The same for every place: the location is not sent.
 - **Asteroids** from NASA JPL's close approach service (`cad.api`, no key, 2.2 KB): 30 days ahead, up to 10 Moon distances, 12 kept, five shown; the last two that
   are over stay in grey while enough are to come. Passes whose time is uncertain by days (`t_sigma_f` with a `_`) are left out. The size is
   estimated from the brightness (a reflected part of 0.14), good to a factor of about two. Asked for once a day and by hand,
@@ -171,7 +172,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - Its server's certificate chain ends in GTS Root R4 signed by an old GlobalSign root that ESP-IDF's bundle no longer has; GTS Root R4 itself is in it.
   `CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_CROSS_SIGNED_VERIFY` lets the check end there. Without it: "No matching trusted root certificate found".
 - Measured on 2026-12-30, development build: the asteroids 1.8 s, the launches 2.8 s, each with a connection of its own; the whole HTTPS part 7.4 s,
-  the update 12.8 s, least internal heap 68.7 KB. The checks need more stack: the task has 12 KB now, 4.4 KB of it never used.
+  the update 12.8 s, least internal heap 68.7 KB. With both parts hidden and no comet asked for: 8.5 s by hand, against 19.3 s. The checks need more stack: the task has 12 KB now, 4.4 KB of it never used.
 - Host test with real answers: `tests/AsteroidsTest.cpp`, `tests/jpl_cad_answer.json`, `tests/launch_library_answer.json`.
 
 ## The bright comet
@@ -182,7 +183,8 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
   30 days (`filter=1`), as predictions alone can be wrong by magnitudes. Without `alt` the service ignores the place. The place is sent rounded to 0.1 degrees.
   MPC's elements (168 KB, predicted brightness) are not needed.
 - Its data is under CC BY-NC-SA 4.0: not for a commercial use; the credit stands in the README and the help, "COBS" under the row.
-- The best moment is computed on the watch, in steps of 10 minutes (Sun below -12 degrees), so that it stays right for the 72 hours the answer is shown. Asked for once a day and by hand.
+- The best moment is computed on the watch, in steps of 10 minutes (Sun below -12 degrees), so that it stays right for the 72 hours the answer is shown. Asked for once a day and by hand,
+  only while the asteroids' part is ticked, also for the face (the owner, 2026-12-30: comets are too rare to ask for each day otherwise).
 - Measured on 2026-12-30, development build: 5.3 s, of which the server takes 1.5 s and the check of a chain of four certificates most of the rest; the update
   with everything by hand 19.3 s, least internal heap 68.4 KB, the task's stack 4.0 KB free.
 - There is seldom one: the development command "y 32" shows a made-up one, also in the fixed scene. Host test: `tests/AsteroidsTest.cpp` with the

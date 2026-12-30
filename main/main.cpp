@@ -1469,14 +1469,10 @@ static bool cometHere()
     return s_comet.takenAt != 0 && isHere( s_comet.latitude, s_comet.longitude );
 }
 
-// Whether the asteroids' part or a face's Earth shows a bright comet.
+// Only with the asteroids' part, also for a face's Earth: there is seldom one.
 static bool cometWanted()
 {
-    bool shown = asteroidsWanted();
-    for ( int i = 0; i < s_facePages.count; ++i ) {
-        shown = shown || FaceConfig::earth( s_facePages.pages[i] );
-    }
-    return located() && shown;
+    return located() && asteroidsWanted();
 }
 
 static bool launchesWanted()
@@ -1638,7 +1634,7 @@ static const Comet *lookComet()
         return nullptr;
     }
 #endif
-    return s_settings.value( Settings::InternetOn ) != 0 && cometHere() && s_comet.exists ? &s_comet : nullptr;
+    return s_settings.value( Settings::InternetOn ) != 0 && cometWanted() && cometHere() && s_comet.exists ? &s_comet : nullptr;
 }
 
 static const Quakes *lookQuakes()
