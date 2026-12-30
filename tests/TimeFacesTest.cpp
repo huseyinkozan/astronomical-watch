@@ -606,6 +606,23 @@ static void earthTests()
     check( "Earth: the space station in its place", drawn && parts.size() == without + 7 );
     parts.clear();
     under.station = {};
+    // A comet at the Sun's own place in the sky stands on the Sun, one six hours of right ascension before it a quarter further.
+    double sunAscension = 0;
+    double sunDeclination = 0;
+    Astronomy::sunEquatorial( under.now, sunAscension, sunDeclination );
+    Comet comet = { under.now, 410, 290, true, 40, static_cast<float>( sunAscension / 15 ), 20, "Test" };
+    const float onSun = TimeFaces::cometAt( &comet, under.now, 29 ).turn;
+    const double sunTurn = std::remainder( under.solarSeconds / 86400.0 - 0.5, 1.0 );
+    check( "Earth: a comet beside the Sun", std::fabs( std::remainder( onSun - sunTurn, 1.0 ) ) < 0.003 );
+    comet.rightAscension -= 6;
+    check( "Earth: a comet ahead of it", std::fabs( std::remainder( TimeFaces::cometAt( &comet, under.now, 29 ).turn - onSun - 0.25, 1.0 ) ) < 0.003 );
+    check( "Earth: no old comet", !TimeFaces::cometAt( &comet, under.now + 4 * 86400, 29 ).known && !TimeFaces::cometAt( nullptr, under.now, 29 ).known );
+    parts.clear();
+    under.brightComet = { true, 0.3f };
+    TimeFaces::draw( page, 189, under, collect, &parts );
+    check( "Earth: the comet's sign", parts.size() == without + 5 );
+    under.brightComet = {};
+    parts.clear();
     under.fieldLines = true;
     TimeFaces::draw( page, 189, under, collect, &parts );
     check( "Sun: the magnetic field's lines", parts.size() == without + 20 );

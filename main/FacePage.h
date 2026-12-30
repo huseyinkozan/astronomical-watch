@@ -84,6 +84,8 @@ private:
     TimeFaces::Station m_station = {};  // over the Earth, once a minute
     const Satellite::Elements *m_stationOrbit = nullptr;
     int64_t m_stationMinute = 0;
+    TimeFaces::BrightComet m_brightComet = {};  // likewise
+    const Comet *m_cometShown = nullptr;
     lv_obj_t *m_weatherIcon = nullptr;  // FaceConfig::WeatherIcon: the symbol, the temperature under it
     lv_obj_t *m_weatherText = nullptr;
     lv_obj_t *m_tonightIcon = nullptr;  // FaceConfig::ObservingIcon

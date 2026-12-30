@@ -645,6 +645,7 @@ static void addTimeFace( AlwaysOn::Face &face, const AlwaysOn::Look &look, const
         TimeFaces::setHijri( input, look.table, utcNow );
         if ( FaceConfig::earth( look.page ) ) {
             input.station = TimeFaces::stationAt( look.station, utcNow );
+            input.brightComet = TimeFaces::cometAt( look.comet, utcNow, look.observer.longitude );
         }
     }
     DialTarget target = { face, look.page, FaceConfig::CentreX, place.centreY };

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Asteroids.h"
+#include "Comet.h"
 #include "Launches.h"
 #include "NetworkLog.h"
 #include "Passes.h"
@@ -12,14 +13,14 @@
 #include "Tray.h"
 #include "Weather.h"
 
-// The last forecast (about 570 bytes), seeing (80), sea (310), space station (900), Sun (80), magnetic field (64), earthquakes (140), asteroids (400) and launches (520) in an NVS
+// The last forecast (about 570 bytes), seeing (80), sea (310), space station (900), Sun (80), magnetic field (64), earthquakes (140), asteroids (400), launches (520) and comet (50) in an NVS
 // partition of their own (a blob each), written after an update that brought one (at most eight times a day): a watch that powers off between looks starts with it.
 class WeatherStore
 {
 public:
     // No data when nothing (or a blob of another size) is saved.
     static void load( Weather &weather, Seeing &seeing, Sea &sea, Passes::Station &station, SpaceWeather::Sun &sun,
-                      SpaceWeather::Magnetic &magnetic, Quakes &quakes, Asteroids &asteroids, Launches &launches );
+                      SpaceWeather::Magnetic &magnetic, Quakes &quakes, Asteroids &asteroids, Launches &launches, Comet &comet );
     static void save( const Weather &weather );
     static void save( const Seeing &seeing );
     static void save( const Sea &sea );
@@ -29,6 +30,7 @@ public:
     static void save( const Quakes &quakes );
     static void save( const Asteroids &asteroids );
     static void save( const Launches &launches );
+    static void save( const Comet &comet );
     // The networks' channels, saved when one changed.
     static void load( SyncRules::Channels &channels );
     static void save( const SyncRules::Channels &channels );

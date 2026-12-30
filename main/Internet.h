@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "Asteroids.h"
+#include "Comet.h"
 #include "JsonReader.h"
 #include "Launches.h"
 #include "NetworkLog.h"
@@ -69,6 +70,8 @@ public:
         Asteroids asteroids;
         bool launchesValid;
         Launches launches;
+        bool cometValid;  // asked for and answered, also that there is none
+        Comet comet;
     };
 
     // The network stack, once after each boot; shared with the portal.
@@ -89,6 +92,7 @@ public:
         Quakes::Limits quakeLimits;
         bool asteroids;
         bool launches;
+        bool comet;
         bool passes;           // its passes, with the elements below when no new ones come
         Satellite::Elements elements;
         Astronomy::Observer observer;  // stays on the watch
@@ -139,6 +143,7 @@ private:
     void askQuakes( Outcome &outcome );
     void askAsteroids( Outcome &outcome );
     void askLaunches( Outcome &outcome );
+    void askComet( Outcome &outcome );
     void findPasses( Outcome &outcome );
     // Asks over HTTP or HTTPS and hands the answer to `reader` piece by piece; the bytes read, 0 without an answer. `keep`
     // leaves the connection open for the next question to the same server: a new HTTPS one costs most of its time.

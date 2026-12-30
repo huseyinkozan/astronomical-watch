@@ -755,6 +755,7 @@ static const char *s_texts[][2] = {
     { "Asteroids", "Asteroitler" },
     { "near passes, in Moon distances", "yakın geçişler, Ay uzaklığına göre" },
     { "No near pass", "Yakın geçiş yok" },
+    { "comet", "kuyruklu yıldız" },
     { "Launches", "Fırlatmalar" },
 };
 // One pair per text: a missing one would shift every text after it.

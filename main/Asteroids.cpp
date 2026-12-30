@@ -2,15 +2,15 @@
 
 #include <cmath>
 
-int Asteroids::first( int64_t now ) const
+int Asteroids::first( int64_t now, int rows ) const
 {
     int over = 0;
     while ( over < count && list[over].time < now ) {
         ++over;
     }
     int from = over - 2;
-    if ( from > count - Rows ) {
-        from = count - Rows;
+    if ( from > count - rows ) {
+        from = count - rows;
     }
     return from > 0 ? from : 0;
 }

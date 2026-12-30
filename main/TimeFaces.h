@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "AnalogClock.h"
+#include "Comet.h"
 #include "Corners.h"
 #include "FaceConfig.h"
 #include "FaceTable.h"
@@ -22,6 +23,13 @@ public:
         float longitude;
         float nextLatitude;
         float nextLongitude;
+    };
+
+    // The direction of a bright comet on the Sun's orbit of 24 hours, turns from its highest place.
+    struct BrightComet
+    {
+        bool known;
+        float turn;
     };
 
     struct Input
@@ -57,11 +65,13 @@ public:
         int hijriLength;     // days in the month
         float hijriDayPart;  // how much of the Hijri day has passed, 0 to 1
         Station station;
+        BrightComet brightComet;
         bool fieldLines;  // SpaceWeather::disturbed: the magnetic field's lines around the Suns
     };
 
     // Computed once a minute, not at each drawing. Not known from null or old elements.
     static Station stationAt( const Satellite::Elements *elements, int64_t now );
+    static BrightComet cometAt( const Comet *comet, int64_t now, double longitude );
 
     // The sky's part of `input`, whose time is already set. `now`: the same moment as Unix time.
     static void setSky( Input &input, const Corners::Input &corners, double latitude, double longitude, int equationOfTime, int64_t now );

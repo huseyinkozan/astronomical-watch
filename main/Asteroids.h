@@ -24,7 +24,7 @@ struct Asteroids
     Pass list[MaxCount];  // by time
 
     // The page's first row: the last two passes that are over stay while there are enough to come.
-    int first( int64_t now ) const;
+    int first( int64_t now, int rows ) const;
     bool isFresh( int64_t now ) const;
 
     // Across, from the absolute magnitude: how bright it would be at a standard distance. Between a dark and a bright

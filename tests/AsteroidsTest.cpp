@@ -1,10 +1,14 @@
-// Host test of main/Asteroids.cpp, JplCad.cpp, Launches.cpp and LaunchLibrary.cpp. Build and run: sh tests/run_host_tests.sh
+// Host test of main/Asteroids.cpp, JplCad.cpp, Launches.cpp, LaunchLibrary.cpp, Comet.cpp and Cobs.cpp. Build and run: sh tests/run_host_tests.sh
 // jpl_cad_answer.json and launch_library_answer.json: the services' answers of 2026-12-30, 11:55 UTC.
+// cobs_answer.json: COBS' answer for Istanbul in the night of 2024-10-16, cobs_none_answer.json of 2026-12-30 (Credit: COBS
+// Comet Observation Database, CC BY-NC-SA 4.0).
 
 #include <cstdio>
 #include <cstring>
 
 #include "Asteroids.h"
+#include "Cobs.h"
+#include "Comet.h"
 #include "JplCad.h"
 #include "LaunchLibrary.h"
 #include "Launches.h"
@@ -49,8 +53,8 @@ static void feed( JsonReader &reader, const char *text, int length, int piece )
 
 int main( int argc, char **argv )
 {
-    if ( argc < 3 ) {
-        printf( "usage: asteroids_test <asteroids> <launches>\n" );
+    if ( argc < 5 ) {
+        printf( "usage: asteroids_test <asteroids> <launches> <comet> <no comet>\n" );
         return 1;
     }
     static char text[16384];
@@ -73,9 +77,10 @@ int main( int argc, char **argv )
         check( "sixth is the next certain one", a.list[5].name, "2024 RR14" );
         check( "last metres", a.list[7].metres, 229 );
         // Three were over.
-        check( "first row", a.first( now ), 1 );
-        check( "first row before all", a.first( now - 86400 ), 0 );
-        check( "first row after all", a.first( now + 60 * 86400 ), 3 );
+        check( "first row", a.first( now, Asteroids::Rows ), 1 );
+        check( "first row before all", a.first( now - 86400, Asteroids::Rows ), 0 );
+        check( "first row after all", a.first( now + 60 * 86400, Asteroids::Rows ), 3 );
+        check( "first of four rows", a.first( now + 60 * 86400, 4 ), 4 );
         check( "fresh", a.isFresh( now + 6 * 86400 ), true );
         check( "too old", a.isFresh( now + 7 * 86400 ), false );
     }
@@ -86,7 +91,7 @@ int main( int argc, char **argv )
         feed( reader, s_none, sizeof( s_none ) - 1, 5 );
         check( "none is an answer", reader.complete(), true );
         check( "none", a.count, 0 );
-        check( "none's first row", a.first( now ), 0 );
+        check( "none's first row", a.first( now, Asteroids::Rows ), 0 );
     }
     {
         static const char s_error[] = "{\"message\":\"bad\",\"code\":\"400\"}";
@@ -149,6 +154,49 @@ int main( int argc, char **argv )
     Launches::shortName( "Hyperbola-3B", 9, name, sizeof( name ) );
     check( "one long word", name, "Hyperbola" );
 
-    printf( "Asteroids and launches: %d checks, %d failures\n", s_checks, s_failures );
+    const Astronomy::Observer istanbul = { 41, 29 };
+    length = readFile( argv[3], text, sizeof( text ) );
+    for ( int i = 0; i < 3; ++i ) {
+        Comet c = {};
+        Cobs reader( c );
+        feed( reader, text, length, s_pieces[i] );
+        c.takenAt = 1729080000;  // 2024-10-16 12:00 UTC
+        check( "comet complete", reader.complete(), true );
+        check( "comet exists", c.exists, true );
+        check( "comet name", c.name, "Tsuchinshan-ATLAS" );
+        check( "comet magnitude", c.magnitude, 34 );
+        check( "comet right ascension", static_cast<int>( c.rightAscension * 3600 + 0.5f ), 55876 );  // 15:31:15.5
+        check( "comet declination", static_cast<int>( c.declination * 3600 + 0.5f ), 3612 );         // 1:00:11.8
+        check( "comet shown", c.isShown( c.takenAt + 2 * 86400 ), true );
+        check( "comet too old", c.isShown( c.takenAt + 3 * 86400 ), false );
+        // The service says 19:22 local time (16:22 UTC), 17.5 degrees high.
+        Comet::Best best = {};
+        check( "comet can be seen", c.best( c.takenAt, istanbul, best ), true );
+        check( "comet best time", best.time, 1729096200 );  // 16:30
+        check( "comet height", best.altitude >= 15 && best.altitude <= 18, true );
+        check( "comet in the west", best.wind, 6 );
+        check( "comet not after its setting", c.best( 1729080000 + 7 * 3600, istanbul, best ), false );
+        check( "comet not in the white night", c.best( 1719000000, { 65, 25 }, best ), false );
+    }
+    {
+        length = readFile( argv[4], text, sizeof( text ) );
+        Comet c = {};
+        Cobs reader( c );
+        feed( reader, text, length, 256 );
+        check( "no comet is an answer", reader.complete(), true );
+        check( "no comet", c.exists, false );
+        static const char s_two[] = "{\"limits\":{\"mag\":8.0},\"comet_list\":[{\"comet_fullname\":\"13P/Olbers\",\"magnitude\":7.1,\"best_ra\":\"1:30:00\","
+                                    "\"best_dec\":\"-0:30:00.0\"},{\"comet_fullname\":\"C/2030 A1 (Faint)\",\"magnitude\":7.9,\"best_ra\":\"2:00:00\",\"best_dec\":\"5:0:0\"}]}";
+        Comet two = {};
+        Cobs twoReader( two );
+        feed( twoReader, s_two, sizeof( s_two ) - 1, 9 );
+        check( "the brightest", two.name, "Olbers" );
+        check( "below the equator", static_cast<int>( two.declination * 10 ), -5 );
+        char url[160];
+        check( "comet url fits", Cobs::url( -899, -1799, url, sizeof( url ) ) > 0, true );
+        check( "comet url too long", Cobs::url( 0, 0, url, 40 ), 0 );
+    }
+
+    printf( "Asteroids, launches and comet: %d checks, %d failures\n", s_checks, s_failures );
     return s_failures == 0 ? 0 : 1;
 }

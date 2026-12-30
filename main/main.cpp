@@ -183,6 +183,7 @@ RTC_FAST_ATTR static SpaceWeather::Magnetic s_magnetic;
 RTC_FAST_ATTR static Quakes s_quakes;
 RTC_FAST_ATTR static Asteroids s_asteroids;
 RTC_FAST_ATTR static Launches s_launches;
+RTC_FAST_ATTR static Comet s_comet;
 RTC_FAST_ATTR static Tray::Seen s_seen;       // changed by the display's task
 RTC_FAST_ATTR static Tray::Seen s_savedSeen;
 #if CONFIG_WATCH_DEV_LOGGING
@@ -198,6 +199,8 @@ static Launches s_sceneLaunches;
 static void makeSceneWeather();
 static void showWeather();
 static uint8_t s_forcedSigns = 0;
+static const uint8_t s_forcedComet = 0x20;  // with them: a made-up bright comet, as there is seldom a real one
+static Comet s_sceneComet;
 #endif
 static bool s_portalWanted = false;  // the portal's row tapped while an update ran: it starts after it
 // Not below this without USB power: the radio takes more current than anything else but the speaker.
@@ -965,6 +968,7 @@ static const Weather *lookWeather();
 static Tonight::Data *lookTonight();
 static const Satellite::Elements *lookStation();
 static const SpaceWeather::Magnetic *lookMagnetic();
+static const Comet *lookComet();
 static Tray::Input lookTray();
 #endif
 
@@ -989,6 +993,7 @@ static void fillLook( int page )
     s_look.weather = lookWeather();
     s_look.tonight = lookTonight();
     s_look.station = lookStation();
+    s_look.comet = lookComet();
     s_look.magnetic = lookMagnetic();
     s_look.tray = lookTray();
 #endif
@@ -1459,6 +1464,21 @@ static bool asteroidsWanted()
     return ( s_settings.value( Settings::SkyNewsHidden ) & 1 << SkyNewsPages::AsteroidsPart ) == 0;
 }
 
+static bool cometHere()
+{
+    return s_comet.takenAt != 0 && isHere( s_comet.latitude, s_comet.longitude );
+}
+
+// Whether the asteroids' part or a face's Earth shows a bright comet.
+static bool cometWanted()
+{
+    bool shown = asteroidsWanted();
+    for ( int i = 0; i < s_facePages.count; ++i ) {
+        shown = shown || FaceConfig::earth( s_facePages.pages[i] );
+    }
+    return located() && shown;
+}
+
 static bool launchesWanted()
 {
     return ( s_settings.value( Settings::SkyNewsHidden ) & 1 << SkyNewsPages::LaunchesPart ) == 0;
@@ -1607,6 +1627,20 @@ static const SpaceWeather::Magnetic *lookMagnetic()
     return s_settings.value( Settings::InternetOn ) != 0 && s_magnetic.takenAt != 0 ? &s_magnetic : nullptr;
 }
 
+static const Comet *lookComet()
+{
+#if CONFIG_WATCH_DEV_LOGGING
+    if ( ( s_forcedSigns & s_forcedComet ) != 0 ) {
+        s_sceneComet = { s_scene ? unixTime( s_sceneTime ) : rtcUnixTime(), 0, 0, true, 46, 9.3f, 24, "Tsuchinshan-ATLAS" };
+        return &s_sceneComet;
+    }
+    if ( s_scene ) {
+        return nullptr;
+    }
+#endif
+    return s_settings.value( Settings::InternetOn ) != 0 && cometHere() && s_comet.exists ? &s_comet : nullptr;
+}
+
 static const Quakes *lookQuakes()
 {
     return s_settings.value( Settings::InternetOn ) != 0 && quakesWanted() && quakesHere() ? &s_quakes : nullptr;
@@ -1637,7 +1671,7 @@ static void showWeather()
 {
 #if CONFIG_WATCH_DEV_LOGGING
     if ( s_scene ) {
-        s_display.setForecast( { &s_sceneWeather, &s_sceneSea, &s_sceneTonight, &s_sceneStation, &s_sceneSun, &s_sceneMagnetic, &s_sceneQuakes, &s_sceneAsteroids, &s_sceneLaunches, lookTray() }, true,
+        s_display.setForecast( { &s_sceneWeather, &s_sceneSea, &s_sceneTonight, &s_sceneStation, &s_sceneSun, &s_sceneMagnetic, &s_sceneQuakes, &s_sceneAsteroids, &s_sceneLaunches, lookComet(), lookTray() }, true,
                                Language::current() == 1 ? "İstanbul" : "Istanbul" );
         return;
     }
@@ -1651,6 +1685,7 @@ static void showWeather()
     data.magnetic = lookMagnetic();
     data.quakes = lookQuakes();
     data.asteroids = s_asteroids.takenAt != 0 ? &s_asteroids : nullptr;
+    data.comet = lookComet();
     data.launches = s_launches.takenAt != 0 ? &s_launches : nullptr;
     data.tray = lookTray();
     s_display.setForecast( data, s_settings.value( Settings::InternetOn ) != 0, s_worldClock.homePlace() );
@@ -1669,7 +1704,7 @@ static void refreshSync()
         s_sync.okAt = s_settings.value( Settings::SyncMinute ) * 60LL;
         s_sync.triedAt = s_settings.value( Settings::SyncTriedMinute ) * 60LL;
         s_sync.failures = s_sync.triedAt > s_sync.okAt ? 1 : 0;
-        WeatherStore::load( s_weather, s_tonight.seeing, s_sea, s_station, s_sun, s_magnetic, s_quakes, s_asteroids, s_launches );
+        WeatherStore::load( s_weather, s_tonight.seeing, s_sea, s_station, s_sun, s_magnetic, s_quakes, s_asteroids, s_launches, s_comet );
         WeatherStore::load( s_channels );
         WeatherStore::load( s_seen );
         s_savedSeen = s_seen;
@@ -1684,7 +1719,7 @@ static bool syncWanted()
     return s_sync.on && ( s_settings.value( Settings::SyncResult ) > Internet::Ok || ( located() && weatherHere() == nullptr ) ||
                           ( seaWanted() && !seaKnown() ) || ( stationWanted() && !stationHere() ) ||
                           ( sunWanted() && s_sun.takenAt == 0 ) || ( magneticWanted() && s_magnetic.takenAt == 0 ) || ( quakesWanted() && ( !quakesHere() || !( s_quakes.limits == quakeLimits() ) ) ) ||
-                          ( asteroidsWanted() && s_asteroids.takenAt == 0 ) || ( launchesWanted() && s_launches.takenAt == 0 ) ||
+                          ( asteroidsWanted() && s_asteroids.takenAt == 0 ) || ( launchesWanted() && s_launches.takenAt == 0 ) || ( cometWanted() && !cometHere() ) ||
                           SyncRules::due( s_sync, rtcUnixTime() ) );
 }
 
@@ -1708,7 +1743,8 @@ static void startSync( bool byHand, bool thorough )
         question.longitude = Weather::tenths( s_settings.value( Settings::Longitude ) / 1e6 );
         // CelesTrak makes new elements a few times a day and refuses the same question within two hours.
         question.now = rtcUnixTime();
-        // Known long before: once a day is enough.
+        // These change slowly: once a day is enough.
+        question.comet = cometWanted() && ( byHand || !cometHere() || question.now - s_comet.takenAt > 22 * 3600 );
         question.asteroids = asteroidsWanted() && ( byHand || question.now - s_asteroids.takenAt > 22 * 3600 );
         question.channels = s_channels;
         question.allChannels = thorough;
@@ -1737,7 +1773,7 @@ static bool applySync( const Internet::Outcome &outcome )
         changed = true;
     }
     if ( now != 0 && ( outcome.weatherValid || outcome.seaValid || outcome.stationValid || outcome.sunValid || outcome.magneticValid ||
-                       outcome.quakesValid || outcome.asteroidsValid || outcome.launchesValid ) ) {
+                       outcome.quakesValid || outcome.asteroidsValid || outcome.launchesValid || outcome.cometValid ) ) {
         // The pages draw from it in the LVGL task.
         const bool locked = s_displayOn && bsp_display_lock( 1000 );
         if ( locked || !s_displayOn ) {
@@ -1771,6 +1807,9 @@ static bool applySync( const Internet::Outcome &outcome )
             if ( outcome.launchesValid ) {
                 s_launches = outcome.launches;
             }
+            if ( outcome.cometValid ) {
+                s_comet = outcome.comet;
+            }
         }
         if ( locked ) {
             bsp_display_unlock();
@@ -1801,6 +1840,9 @@ static bool applySync( const Internet::Outcome &outcome )
         }
         if ( outcome.launchesValid ) {
             WeatherStore::save( s_launches );
+        }
+        if ( outcome.cometValid ) {
+            WeatherStore::save( s_comet );
         }
         showWeather();
     }

@@ -53,6 +53,7 @@ public:
         Tonight::Data *tonight;
         // The space station's orbit, likewise.
         const Satellite::Elements *station;
+        const Comet *comet;
         // The magnetic field, likewise.
         const SpaceWeather::Magnetic *magnetic;
         Tray::Input tray;

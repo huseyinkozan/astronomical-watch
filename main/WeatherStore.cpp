@@ -22,6 +22,7 @@ static const char *s_magneticKey = "magnetic";
 static const char *s_quakesKey = "quakes";
 static const char *s_asteroidsKey = "asteroids";
 static const char *s_launchesKey = "launches";
+static const char *s_cometKey = "comet";
 static const char *s_seenKey = "seen";
 
 static esp_err_t openStore( nvs_open_mode_t mode, nvs_handle_t &handle )
@@ -57,7 +58,8 @@ static void saveBlob( const char *key, const void *data, size_t size )
 }
 
 void WeatherStore::load( Weather &weather, Seeing &seeing, Sea &sea, Passes::Station &station, SpaceWeather::Sun &sun,
-                         SpaceWeather::Magnetic &magnetic, Quakes &quakes, Asteroids &asteroids, Launches &launches )
+                         SpaceWeather::Magnetic &magnetic, Quakes &quakes, Asteroids &asteroids, Launches &launches,
+                         Comet &comet )
 {
     nvs_handle_t handle = 0;
     // Fails until the first save: the namespace is not there yet.
@@ -90,6 +92,9 @@ void WeatherStore::load( Weather &weather, Seeing &seeing, Sea &sea, Passes::Sta
     }
     if ( !open || !loadBlob( handle, s_launchesKey, &launches, sizeof( launches ) ) || launches.count > Launches::MaxCount ) {
         launches = {};
+    }
+    if ( !open || !loadBlob( handle, s_cometKey, &comet, sizeof( comet ) ) ) {
+        comet = {};
     }
     if ( open ) {
         closeStore( handle );
@@ -139,6 +144,11 @@ void WeatherStore::save( const Asteroids &asteroids )
 void WeatherStore::save( const Launches &launches )
 {
     saveBlob( s_launchesKey, &launches, sizeof( launches ) );
+}
+
+void WeatherStore::save( const Comet &comet )
+{
+    saveBlob( s_cometKey, &comet, sizeof( comet ) );
 }
 
 void WeatherStore::load( Tray::Seen &seen )

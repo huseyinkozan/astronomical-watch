@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 #include "Dates.h"
@@ -10,6 +11,7 @@
 #include "PageDraw.h"
 #include "Screen.h"
 #include "StarSymbol.h"
+#include "TableText.h"
 
 static const uint32_t s_clearCell = 0x1E226E;
 static const uint32_t s_unknownCell = 0x202020;
@@ -47,14 +49,18 @@ void SkyNewsPages::show( int64_t now, int utcOffsetMinutes, const InternetData &
     const int64_t key = ( data.weather != nullptr ? data.weather->takenAt : 0 ) + ( data.station != nullptr ? data.station->list.from : 0 ) +
                         ( data.sun != nullptr ? data.sun->takenAt : 0 ) + ( data.magnetic != nullptr ? data.magnetic->takenAt : 0 ) +
                         ( data.quakes != nullptr ? data.quakes->takenAt : 0 ) + ( data.asteroids != nullptr ? data.asteroids->takenAt : 0 ) +
-                        ( data.launches != nullptr ? data.launches->takenAt : 0 );
+                        ( data.launches != nullptr ? data.launches->takenAt : 0 ) + ( data.comet != nullptr ? data.comet->takenAt : 0 );
     const bool changed = now / 60 != m_now / 60 || key != m_dataKey || utcOffsetMinutes != m_offsetMinutes;
+    const bool newBest = now / 600 != m_now / 600 || key != m_dataKey;
     m_data = data;
     m_dataKey = key;
     m_now = now;
     m_offsetMinutes = utcOffsetMinutes;
     m_located = observer != nullptr;
     m_observer = m_located ? *observer : Astronomy::Observer{};
+    if ( newBest ) {
+        m_bestKnown = m_located && data.comet != nullptr && data.comet->best( now, m_observer, m_best );
+    }
     for ( int i = 0; i < PartCount && changed; ++i ) {
         if ( m_drawings[i] != nullptr ) {
             lv_obj_invalidate( m_drawings[i] );
@@ -561,14 +567,20 @@ void SkyNewsPages::drawAsteroids( lv_layer_t *layer, const lv_point_t &origin, c
     if ( asteroids.count == 0 ) {
         PageDraw::text( layer, origin, &jetbrains_mono_26, middle, Screen::Height / 2, PageDraw::Middle, PageDraw::White, Language::text( Language::AsteroidsNone ) );
     }
-    const int first = asteroids.first( m_now );
-    for ( int i = 0; i < Asteroids::Rows && first + i < asteroids.count; ++i ) {
+    // A bright comet takes the first row.
+    const bool comet = m_data.comet != nullptr && m_data.comet->isShown( m_now );
+    const int rows = Asteroids::Rows - ( comet ? 1 : 0 );
+    if ( comet ) {
+        drawComet( layer, origin, Screen::fit( 204, 162 ), *m_data.comet );
+    }
+    const int first = asteroids.first( m_now, rows );
+    for ( int i = 0; i < rows && first + i < asteroids.count; ++i ) {
         const Asteroids::Pass &pass = asteroids.list[first + i];
         const bool over = pass.time < m_now;
         const uint32_t colour = over ? PageDraw::Grey : PageDraw::White;
         const float x = left + pass.distance / 100.0f * unit;
         PageDraw::box( layer, origin, x - 4, scaleY - 4, x + 4, scaleY + 4, over ? PageDraw::Dim : PageDraw::Amber, LV_RADIUS_CIRCLE );
-        const int y = Screen::fit( 204, 162 ) + i * Screen::fit( 44, 38 );
+        const int y = Screen::fit( 204, 162 ) + ( i + Asteroids::Rows - rows ) * Screen::fit( 44, 38 );
         PageDraw::text( layer, origin, &jetbrains_mono_26, PageDraw::LeftX, y, PageDraw::Left, colour, pass.name );
         const int tenths = ( pass.distance + 5 ) / 10;
         snprintf( text, sizeof( text ), "%d.%d", tenths / 10, tenths % 10 );
@@ -588,7 +600,38 @@ void SkyNewsPages::drawAsteroids( lv_layer_t *layer, const lv_point_t &origin, c
         snprintf( text, sizeof( text ), "%s %02d:%02d", day, minute / 60, minute % 60 );
         PageDraw::text( layer, origin, &jetbrains_mono_16, PageDraw::LeftX, y + Screen::fit( 21, 19 ), PageDraw::Left, PageDraw::Grey, text );
     }
-    PageDraw::taken( layer, origin, asteroids.takenAt, m_now, m_offsetMinutes, "NASA JPL" );
+    PageDraw::taken( layer, origin, asteroids.takenAt, m_now, m_offsetMinutes, comet ? "NASA JPL, COBS" : "NASA JPL" );
+}
+
+void SkyNewsPages::drawComet( lv_layer_t *layer, const lv_point_t &origin, int y, const Comet &comet ) const
+{
+    const float x = 43;
+    const float headY = y + 6;
+    static const float s_tails[3][2] = { { 19, -7 }, { 19, -14 }, { 11, -14 } };
+    for ( int i = 0; i < 3; ++i ) {
+        PageDraw::line( layer, origin, x, headY, x + s_tails[i][0], headY + s_tails[i][1], PageDraw::Cyan, 2 );
+    }
+    PageDraw::box( layer, origin, x - 4, headY - 4, x + 4, headY + 4, PageDraw::White, LV_RADIUS_CIRCLE );
+    const int left = 74;
+    const int noteY = y + Screen::fit( 21, 19 );
+    char text[40];
+    TableText::fitWithDots( comet.name, 15, text, sizeof( text ) );
+    const char *second = strchr( comet.name, '-' );
+    if ( second != nullptr && strcmp( text, comet.name ) != 0 ) {
+        // Too long with all its discoverers: the first alone.
+        snprintf( text, sizeof( text ), "%.*s", static_cast<int>( second - comet.name ), comet.name );
+    }
+    PageDraw::text( layer, origin, &jetbrains_mono_26, left, y, PageDraw::Left, PageDraw::White, text );
+    snprintf( text, sizeof( text ), "%s%d.%d", comet.magnitude < 0 ? "-" : "", std::abs( comet.magnitude ) / 10, std::abs( comet.magnitude ) % 10 );
+    PageDraw::text( layer, origin, &jetbrains_mono_26, PageDraw::RightX, y, PageDraw::Right, PageDraw::Cyan, text );
+    PageDraw::text( layer, origin, &jetbrains_mono_16, left, noteY, PageDraw::Left, PageDraw::Grey, Language::text( Language::CometName ) );
+    if ( m_bestKnown ) {
+        int minute = 0;
+        daysAhead( m_best.time, minute );
+        snprintf( text, sizeof( text ), "%02d:%02d  %s  %d\u00B0", minute / 60, minute % 60,
+                  Language::text( static_cast<Language::Text>( Language::WindN + m_best.wind ) ), m_best.altitude );
+        PageDraw::text( layer, origin, &jetbrains_mono_16, PageDraw::RightX, noteY, PageDraw::Right, PageDraw::Cyan, text );
+    }
 }
 
 void SkyNewsPages::drawLaunches( lv_layer_t *layer, const lv_point_t &origin, const Launches &launches ) const

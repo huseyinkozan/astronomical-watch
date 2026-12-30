@@ -57,6 +57,8 @@ Try it in the browser and install it from there: **https://huseyinkozan.gitlab.i
   [EMSC](https://www.emsc-csem.org/)
 - Asteroids that pass near the Earth, with their distance and size (data by [NASA JPL](https://cneos.jpl.nasa.gov/ca/)), and the
   next rocket launches in the world (data by [The Space Devs](https://thespacedevs.com/))
+- A comet bright enough for binoculars, when there is one: among the asteroids and on the face with the Earth (credit:
+  [COBS Comet Observation Database](https://cobs.si/), [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/))
 - Small signs at the top of the face for what is new: an earthquake, a magnetic storm, bad weather to come, a running
   timer; gone once looked at
 - English and Turkish

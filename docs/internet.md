@@ -3,7 +3,7 @@
 `main/Internet.*` (joining and asking), `main/SyncRules.*` (when, and what is believed; host tests), `main/WifiNetworks.*`
 (the list), `main.cpp` (`syncIfDue`, `startSync`, `applySync`, `weatherHere`), `main/Weather.*` (the forecast), `main/Sea.*` (the sea), `main/OpenMeteo.*` (its
 source), `main/WeatherStore.*`, `main/WeatherPages.*`, `main/WeatherSymbol.*`; `main/Seeing.*`, `main/SevenTimer.*` (its source),
-`main/Tonight.*` (the verdict), `main/CelesTrak.*`, `main/Satellite.*`, `main/Passes.*` (the space station), `main/SpaceWeather.*`, `main/NoaaSwpc.*` (its source), `main/KpSymbol.*`, `main/Quakes.*`, `main/Emsc.*` (its source), `main/Asteroids.*`, `main/JplCad.*` (its source), `main/Launches.*`, `main/LaunchLibrary.*` (its source), `main/SkyNewsPages.*`, `main/StarSymbol.*`, `main/InternetData.h` (what the pages and the face are given); `main/JsonReader.*` (reads both sources' answers in
+`main/Tonight.*` (the verdict), `main/CelesTrak.*`, `main/Satellite.*`, `main/Passes.*` (the space station), `main/SpaceWeather.*`, `main/NoaaSwpc.*` (its source), `main/KpSymbol.*`, `main/Quakes.*`, `main/Emsc.*` (its source), `main/Asteroids.*`, `main/JplCad.*` (its source), `main/Launches.*`, `main/LaunchLibrary.*` (its source), `main/Comet.*`, `main/Cobs.*` (its source), `main/SkyNewsPages.*`, `main/StarSymbol.*`, `main/InternetData.h` (what the pages and the face are given); `main/JsonReader.*` (reads both sources' answers in
 pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the later steps (the rest of the sky): `docs/superpowers/specs/2026-12-29-internet-design.md`.
 
 ## What the owner decided
@@ -62,6 +62,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 8. The magnetic field, from NOAA, while its part is ticked or a face has the Kp icon; the Sun, likewise, while its part is ticked. Over HTTPS, below.
 9. The earthquakes, from EMSC, while their part is ticked. Likewise.
 10. The asteroids, from NASA JPL, and the launches, from The Space Devs, each while its part is ticked. Likewise.
+11. The bright comet, from COBS, while the asteroids' part is ticked or a face shows the Earth. Likewise.
 
 ## The weather
 
@@ -172,6 +173,20 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - Measured on 2026-12-30, development build: the asteroids 1.8 s, the launches 2.8 s, each with a connection of its own; the whole HTTPS part 7.4 s,
   the update 12.8 s, least internal heap 68.7 KB. The checks need more stack: the task has 12 KB now, 4.4 KB of it never used.
 - Host test with real answers: `tests/AsteroidsTest.cpp`, `tests/jpl_cad_answer.json`, `tests/launch_library_answer.json`.
+
+## The bright comet
+
+- No part of its own (the owner, 2026-12-30): one that binoculars show takes the first row of the asteroids' part (name, magnitude, its best moment in the dark with
+  direction and height) and is a sign on the Sun's orbit on the Earth face, in its direction (`TimeFaces::cometAt`), on both faces. Only the brightest.
+- From the planner of COBS (`main/Cobs.*`, no key, HTTPS only; mock-up and source approved by the owner, 2026-12-30): to magnitude 8, at least 10 degrees high tonight, and observed in the last
+  30 days (`filter=1`), as predictions alone can be wrong by magnitudes. Without `alt` the service ignores the place. The place is sent rounded to 0.1 degrees.
+  MPC's elements (168 KB, predicted brightness) are not needed.
+- Its data is under CC BY-NC-SA 4.0: not for a commercial use; the credit stands in the README and the help, "COBS" under the row.
+- The best moment is computed on the watch, in steps of 10 minutes (Sun below -12 degrees), so that it stays right for the 72 hours the answer is shown. Asked for once a day and by hand.
+- Measured on 2026-12-30, development build: 5.3 s, of which the server takes 1.5 s and the check of a chain of four certificates most of the rest; the update
+  with everything by hand 19.3 s, least internal heap 68.4 KB, the task's stack 4.0 KB free.
+- There is seldom one: the development command "y 32" shows a made-up one, also in the fixed scene. Host test: `tests/AsteroidsTest.cpp` with the
+  service's answer of 2024-10-16 (C/2023 A3), `tests/cobs_answer.json`.
 
 ## HTTPS
 

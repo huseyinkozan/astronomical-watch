@@ -827,6 +827,7 @@ public:
         AsteroidsName,
         AsteroidsInfo,
         AsteroidsNone,
+        CometName,
         LaunchesName,
         TextCount
     };

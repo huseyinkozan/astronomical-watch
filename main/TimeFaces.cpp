@@ -491,14 +491,14 @@ static const int s_cometSteps = 48;
 
 namespace
 {
-struct Comet
+struct CometTrack
 {
     float radius;
     float tail;  // turns
 };
 }
 
-static Comet comet( const FaceConfig::Page &page, float radius )
+static CometTrack comet( const FaceConfig::Page &page, float radius )
 {
     if ( page.clock == FaceConfig::SpiralFace ) {
         return { 183 * radius / 189, 0.15f };
@@ -510,7 +510,7 @@ static const float s_cometHead = 4.5f;
 
 static void drawComet( const Face &face )
 {
-    const Comet path = comet( face.page, face.radius );
+    const CometTrack path = comet( face.page, face.radius );
     for ( int k = s_cometSteps; k >= 0; --k ) {
         const float light = 1 - static_cast<float>( k ) / s_cometSteps;
         const float turn = face.in.cometSecond / 60 - path.tail * ( 1 - light );
@@ -841,6 +841,21 @@ static void drawStation( const Face &face, float radius )
     drawDisc( face, p, 2, Digits );
 }
 
+// A bright comet on the Sun's orbit: a head with three tails outwards.
+static void drawBrightComet( const Face &face, float orbit )
+{
+    const float turn = face.in.brightComet.turn;
+    const Point head = at( turn, orbit );
+    drawDisc( face, head, 8, Digits, 255 );
+    static const float s_leans[3] = { -0.055f, 0, 0.055f };  // turns
+    static const float s_lengths[3] = { 15, 20, 15 };
+    for ( int i = 0; i < 3; ++i ) {
+        const Point tail = at( turn + s_leans[i], s_lengths[i] );
+        drawLine( face, head, { head.x + tail.x, head.y + tail.y }, 2, Digits );
+    }
+    drawDisc( face, head, 4, Digits );
+}
+
 // The Earth below the Sun, with a dot at the wearer's place, on the meridian of solar noon.
 static void drawEarth( const Face &face, float sun )
 {
@@ -908,6 +923,9 @@ static void drawSunDay( const Face &face )
     }
     if ( face.page.digital == FaceConfig::EarthPicture ) {
         drawEarth( face, sun );
+        if ( in.brightComet.known ) {
+            drawBrightComet( face, orbit );
+        }
     }
     const Point p = at( sun, orbit );
     drawFieldLines( face, p, k );
@@ -1490,7 +1508,7 @@ bool TimeFaces::cometBox( const FaceConfig::Page &page, int radius, float second
     if ( page.clock != FaceConfig::SpiralFace && page.clock != FaceConfig::TowerFace ) {
         return false;
     }
-    const Comet path = comet( page, static_cast<float>( radius ) );
+    const CometTrack path = comet( page, static_cast<float>( radius ) );
     const float margin = s_cometHead + 2;
     const int steps = 24;
     for ( int i = 0; i <= steps; ++i ) {
@@ -1559,6 +1577,17 @@ TimeFaces::Station TimeFaces::stationAt( const Satellite::Elements *elements, in
                     satellite.below( now, station.latitude, station.longitude ) &&
                     satellite.below( now + 60, station.nextLatitude, station.nextLongitude );
     return station;
+}
+
+TimeFaces::BrightComet TimeFaces::cometAt( const Comet *comet, int64_t now, double longitude )
+{
+    if ( comet == nullptr || !comet->isShown( now ) ) {
+        return {};
+    }
+    double rightAscension = 0;
+    double declination = 0;
+    Astronomy::precess( comet->rightAscension, comet->declination, now, rightAscension, declination );
+    return { true, static_cast<float>( std::remainder( Astronomy::greenwichSiderealTime( now ) + longitude - rightAscension, 360.0 ) / 360 ) };
 }
 
 void TimeFaces::setHijri( Input &input, const FaceTable &table, int64_t now )

@@ -57,6 +57,7 @@ private:
     void drawMagnetic( lv_layer_t *layer, const lv_point_t &origin, const SpaceWeather::Magnetic &magnetic ) const;
     void drawQuakes( lv_layer_t *layer, const lv_point_t &origin, const Quakes &quakes ) const;
     void drawAsteroids( lv_layer_t *layer, const lv_point_t &origin, const Asteroids &asteroids ) const;
+    void drawComet( lv_layer_t *layer, const lv_point_t &origin, int y, const Comet &comet ) const;
     void drawLaunches( lv_layer_t *layer, const lv_point_t &origin, const Launches &launches ) const;
     // "today", "yesterday" or "4 Jan".
     void dayName( int64_t time, char *text, int size ) const;
@@ -72,4 +73,6 @@ private:
     Astronomy::Observer m_observer = {};
     int64_t m_now = 0;
     int m_offsetMinutes = 0;
+    Comet::Best m_best = {};  // of the comet, computed again every ten minutes
+    bool m_bestKnown = false;
 };

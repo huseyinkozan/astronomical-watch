@@ -16,6 +16,7 @@ public:
     static const uint32_t Yellow = 0xFFCD3C;
     static const uint32_t Green = 0x3CC85A;
     static const uint32_t Red = 0xFF4637;
+    static const uint32_t Cyan = 0x40C8E1;
     // A row's name and value.
     static const int LeftX = 32;
     static const int RightX = 384;

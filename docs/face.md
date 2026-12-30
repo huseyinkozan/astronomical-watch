@@ -144,6 +144,7 @@ Tower, 24-hour dial, Sun and star clock, the Sun's day. What is past is filled, 
   green pixels, denser by day (73 ms in all).
   Over it stands the space station (`TimeFaces::stationAt`, the sign lies along its way), only the sign, not its track, whose dots would mix with the Sun's
   (the owner, 2026-12-30). It moves once a minute, on both faces; none while the internet is off or when the orbit is older than 7 days.
+  A bright comet, when there is one, is a sign on the Sun's orbit at its own hour angle (`docs/internet.md`, "The bright comet").
 - The sand is drawn as grains of 2 x 2 px, four pixels in nine lit, for the battery and against shimmer; its level follows the area.
 - Without a valid time only "--:--" shows. Without a location the 24-hour dial has neither band nor outer ring, and the sun and
   star clock asks for it.

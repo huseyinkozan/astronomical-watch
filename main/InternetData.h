@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Asteroids.h"
+#include "Comet.h"
 #include "Launches.h"
 #include "Passes.h"
 #include "Quakes.h"
@@ -23,5 +24,6 @@ struct InternetData
     const Quakes *quakes;
     const Asteroids *asteroids;
     const Launches *launches;
+    const Comet *comet;  // one that is shown now
     Tray::Input tray;
 };

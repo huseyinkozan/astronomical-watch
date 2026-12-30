@@ -468,10 +468,12 @@ void FacePage::update( const FaceText::Inputs &inputs )
     m_hour = timeValid ? inputs.hour : -1;
     m_minute = timeValid ? inputs.minute : -1;
     m_second = timeValid ? inputs.second : -1;
-    if ( inputs.now / 60 != m_stationMinute || inputs.station != m_stationOrbit ) {
+    if ( inputs.now / 60 != m_stationMinute || inputs.station != m_stationOrbit || inputs.comet != m_cometShown ) {
         m_stationMinute = inputs.now / 60;
         m_stationOrbit = inputs.station;
         m_station = TimeFaces::stationAt( inputs.station, inputs.now );
+        m_cometShown = inputs.comet;
+        m_brightComet = TimeFaces::cometAt( inputs.comet, inputs.now, m_observer.longitude );
     }
     const TimeFaces::Input dial = dialInput();
     const bool timeFace = FaceConfig::isTimeFace( m_page );
@@ -756,6 +758,7 @@ TimeFaces::Input FacePage::dialInput() const
             TimeFaces::setHijri( input, *m_inputs.table, m_inputs.now );
         }
         input.station = m_station;
+        input.brightComet = m_brightComet;
     }
     return input;
 }

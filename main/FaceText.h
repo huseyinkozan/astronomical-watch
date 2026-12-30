@@ -2,6 +2,7 @@
 
 #include <cstdint>
 
+#include "Comet.h"
 #include "Corners.h"
 #include "FaceConfig.h"
 #include "Satellite.h"
@@ -55,6 +56,7 @@ public:
         const Corners::Input *corners;  // the Sun's rises and sets for PlanetOfHour, null: none
         const Weather *weather;  // FaceConfig::WeatherIcon, null: none
         const Satellite::Elements *station;  // the space station over the Earth, null: none
+        const Comet *comet;      // on the Sun's orbit around the Earth, null: none
         uint8_t tonight;         // FaceConfig::ObservingIcon: Tonight::Verdict
         Tray::Input tray;        // the active face's signs beside the top line
         uint8_t kp;              // FaceConfig::KpIcon: SpaceWeather::Magnetic::kpAt

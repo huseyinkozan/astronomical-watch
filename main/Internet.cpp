@@ -5,6 +5,7 @@
 
 #include "CelesTrak.h"
 #include "CrashNote.h"
+#include "Cobs.h"
 #include "Emsc.h"
 #include "JplCad.h"
 #include "LaunchLibrary.h"
@@ -238,6 +239,10 @@ void Internet::run( Outcome &outcome )
         if ( m_question.launches ) {
             CrashNote::work( CrashNote::Internet, "launches" );
             askLaunches( outcome );
+        }
+        if ( m_question.comet ) {
+            CrashNote::work( CrashNote::Internet, "comet" );
+            askComet( outcome );
         }
         closeConnection();
         const int secureMs = static_cast<int>( ( esp_timer_get_time() - secureUs ) / 1000 );
@@ -659,6 +664,22 @@ void Internet::askLaunches( Outcome &outcome )
     outcome.launchesValid = answer.complete();
     outcome.launches.takenAt = outcome.timeValid ? outcome.unixMs / 1000 : m_question.now;
     ESP_LOGI( TAG, "Launches: %d bytes, %s, %d kept", received, outcome.launchesValid ? "complete" : "not complete", outcome.launches.count );
+}
+
+void Internet::askComet( Outcome &outcome )
+{
+    char url[160];
+    if ( Cobs::url( m_question.latitude, m_question.longitude, url, sizeof( url ) ) == 0 ) {
+        return;
+    }
+    Cobs answer( outcome.comet );
+    const int received = fetch( url, answer );
+    outcome.cometValid = answer.complete();
+    outcome.comet.takenAt = outcome.timeValid ? outcome.unixMs / 1000 : m_question.now;
+    outcome.comet.latitude = static_cast<int16_t>( m_question.latitude );
+    outcome.comet.longitude = static_cast<int16_t>( m_question.longitude );
+    ESP_LOGI( TAG, "Comet: %d bytes, %s, %s", received, outcome.cometValid ? "complete" : "not complete",
+              outcome.comet.exists ? outcome.comet.name : "none" );
 }
 
 void Internet::findPasses( Outcome &outcome )

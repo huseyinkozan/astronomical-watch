@@ -1551,6 +1551,7 @@ void Display::showSky( const Sky::Day &day, const Sky::Now &now, const Astronomy
     inputs.tray.timerRunning = m_alarmIcons.timerRunning;
     inputs.weather = m_data.weather;
     inputs.station = m_data.station != nullptr ? &m_data.station->elements : nullptr;
+    inputs.comet = m_data.comet;
     inputs.tonight = m_data.tonight != nullptr ? Tonight::judge( *m_data.tonight, m_data.weather, now.time ).verdict : Tonight::NoVerdict;
     inputs.kp = static_cast<uint8_t>( m_data.magnetic != nullptr ? m_data.magnetic->kpAt( now.time ) : SpaceWeather::Unknown );
     inputs.cycleColour = m_cycleLog != nullptr && ( m_cycleLog->pinHash == 0 || m_cycle.unlocked() );
