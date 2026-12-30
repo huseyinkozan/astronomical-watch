@@ -2,11 +2,9 @@
 
 #include <new>
 
+#include "ExtraStore.h"
 #include "esp_attr.h"
 #include "esp_log.h"
-#include "esp_partition.h"
-#include "nvs.h"
-#include "nvs_flash.h"
 
 static const char *TAG = "weather";
 static const char *s_namespace = "weather";
@@ -22,48 +20,14 @@ static const char *s_channelsKey = "channels";
 static const char *s_sunKey = "sun";
 static const char *s_magneticKey = "magnetic";
 
-// The settings' NVS partition is almost full, and an update through the portal cannot change the partition table. So this
-// part of the flash, after the last entry of partitions.csv (the core dump), is a partition only the program knows.
-static const char *s_partition = "internet";
-static const size_t s_partitionOffset = 0x830000;
-static const size_t s_partitionSize = 0x8000;
-
-static esp_err_t registerPartition()
-{
-    if ( esp_partition_find_first( ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_NVS, s_partition ) != nullptr ) {
-        return ESP_OK;
-    }
-    return esp_partition_register_external( nullptr, s_partitionOffset, s_partitionSize, s_partition, ESP_PARTITION_TYPE_DATA,
-                                            ESP_PARTITION_SUBTYPE_DATA_NVS, nullptr );
-}
-
-// Open only while it is used, so that NVS keeps no table of it in the internal heap.
 static esp_err_t openStore( nvs_open_mode_t mode, nvs_handle_t &handle )
 {
-    esp_err_t err = registerPartition();
-    if ( err == ESP_OK ) {
-        err = nvs_flash_init_partition( s_partition );
-    }
-    if ( err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND ) {
-        // Something else was here: all of this can be asked for again.
-        err = nvs_flash_erase_partition( s_partition );
-        if ( err == ESP_OK ) {
-            err = nvs_flash_init_partition( s_partition );
-        }
-    }
-    if ( err == ESP_OK ) {
-        err = nvs_open_from_partition( s_partition, s_namespace, mode, &handle );
-        if ( err != ESP_OK ) {
-            nvs_flash_deinit_partition( s_partition );
-        }
-    }
-    return err;
+    return ExtraStore::open( ExtraStore::InternetData, s_namespace, mode, handle );
 }
 
 static void closeStore( nvs_handle_t handle )
 {
-    nvs_close( handle );
-    nvs_flash_deinit_partition( s_partition );
+    ExtraStore::close( ExtraStore::InternetData, handle );
 }
 
 static bool loadBlob( nvs_handle_t handle, const char *key, void *data, size_t size )
@@ -224,10 +188,7 @@ void WeatherStore::writeLog( int utcOffsetMinutes, void ( *write )( const char *
 
 void WeatherStore::erase()
 {
-    esp_err_t err = registerPartition();
-    if ( err == ESP_OK ) {
-        err = nvs_flash_erase_partition( s_partition );
-    }
+    const esp_err_t err = ExtraStore::erase( ExtraStore::InternetData );
     if ( err != ESP_OK ) {
         ESP_LOGE( TAG, "Erase failed: %s", esp_err_to_name( err ) );
     }

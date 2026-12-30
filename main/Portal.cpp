@@ -1,4 +1,5 @@
 #include "Portal.h"
+#include "CrashNote.h"
 #include "EventLog.h"
 #include "Internet.h"
 #include "WeatherStore.h"
@@ -596,6 +597,7 @@ esp_err_t Portal::onEvents( httpd_req_t *request )
     noCache( request );
     // The format of tools/read_events.py, which also reads a downloaded file.
     WeatherStore::writeLog( portal->m_settings->value( Settings::UtcOffset ), sendLine, request );
+    CrashNote::write( portal->m_settings->value( Settings::UtcOffset ), sendLine, request );
     EventLog::write( portal->m_settings->value( Settings::UtcOffset ), sendLine, request );
     return httpd_resp_sendstr_chunk( request, nullptr );
 }

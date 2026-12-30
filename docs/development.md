@@ -2,25 +2,30 @@
 
 ## Event log and crashes
 
-Event log (`main/EventLog.*`, NVS): boots with their reset reason, the end of each active session (touches,
-touch controller state), the end of always-on, power-offs, alarms and internet updates, with battery, smallest heap and stack margins.
-It keeps the last 96: the 24 KB NVS partition cannot grow (its table entry survives updates through the portal), and
-128 entries once filled it so far that the face pages could not be saved ("Save failed: ESP_ERR_NVS_NOT_ENOUGH_SPACE").
-On 2026-12-29 589 of the 630 places were taken (the log 289, Raise 64, the radio's calibration 68), too few to rewrite the forecast: the
-internet's data has its own 32 KB after the core dump, registered by the program (`main/WeatherStore.cpp`), as the table cannot change.
-New saved data that can be fetched again belongs there.
+Event log (`main/EventLog.*`): boots with their reset reason, the end of each active session (touches,
+touch controller state), the end of always-on, power-offs, alarms and internet updates, with battery, smallest heap and stack margins. It keeps the last 256.
+
+**Where saved data goes.** The settings' NVS partition (24 KB, 630 places) cannot grow: its table entry survives updates through the portal. It
+once ran full and the face pages could not be saved ("Save failed: ESP_ERR_NVS_NOT_ENOUGH_SPACE"). So it holds only what the user chose; a number takes one
+place. Everything else goes into partitions which the program registers in the free flash after the core dump (`main/ExtraStore.*`): "internet" (32 KB, can
+be asked for again) and "logs" (64 KB: events, crashes, Raise's windows). The logs moved there on 2026-12-30 (`EventLog::moveOld`, once at the first boot
+after an update from v0.0.14 or older; checked on the board, no entry lost): 563 of 630 places before, about 210 after. A return to an older version begins a new log
+in the old place.
+
+**A crash** (panic, watchdog, brownout) is written at the next boot by `main/CrashNote.*`, the last eight: the version, the seconds it had run, the
+part on the screen, what the main task and an internet update were doing (RTC memory that outlives a reset), and from the core dump the task, the reason and the
+addresses. `tools/read_events.py` turns the addresses into lines of code while the ELF file of that build is in `build*/` (releases: `build-elf/`), in the
+esp-idf environment. No names, place or passwords, unlike the core dump, which is a copy of the memory.
+
 The network log (`main/NetworkLog.*`, in that store, 96 entries, 2.7 KB; written only with the development mode setting on) tells how each internet update found its network: on which channel, by which step, the
 signal, the time spent, the battery. All tries in a row without a network are one entry, written once an hour, so weeks fit; the event log leaves these tries out. No names,
 only the place in the list. `tools/read_events.py` and the portal's download show it with the events, with sums; "E" in every build.
-The first event after an update from v0.0.12 or older cuts the log to 96: up to 32 entries go, on some watches the newest
-ones, and the order has one break until the ring has turned once. Read the log before such an update.
 Written once at the event, never at every minute wake; the development mode setting (in the portal) adds an
 always-on summary every 30 min. A crash leaves a core dump in its flash partition; so does a task that starves
 the idle task for 5 s (the task watchdog resets the watch instead of only warning; development command "W"
 tests it). Read both over USB: `python tools/read_events.py`, then `idf.py -p /dev/ttyACM0 coredump-info`.
 The reader also asks for the last Raise looks and PWR presses (command "r", in every build; `docs/power.md`). They live in RTC
-memory; a power-off writes them to NVS first (about 2 KB, one write per power-off, skipped when there is none;
-the old copy is erased first, as the 24 KB partition has no room for two),
+memory; a power-off writes them to flash first (about 2 KB, one write per power-off, skipped when there is none),
 so a watch taken off and powered off for no motion keeps them: "r" prints that saved block first ("Saved at a
 power-off"), and the next power-off with wakes replaces it. Each print takes seconds on the UART console:
 the reader asks for the log every 5 s, not every second, since requests queued in a row once kept the main task

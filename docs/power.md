@@ -38,7 +38,7 @@ measured. The measurements themselves are in `docs/hardware.md`.
     1.4 mA at rest, against 4.3 mA of always-on, both before the codec's suspend at power-on (`suspendCodec`), which took
     0.5 mA off the alarm sleep (1.4 to 0.9 mA); the average while worn is not measured. The event log counts the wakes (motion and still) and looks. Worn, the watch wakes about once a
     second, so the debug ring in RTC memory keeps only the last 160 looks (with their angle) and PWR presses;
-    a software power-off saves it to NVS (`RaiseWake::printWindows`, read by `tools/read_events.py`;
+    a software power-off saves it to flash (`RaiseWake::printWindows`, read by `tools/read_events.py`;
     `docs/development.md`). Each PWR wake from always-on with Raise adds a mark, with whether a look had lit
     the face and the angle and age of the two still wakes before it: the owner presses PWR at each look, so
     that misses show and why (BOOT cannot wake: EXT1 has one level for all its pins

@@ -21,6 +21,7 @@
 #include "CycleStore.h"
 #include "Cycle.h"
 #include "Dates.h"
+#include "CrashNote.h"
 #include "EventLog.h"
 #include "esp_core_dump.h"
 #include "esp_ota_ops.h"
@@ -287,12 +288,10 @@ static char s_hostLine[32];
 [[maybe_unused]] static int s_sceneMinute = 19 * 60 + 19;  // of the local day
 static int s_hostLineLength = 0;
 
-#if CONFIG_WATCH_SETUP_PORTAL
 static void printLine( const char *line, void * )
 {
     fputs( line, stdout );
 }
-#endif
 
 // Development commands from the host: the guided test sends the UTC time as
 // "T YYYY-MM-DD HH:MM:SS", timed so that the RTC's next second matches the host's;
@@ -381,6 +380,7 @@ static bool pollHostCommands()
 #if CONFIG_WATCH_SETUP_PORTAL
             WeatherStore::writeLog( s_settings.value( Settings::UtcOffset ), printLine, nullptr );
 #endif
+            CrashNote::write( s_settings.value( Settings::UtcOffset ), printLine, nullptr );
             EventLog::print( s_settings.value( Settings::UtcOffset ) );
             vTaskDelay( 1 );
             continue;
@@ -1866,6 +1866,7 @@ static bool servicePortal( bool everySecond )
     }
     if ( s_portalWanted && !s_internet.isRunning() ) {
         s_portalWanted = false;
+        CrashNote::work( CrashNote::Main, "portal" );
         s_portal.start( s_settings, s_worldClock, s_dayCounters, s_facePages, s_alarms, s_card );
         s_portalUsed = true;
     }
@@ -2235,6 +2236,12 @@ static int runActiveMode()
                 readRtcNow();
             }
             sinceUpdateMs = 0;
+            CrashNote::alive();
+#if CONFIG_WATCH_SETUP_PORTAL
+            CrashNote::work( CrashNote::Main, s_portal.isRunning() ? "portal" : "active" );
+#else
+            CrashNote::work( CrashNote::Main, "active" );
+#endif
         }
         // A tap ends a ringing at once; the start waits for the second's update.
         if ( secondTick || s_ringing ) {
@@ -3293,6 +3300,10 @@ extern "C" void app_main( void )
     if ( wake == DeepSleep::Event::WakePowerKey && s_alwaysOn.isActive() && s_raise.isOn() ) {
         RaiseWake::markPowerKey( s_lookEndUs != 0 );
     }
+    // After a reset the note is still the last run's: begin() reads it below.
+    if ( esp_reset_reason() == ESP_RST_DEEPSLEEP ) {
+        CrashNote::work( CrashNote::Main, s_alwaysOn.isActive() ? "always-on" : "asleep" );
+    }
     if ( wake == DeepSleep::Event::WakeMotion && s_alwaysOn.isActive() ) {
         alwaysOnTick( bus, pmuReady, true );
     }
@@ -3350,11 +3361,13 @@ extern "C" void app_main( void )
     // The event log (NVS, after Settings::load): a boot other than a deep-sleep wake, and the end
     // of the always-on face by this PWR press.
     if ( esp_reset_reason() != ESP_RST_DEEPSLEEP ) {
+        EventLog::moveOld();
+        CrashNote::begin( utcNow() );
         EventLog::Entry entry = {};
         entry.type = EventLog::Boot;
         entry.code = static_cast<uint8_t>( esp_reset_reason() );
         entry.wakes = static_cast<uint16_t>( s_deepSleep.bootCount() );
-        entry.flags = esp_core_dump_image_check() == ESP_OK ? EventLog::CoreDump : 0;
+        entry.flags = CrashNote::crashed() && esp_core_dump_image_check() == ESP_OK ? EventLog::CoreDump : 0;
         // What powered the AXP2101 on and why it last went off: tells a PWR press from a USB plug.
         if ( pmuReady ) {
             s_pmu.readRegister( 0x20, entry.pmuPowerOn );

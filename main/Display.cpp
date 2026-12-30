@@ -1,5 +1,6 @@
 #include "Display.h"
 
+#include "CrashNote.h"
 #include "CycleStore.h"
 #include "Dates.h"
 #include "Hayiz.h"
@@ -1932,6 +1933,7 @@ void Display::onPageChanged( lv_event_t *event )
     // The opened page while the launcher is looked at, so that the next swipe finds it built.
     const int tile = display->activeTile();
     display->keepPages( tile );
+    CrashNote::shown( tile, s_appPage, s_appPart );
     if ( tile != LauncherTile ) {
         display->placeLauncher();
     }
@@ -1997,6 +1999,7 @@ void Display::onAppPartChanged( lv_event_t *event )
         return;
     }
     s_appPart = display->stack( display->m_appPage ).current();
+    CrashNote::shown( display->activeTile(), s_appPage, s_appPart );
     if ( display->activeTile() != LauncherTile ) {
         display->placeLauncher();
     }

@@ -11,8 +11,12 @@ A crash leaves a core dump in flash (Boot entries show "core dump"); read it wit
 
 import argparse
 import datetime
+import glob
+import hashlib
 import os
 import re
+import shutil
+import subprocess
 import sys
 import time
 
@@ -85,6 +89,31 @@ def words(fields):
 FOUND_BY = ['', 'on its last channel', 'another one of the list on its channel', 'by a scan of all channels']
 
 
+def show_crashes(lines):
+    """The crashes (CrashNote), with the lines of code where the program's ELF file is still in a build directory."""
+    rows = list(dict.fromkeys(line for line in lines if line.startswith('CRASH ')))
+    if not rows:
+        return
+    print('\nCrashes')
+    elves = {}
+    for path in glob.glob('build*/*.elf') + glob.glob('build-elf/**/*.elf', recursive=True):
+        with open(path, 'rb') as elf:
+            elves[hashlib.sha256(elf.read()).hexdigest()] = path
+    for row in rows:
+        print(row[6:])
+        text, _, reason = row.partition(' reason=')
+        fields = dict(item.split('=', 1) for item in text.split() if '=' in item)
+        path = next((elves[sha] for sha in elves if fields.get('elf') and sha.startswith(fields['elf'])), None)
+        if 'at' not in fields:
+            print('  no core dump of it')
+        elif path is None or shutil.which('xtensa-esp32s3-elf-addr2line') is None:
+            print('  the lines of code need the ELF file of this version and the esp-idf environment')
+        else:
+            addresses = [fields['at']] + fields.get('from', '').split(',')
+            print(subprocess.run(['xtensa-esp32s3-elf-addr2line', '-pfiaC', '-e', path] + addresses,
+                                 capture_output=True, text=True).stdout)
+
+
 def show_network(lines):
     """How the updates found their network (NetworkLog): a line each, the tries in a row without one together, then sums."""
     # A request repeated before the watch answered prints the log again.
@@ -126,9 +155,10 @@ def main():
     args = parser.parse_args()
     if args.file:
         with open(args.file, encoding='utf-8', errors='replace') as source:
-            lines = [line.strip() for line in source if line.startswith(('EVENT ', 'NETWORK '))]
+            lines = [line.strip() for line in source if line.startswith(('EVENT ', 'NETWORK ', 'CRASH '))]
         show(lines)
         show_network(lines)
+        show_crashes(lines)
         print(f'{len(lines)} entries from {args.file}')
         return 0
 
@@ -160,7 +190,7 @@ def main():
                 port = None
             time.sleep(0.2)
             continue
-        if line.startswith('NETWORK ') and not started:
+        if line.startswith(('NETWORK ', 'CRASH ')) and not started:
             network.append(line)
         if line == 'EVENTS BEGIN':
             started = True
@@ -179,6 +209,7 @@ def main():
             log.write(line + '\n')
     show(lines)
     show_network(network)
+    show_crashes(network)
     show_raise(raise_lines, datetime.datetime.now())
     print(f'{len(lines)} entries. Raw log: {path}')
     return 0

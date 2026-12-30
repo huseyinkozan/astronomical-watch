@@ -3,14 +3,13 @@
 #include <cstdio>
 #include <sys/time.h>
 
+#include "ExtraStore.h"
 #include "RaiseDetect.h"
 #include "driver/gpio.h"
 #include "driver/rtc_io.h"
 #include "esp_attr.h"
 #include "esp_log.h"
 #include "esp_timer.h"
-#include "nvs.h"
-#include "nvs_flash.h"
 
 static const char *TAG = "raise";
 // No-Motion as measured worn (docs/hardware.md, "No-Motion engine"): low power 21 Hz, 62.5 mg
@@ -253,19 +252,13 @@ void RaiseWake::save( uint32_t utcTime )
         s_saved.windows[i] = s_windows[i];
     }
     nvs_handle_t handle = 0;
-    esp_err_t err = nvs_flash_init();
+    esp_err_t err = ExtraStore::open( ExtraStore::Logs, s_namespace, NVS_READWRITE, handle );
     if ( err == ESP_OK ) {
-        err = nvs_open( s_namespace, NVS_READWRITE, &handle );
-    }
-    if ( err == ESP_OK ) {
-        // The old copy first: NVS keeps it until the new one is written, and the partition has
-        // no room for both (ESP_ERR_NVS_NOT_ENOUGH_SPACE, 2026-12-17).
-        nvs_erase_key( handle, s_key );
         err = nvs_set_blob( handle, s_key, &s_saved, sizeof( s_saved ) );
         if ( err == ESP_OK ) {
             err = nvs_commit( handle );
         }
-        nvs_close( handle );
+        ExtraStore::close( ExtraStore::Logs, handle );
     }
     if ( err != ESP_OK ) {
         ESP_LOGW( TAG, "Saving the windows failed: %s", esp_err_to_name( err ) );
@@ -293,7 +286,7 @@ void RaiseWake::printWindows()
 {
     // Saved at a power-off (the last one with wakes): "ago" counts back from the save's time.
     nvs_handle_t handle = 0;
-    if ( nvs_open( s_namespace, NVS_READONLY, &handle ) == ESP_OK ) {
+    if ( ExtraStore::open( ExtraStore::Logs, s_namespace, NVS_READONLY, handle ) == ESP_OK ) {
         size_t size = sizeof( s_saved );
         if ( nvs_get_blob( handle, s_key, &s_saved, &size ) == ESP_OK && size == sizeof( s_saved ) ) {
             printf( "RAISE SAVED utc=%lu sensitivity=%ld wakes=%ld looks=%ld\n",
@@ -301,7 +294,7 @@ void RaiseWake::printWindows()
                     static_cast<long>( s_saved.wakes ), static_cast<long>( s_saved.looks ) );
             printRing( s_saved.windows, s_saved.next, s_saved.atS );
         }
-        nvs_close( handle );
+        ExtraStore::close( ExtraStore::Logs, handle );
     }
     printf( "RAISE BEGIN sensitivity=%d wakes=%d looks=%d\n", s_sensitivity, s_wakes, s_looks );
     printRing( s_windows, s_windowNext, static_cast<int32_t>( systemUs() / 1000000 ) );

@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-// A persistent log of notable events in NVS, for stability analysis on the wrist (USB cannot
+// A persistent log of notable events in flash (ExtraStore), for stability analysis on the wrist (USB cannot
 // stay connected): boots with their reset reason, the end of each active session (touches,
 // touch controller state), the end of always-on, power-offs. Each entry is written once, at the
 // event, never at every minute wake; with the development mode setting on, always-on also adds a
@@ -50,7 +50,7 @@ public:
         TouchStarted = 2,
         PortalUsed = 4,
         Usb = 8,          // VBUS present
-        CoreDump = 16,       // Boot: a core dump is stored in flash
+        CoreDump = 16,       // Boot: after a crash, a core dump is stored in flash
         TimeInvalid = 32,    // the RTC time was not read
         TouchRecovered = 64,  // the touch controller was silent after the BSP's reset and reset again
         PowerKeyPullUp = 128  // a PWR press reached only the AXP2101: the internal pull-up was switched on
@@ -82,6 +82,9 @@ public:
     // Fills the fields every entry shares (time, battery, heap, stacks) and writes the entry.
     // `utcTime` 0: the RTC time was not read.
     static void add( Entry entry, uint32_t utcTime );
+
+    // Once after an update from v0.0.14 or older, at a boot.
+    static void moveOld();
 
     // Prints every entry, oldest first, as "EVENT ..." lines between "EVENTS BEGIN" and
     // "EVENTS END"; times in local time by `utcOffsetMinutes`.

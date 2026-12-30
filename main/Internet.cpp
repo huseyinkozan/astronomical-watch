@@ -4,6 +4,7 @@
 #include <cstring>
 
 #include "CelesTrak.h"
+#include "CrashNote.h"
 #include "NoaaSwpc.h"
 #include "OpenMeteo.h"
 #include "SevenTimer.h"
@@ -148,6 +149,7 @@ void Internet::task( void *user )
                                                                                        : 0;
     const int64_t startUs = esp_timer_get_time();
     internet->run( outcome );
+    CrashNote::work( CrashNote::Internet, "" );
     outcome.totalMs = static_cast<uint32_t>( ( esp_timer_get_time() - startUs ) / 1000 );
     ESP_LOGI( TAG, "Update ended: result %d, joined after %u ms, %u ms in all, stack free %u", outcome.result,
               static_cast<unsigned>( outcome.joinedMs ), static_cast<unsigned>( outcome.totalMs ),
@@ -187,30 +189,38 @@ void Internet::run( Outcome &outcome )
     if ( err == ESP_OK ) {
         // A few seconds at full power end sooner than with the modem's naps.
         esp_wifi_set_ps( WIFI_PS_NONE );
+        CrashNote::work( CrashNote::Internet, "join" );
         outcome.result = join( startUs + s_joinUs, outcome.channels, outcome.log );
     } else {
         ESP_LOGE( TAG, "Wi-Fi start failed: %s", esp_err_to_name( err ) );
     }
     if ( outcome.result == Ok ) {
         outcome.joinedMs = static_cast<uint32_t>( ( esp_timer_get_time() - startUs ) / 1000 );
+        CrashNote::work( CrashNote::Internet, "time" );
         const bool timeGood = askTime( outcome );
+        CrashNote::work( CrashNote::Internet, "forecast" );
         const bool asked = m_question.weather || m_zoneName[0] != '\0';
         const bool forecastGood = !asked || askForecast( outcome );
         if ( m_question.seeing ) {
+            CrashNote::work( CrashNote::Internet, "seeing" );
             askSeeing( outcome );
         }
         if ( m_question.sea ) {
+            CrashNote::work( CrashNote::Internet, "sea" );
             askSea( outcome );
         }
         outcome.station.elements = m_question.elements;
         if ( m_question.orbit ) {
+            CrashNote::work( CrashNote::Internet, "orbit" );
             askOrbit( outcome );
         }
         const int64_t secureUs = esp_timer_get_time();
         if ( m_question.magnetic ) {
+            CrashNote::work( CrashNote::Internet, "magnetic" );
             askMagnetic( outcome );
         }
         if ( m_question.sun ) {
+            CrashNote::work( CrashNote::Internet, "sun" );
             askSun( outcome );
         }
         closeConnection();
@@ -227,6 +237,7 @@ void Internet::run( Outcome &outcome )
     esp_netif_destroy_default_wifi( netif );
     // With the radio off: it takes a while.
     if ( m_question.passes && outcome.joinedMs != 0 ) {
+        CrashNote::work( CrashNote::Internet, "passes" );
         findPasses( outcome );
     }
 }
