@@ -152,6 +152,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--port', default='/dev/ttyACM0')
     parser.add_argument('--file', help="a log downloaded from the setup portal (watch-events.txt) instead of the watch")
+    parser.add_argument('--clear-crashes', action='store_true', help='afterwards forget the crashes and the core dump on the watch')
     args = parser.parse_args()
     if args.file:
         with open(args.file, encoding='utf-8', errors='replace') as source:
@@ -211,6 +212,16 @@ def main():
     show_network(network)
     show_crashes(network)
     show_raise(raise_lines, datetime.datetime.now())
+    if args.clear_crashes:
+        port.write(b'\nE clear\n')
+        end = time.time() + 5
+        while time.time() < end:
+            line = port.readline().decode(errors='replace').strip()
+            if line.startswith('CRASHES CLEARED'):
+                print(line)
+                break
+        else:
+            print('The watch did not confirm that it forgot the crashes.')
     print(f'{len(lines)} entries. Raw log: {path}')
     return 0
 

@@ -134,6 +134,21 @@ void CrashNote::begin( uint32_t utcTime )
     s_note.magic = s_magic;
 }
 
+void CrashNote::clear()
+{
+    nvs_handle_t handle = 0;
+    esp_err_t err = ExtraStore::open( ExtraStore::Logs, s_namespace, NVS_READWRITE, handle );
+    if ( err == ESP_OK ) {
+        err = nvs_erase_all( handle );
+        if ( err == ESP_OK ) {
+            err = nvs_commit( handle );
+        }
+        ExtraStore::close( ExtraStore::Logs, handle );
+    }
+    const esp_err_t dumpErr = esp_core_dump_image_erase();
+    printf( "CRASHES CLEARED %s, core dump %s\n", esp_err_to_name( err ), esp_err_to_name( dumpErr ) );
+}
+
 void CrashNote::write( int utcOffsetMinutes, LineWriter writer, void *user )
 {
     nvs_handle_t handle = 0;

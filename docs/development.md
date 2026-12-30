@@ -15,7 +15,8 @@ in the old place.
 **A crash** (panic, watchdog, brownout) is written at the next boot by `main/CrashNote.*`, the last eight: the version, the seconds it had run, the
 part on the screen, what the main task and an internet update were doing (RTC memory that outlives a reset), and from the core dump the task, the reason and the
 addresses. `tools/read_events.py` turns the addresses into lines of code while the ELF file of that build is in `build*/` (releases: `build-elf/`), in the
-esp-idf environment. No names, place or passwords, unlike the core dump, which is a copy of the memory.
+esp-idf environment. `tools/read_events.py --clear-crashes`
+forgets them and the core dump afterwards. No names, place or passwords, unlike the core dump, which is a copy of the memory.
 
 The network log (`main/NetworkLog.*`, in that store, 96 entries, 2.7 KB; written only with the development mode setting on) tells how each internet update found its network: on which channel, by which step, the
 signal, the time spent, the battery. All tries in a row without a network are one entry, written once an hour, so weeks fit; the event log leaves these tries out. No names,

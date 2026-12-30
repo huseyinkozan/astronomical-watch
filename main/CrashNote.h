@@ -28,6 +28,9 @@ public:
     // Whether the last reset was a crash (a panic, a watchdog, a brownout).
     static bool crashed();
 
+    // Forgets the crashes and the core dump, once they were looked into.
+    static void clear();
+
     // Every crash kept, oldest first, as "CRASH ..." lines.
     typedef void ( *LineWriter )( const char *line, void *user );
     static void write( int utcOffsetMinutes, LineWriter writer, void *user );

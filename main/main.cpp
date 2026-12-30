@@ -385,6 +385,10 @@ static bool pollHostCommands()
             vTaskDelay( 1 );
             continue;
         }
+        if ( strcmp( s_hostLine, "E clear" ) == 0 ) {
+            CrashNote::clear();
+            continue;
+        }
         if ( s_hostLine[0] == 'r' && s_hostLine[1] == '\0' ) {
             RaiseWake::printWindows();
             vTaskDelay( 1 );
