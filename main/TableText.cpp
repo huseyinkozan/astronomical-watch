@@ -137,6 +137,16 @@ void TableText::fitWithDots( const char *text, int maxLetters, char *out, size_t
     }
 }
 
+void TableText::copyPlain( const char *text, char *out, size_t size )
+{
+    const size_t length = cutLength( text, size - 1 );
+    for ( size_t i = 0; i < length; ++i ) {
+        const unsigned char c = static_cast<unsigned char>( text[i] );
+        out[i] = c < 0x20 || c == 0x7F || c == '"' || c == '\\' ? ' ' : static_cast<char>( c );
+    }
+    out[length] = '\0';
+}
+
 int TableText::columnTops( int titleHeight, const int *heights, int count, int gap, int areaHeight, int *tops )
 {
     int total = titleHeight;

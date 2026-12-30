@@ -1,5 +1,5 @@
 // Damaged answers for every reader of data that comes from outside: the internet services, the radar's picture, the
-// setup portal's and the saved face pages and alarms. Only the sanitizers judge (SANITIZE=1 sh tests/run_host_tests.sh).
+// setup portal's forms, the saved face pages and alarms. Only the sanitizers judge (SANITIZE=1 sh tests/run_host_tests.sh).
 //     fuzz_test <seed> <seconds>
 #include <cstdint>
 #include <cstdio>
@@ -21,6 +21,7 @@
 #include "LaunchLibrary.h"
 #include "NoaaSwpc.h"
 #include "OpenMeteo.h"
+#include "PortalForm.h"
 #include "RadarPicture.h"
 #include "RainViewer.h"
 #include "SevenTimer.h"
@@ -302,6 +303,23 @@ static bool readPicture( const std::string &png )
     return picture.complete();
 }
 
+static void readForms( const std::string &save )
+{
+    static PortalForm::Received s_received;
+    static char s_text[FaceConfig::EncodedSize];
+    std::string body = damaged( save, false ).c_str();
+    PortalForm::read( &body[0], 0, s_received );
+    if ( s_received.facesValid ) {
+        FaceConfig::encode( s_received.faces, s_text, sizeof( s_text ) );
+    }
+    EmergencyCard card = {};
+    PortalForm::readCard( damaged( "name=Ay%C5%9Fe&blood=A+Rh%2B&allergies=x&medication=&contact=y&phone=%2B90&note=z", false ).c_str(), card );
+    WifiNetworks stored = {};
+    stored.add( "Home", "a password" );
+    WifiNetworks networks = {};
+    PortalForm::readNetworks( damaged( "n0=Home&p0=&n1=Phone&p1=12345678&n2=%C5%9E&p2=", false ).c_str(), stored, networks );
+}
+
 int main( int argc, char **argv )
 {
     const int seed = argc > 1 ? atoi( argv[1] ) : 1;
@@ -329,6 +347,8 @@ int main( int argc, char **argv )
     char alarmText[32] = {};
     Alarms::encode( alarm, alarmText, sizeof( alarmText ) );
 
+    const std::string save = load( "tests/portal_save_form.txt" );
+
     long count = 0;
     const time_t end = time( nullptr ) + seconds;
     while ( time( nullptr ) < end ) {
@@ -342,7 +362,8 @@ int main( int argc, char **argv )
             char again[32];
             Alarms::encode( alarm, again, sizeof( again ) );
         }
-        count += fileCount + 2;
+        readForms( save );
+        count += fileCount + 5;
         if ( below( 4 ) == 0 ) {
             readPicture( damaged( png, false ) );
             ++count;

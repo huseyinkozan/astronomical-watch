@@ -1012,6 +1012,8 @@ CONFIG_WATCH_QUIESCE=y
 # default:
 # CONFIG_WATCH_WOM_WAKE_TEST is not set
 # default:
+# CONFIG_WATCH_MUTE is not set
+# default:
 # CONFIG_WATCH_LANDSCAPE is not set
 # default:
 # CONFIG_WATCH_MOTION_LOG is not set

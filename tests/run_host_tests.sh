@@ -52,6 +52,7 @@ milky_way_test tests/MilkyWayTest.cpp main/MilkyWay.cpp main/Astronomy.cpp
 seven_segment_test tests/SevenSegmentTest.cpp main/SevenSegment.cpp
 table_text_test tests/TableTextTest.cpp main/TableText.cpp
 alarms_test tests/AlarmsTest.cpp main/Alarms.cpp main/AlarmIcons.cpp main/Zones.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp
+portal_form_test tests/PortalFormTest.cpp main/PortalForm.cpp main/WifiNetworks.cpp main/EmergencyCard.cpp main/TableText.cpp main/FaceConfig.cpp main/FaceFit.cpp main/SevenSegment.cpp main/Alarms.cpp main/AlarmIcons.cpp main/Zones.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp
 astrolabe_test tests/AstrolabeTest.cpp main/Astrolabe.cpp main/Astronomy.cpp
 observing_test tests/ObservingTest.cpp main/Observing.cpp main/Messier.cpp main/Optics.cpp main/Astronomy.cpp
 navigation_test tests/NavigationTest.cpp main/Almanac.cpp main/Aiming.cpp main/Magnetic.cpp main/Planets.cpp main/Astronomy.cpp
@@ -109,6 +110,7 @@ $out/time_faces_test
 $out/milky_way_test
 $out/table_text_test
 $out/alarms_test
+$out/portal_form_test tests/portal_save_form.txt
 $out/astrolabe_test tests/astrolabe_reference.csv
 $out/observing_test tests/observing_reference.csv
 $out/navigation_test tests/navigation_reference.csv tests/wmm2025_test_values.txt
@@ -129,6 +131,7 @@ if [ -n "$SANITIZE" ]; then
         main/Satellite.cpp main/SpaceWeather.cpp main/Quakes.cpp main/Asteroids.cpp main/Comet.cpp main/Launches.cpp \
         main/Astronomy.cpp main/FaceConfig.cpp main/FaceFit.cpp main/SevenSegment.cpp main/Alarms.cpp main/AlarmIcons.cpp \
         main/Zones.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Hijri.cpp \
+        main/PortalForm.cpp main/WifiNetworks.cpp main/EmergencyCard.cpp main/TableText.cpp \
         -x c++ main/Coasts.c -x none -lz
     # Other seeds than last time: the date counts.
     first=$(date +%s)

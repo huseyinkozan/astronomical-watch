@@ -2,6 +2,7 @@
 #include "CrashNote.h"
 #include "EventLog.h"
 #include "Internet.h"
+#include "PortalForm.h"
 #include "WeatherStore.h"
 #include "WifiNetworks.h"
 
@@ -45,42 +46,6 @@ extern const char s_toolsHelpStart[] asm( "_binary_tools_html_gz_start" );
 extern const char s_toolsHelpEnd[] asm( "_binary_tools_html_gz_end" );
 extern const char s_updateStart[] asm( "_binary_update_html_gz_start" );
 extern const char s_updateEnd[] asm( "_binary_update_html_gz_end" );
-
-// Field names of the save request, one per Settings::Item.
-static const char *s_fieldNames[] = { "timeout", "alwaysOn", "devMode",    "autoOff", "usbStayOn", "language", "nightMode",
-                                                         "bootCounter",
-                                                         "offset",  "lat",      "lon",        "hijri", "isha",
-                                                         "face",
-                                                         "brightness", "aodDay", "aodNight",
-                                                         "chg1",    "aft1",     "chg2",       "aft2",
-                                                         // Set by the watch itself; the page never sends them.
-                                                         "rtcOffset", "rtcSet",
-                                                         "clockOrder", "clockHidden", "infoOrder", "infoHidden",
-                                                         "settingsOrder",
-                                                         // Set by the watch itself.
-                                                         "pwrPullUp", "unplugged",
-                                                         "settingsHidden", "mirror", "planetsOrder", "planetsHidden",
-                                                         "pagesOrder", "toolsOrder", "toolsHidden", "observingOrder",
-                                                         "observingHidden",
-                                                         // Set by the watch itself (the counter).
-                                                         "counter", "counterTarget", "counterStart",
-                                                         "scopeFocal", "scopeAperture", "ep1Focal", "ep1Field",
-                                                         "ep2Focal", "ep2Field", "ep3Focal", "ep3Field", "ep4Focal",
-                                                         "ep4Field", "camFocal", "camFNumber", "camSensor",
-                                                         "baseShutter", "ndStops", "trailMinutes", "trailInterval",
-                                                         "satLon", "cycleOrder", "cycleHidden", "tideInterval",
-                                                         "raiseWake", "powerSound", "hijriSunset",
-                                                         "calendarOrder", "calendarHidden", "internet", "syncHours",
-                                                         // Set by the watch itself.
-                                                         "syncMinute", "syncTried", "syncResult",
-                                                         "weatherPlace", "weatherOrder", "weatherHidden",
-                                                         "skyNewsPlace", "skyNewsOrder", "skyNewsHidden",
-                                                         "quakeNearKm", "quakeNearMag", "quakeFarKm", "quakeFarMag" };
-// One name per setting: a missing one would be read as a null name.
-static_assert( sizeof( s_fieldNames ) / sizeof( s_fieldNames[0] ) == Settings::ItemCount, "a field name per setting" );
-// The emergency card's fields (EmergencyCard::Field), in /api/card.
-static const char *s_cardNames[EmergencyCard::FieldCount] = { "name",    "blood", "allergies", "medication",
-                                                              "contact", "phone", "note" };
 
 // The 404 handler has no user context: it reaches the running portal through this.
 static Portal *s_running = nullptr;
@@ -458,7 +423,7 @@ esp_err_t Portal::onState( httpd_req_t *request )
     // The observing page's equipment, by the field names.
     for ( int i = Settings::ScopeFocal; i < Settings::ItemCount; ++i ) {
         const int used = strlen( json );
-        snprintf( json + used, jsonSize - used, ",\"%s\":%d", s_fieldNames[i],
+        snprintf( json + used, jsonSize - used, ",\"%s\":%d", PortalForm::settingName( i ),
                   settings.value( static_cast<Settings::Item>( i ) ) );
     }
     strlcat( json, ",\"days\":[", jsonSize );
@@ -500,7 +465,7 @@ esp_err_t Portal::onState( httpd_req_t *request )
     strlcpy( json, "\",\"defaults\":{", jsonSize );
     for ( int i = 0; i < Settings::ItemCount; ++i ) {
         const int length = strlen( json );
-        snprintf( json + length, jsonSize - length, "%s\"%s\":%d", i == 0 ? "" : ",", s_fieldNames[i],
+        snprintf( json + length, jsonSize - length, "%s\"%s\":%d", i == 0 ? "" : ",", PortalForm::settingName( i ),
                   Settings::defaultValue( static_cast<Settings::Item>( i ) ) );
     }
     strlcat( json, "}}", jsonSize );
@@ -523,6 +488,9 @@ bool Portal::takeUpdated()
     return updated;
 }
 
+// Of recv_wait_timeout (15 s) each, in a row.
+static const int s_updateTimeouts = 4;
+
 // Body: the application image. Written to the slot that does not run, checked by ESP-IDF
 // (header, segments, SHA-256), and chosen for the next start; the old image stays until a later
 // update, and the bootloader returns to it if the new one fails before it is marked valid.
@@ -542,16 +510,19 @@ esp_err_t Portal::onUpdate( httpd_req_t *request )
     char *buffer = s_buffer;
     int left = request->content_len;
     bool first = true;
+    // A phone that left never closes its connection, and stop() waits for this task to end.
+    int timeouts = 0;
     esp_err_t err = ESP_OK;
     while ( left > 0 && err == ESP_OK ) {
         const int part = httpd_req_recv( request, buffer, left < static_cast<int>( sizeof( s_buffer ) ) ? left : sizeof( s_buffer ) );
-        if ( part == HTTPD_SOCK_ERR_TIMEOUT ) {
+        if ( part == HTTPD_SOCK_ERR_TIMEOUT && ++timeouts < s_updateTimeouts ) {
             continue;
         }
         if ( part <= 0 ) {
             err = ESP_FAIL;
             break;
         }
+        timeouts = 0;
         portal->touch();
         // The first block holds the image header and the application description: only this
         // project's images for this chip.
@@ -677,7 +648,7 @@ esp_err_t Portal::onCard( httpd_req_t *request )
     strlcpy( json, "{", sizeof( s_buffer ) );
     for ( int i = 0; i < EmergencyCard::FieldCount; ++i ) {
         const int used = strlen( json );
-        snprintf( json + used, sizeof( s_buffer ) - used, "%s\"%s\":\"%s\"", i == 0 ? "" : ",", s_cardNames[i],
+        snprintf( json + used, sizeof( s_buffer ) - used, "%s\"%s\":\"%s\"", i == 0 ? "" : ",", PortalForm::cardName( i ),
                   card.fields[i] );
     }
     strlcat( json, "}", sizeof( s_buffer ) );
@@ -686,23 +657,26 @@ esp_err_t Portal::onCard( httpd_req_t *request )
     return httpd_resp_sendstr( request, json );
 }
 
-// Decodes a form value in place: "+" is a space, "%XX" a byte.
-static void urlDecode( char *text )
+// The whole body of a form in s_buffer; nullptr, the refusal sent, when it does not come or is too long.
+static char *receiveForm( httpd_req_t *request )
 {
-    char *out = text;
-    for ( const char *in = text; *in != '\0'; ++in ) {
-        if ( *in == '+' ) {
-            *out++ = ' ';
-        } else if ( *in == '%' && isxdigit( static_cast<unsigned char>( in[1] ) ) &&
-                    isxdigit( static_cast<unsigned char>( in[2] ) ) ) {
-            const char hex[3] = { in[1], in[2], '\0' };
-            *out++ = static_cast<char>( strtol( hex, nullptr, 16 ) );
-            in += 2;
-        } else {
-            *out++ = *in;
-        }
+    // Cut off, half of the settings would be saved.
+    if ( request->content_len >= sizeof( s_buffer ) ) {
+        httpd_resp_send_err( request, HTTPD_413_CONTENT_TOO_LARGE, "Too long" );
+        return nullptr;
     }
-    *out = '\0';
+    const int length = static_cast<int>( request->content_len );
+    int read = 0;
+    while ( read < length ) {
+        const int part = httpd_req_recv( request, s_buffer + read, length - read );
+        if ( part <= 0 ) {
+            httpd_resp_send_err( request, HTTPD_400_BAD_REQUEST, "No data" );
+            return nullptr;
+        }
+        read += part;
+    }
+    s_buffer[read] = '\0';
+    return s_buffer;
 }
 
 // Body: "time=<ms since 1970>&rtt=<ms>&timeout=10&...&lat=41.0082&lon=28.9784", form-encoded.
@@ -711,160 +685,19 @@ esp_err_t Portal::onSave( httpd_req_t *request )
     const int64_t arrivedUs = esp_timer_get_time();
     Portal *portal = static_cast<Portal *>( request->user_ctx );
     portal->touch();
-    char *body = s_buffer;
-    const int length = request->content_len < sizeof( s_buffer ) - 1 ? request->content_len : sizeof( s_buffer ) - 1;
-    int read = 0;
-    while ( read < length ) {
-        const int part = httpd_req_recv( request, body + read, length - read );
-        if ( part <= 0 ) {
-            return httpd_resp_send_err( request, HTTPD_400_BAD_REQUEST, "No data" );
-        }
-        read += part;
+    char *body = receiveForm( request );
+    if ( body == nullptr ) {
+        return ESP_FAIL;
     }
-    body[read] = '\0';
 
     // Straight into the portal's own: a copy more would take 3 KB. The main task reads it only after m_hasReceived.
     taskENTER_CRITICAL( &portal->m_lock );
     portal->m_hasReceived = false;
     taskEXIT_CRITICAL( &portal->m_lock );
-    Received &received = portal->m_received;
-    received = {};
-    received.faceShow = -1;
-    char value[24];
-    if ( httpd_query_key_value( body, "time", value, sizeof( value ) ) == ESP_OK ) {
-        char rtt[12] = "0";
-        httpd_query_key_value( body, "rtt", rtt, sizeof( rtt ) );
-        // The page sent its time when the request left; half the measured round trip later it
-        // arrived here.
-        received.unixMs = strtoll( value, nullptr, 10 ) + strtol( rtt, nullptr, 10 ) / 2;
-        received.atTimerUs = arrivedUs;
-        received.timeValid = received.unixMs > 1700000000000LL;
+    PortalForm::read( body, arrivedUs, portal->m_received );
+    if ( strstr( body, "faces=" ) != nullptr && !portal->m_received.facesValid ) {
+        ESP_LOGW( TAG, "Setup page: face pages refused" );
     }
-    for ( int i = 0; i < Settings::ItemCount; ++i ) {
-        if ( httpd_query_key_value( body, s_fieldNames[i], value, sizeof( value ) ) != ESP_OK ) {
-            continue;
-        }
-        if ( i == Settings::Latitude || i == Settings::Longitude ) {
-            received.values[i] = static_cast<int>( lround( strtod( value, nullptr ) * 1e6 ) );
-        } else {
-            received.values[i] = static_cast<int>( strtol( value, nullptr, 10 ) );
-        }
-        received.valueValid[i] = true;
-    }
-    // The world clock: "c0".."c3" = "name|zone|offset|change1|after1|change2|after2", URL-encoded.
-    if ( httpd_query_key_value( body, "cities", value, sizeof( value ) ) == ESP_OK ) {
-        received.citiesValid = true;
-        char text[128];
-        if ( httpd_query_key_value( body, "zone", text, sizeof( text ) ) == ESP_OK ) {
-            urlDecode( text );
-            strlcpy( received.homeZoneName, text, sizeof( received.homeZoneName ) );
-        }
-        const int count = static_cast<int>( strtol( value, nullptr, 10 ) );
-        for ( int i = 0; i < count && i < WorldClock::MaxCities; ++i ) {
-            char key[4] = { 'c', static_cast<char>( '0' + i ), '\0', '\0' };
-            if ( httpd_query_key_value( body, key, text, sizeof( text ) ) != ESP_OK ) {
-                continue;
-            }
-            urlDecode( text );
-            WorldClock::City &city = received.cities[received.cityCount];
-            char *fields[7] = {};
-            char *rest = text;
-            for ( int f = 0; f < 7 && rest != nullptr; ++f ) {
-                fields[f] = rest;
-                rest = strchr( rest, '|' );
-                if ( rest != nullptr ) {
-                    *rest++ = '\0';
-                }
-            }
-            if ( fields[6] == nullptr ) {
-                continue;
-            }
-            strlcpy( city.name, fields[0], sizeof( city.name ) );
-            strlcpy( city.zoneName, fields[1], sizeof( city.zoneName ) );
-            city.zone.offset = static_cast<int>( strtol( fields[2], nullptr, 10 ) );
-            city.zone.changeAt[0] = static_cast<int>( strtol( fields[3], nullptr, 10 ) );
-            city.zone.offsetAfter[0] = static_cast<int>( strtol( fields[4], nullptr, 10 ) );
-            city.zone.changeAt[1] = static_cast<int>( strtol( fields[5], nullptr, 10 ) );
-            city.zone.offsetAfter[1] = static_cast<int>( strtol( fields[6], nullptr, 10 ) );
-            ++received.cityCount;
-        }
-    }
-    {
-        char text[64];
-        if ( httpd_query_key_value( body, "place", text, sizeof( text ) ) == ESP_OK ) {
-            urlDecode( text );
-            strlcpy( received.place, text, sizeof( received.place ) );
-            received.placeValid = true;
-        }
-    }
-    // The day counters: "d0".."d3" = "name|YYYY-MM-DD", URL-encoded.
-    if ( httpd_query_key_value( body, "days", value, sizeof( value ) ) == ESP_OK ) {
-        received.countersValid = true;
-        const int count = static_cast<int>( strtol( value, nullptr, 10 ) );
-        for ( int i = 0; i < count && i < DayCounters::MaxCounters; ++i ) {
-            char key[4] = { 'd', static_cast<char>( '0' + i ), '\0', '\0' };
-            char text[96];
-            if ( httpd_query_key_value( body, key, text, sizeof( text ) ) != ESP_OK ) {
-                continue;
-            }
-            urlDecode( text );
-            char *date = strrchr( text, '|' );
-            int year = 0;
-            int month = 0;
-            int day = 0;
-            if ( date == nullptr || sscanf( date + 1, "%d-%d-%d", &year, &month, &day ) != 3 ) {
-                continue;
-            }
-            *date = '\0';
-            tm fields = {};
-            fields.tm_year = year - 1900;
-            fields.tm_mon = month - 1;
-            fields.tm_mday = day;
-            DayCounters::Counter &counter = received.counters[received.counterCount++];
-            strlcpy( counter.name, text, sizeof( counter.name ) );
-            // The firmware never sets TZ, so mktime() works in UTC.
-            counter.day = static_cast<int>( mktime( &fields ) / 86400 );
-        }
-    }
-    // The alarms: "a0".."a3" = Alarms::encode's text, URL-encoded.
-    if ( httpd_query_key_value( body, "alarms", value, sizeof( value ) ) == ESP_OK ) {
-        received.alarmsValid = true;
-        const int count = static_cast<int>( strtol( value, nullptr, 10 ) );
-        for ( int i = 0; i < count && i < Alarms::MaxAlarms; ++i ) {
-            char key[4] = { 'a', static_cast<char>( '0' + i ), '\0', '\0' };
-            char text[48];
-            if ( httpd_query_key_value( body, key, text, sizeof( text ) ) != ESP_OK ) {
-                continue;
-            }
-            urlDecode( text );
-            if ( Alarms::decode( text, received.alarms.alarms[received.alarms.count] ) ) {
-                ++received.alarms.count;
-            } else {
-                ESP_LOGW( TAG, "Setup page: alarm refused: %s", text );
-            }
-        }
-    }
-    // The face pages: FaceConfig::encode's text.
-    // Read in place: a copy of them would take 3.5 KB while the Wi-Fi leaves little heap.
-    char *faces = strncmp( body, "faces=", 6 ) == 0 ? body : strstr( body, "&faces=" );
-    if ( faces != nullptr ) {
-        faces = strchr( faces, '=' ) + 1;
-        char *end = strchr( faces, '&' );
-        if ( end != nullptr ) {
-            *end = '\0';
-        }
-        received.facesValid = FaceConfig::decode( faces, received.faces );
-        if ( !received.facesValid ) {
-            ESP_LOGW( TAG, "Setup page: face pages refused: %s", faces );
-        }
-        if ( end != nullptr ) {
-            *end = '&';
-        }
-    }
-    if ( httpd_query_key_value( body, "show", value, sizeof( value ) ) == ESP_OK ) {
-        received.faceShow = static_cast<int>( strtol( value, nullptr, 10 ) );
-    }
-    received.keepRunning = httpd_query_key_value( body, "keep", value, sizeof( value ) ) == ESP_OK;
     ESP_LOGI( TAG, "Setup page saved: %s", body );
     taskENTER_CRITICAL( &portal->m_lock );
     portal->m_hasReceived = true;
@@ -878,27 +711,12 @@ esp_err_t Portal::onCardSave( httpd_req_t *request )
 {
     Portal *portal = static_cast<Portal *>( request->user_ctx );
     portal->touch();
-    char *body = s_buffer;
-    const int length = request->content_len < sizeof( s_buffer ) - 1 ? request->content_len : sizeof( s_buffer ) - 1;
-    int read = 0;
-    while ( read < length ) {
-        const int part = httpd_req_recv( request, body + read, length - read );
-        if ( part <= 0 ) {
-            return httpd_resp_send_err( request, HTTPD_400_BAD_REQUEST, "No data" );
-        }
-        read += part;
+    char *body = receiveForm( request );
+    if ( body == nullptr ) {
+        return ESP_FAIL;
     }
-    body[read] = '\0';
     static EmergencyCard card;
-    card = {};
-    for ( int i = 0; i < EmergencyCard::FieldCount; ++i ) {
-        // A field three times as long as it may be: every byte "%XX".
-        char text[EmergencyCard::FieldSize * 3 + 8];
-        if ( httpd_query_key_value( body, s_cardNames[i], text, sizeof( text ) ) == ESP_OK ) {
-            urlDecode( text );
-            card.set( static_cast<EmergencyCard::Field>( i ), text );
-        }
-    }
+    PortalForm::readCard( body, card );
     taskENTER_CRITICAL( &portal->m_lock );
     portal->m_receivedCard = card;
     portal->m_hasCard = true;
@@ -981,35 +799,14 @@ esp_err_t Portal::onWifi( httpd_req_t *request )
 esp_err_t Portal::onWifiSave( httpd_req_t *request )
 {
     static_cast<Portal *>( request->user_ctx )->touch();
-    char *body = s_buffer;
-    const int length = request->content_len < sizeof( s_buffer ) - 1 ? request->content_len : sizeof( s_buffer ) - 1;
-    int read = 0;
-    while ( read < length ) {
-        const int part = httpd_req_recv( request, body + read, length - read );
-        if ( part <= 0 ) {
-            return httpd_resp_send_err( request, HTTPD_400_BAD_REQUEST, "No data" );
-        }
-        read += part;
+    char *body = receiveForm( request );
+    if ( body == nullptr ) {
+        return ESP_FAIL;
     }
-    body[read] = '\0';
     WifiNetworks stored;
     stored.load();
     WifiNetworks networks = {};
-    for ( int i = 0; i < WifiNetworks::MaxNetworks; ++i ) {
-        // Every byte may come as "%XX".
-        char name[WifiNetworks::NameSize * 3];
-        char password[WifiNetworks::PasswordSize * 3];
-        const char nameKey[3] = { 'n', static_cast<char>( '0' + i ), '\0' };
-        const char passwordKey[3] = { 'p', static_cast<char>( '0' + i ), '\0' };
-        if ( httpd_query_key_value( body, nameKey, name, sizeof( name ) ) != ESP_OK ||
-             httpd_query_key_value( body, passwordKey, password, sizeof( password ) ) != ESP_OK ) {
-            continue;
-        }
-        urlDecode( name );
-        urlDecode( password );
-        const int known = stored.find( name );
-        networks.add( name, password[0] == '\0' && known >= 0 ? stored.networks[known].password : password );
-    }
+    PortalForm::readNetworks( body, stored, networks );
     networks.save();
     // The passwords do not stay in the shared buffer.
     memset( s_buffer, 0, sizeof( s_buffer ) );

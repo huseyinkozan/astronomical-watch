@@ -7,6 +7,7 @@
 #include "DayCounters.h"
 #include "EmergencyCard.h"
 #include "FaceConfig.h"
+#include "PortalForm.h"
 #include "WorldClock.h"
 #include "esp_err.h"
 #include "esp_http_server.h"
@@ -20,35 +21,7 @@
 class Portal
 {
 public:
-    // What the page sent, taken by the main task.
-    struct Received
-    {
-        bool timeValid;
-        int64_t unixMs;     // browser time, estimated for the moment the request arrived
-        int64_t atTimerUs;  // esp_timer time of that moment
-        bool valueValid[Settings::ItemCount];
-        int values[Settings::ItemCount];
-        // The world clock and the own zone's IANA name; citiesValid: the page sent them.
-        bool citiesValid;
-        int cityCount;
-        WorldClock::City cities[WorldClock::MaxCities];
-        char homeZoneName[WorldClock::ZoneNameLength];
-        bool placeValid;
-        char place[WorldClock::NameLength];
-        // The day counters; countersValid: the page sent them.
-        bool countersValid;
-        int counterCount;
-        DayCounters::Counter counters[DayCounters::MaxCounters];
-        // The alarms; alarmsValid: the page sent them (invalid entries are left out).
-        bool alarmsValid;
-        AlarmStore::List alarms;
-        // The face pages; facesValid: the page sent them and they decoded.
-        bool facesValid;
-        FaceConfig::Pages faces;
-        // "Show on the watch": the face page to show now (-1: none), and the portal stays on.
-        int faceShow;
-        bool keepRunning;
-    };
+    using Received = PortalForm::Received;
 
     // Reads the stored password, or creates one. NVS must be initialised (Settings::load()).
     void init();

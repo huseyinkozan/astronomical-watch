@@ -59,14 +59,15 @@ Four checks, each for errors that the others cannot see. The first three need no
 | Check | Finds | When |
 |---|---|---|
 | `sh tests/run_host_tests.sh` (12 s) | wrong results of the astronomy, the rules and the readers | each change |
-| `SANITIZE=1 sh tests/run_host_tests.sh` (about 1 min) | reads and writes past a block, undefined arithmetic, in the same tests; then `tests/FuzzTest.cpp` feeds damaged internet answers, radar pictures, face pages and alarms to their readers, with new seeds each time | a change of a reader, before a release |
+| `SANITIZE=1 sh tests/run_host_tests.sh` (about 1 min) | reads and writes past a block, undefined arithmetic, in the same tests; then `tests/FuzzTest.cpp` feeds damaged internet answers, radar pictures, portal forms, face pages and alarms to their readers, with new seeds each time | a change of a reader, before a release |
 | `python3 tools/static_check.py` (30 s) | clang-tidy over all of `main/`, also the pages and drivers that no host test reaches | before a release |
 | `python tools/soak_test.py` with the build of `configs/checks`, on USB (about 10 min) | crashes, broken heap blocks, memory that is not given back, small stacks, while the watch shows every part and face, updates and takes random taps | before a release, a change of pages or memory |
 
 A new reader of outside data gets its case in `tests/FuzzTest.cpp`. The static check's 20 findings
 of 2026-12-30 (136 files) were all read: no error among them, so look for those that were not there. The soak test keeps the watch's saved data and
 writes it back; it does not see sleep, wake, Raise and the always-on minutes (the guided tests and the event log do), and nobody
-looks at the pictures (`tools/screenshot.py`). The portal's form is not tested with damaged input.
+looks at the pictures (`tools/screenshot.py`). `tests/portal_save_form.txt` is a save of the real page,
+sent to the fake watch of `tools/portal_preview.py`; record it again when the page sends something new.
 
 "h" prints the free memory and checks the internal heap; "S <n> show" and "A <n> show" show without printing the picture.
 

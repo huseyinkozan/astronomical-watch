@@ -29,7 +29,14 @@ The Wi-Fi networks of the internet updates (`docs/internet.md`) have their own r
 watch answers with the names and whether a password is stored, never the password, and an empty password field keeps the stored one. `/api/scan` lists the networks in reach
 (about 3 s, the phone stays joined), so that a long name need not be typed.
 
+`main/PortalForm.*` reads the forms, without ESP-IDF, so that the host tests feed it damaged ones (`docs/development.md`). A value that cannot
+be right is left out as if it had not been sent; a form longer than the buffer (9.7 KB) is refused, since cut off it would be saved in part.
+
 ## Firmware update and downloads
+
+An upload that goes silent for 60 s is given up: a phone that left never closes its connection, and the portal could not stop until then (up to
+v0.0.14 the watch would have stayed on with its Wi-Fi).
+
 
 The page also takes a new application image (on USB or at least 30 % battery; only this project's images, and of the same
 build: the turned picture's has another project name, `docs/display.md`): two

@@ -48,6 +48,10 @@ public:
     // mode shows it.
     static void fitWithDots( const char *text, int maxLetters, char *out, size_t size );
 
+    // A text from the setup portal: cut at a whole letter; quotes, backslashes and control characters become spaces,
+    // as the portal sends it back in JSON.
+    static void copyPlain( const char *text, char *out, size_t size );
+
 private:
     char m_texts[MaxRows][Cells][CellSize];
     uint32_t m_nameColours[MaxRows];
