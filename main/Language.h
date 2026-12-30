@@ -111,7 +111,10 @@ public:
         NotStarted,
         InternetRow,
         UpdateNow,
-        Updating,
+        Updating,   // "%d/%d" and the step's name
+        UpdateNetwork,
+        UpdateTime,
+        UpdateComet,
         UpdatedAt,  // "%d %s %02d:%02d"
         NotUpdated,
         UpdateNoNetwork,

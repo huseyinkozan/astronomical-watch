@@ -1254,15 +1254,24 @@ static void updateDisplay()
 }
 
 #if CONFIG_WATCH_SETUP_PORTAL
-// The internet updates in words, for the setup part: why the last one failed, and under it when the
+// The internet updates in words, for the setup part: a running one's step, else why the last one failed, and under it when the
 // last good one was.
 static void updateText( char *text, int size, bool on, bool updating )
 {
     static const Language::Text s_failures[] = { Language::UpdateNoNetwork, Language::UpdateWrongPassword,
                                                  Language::UpdateNotJoined, Language::UpdateNoAnswer, Language::UpdateFailed };
     text[0] = '\0';
-    if ( !on || updating ) {
-        snprintf( text, size, "%s", on ? Language::text( Language::Updating ) : "" );
+    if ( !on ) {
+        return;
+    }
+    if ( updating ) {
+        static const Language::Text s_steps[Internet::StepCount] = {
+            Language::UpdateNetwork, Language::UpdateTime, Language::WeatherPageName, Language::PartSky, Language::SeaName,
+            Language::IssName, Language::MagneticName, Language::Sun, Language::QuakesName, Language::AsteroidsName,
+            Language::LaunchesName, Language::UpdateComet, Language::IssListName };
+        const Internet::Progress progress = s_internet.progress();
+        snprintf( text, size, Language::text( Language::Updating ), progress.number, progress.count,
+                  Language::text( s_steps[progress.step] ) );
         return;
     }
     int length = 0;

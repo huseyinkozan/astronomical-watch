@@ -12,6 +12,8 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
   Bluetooth Classic, which calls and messages need, and a phone gives a watch no internet without an application).
 - Up to five networks, entered in the setup portal, passwords kept on the watch. An update every 3, 6 (default), 12 or
   24 hours; the switch and "Update now" are also on the watch (the setup part), the interval only in the portal.
+- While an update runs, the setup part shows its step in words, "5/9" and the name (the owner, 2026-12-30). No bar: the steps
+  differ in length, and the words also tell where it waits. The total counts only what this update asks for.
 - Never at the same time as the portal: a tap on the portal's row ends an update first.
 - Only services without an account, a key or a permission; one that would be of great use is told to the owner first, not added. The place never leaves the watch more exactly than 0.1
   degrees (about 10 km); the time and offset need no place at all.

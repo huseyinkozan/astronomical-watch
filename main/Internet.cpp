@@ -78,6 +78,7 @@ esp_err_t Internet::start( const Question &question )
     snprintf( m_zoneName, sizeof( m_zoneName ), "%s", question.zoneName );
     m_question = question;
     m_question.zoneName = m_zoneName;
+    m_step = JoinStep;
     m_hasOutcome = false;
     m_running = true;
     if ( xTaskCreate( task, "internet", 12288, this, 2, nullptr ) != pdPASS ) {
@@ -90,6 +91,56 @@ esp_err_t Internet::start( const Question &question )
 bool Internet::isRunning() const
 {
     return m_running;
+}
+
+bool Internet::wanted( Step step ) const
+{
+    switch ( step ) {
+    case ForecastStep:
+        return m_question.weather || m_zoneName[0] != '\0';
+    case SeeingStep:
+        return m_question.seeing;
+    case SeaStep:
+        return m_question.sea;
+    case OrbitStep:
+        return m_question.orbit;
+    case MagneticStep:
+        return m_question.magnetic;
+    case SunStep:
+        return m_question.sun;
+    case QuakesStep:
+        return m_question.quakes;
+    case AsteroidsStep:
+        return m_question.asteroids;
+    case LaunchesStep:
+        return m_question.launches;
+    case CometStep:
+        return m_question.comet;
+    case PassesStep:
+        return m_question.passes;
+    default:
+        return true;
+    }
+}
+
+void Internet::begin( Step step )
+{
+    static const char *s_names[StepCount] = { "join", "time", "forecast", "seeing", "sea", "orbit", "magnetic",
+                                              "sun", "quakes", "asteroids", "launches", "comet", "passes" };
+    m_step = step;
+    CrashNote::work( CrashNote::Internet, s_names[step] );
+}
+
+Internet::Progress Internet::progress() const
+{
+    Progress progress = { m_step, 0, 0 };
+    for ( int i = 0; i < StepCount; ++i ) {
+        if ( wanted( static_cast<Step>( i ) ) ) {
+            ++progress.count;
+            progress.number += i <= progress.step ? 1 : 0;
+        }
+    }
+    return progress;
 }
 
 bool Internet::take( Outcome &outcome )
@@ -194,54 +245,56 @@ void Internet::run( Outcome &outcome )
     if ( err == ESP_OK ) {
         // A few seconds at full power end sooner than with the modem's naps.
         esp_wifi_set_ps( WIFI_PS_NONE );
-        CrashNote::work( CrashNote::Internet, "join" );
+        begin( JoinStep );
         outcome.result = join( startUs + s_joinUs, outcome.channels, outcome.log );
     } else {
         ESP_LOGE( TAG, "Wi-Fi start failed: %s", esp_err_to_name( err ) );
     }
     if ( outcome.result == Ok ) {
         outcome.joinedMs = static_cast<uint32_t>( ( esp_timer_get_time() - startUs ) / 1000 );
-        CrashNote::work( CrashNote::Internet, "time" );
+        begin( TimeStep );
         const bool timeGood = askTime( outcome );
-        CrashNote::work( CrashNote::Internet, "forecast" );
-        const bool asked = m_question.weather || m_zoneName[0] != '\0';
-        const bool forecastGood = !asked || askForecast( outcome );
-        if ( m_question.seeing ) {
-            CrashNote::work( CrashNote::Internet, "seeing" );
+        bool forecastGood = true;
+        if ( wanted( ForecastStep ) ) {
+            begin( ForecastStep );
+            forecastGood = askForecast( outcome );
+        }
+        if ( wanted( SeeingStep ) ) {
+            begin( SeeingStep );
             askSeeing( outcome );
         }
-        if ( m_question.sea ) {
-            CrashNote::work( CrashNote::Internet, "sea" );
+        if ( wanted( SeaStep ) ) {
+            begin( SeaStep );
             askSea( outcome );
         }
         outcome.station.elements = m_question.elements;
-        if ( m_question.orbit ) {
-            CrashNote::work( CrashNote::Internet, "orbit" );
+        if ( wanted( OrbitStep ) ) {
+            begin( OrbitStep );
             askOrbit( outcome );
         }
         const int64_t secureUs = esp_timer_get_time();
-        if ( m_question.magnetic ) {
-            CrashNote::work( CrashNote::Internet, "magnetic" );
+        if ( wanted( MagneticStep ) ) {
+            begin( MagneticStep );
             askMagnetic( outcome );
         }
-        if ( m_question.sun ) {
-            CrashNote::work( CrashNote::Internet, "sun" );
+        if ( wanted( SunStep ) ) {
+            begin( SunStep );
             askSun( outcome );
         }
-        if ( m_question.quakes ) {
-            CrashNote::work( CrashNote::Internet, "quakes" );
+        if ( wanted( QuakesStep ) ) {
+            begin( QuakesStep );
             askQuakes( outcome );
         }
-        if ( m_question.asteroids ) {
-            CrashNote::work( CrashNote::Internet, "asteroids" );
+        if ( wanted( AsteroidsStep ) ) {
+            begin( AsteroidsStep );
             askAsteroids( outcome );
         }
-        if ( m_question.launches ) {
-            CrashNote::work( CrashNote::Internet, "launches" );
+        if ( wanted( LaunchesStep ) ) {
+            begin( LaunchesStep );
             askLaunches( outcome );
         }
-        if ( m_question.comet ) {
-            CrashNote::work( CrashNote::Internet, "comet" );
+        if ( wanted( CometStep ) ) {
+            begin( CometStep );
             askComet( outcome );
         }
         closeConnection();
@@ -257,8 +310,8 @@ void Internet::run( Outcome &outcome )
     esp_wifi_deinit();
     esp_netif_destroy_default_wifi( netif );
     // With the radio off: it takes a while.
-    if ( m_question.passes && outcome.joinedMs != 0 ) {
-        CrashNote::work( CrashNote::Internet, "passes" );
+    if ( wanted( PassesStep ) && outcome.joinedMs != 0 ) {
+        begin( PassesStep );
         findPasses( outcome );
     }
 }

@@ -40,6 +40,33 @@ public:
         Failed = 6          // the Wi-Fi did not start
     };
 
+    // The parts of an update, in their order.
+    enum Step : uint8_t
+    {
+        JoinStep,
+        TimeStep,
+        ForecastStep,
+        SeeingStep,
+        SeaStep,
+        OrbitStep,
+        MagneticStep,
+        SunStep,
+        QuakesStep,
+        AsteroidsStep,
+        LaunchesStep,
+        CometStep,
+        PassesStep,
+        StepCount
+    };
+
+    // How far a running update is, for the setup part.
+    struct Progress
+    {
+        Step step;
+        int number;  // from 1
+        int count;   // only the steps this update makes
+    };
+
     struct Outcome
     {
         Result result;
@@ -103,6 +130,7 @@ public:
     };
     esp_err_t start( const Question &question );
     bool isRunning() const;
+    Progress progress() const;
 
     // True once after an update ended (not for a cancelled one).
     bool take( Outcome &outcome );
@@ -117,6 +145,9 @@ private:
     static void onEvent( void *user, esp_event_base_t base, int32_t id, void *data );
     static void task( void *user );
     void run( Outcome &outcome );
+    bool wanted( Step step ) const;
+    // Notes the step for progress() and for a crash.
+    void begin( Step step );
     // What the scans found: the strongest access point of each known network.
     struct Found
     {
@@ -160,6 +191,7 @@ private:
     int m_disconnectReason = 0;
     esp_http_client_handle_t m_client = nullptr;  // a connection kept open
     int m_status = 0;                             // of the last answer
+    volatile Step m_step = JoinStep;
     volatile bool m_running = false;
     volatile bool m_hasOutcome = false;  // set last by the task, cleared by take()
     Outcome m_outcome = {};
