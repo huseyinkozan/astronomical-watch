@@ -345,7 +345,7 @@ void ClockPages::showCities( int64_t utcSeconds )
         } else {
             length = snprintf( text, sizeof( text ), "%c%d:%02d", diff < 0 ? '-' : '+', size / 60, size % 60 );
         }
-        const int cityDay = static_cast<int>( ( local >= 0 ? local : local - 86399 ) / 86400 );
+        const int cityDay = Dates::dayOf( local );
         if ( cityDay != m_today ) {
             snprintf( text + length, sizeof( text ) - length, ", %s", Language::shortDay( Dates::weekday( cityDay ) ) );
         }

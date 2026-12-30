@@ -74,13 +74,28 @@ public:
     // The same star's right ascension and declination of the date (degrees).
     static void precess( double raHours, double decDegrees, int64_t time, double &rightAscension, double &declination );
 
+    // The altitudes of the Sun's centre (degrees) that make the events of its day.
+    static constexpr double SunRiseSet = -0.833;
+    static constexpr double SunCivil = -6.0;
+    static constexpr double SunNautical = -12.0;
+    static constexpr double SunAstronomical = -18.0;
+    static constexpr double SunGoldenHour = 6.0;
+    static constexpr double SunBlueHour = -4.0;
+    // All of them take several times as long as the one that is needed, by sunCrossings().
     static SunDay sunDay( int64_t localMidnight, const Observer &observer );
+    static Crossings sunCrossings( int64_t localMidnight, const Observer &observer, double altitude );
+    // Seconds of daylight in the day whose sunrise and sunset are `sun`.
+    static int dayLength( const Crossings &sun, int64_t localMidnight );
+
+    // How many steps of `stepSeconds` a body surely stays on its side of an altitude it is `degrees` away from
+    // (at least 1): a search in steps passes over the ones between and finds the same.
+    static int stepsOnSide( double degrees, int stepSeconds );
 
     // An altitude in degrees at `time`; `body` tells the function whose (the caller's numbering).
     typedef double ( *Altitude )( int64_t time, const Observer &observer, int body );
 
     // The first rising and setting of `altitude` through `threshold` in the day from
-    // `localMidnight`: samples every 10 min, then bisection to one second (as the Sun's).
+    // `localMidnight`: on a grid of 10 min, then to one second (as the Sun's).
     static Crossings dayCrossings( Altitude altitude, int body, int64_t localMidnight, const Observer &observer,
                                    double threshold );
 
@@ -93,6 +108,8 @@ public:
     static bool moonsetWithin( int64_t start, int span, const Observer &observer, int64_t &moonset );
 
     static MoonPhase moonPhase( int64_t time );
+    // The first field alone, much faster (the age is searched for).
+    static double moonIllumination( int64_t time );
 
     // The Sun's declination (degrees) and the equation of time (apparent minus mean solar time,
     // minutes) at `time`.

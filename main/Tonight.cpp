@@ -12,9 +12,10 @@ static const int s_moonStep = 10 * 60;
 // For a suitable night: so much clear dark time, or most of a shorter one. For a partly suitable one an hour, or half.
 static const int s_goodTime = 3 * s_hour;
 
-static bool moonUpAt( int64_t time, const Astronomy::Observer &observer )
+// Degrees above the horizon where the Moon rises and sets.
+static double moonHeight( int64_t time, const Astronomy::Observer &observer )
 {
-    return Astronomy::moonPosition( time, observer ).altitude > s_moonHorizon;
+    return Astronomy::moonPosition( time, observer ).altitude - s_moonHorizon;
 }
 
 static Tonight::Night nightAfter( int64_t noon, const Astronomy::Observer &observer )
@@ -29,19 +30,23 @@ static Tonight::Night nightAfter( int64_t noon, const Astronomy::Observer &obser
     night.usable = dark.dark || Astronomy::sunPosition( midnight, observer ).altitude < s_twilight;
     night.start = dark.dark ? dark.dusk : midnight - 2 * s_hour;
     night.end = dark.dark ? dark.dawn : midnight + 2 * s_hour;
-    night.moonPercent = static_cast<uint8_t>( std::lround( Astronomy::moonPhase( ( night.start + night.end ) / 2 ).illumination * 100 ) );
-    const bool up = moonUpAt( night.start, observer );
+    night.moonPercent = static_cast<uint8_t>( std::lround( Astronomy::moonIllumination( ( night.start + night.end ) / 2 ) * 100 ) );
+    double height = moonHeight( night.start, observer );
+    const bool up = height > 0;
     night.moon = up ? Tonight::MoonUp : Tonight::MoonDown;
-    for ( int64_t t = night.start; t < night.end; t += s_moonStep ) {
-        if ( moonUpAt( t + s_moonStep, observer ) == up ) {
+    int64_t next = 0;
+    for ( int64_t t = night.start; t < night.end; t = next ) {
+        next = t + static_cast<int64_t>( Astronomy::stepsOnSide( height, s_moonStep ) ) * s_moonStep;
+        height = moonHeight( next, observer );
+        if ( ( height > 0 ) == up ) {
             continue;
         }
         // Halved to the minute.
         int64_t before = t;
-        int64_t after = t + s_moonStep;
+        int64_t after = next;
         while ( after - before > 30 ) {
             const int64_t middle = ( before + after ) / 2;
-            ( moonUpAt( middle, observer ) == up ? before : after ) = middle;
+            ( ( moonHeight( middle, observer ) > 0 ) == up ? before : after ) = middle;
         }
         if ( after < night.end ) {
             night.moon = up ? Tonight::MoonSets : Tonight::MoonRises;

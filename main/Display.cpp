@@ -1494,7 +1494,7 @@ void Display::showSky( const Sky::Day &day, const Sky::Now &now, const Astronomy
         return;
     }
     const int64_t local = now.time + static_cast<int64_t>( utcOffsetMinutes ) * 60;
-    const int today = static_cast<int>( ( local >= 0 ? local : local - 86399 ) / 86400 );
+    const int today = Dates::dayOf( local );
     m_hijri = day.hijri;
     int hijriSecond = 0;
     table.hijri( today, now.time, m_hijri, hijriSecond );

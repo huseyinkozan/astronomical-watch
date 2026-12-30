@@ -1,0 +1,5 @@
+# How long the computations take (host command "c"), with the release build's optimisation for speed.
+#     idf.py -B build-times -D SDKCONFIG=build-times/sdkconfig \
+#            -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;configs/times" build flash
+CONFIG_WATCH_DEV_LOGGING=y
+CONFIG_COMPILER_OPTIMIZATION_PERF=y

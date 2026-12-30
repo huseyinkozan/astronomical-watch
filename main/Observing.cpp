@@ -2,9 +2,9 @@
 
 #include <cmath>
 
+#include "Angles.h"
 #include "MilkyWay.h"
 
-static const double s_pi = 3.14159265358979323846;
 // The Sun's hour angle grows by about this much a second; a star's by the sidereal rate.
 static const double s_solarRate = 360.0 / 86400.0;
 static const double s_siderealDay = 86164.0905;
@@ -16,44 +16,22 @@ const double Observing::PolarisDecDegrees = 89.0 + 15.0 / 60.0 + 50.8 / 3600.0;
 const double Observing::SigmaOctantisRaHours = 21.0 + 8.0 / 60.0 + 46.86 / 3600.0;
 const double Observing::SigmaOctantisDecDegrees = -( 88.0 + 57.0 / 60.0 + 23.4 / 3600.0 );
 
-static double toRadians( double degrees )
-{
-    return degrees * s_pi / 180.0;
-}
-
-static double toDegrees( double radians )
-{
-    return radians * 180.0 / s_pi;
-}
-
-// -180 to 180.
-static double signedAngle( double degrees )
-{
-    double value = std::fmod( degrees, 360.0 );
-    if ( value > 180.0 ) {
-        value -= 360.0;
-    } else if ( value <= -180.0 ) {
-        value += 360.0;
-    }
-    return value;
-}
-
 static double hourAngleOf( double rightAscension, int64_t time, double longitude )
 {
-    return signedAngle( Astronomy::greenwichSiderealTime( time ) + longitude - rightAscension );
+    return Angles::signedAngle( Astronomy::greenwichSiderealTime( time ) + longitude - rightAscension );
 }
 
 // The cosine of the hour angle at which a point of `declination` stands `altitude` high; above 1
 // it never gets that high, below -1 it never gets that low.
 static double cosHourAngle( double altitude, double declination, double latitude )
 {
-    const double phi = toRadians( latitude );
-    const double delta = toRadians( declination );
+    const double phi = Angles::toRadians( latitude );
+    const double delta = Angles::toRadians( declination );
     const double denominator = std::cos( phi ) * std::cos( delta );
     if ( std::fabs( denominator ) < 1e-12 ) {
-        return std::sin( toRadians( altitude ) ) > std::sin( phi ) * std::sin( delta ) ? 2.0 : -2.0;
+        return std::sin( Angles::toRadians( altitude ) ) > std::sin( phi ) * std::sin( delta ) ? 2.0 : -2.0;
     }
-    return ( std::sin( toRadians( altitude ) ) - std::sin( phi ) * std::sin( delta ) ) / denominator;
+    return ( std::sin( Angles::toRadians( altitude ) ) - std::sin( phi ) * std::sin( delta ) ) / denominator;
 }
 
 double Observing::poleStarHourAngle( bool south, int64_t time, double longitude )
@@ -94,8 +72,13 @@ static bool sunEvent( int64_t estimate, int side, const Astronomy::Observer &obs
         if ( c > 1.0 || c < -1.0 ) {
             return false;
         }
-        const double target = side * toDegrees( std::acos( c ) );
-        t += static_cast<int64_t>( std::llround( signedAngle( target - hourAngleOf( ra, t, observer.longitude ) ) / s_solarRate ) );
+        const double target = side * Angles::toDegrees( std::acos( c ) );
+        const int64_t change =
+            static_cast<int64_t>( std::llround( Angles::signedAngle( target - hourAngleOf( ra, t, observer.longitude ) ) / s_solarRate ) );
+        if ( change == 0 ) {
+            break;
+        }
+        t += change;
     }
     time = t;
     return true;
@@ -119,7 +102,7 @@ Observing::Night Observing::night( int64_t localNoon, const Astronomy::Observer 
         result.dawn = transit + 86400;
         return result;
     }
-    const int64_t half = static_cast<int64_t>( std::llround( toDegrees( std::acos( c ) ) / s_solarRate ) );
+    const int64_t half = static_cast<int64_t>( std::llround( Angles::toDegrees( std::acos( c ) ) / s_solarRate ) );
     result.dark = sunEvent( transit + half, 1, observer, result.dusk ) &&
                   sunEvent( transit + 86400 - half, -1, observer, result.dawn ) && result.dawn > result.dusk;
     return result;
@@ -127,10 +110,10 @@ Observing::Night Observing::night( int64_t localNoon, const Astronomy::Observer 
 
 double Observing::altitude( double rightAscension, double declination, int64_t time, const Astronomy::Observer &observer )
 {
-    const double h = toRadians( hourAngleOf( rightAscension, time, observer.longitude ) );
-    const double phi = toRadians( observer.latitude );
-    const double delta = toRadians( declination );
-    return toDegrees( std::asin( std::sin( phi ) * std::sin( delta ) + std::cos( phi ) * std::cos( delta ) * std::cos( h ) ) );
+    const double h = Angles::toRadians( hourAngleOf( rightAscension, time, observer.longitude ) );
+    const double phi = Angles::toRadians( observer.latitude );
+    const double delta = Angles::toRadians( declination );
+    return Angles::toDegrees( std::asin( std::sin( phi ) * std::sin( delta ) + std::cos( phi ) * std::cos( delta ) * std::cos( h ) ) );
 }
 
 int64_t Observing::highestTime( double rightAscension, int64_t from, int64_t to, double longitude )
@@ -141,7 +124,7 @@ int64_t Observing::highestTime( double rightAscension, int64_t from, int64_t to,
     if ( from + toTransit <= to ) {
         return from + static_cast<int64_t>( std::llround( toTransit ) );
     }
-    const double end = signedAngle( start + ( to - from ) * s_siderealRate );
+    const double end = Angles::signedAngle( start + ( to - from ) * s_siderealRate );
     return std::fabs( start ) <= std::fabs( end ) ? from : to;
 }
 
@@ -156,7 +139,7 @@ Observing::MilkyWayNight Observing::milkyWay( int64_t localNoon, const Astronomy
     result.night = night( localNoon, observer );
     const Night &n = result.night;
     const int64_t middle = n.dark ? ( n.dusk + n.dawn ) / 2 : localNoon + 43200;
-    result.moonIllumination = Astronomy::moonPhase( middle ).illumination;
+    result.moonIllumination = Astronomy::moonIllumination( middle );
     if ( !n.dark ) {
         return result;
     }
@@ -171,7 +154,7 @@ Observing::MilkyWayNight Observing::milkyWay( int64_t localNoon, const Astronomy
     int64_t from = n.dusk;
     int64_t to = n.dawn;
     if ( c >= -1.0 ) {
-        const double half = toDegrees( std::acos( c ) ) / s_siderealRate;
+        const double half = Angles::toDegrees( std::acos( c ) ) / s_siderealRate;
         const double transit = middle - hourAngleOf( ra, middle, observer.longitude ) / s_siderealRate;
         int64_t best = 0;
         for ( int k = -1; k <= 1; ++k ) {
@@ -204,9 +187,12 @@ Observing::MilkyWayNight Observing::milkyWay( int64_t localNoon, const Astronomy
         bool inRun = false;
         int64_t runStart = 0;
         int64_t bestLength = -1;
-        for ( int64_t t = from;; t += MoonStep ) {
+        int steps = 1;
+        for ( int64_t t = from;; t += static_cast<int64_t>( steps ) * MoonStep ) {
             const int64_t at = t < to ? t : to;
-            const bool down = Astronomy::moonPosition( at, observer ).altitude < 0;
+            const double altitude = Astronomy::moonPosition( at, observer ).altitude;
+            const bool down = altitude < 0;
+            steps = Astronomy::stepsOnSide( altitude, MoonStep );
             if ( at == from ) {
                 firstDown = down;
             } else if ( !changed && down != firstDown ) {

@@ -20,6 +20,9 @@
 #include "CycleLog.h"
 #include "CycleStore.h"
 #include "Cycle.h"
+#if CONFIG_WATCH_DEV_LOGGING
+#include "ComputeTimes.h"
+#endif
 #include "Dates.h"
 #include "CrashNote.h"
 #include "EventLog.h"
@@ -408,6 +411,11 @@ static bool pollHostCommands()
             continue;
         }
 #if CONFIG_WATCH_DEV_LOGGING
+        // "c": how long each computation takes.
+        if ( strcmp( s_hostLine, "c" ) == 0 ) {
+            ComputeTimes::print();
+            continue;
+        }
         int swipePage = 0;
         int testSeconds = 0;
         if ( sscanf( s_hostLine, "R %d", &testSeconds ) == 1 ) {
@@ -1734,7 +1742,6 @@ static void startSync( bool byHand, bool thorough )
         question.magnetic = magneticWanted();
         question.quakes = quakesWanted();
         question.quakeLimits = quakeLimits();
-        question.launches = launchesWanted();
         question.latitude = Weather::tenths( s_settings.value( Settings::Latitude ) / 1e6 );
         question.longitude = Weather::tenths( s_settings.value( Settings::Longitude ) / 1e6 );
         // CelesTrak makes new elements a few times a day and refuses the same question within two hours.
@@ -1742,6 +1749,8 @@ static void startSync( bool byHand, bool thorough )
         // These change slowly: once a day is enough.
         question.comet = cometWanted() && ( byHand || !cometHere() || question.now - s_comet.takenAt > 22 * 3600 );
         question.asteroids = asteroidsWanted() && ( byHand || question.now - s_asteroids.takenAt > 22 * 3600 );
+        // Twice a day: seldom changed within hours, and the longest answer.
+        question.launches = launchesWanted() && ( byHand || question.now - s_launches.takenAt > 11 * 3600 );
         question.channels = s_channels;
         question.allChannels = thorough;
         question.weakestSignal = thorough ? -127 : SyncRules::weakestSignal( s_sync, question.now );

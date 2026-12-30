@@ -812,6 +812,28 @@ Before the PSRAM (next section): LVGL and Wi-Fi shared the internal heap.
   planets take 0.43 s in the main task (five planets: 1.7 s before the places were interpolated
   through the day, 0.31 s after).
 
+### Computations and the minute wake [HW] (2026-12-30, `configs/times`: the release build's `-O2`; host command "c", `main/ComputeTimes.*`)
+A `double` is computed in software: the Sun's position takes 0.46 ms, the Moon's 1.25 ms, so what counts is how many of them a search needs.
+
+| | before | after |
+|---|---|---|
+| Sky day, whole (once a day or after a changed setting) | 819 ms | 217 ms |
+| Sun's day, six pairs of events | 106 ms | 48 ms |
+| Moonrise and moonset | 153 ms | 26 ms |
+| Face table, build / a new day in always-on | 107 / 239 ms | 16 / 48 ms |
+| Planets' day | 411 ms | 113 ms |
+| Hijri date / month, Diyanet | 8 / 1038 ms | 7 / 26 ms |
+| Next Milky Way night, 120 nights | 742 ms | 279 ms |
+| Tonight | 46 ms | 15 ms |
+| An alarm at sunrise / moonrise | 317 / 480 ms | 46 / 92 ms |
+
+- The results are the same to the second, compared with the old code at 15 places from pole to pole on 420 days each (`docs/astronomy.md`, "Searches").
+- A minute wake (time from the start of `esp_timer`): 51 ms ESP-IDF's start, 3 ms chips, 1 ms opening the panel, 1 ms gauges and
+  layout, 53 ms the face, 12 ms the corners (37 ms of both is sending), 2 ms until sleep: **124 ms instead of 202**. The other 78 ms were the console waiting for a USB host
+  twice, 40 ms each, to print the GPIO driver's "conflict found" warnings about the held panel pins, in the release build too
+  (`DeepSleep::onBoot` now silences them in the short wakes). Without a USB host the wait is limited to about 50 ms a burst, so the gain on battery is not measured.
+- Left as it is: drawing a band while the last one is sent would save about 25 ms of a wake, for a second DMA buffer of the scarce internal RAM.
+
 ### PSRAM [HW] (2026-12-30, development build; `sdkconfig.defaults`)
 In use since 2026-12-30 as more heap: 8 MB, octal, 80 MHz (found: AP, generation 3, 64 Mbit). What the internal RAM keeps: stacks, DMA buffers, static data, Wi-Fi's own.
 - Internal heap, without PSRAM / with every `malloc` in it (`SPIRAM_MALLOC_ALWAYSINTERNAL=0`): 93.5 / 136 KB free with the face; with the

@@ -1478,7 +1478,7 @@ static void computeGauges( const AlwaysOn::Look &look, int64_t utcNow, int offse
 {
     Corners::Context context = {};
     const int64_t local = utcNow + static_cast<int64_t>( offsetMinutes ) * 60;
-    const int today = static_cast<int>( ( local >= 0 ? local : local - 86399 ) / 86400 );
+    const int today = Dates::dayOf( local );
     context.timeoutLeft = offLeft;
     context.tide = look.table.tide( utcNow );
     if ( look.table.cycleStart > 0 ) {

@@ -2,7 +2,8 @@
 
 #include <cmath>
 
-static const double s_pi = 3.14159265358979323846;
+#include "Angles.h"
+
 static const int s_degree = 12;
 static const double s_epoch = 2025.0;
 // The model's reference radius and the WGS 84 ellipsoid, km.
@@ -114,15 +115,10 @@ static const Coefficient s_coefficients[] = {
 static_assert( sizeof( s_coefficients ) / sizeof( s_coefficients[0] ) == s_degree * ( s_degree + 3 ) / 2,
                "n = 1 to 12, m = 0 to n" );
 
-static double toRadians( double degrees )
-{
-    return degrees * s_pi / 180.0;
-}
-
 Magnetic::Field Magnetic::field( double latitude, double longitude, double heightKm, double decimalYear )
 {
     // Geodetic to geocentric spherical coordinates (WMM report, equation 7).
-    const double phi = toRadians( latitude );
+    const double phi = Angles::toRadians( latitude );
     const double eccentricity2 = s_flattening * ( 2 - s_flattening );
     const double curvature = s_equatorRadius / std::sqrt( 1 - eccentricity2 * std::sin( phi ) * std::sin( phi ) );
     const double p = ( curvature + heightKm ) * std::cos( phi );
@@ -133,7 +129,7 @@ Magnetic::Field Magnetic::field( double latitude, double longitude, double heigh
     double s = std::cos( phiC );
     // Away from the poles' singularity in the east component.
     s = s < 1e-9 ? 1e-9 : s;
-    const double lambda = toRadians( longitude );
+    const double lambda = Angles::toRadians( longitude );
     const double years = decimalYear - s_epoch;
 
     double ratio[s_degree + 1] = {};
@@ -197,7 +193,7 @@ Magnetic::Field Magnetic::field( double latitude, double longitude, double heigh
 double Magnetic::declination( double latitude, double longitude, double decimalYear )
 {
     const Field f = field( latitude, longitude, 0, decimalYear );
-    return std::atan2( f.y, f.x ) * 180.0 / s_pi;
+    return Angles::toDegrees( std::atan2( f.y, f.x ) );
 }
 
 double Magnetic::decimalYear( int64_t time )

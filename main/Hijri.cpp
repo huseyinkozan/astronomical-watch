@@ -2,6 +2,8 @@
 
 #include <cmath>
 
+#include "Angles.h"
+#include "Dates.h"
 #include "LandMask.h"
 
 static const int64_t s_dayS = 86400;
@@ -10,10 +12,8 @@ static const int s_maxEvenings = 4;
 // Latest sunset that counts for Diyanet's rule, after 00:00 UT of the next day (see diyanetEvening).
 static const int64_t s_diyanetLastSunsetS = 4 * 3600;
 
-static double toRadians( double degrees )
-{
-    return degrees * 3.14159265358979323846 / 180.0;
-}
+// Degrees between the Sun and the Moon by Diyanet's rule.
+static const double s_diyanetSeparation = 8.0;
 
 static int64_t localMidnight( int day, int utcOffsetMinutes )
 {
@@ -23,8 +23,7 @@ static int64_t localMidnight( int day, int utcOffsetMinutes )
 // Local day number that contains `time`.
 static int dayOf( int64_t time, int utcOffsetMinutes )
 {
-    const int64_t local = time + static_cast<int64_t>( utcOffsetMinutes ) * 60;
-    return static_cast<int>( local >= 0 ? local / s_dayS : ( local - s_dayS + 1 ) / s_dayS );
+    return Dates::dayOf( time + static_cast<int64_t>( utcOffsetMinutes ) * 60 );
 }
 
 Hijri::Crescent Hijri::crescent( int day, int utcOffsetMinutes, const Astronomy::Observer &observer )
@@ -53,11 +52,11 @@ Hijri::Crescent Hijri::crescent( int day, int utcOffsetMinutes, const Astronomy:
     const Astronomy::Position sunPosition = Astronomy::sunPosition( bestTime, observer );
     // Topocentric, airless arc of vision and arc of light (elongation).
     const double arcv = moonPosition.altitude - sunPosition.altitude;
-    const double moonAltitude = toRadians( moonPosition.altitude );
-    const double sunAltitude = toRadians( sunPosition.altitude );
+    const double moonAltitude = Angles::toRadians( moonPosition.altitude );
+    const double sunAltitude = Angles::toRadians( sunPosition.altitude );
     const double arcl = std::acos( std::sin( moonAltitude ) * std::sin( sunAltitude ) +
                                    std::cos( moonAltitude ) * std::cos( sunAltitude ) *
-                                       std::cos( toRadians( moonPosition.azimuth - sunPosition.azimuth ) ) );
+                                       std::cos( Angles::toRadians( moonPosition.azimuth - sunPosition.azimuth ) ) );
     // Crescent width in arcminutes.
     const double width = Astronomy::moonSemiDiameter( bestTime ) * 60.0 * ( 1 - std::cos( arcl ) );
     result.v = arcv - ( 7.1651 - 6.3226 * width + 0.7319 * width * width - 0.1018 * width * width * width );
@@ -82,6 +81,13 @@ bool Hijri::diyanetEvening( int day, int64_t conjunction )
     // a limit, Alaskan evenings started some months a day early; with UTC days only, American
     // evenings started others a day late. The three left lie within 0.1 degree of a limit.
     const int64_t latest = static_cast<int64_t>( day + 1 ) * s_dayS + s_diyanetLastSunsetS;
+    if ( latest < conjunction || Astronomy::moonSunSeparation( latest ) < s_diyanetSeparation ) {
+        return false;
+    }
+    // The geocentric separation is the same for every place and grows after the conjunction: too small up to `early`,
+    // wide enough from `wide`; computed only for a sunset between the two, which then moves one of them.
+    int64_t early = conjunction;
+    int64_t wide = latest;
     for ( int row = 0; row < s_landRows; ++row ) {
         for ( int column = 0; column < s_landColumns; ++column ) {
             const int bit = row * s_landColumns + column;
@@ -94,12 +100,18 @@ bool Hijri::diyanetEvening( int day, int64_t conjunction )
             const int64_t noon = static_cast<int64_t>( day ) * s_dayS + s_dayS / 2 -
                                  static_cast<int64_t>( std::lround( place.longitude / 15.0 * 3600.0 ) );
             int64_t sunset = 0;
-            if ( !Astronomy::sunsetNear( noon, place, sunset ) || sunset < conjunction || sunset > latest ) {
+            if ( !Astronomy::sunsetNear( noon, place, sunset ) || sunset <= early || sunset > latest ) {
                 continue;
             }
-            // Geocentric separation and topocentric, airless altitude: the published wording.
-            if ( Astronomy::moonSunSeparation( sunset ) >= 8.0 &&
-                 Astronomy::moonPosition( sunset, place ).altitude >= 5.0 ) {
+            if ( sunset < wide ) {
+                if ( Astronomy::moonSunSeparation( sunset ) < s_diyanetSeparation ) {
+                    early = sunset;
+                    continue;
+                }
+                wide = sunset;
+            }
+            // Geocentric separation (`wide`) and topocentric, airless altitude: the published wording.
+            if ( Astronomy::moonPosition( sunset, place ).altitude >= 5.0 ) {
                 return true;
             }
         }

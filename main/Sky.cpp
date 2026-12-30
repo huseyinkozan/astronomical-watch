@@ -1,5 +1,6 @@
 #include "Sky.h"
 
+#include "Angles.h"
 #include "Almanac.h"
 
 #include "MilkyWay.h"
@@ -13,31 +14,14 @@ static const int s_darkStepS = 600;
 static const double s_kaabaLatitude = 21.4225;
 static const double s_kaabaLongitude = 39.8262;
 
-static double toRadians( double degrees )
-{
-    return degrees * M_PI / 180.0;
-}
-
-// -180 to 180 degrees.
-static double signedAngle( double degrees )
-{
-    degrees = std::fmod( degrees, 360.0 );
-    if ( degrees > 180.0 ) {
-        degrees -= 360.0;
-    } else if ( degrees <= -180.0 ) {
-        degrees += 360.0;
-    }
-    return degrees;
-}
-
 static double qiblaBearing( const Astronomy::Observer &observer )
 {
-    const double phi1 = toRadians( observer.latitude );
-    const double phi2 = toRadians( s_kaabaLatitude );
-    const double deltaLambda = toRadians( s_kaabaLongitude - observer.longitude );
+    const double phi1 = Angles::toRadians( observer.latitude );
+    const double phi2 = Angles::toRadians( s_kaabaLatitude );
+    const double deltaLambda = Angles::toRadians( s_kaabaLongitude - observer.longitude );
     const double y = std::sin( deltaLambda ) * std::cos( phi2 );
     const double x = std::cos( phi1 ) * std::sin( phi2 ) - std::sin( phi1 ) * std::cos( phi2 ) * std::cos( deltaLambda );
-    const double bearing = std::atan2( y, x ) * 180.0 / M_PI;
+    const double bearing = Angles::toDegrees( std::atan2( y, x ) );
     return bearing < 0 ? bearing + 360.0 : bearing;
 }
 
@@ -51,17 +35,17 @@ static Astronomy::Event sunAtBearing( const Astronomy::SunDay &sun, double beari
     }
     const int64_t end = sun.riseSet.setting.time;
     int64_t before = sun.riseSet.rising.time;
-    double diffBefore = signedAngle( Astronomy::sunPosition( before, observer ).azimuth - bearing );
+    double diffBefore = Angles::signedAngle( Astronomy::sunPosition( before, observer ).azimuth - bearing );
     for ( int64_t time = before + s_darkStepS; time <= end + s_darkStepS; time += s_darkStepS ) {
         const int64_t at = time < end ? time : end;
-        const double diff = signedAngle( Astronomy::sunPosition( at, observer ).azimuth - bearing );
+        const double diff = Angles::signedAngle( Astronomy::sunPosition( at, observer ).azimuth - bearing );
         // A sign change near the bearing, not across its opposite direction.
         if ( ( diffBefore < 0 ) != ( diff < 0 ) && std::fabs( diff - diffBefore ) < 90.0 ) {
             int64_t low = before;
             int64_t high = at;
             while ( high - low > 1 ) {
                 const int64_t middle = ( low + high ) / 2;
-                const double d = signedAngle( Astronomy::sunPosition( middle, observer ).azimuth - bearing );
+                const double d = Angles::signedAngle( Astronomy::sunPosition( middle, observer ).azimuth - bearing );
                 if ( ( d < 0 ) == ( diffBefore < 0 ) ) {
                     low = middle;
                 } else {
@@ -87,10 +71,11 @@ Sky::Day Sky::computeBodies( int day, int utcOffsetMinutes, const Astronomy::Obs
     result.day = day;
     result.localMidnight = static_cast<int64_t>( day ) * s_dayS - static_cast<int64_t>( utcOffsetMinutes ) * 60;
     result.sun = Astronomy::sunDay( result.localMidnight, observer );
-    const Astronomy::SunDay yesterday = Astronomy::sunDay( result.localMidnight - s_dayS, observer );
-    result.dayLengthChangeSeconds = result.sun.dayLengthSeconds - yesterday.dayLengthSeconds;
+    const int64_t yesterday = result.localMidnight - s_dayS;
+    const Astronomy::Crossings sunBefore = Astronomy::sunCrossings( yesterday, observer, Astronomy::SunRiseSet );
+    result.dayLengthChangeSeconds = result.sun.dayLengthSeconds - Astronomy::dayLength( sunBefore, yesterday );
     result.moon = Astronomy::moonDay( result.localMidnight, observer );
-    result.sunsetBefore = yesterday.riseSet.setting;
+    result.sunsetBefore = sunBefore.setting;
     // The Moon's events move by about 50 min a day, so the neighbouring days are computed.
     result.moonBefore = Astronomy::moonDay( result.localMidnight - s_dayS, observer );
     result.moonAfter = Astronomy::moonDay( result.localMidnight + s_dayS, observer );
@@ -136,13 +121,20 @@ Sky::Day Sky::computeDay( int day, int utcOffsetMinutes, const Astronomy::Observ
         const int64_t dawn = night.rising.time + s_dayS;
         int64_t runStart = 0;
         bool inRun = false;
-        for ( int64_t time = dusk; time <= dawn; time += s_darkStepS ) {
-            const bool moonDown = Astronomy::moonPosition( time, observer ).altitude < 0;
+        const int64_t last = dusk + ( dawn - dusk ) / s_darkStepS * s_darkStepS;
+        int64_t next = 0;
+        for ( int64_t time = dusk; time <= last; time = next ) {
+            const double altitude = Astronomy::moonPosition( time, observer ).altitude;
+            const bool moonDown = altitude < 0;
+            next = time + static_cast<int64_t>( Astronomy::stepsOnSide( altitude, s_darkStepS ) ) * s_darkStepS;
+            if ( next > last && time < last ) {
+                next = last;
+            }
             if ( moonDown && !inRun ) {
                 runStart = time;
                 inRun = true;
             }
-            const bool runEnds = inRun && ( !moonDown || time + s_darkStepS > dawn );
+            const bool runEnds = inRun && ( !moonDown || time == last );
             if ( runEnds ) {
                 const int64_t runEnd = moonDown ? dawn : time;
                 if ( runEnd - runStart > result.darkEnd - result.darkStart ) {
@@ -171,20 +163,20 @@ Sky::PrayerTimes Sky::prayerTimes( int day, const Astronomy::Observer &observer,
     double equation = 0;
     Astronomy::sunDeclinationAndEquation( static_cast<int64_t>( day ) * s_dayS, declination, equation );
     const double transit = static_cast<double>( day ) * s_dayS + s_dayS / 2 - observer.longitude * 240.0 - equation * 60.0;
-    const double phi = toRadians( observer.latitude );
-    const double delta = toRadians( declination );
+    const double phi = Angles::toRadians( observer.latitude );
+    const double delta = Angles::toRadians( declination );
     // Seconds from the transit at which the Sun's centre is at `altitude`; false when it never is.
     auto fromTransit = [&]( double altitude, double &seconds ) {
-        const double cosH = ( std::sin( toRadians( altitude ) ) - std::sin( phi ) * std::sin( delta ) ) /
+        const double cosH = ( std::sin( Angles::toRadians( altitude ) ) - std::sin( phi ) * std::sin( delta ) ) /
                             ( std::cos( phi ) * std::cos( delta ) );
         if ( cosH < -1.0 || cosH > 1.0 ) {
             return false;
         }
-        seconds = std::acos( cosH ) * 180.0 / M_PI * 240.0;
+        seconds = Angles::toDegrees( std::acos( cosH ) ) * 240.0;
         return true;
     };
     // Asr: a shadow as long as the object plus its noon shadow.
-    const double asrAltitude = std::atan( 1.0 / ( 1.0 + std::tan( std::fabs( phi - delta ) ) ) ) * 180.0 / M_PI;
+    const double asrAltitude = Angles::toDegrees( std::atan( 1.0 / ( 1.0 + std::tan( std::fabs( phi - delta ) ) ) ) );
     const double altitudes[PrayerCount] = { -18.0, -0.8333, 0, 0, -0.8333, -static_cast<double>( ishaAngle ) };
     static const int s_sides[PrayerCount] = { -1, -1, 0, 1, 1, 1 };
     static const int s_precautionMinutes[PrayerCount] = { 0, -7, 5, 4, 7, 0 };

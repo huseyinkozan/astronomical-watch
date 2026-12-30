@@ -129,6 +129,70 @@ static double toleranceFor( const std::string &quantity )
     return 0;
 }
 
+// The plain search that dayCrossings() must equal to the second: every sample of 10 min looked at, then halving.
+static Astronomy::Crossings plainCrossings( Astronomy::Altitude altitude, int64_t midnight, const Astronomy::Observer &observer,
+                                            double threshold )
+{
+    Astronomy::Crossings result = {};
+    int above = 0;
+    for ( int i = 0; i <= 144; ++i ) {
+        int64_t low = midnight + i * 600;
+        const bool before = altitude( low, observer, 0 ) > threshold;
+        above += before ? 1 : 0;
+        if ( i == 144 || before == ( altitude( low + 600, observer, 0 ) > threshold ) ) {
+            continue;
+        }
+        int64_t high = low + 600;
+        while ( high - low > 1 ) {
+            const int64_t middle = ( low + high ) / 2;
+            ( ( altitude( middle, observer, 0 ) > threshold ) == before ? low : high ) = middle;
+        }
+        Astronomy::Event &event = before ? result.setting : result.rising;
+        if ( !event.occurs ) {
+            event = { true, high };
+        }
+    }
+    result.alwaysAbove = above == 145;
+    result.alwaysBelow = above == 0;
+    return result;
+}
+
+static bool same( const Astronomy::Crossings &a, const Astronomy::Crossings &b )
+{
+    return a.rising.occurs == b.rising.occurs && a.rising.time == b.rising.time && a.setting.occurs == b.setting.occurs &&
+           a.setting.time == b.setting.time && a.alwaysAbove == b.alwaysAbove && a.alwaysBelow == b.alwaysBelow;
+}
+
+static double sunHeight( int64_t time, const Astronomy::Observer &observer, int )
+{
+    return Astronomy::sunPosition( time, observer ).altitude;
+}
+
+static double moonHeight( int64_t time, const Astronomy::Observer &observer, int )
+{
+    return Astronomy::moonPosition( time, observer ).altitude;
+}
+
+// The number of days on which the quick search finds something else, from pole to pole through a year.
+static int searchDifferences()
+{
+    static const double s_thresholds[3] = { Astronomy::SunRiseSet, Astronomy::SunAstronomical, Astronomy::SunGoldenHour };
+    int differing = 0;
+    for ( int latitude = -90; latitude <= 90; latitude += 9 ) {
+        for ( int day = 0; day < 366; day += 6 ) {
+            const Astronomy::Observer observer = { static_cast<double>( latitude ), latitude * 1.7 };
+            const int64_t midnight = 1798750800 + day * 86400LL;
+            for ( int i = 0; i < 3; ++i ) {
+                differing += same( Astronomy::sunCrossings( midnight, observer, s_thresholds[i] ),
+                                   plainCrossings( sunHeight, midnight, observer, s_thresholds[i] ) ) ? 0 : 1;
+            }
+            differing += same( Astronomy::dayCrossings( moonHeight, 0, midnight, observer, 0 ),
+                               plainCrossings( moonHeight, midnight, observer, 0 ) ) ? 0 : 1;
+        }
+    }
+    return differing;
+}
+
 int main( int argc, char **argv )
 {
     const char *path = argc > 1 ? argv[1] : "tests/astronomy_reference.csv";
@@ -199,6 +263,8 @@ int main( int argc, char **argv )
     for ( int i = 0; i < worstCount; ++i ) {
         printf( "  %-22s %10.4f (limit %g)\n", worstName[i].c_str(), worstError[i], toleranceFor( worstName[i] ) );
     }
-    printf( "\n%d checked, %d failed\n", checked, failed );
+    const int differing = searchDifferences();
+    printf( "\n%d checked, %d failed, %d searches differing from the plain one\n", checked, failed, differing );
+    failed += differing;
     return failed == 0 ? 0 : 1;
 }

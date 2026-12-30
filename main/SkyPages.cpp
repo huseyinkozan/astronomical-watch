@@ -287,8 +287,8 @@ void SkyPages::show( const Sky::Day &day, const Sky::Now &now, const Hijri::Date
     setText( m_time, 0, 1, "%02d:%02d:%02d", localSeconds / 3600, localSeconds / 60 % 60, localSeconds % 60 );
     setText( m_time, 1, 1, "%02d:%02d:%02d", utcSeconds / 3600, utcSeconds / 60 % 60, utcSeconds % 60 );
     // UTC's date beside its name when it is not the local one.
-    const int utcDay = static_cast<int>( ( now.time >= 0 ? now.time : now.time - 86399 ) / 86400 );
-    const int localDay = static_cast<int>( ( local >= 0 ? local : local - 86399 ) / 86400 );
+    const int utcDay = Dates::dayOf( now.time );
+    const int localDay = Dates::dayOf( local );
     if ( utcDay == localDay ) {
         m_time.text().set( 1, 0, "UTC" );
     } else {

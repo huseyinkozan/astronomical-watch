@@ -4,6 +4,8 @@
 #include <cstdio>
 #include <cstring>
 
+#include "Angles.h"
+#include "Dates.h"
 #include "Aiming.h"
 #include "Almanac.h"
 #include "Fonts.h"
@@ -86,12 +88,6 @@ static void variation( double degrees, char *text, size_t size )
     const double rounded = std::round( std::fabs( degrees ) * 10.0 ) / 10.0;
     const char *letter = rounded == 0 ? "" : Language::text( degrees > 0 ? Language::EastLetter : Language::WestLetter );
     snprintf( text, size, "%.1f° %s", rounded, letter );
-}
-
-static double normalised( double degrees )
-{
-    const double value = std::fmod( degrees, 360.0 );
-    return value < 0 ? value + 360.0 : value;
 }
 
 void NavParts::build( lv_obj_t *almanac, lv_obj_t *aiming, Settings &settings )
@@ -222,7 +218,7 @@ int64_t NavParts::localMidnight() const
     const int64_t offset = static_cast<int64_t>( m_utcOffsetMinutes ) * 60;
     const int64_t local = m_now + offset;
     // Floor division: a local time before 1970 is not expected, but keep it right.
-    const int64_t day = local >= 0 ? local / s_dayS : ( local - s_dayS + 1 ) / s_dayS;
+    const int64_t day = Dates::dayOf( local );
     return day * s_dayS - offset;
 }
 
@@ -412,7 +408,7 @@ void NavParts::showAiming()
     snprintf( values[1], sizeof( values[1] ), "%.1f°", azimuth );
     variation( m_variation, values[2], sizeof( values[2] ) );
     // The compass shows the true bearing less the variation (east positive).
-    snprintf( values[3], sizeof( values[3] ), "%.1f°", normalised( azimuth - m_variation ) );
+    snprintf( values[3], sizeof( values[3] ), "%.1f°", Angles::normalised( azimuth - m_variation ) );
     for ( int i = 0; i < 5; ++i ) {
         table.set( 2 + i, 0, Language::text( names[i] ) );
         table.set( 2 + i, 1, values[i] );

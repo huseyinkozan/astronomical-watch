@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "Angles.h"
 #include "Dates.h"
 #include "Fonts.h"
 #include "Language.h"
@@ -14,7 +15,6 @@
 // The layer's clip area: the list draws only the rows the band shows.
 #include "lvgl_private.h"
 
-static const double s_pi = 3.14159265358979323846;
 static const lv_color_t s_grey = LV_COLOR_MAKE( 0xA0, 0xA0, 0xA0 );
 static const lv_color_t s_dim = LV_COLOR_MAKE( 0x5A, 0x5A, 0x5A );
 static const lv_color_t s_faint = LV_COLOR_MAKE( 0x38, 0x38, 0x38 );
@@ -48,11 +48,6 @@ static const int s_rowHeight = 72;
 static const int s_rowPad = 12;
 // A drag this long past the list's end steps the part.
 static const int s_endSwipePx = 60;
-
-static double toRadians( double degrees )
-{
-    return degrees * s_pi / 180.0;
-}
 
 static lv_obj_t *label( lv_obj_t *parent, lv_color_t colour, int y )
 {
@@ -306,7 +301,7 @@ void SkyParts::onDrawReticle( lv_event_t *event )
     line.color = s_dim;
     line.width = 2;
     for ( int i = 0; i < 24; ++i ) {
-        const double a = toRadians( i * 15.0 );
+        const double a = Angles::toRadians( i * 15.0 );
         const int inner = s_ringPx - ( i % 6 == 0 ? 14 : ( i % 2 == 0 ? 9 : 5 ) );
         drawLine( layer, line, cx + static_cast<int>( std::lround( inner * std::sin( a ) ) ),
                   cy - static_cast<int>( std::lround( inner * std::cos( a ) ) ),
@@ -329,7 +324,7 @@ void SkyParts::onDrawReticle( lv_event_t *event )
     if ( !self->m_located ) {
         return;
     }
-    const double a = toRadians( self->m_poleMinutes / 2.0 );
+    const double a = Angles::toRadians( self->m_poleMinutes / 2.0 );
     const int x = cx + static_cast<int>( std::lround( s_ringPx * std::sin( a ) ) );
     const int y = cy - static_cast<int>( std::lround( s_ringPx * std::cos( a ) ) );
     dot.bg_color = lv_color_hex( Styles::Amber );

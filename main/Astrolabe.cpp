@@ -2,29 +2,8 @@
 
 #include <cmath>
 
-static const double s_pi = 3.14159265358979323846;
+#include "Angles.h"
 
-static double toRadians( double degrees )
-{
-    return degrees * s_pi / 180.0;
-}
-
-static double toDegrees( double radians )
-{
-    return radians * 180.0 / s_pi;
-}
-
-// -180 to 180.
-static double signedAngle( double degrees )
-{
-    double value = std::fmod( degrees, 360.0 );
-    if ( value > 180.0 ) {
-        value -= 360.0;
-    } else if ( value <= -180.0 ) {
-        value += 360.0;
-    }
-    return value;
-}
 
 const Astrolabe::Star Astrolabe::Stars[StarCount] = {
     { "Sirius", 6.7525, -16.716, -1.46 },     { "Canopus", 6.3992, -52.696, -0.74 },
@@ -53,19 +32,19 @@ static double plateDeclination( double declination, double latitude )
 
 double Astrolabe::declinationRadius( double declination, double latitude )
 {
-    return std::tan( toRadians( 90.0 - plateDeclination( declination, latitude ) ) / 2.0 );
+    return std::tan( Angles::toRadians( 90.0 - plateDeclination( declination, latitude ) ) / 2.0 );
 }
 
 Astrolabe::Point Astrolabe::project( double hourAngle, double declination, double latitude )
 {
     const double r = declinationRadius( declination, latitude );
-    const double h = toRadians( hourAngle );
+    const double h = Angles::toRadians( hourAngle );
     return { r * std::sin( h ), r * std::cos( h ) };
 }
 
 double Astrolabe::limitRadius()
 {
-    return std::tan( toRadians( 90.0 + PlateObliquity ) / 2.0 );
+    return std::tan( Angles::toRadians( 90.0 + PlateObliquity ) / 2.0 );
 }
 
 Astrolabe::Circle Astrolabe::almucantar( double altitude, double latitude )
@@ -73,8 +52,8 @@ Astrolabe::Circle Astrolabe::almucantar( double altitude, double latitude )
     const double phi = plateLatitude( latitude );
     // Where it crosses the meridian: towards the equator (declination phi + altitude - 90) and on
     // the pole's side (polar distance altitude - phi, past the pole when negative).
-    const double towardsEquator = std::tan( toRadians( 180.0 - phi - altitude ) / 2.0 );
-    const double poleSide = std::tan( toRadians( altitude - phi ) / 2.0 );
+    const double towardsEquator = std::tan( Angles::toRadians( 180.0 - phi - altitude ) / 2.0 );
+    const double poleSide = std::tan( Angles::toRadians( altitude - phi ) / 2.0 );
     return { 0.0, ( towardsEquator + poleSide ) / 2.0, ( towardsEquator - poleSide ) / 2.0 };
 }
 
@@ -104,8 +83,8 @@ bool Astrolabe::arcInside( const Circle &circle, double limit, double &start, do
     if ( k <= -1.0 ) {
         return false;
     }
-    const double direction = toDegrees( std::atan2( circle.y, circle.x ) );
-    const double half = toDegrees( std::acos( k ) );
+    const double direction = Angles::toDegrees( std::atan2( circle.y, circle.x ) );
+    const double half = Angles::toDegrees( std::acos( k ) );
     start = direction + half;
     end = direction + 360.0 - half;
     return true;
@@ -113,7 +92,7 @@ bool Astrolabe::arcInside( const Circle &circle, double limit, double &start, do
 
 double Astrolabe::hourAngle( double rightAscension, int64_t time, double longitude )
 {
-    return signedAngle( Astronomy::greenwichSiderealTime( time ) + longitude - rightAscension );
+    return Angles::signedAngle( Astronomy::greenwichSiderealTime( time ) + longitude - rightAscension );
 }
 
 // The morning or afternoon time of `altitude` on the UTC day from `utcMidnight`, with the Sun's
@@ -125,17 +104,17 @@ static bool sunTime( double altitude, int64_t utcMidnight, bool afternoon, int64
     double declination = 0;
     double equation = 0;
     Astronomy::sunDeclinationAndEquation( at, declination, equation );
-    const double phi = toRadians( observer.latitude );
-    const double delta = toRadians( declination );
+    const double phi = Angles::toRadians( observer.latitude );
+    const double delta = Angles::toRadians( declination );
     const double denominator = std::cos( phi ) * std::cos( delta );
     if ( std::fabs( denominator ) < 1e-9 ) {
         return false;
     }
-    const double cosH = ( std::sin( toRadians( altitude ) ) - std::sin( phi ) * std::sin( delta ) ) / denominator;
+    const double cosH = ( std::sin( Angles::toRadians( altitude ) ) - std::sin( phi ) * std::sin( delta ) ) / denominator;
     if ( cosH > 1.0 || cosH < -1.0 ) {
         return false;
     }
-    const double hourAngleMinutes = toDegrees( std::acos( cosH ) ) * 4.0;
+    const double hourAngleMinutes = Angles::toDegrees( std::acos( cosH ) ) * 4.0;
     const double minutes = 720.0 - equation - 4.0 * observer.longitude + ( afternoon ? hourAngleMinutes : -hourAngleMinutes );
     time = utcMidnight + static_cast<int64_t>( std::lround( minutes * 60.0 ) );
     return true;
@@ -173,23 +152,23 @@ bool Astrolabe::latitudeFromPolaris( double altitude, int64_t time, double longi
     double rightAscension = 0;
     double declination = 0;
     Astronomy::precess( Stars[Polaris].raHours, Stars[Polaris].decDegrees, time, rightAscension, declination );
-    const double h = toRadians( hourAngle( rightAscension, time, longitude ) );
-    const double delta = toRadians( declination );
+    const double h = Angles::toRadians( hourAngle( rightAscension, time, longitude ) );
+    const double delta = Angles::toRadians( declination );
     // sin(altitude) = a sin(phi) + b cos(phi) = r sin(phi + psi).
     const double a = std::sin( delta );
     const double b = std::cos( delta ) * std::cos( h );
     const double r = std::hypot( a, b );
-    const double s = std::sin( toRadians( altitude ) ) / r;
+    const double s = std::sin( Angles::toRadians( altitude ) ) / r;
     if ( s > 1.0 || s < -1.0 ) {
         return false;
     }
-    const double psi = toDegrees( std::atan2( b, a ) );
-    latitude = toDegrees( std::asin( s ) ) - psi;
+    const double psi = Angles::toDegrees( std::atan2( b, a ) );
+    latitude = Angles::toDegrees( std::asin( s ) ) - psi;
     return latitude >= -90.0 && latitude <= 90.0;
 }
 
 double Astrolabe::sundialAngle( double latitude, double hourAngle )
 {
-    const double h = toRadians( hourAngle );
-    return toDegrees( std::atan2( std::sin( toRadians( std::fabs( latitude ) ) ) * std::sin( h ), std::cos( h ) ) );
+    const double h = Angles::toRadians( hourAngle );
+    return Angles::toDegrees( std::atan2( std::sin( Angles::toRadians( std::fabs( latitude ) ) ) * std::sin( h ), std::cos( h ) ) );
 }

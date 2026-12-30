@@ -137,6 +137,12 @@ DeepSleep::Event DeepSleep::onBoot()
 
     // Timer and motion wakes are short: no waiting for USB and no event dump.
     const bool shortWake = wakeEvent == Event::WakeTimer || wakeEvent == Event::WakeMotion;
+    if ( shortWake ) {
+        // The drivers warn that the panel's pins are in use (held through the sleep, on purpose). Without a USB host the
+        // console waits 50 ms for each such burst: 78 of a minute wake's 202 ms.
+        esp_log_level_set( "gpio", ESP_LOG_ERROR );
+        esp_log_level_set( "spi_common", ESP_LOG_ERROR );
+    }
 #if CONFIG_WATCH_DEV_LOGGING
     if ( !shortWake ) {
         waitForUsbHost();

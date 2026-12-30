@@ -7,11 +7,9 @@
 
 static const int64_t s_day = 86400;
 
-// Floor division: local days before 1970 stay correct.
 static int localDay( int64_t utc, int offsetMinutes )
 {
-    const int64_t local = utc + static_cast<int64_t>( offsetMinutes ) * 60;
-    return static_cast<int>( local >= 0 ? local / s_day : ( local - s_day + 1 ) / s_day );
+    return Dates::dayOf( utc + static_cast<int64_t>( offsetMinutes ) * 60 );
 }
 
 // The event of local day `day` (Unix seconds), false when it does not occur that day.
@@ -22,12 +20,12 @@ static bool eventTime( Alarms::Event event, int day, const Alarms::Place &place,
     const int64_t midnight = static_cast<int64_t>( day ) * s_day - static_cast<int64_t>( Zones::offsetAt( place.zone, guess ) ) * 60;
     Astronomy::Event found = {};
     if ( event <= Alarms::SolarNoon ) {
-        const Astronomy::SunDay sun = Astronomy::sunDay( midnight, place.observer );
-        const Astronomy::Crossings *crossings[4] = { &sun.riseSet, &sun.civil, &sun.nautical, &sun.astronomical };
+        static const double s_altitudes[4] = { Astronomy::SunRiseSet, Astronomy::SunCivil, Astronomy::SunNautical,
+                                               Astronomy::SunAstronomical };
         if ( event == Alarms::SolarNoon ) {
-            found = sun.noon;
+            found = Astronomy::sunDay( midnight, place.observer ).noon;
         } else {
-            const Astronomy::Crossings &c = *crossings[event / 2];
+            const Astronomy::Crossings c = Astronomy::sunCrossings( midnight, place.observer, s_altitudes[event / 2] );
             found = event % 2 == 0 ? c.rising : c.setting;
         }
     } else if ( event <= Alarms::Moonset ) {

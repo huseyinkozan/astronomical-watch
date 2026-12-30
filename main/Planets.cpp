@@ -2,10 +2,12 @@
 
 #include <cmath>
 
+#include "Angles.h"
+#include "Dates.h"
+
 namespace {
 
-const double s_pi = 3.14159265358979323846;
-const double s_degree = s_pi / 180.0;
+const double s_degree = Angles::Pi / 180.0;
 // The J2000 obliquity of the ecliptic (Standish's elements refer to the J2000 ecliptic).
 const double s_obliquity = 23.43928 * s_degree;
 // The light time of one AU in days.
@@ -283,12 +285,7 @@ bool Planets::DayRequest::needed( int64_t now, int utcOffsetMinutes, const Astro
                                   int64_t &localMidnight ) const
 {
     const int64_t offset = static_cast<int64_t>( utcOffsetMinutes ) * 60;
-    const int64_t local = now + offset;
-    int64_t day = local / 86400;
-    if ( local < 0 && local % 86400 != 0 ) {
-        --day;
-    }
-    localMidnight = day * 86400 - offset;
+    localMidnight = static_cast<int64_t>( Dates::dayOf( now + offset ) ) * 86400 - offset;
     return !( m_answered && m_midnight == localMidnight && m_observer.latitude == observer.latitude &&
               m_observer.longitude == observer.longitude );
 }

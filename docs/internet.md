@@ -33,6 +33,8 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - With no known network in reach every 10 minutes (the owner, 2026-12-30: half an hour at home after hours outside must be enough); after another failure
   (a wrong password, no answer) 10, 20, 40, ... minutes, up to the interval; the last try is kept in NVS, so that a watch that powers
   off between looks does not try at each of them. While the clock is not set, three tries.
+- No queue of single questions (weighed 2026-12-30): a service that did not answer in an otherwise good update waits for the next one. Its last answer
+  stays on the pages for a day or more, and a radio start of its own would cost more than the answer is worth.
 
 ## What an update does
 
@@ -168,7 +170,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - **Launches** from Launch Library 2 (no key, 15 questions an hour for each address, 7 KB for seven). Version 2.2.0 on purpose: the short list
   of 2.3.0 has no launch site, its long one takes 9 KB a launch. If 2.2.0 ends, change `main/LaunchLibrary.*` only. A launch is sure when its status is
   not "to be determined", "to be confirmed" or "hold" and its time is known to the minute; else it is grey, the day with a question mark.
-  Not shown when older than 36 hours: launches move often.
+  Asked for twice a day and by hand (the owner, 2026-12-30). Not shown when older than 36 hours: launches move often.
 - Its server's certificate chain ends in GTS Root R4 signed by an old GlobalSign root that ESP-IDF's bundle no longer has; GTS Root R4 itself is in it.
   `CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_CROSS_SIGNED_VERIFY` lets the check end there. Without it: "No matching trusted root certificate found".
 - Measured on 2026-12-30, development build: the asteroids 1.8 s, the launches 2.8 s, each with a connection of its own; the whole HTTPS part 7.4 s,

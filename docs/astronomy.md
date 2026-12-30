@@ -53,6 +53,13 @@ day's curve, today's high and low waters, the state, the Moon's strength and the
 for users anywhere: the gauge tells when the water is high or low, not how high; nearly closed seas have a
 tide of centimetres.
 
+## Searches
+
+Rises, sets and twilights lie on a grid of 10 minutes, then to the second. `Astronomy::stepsOnSide` tells how many steps a body cannot reach
+the altitude in (the sky turns by 15 degrees an hour), and those are passed over; between two samples the straight line points to the second
+instead of halving. Both only save work: `tests/AstronomyTest.cpp` compares them with the plain search and allows no difference. One event is asked
+for by `Astronomy::sunCrossings`, not `sunDay`. The angle arithmetic is in `main/Angles.h`, the day number of a time is `Dates::dayOf`; do not write them again in a file.
+
 ## Prayer times
 
 Prayer times (`Sky::prayerTimes`): Diyanet's method, the Sun's values taken once a day like Diyanet; checked

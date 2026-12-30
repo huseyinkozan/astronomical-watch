@@ -48,8 +48,8 @@ void FaceTable::build( const Sky::Day &today, int utcOffsetMinutes, const Astron
     hijriYear = today.hijri.year;
     hijriNext = today.hijriNext;
     addDay( *this, today.sun.riseSet, today.prayers );
-    const Astronomy::SunDay tomorrow = Astronomy::sunDay( today.localMidnight + s_dayS, observer );
-    addDay( *this, tomorrow.riseSet, Sky::prayerTimes( today.day + 1, observer, ishaAngle ) );
+    addDay( *this, Astronomy::sunCrossings( today.localMidnight + s_dayS, observer, Astronomy::SunRiseSet ),
+            Sky::prayerTimes( today.day + 1, observer, ishaAngle ) );
 }
 
 bool FaceTable::follow( int day, int utcOffsetMinutes, const Astronomy::Observer &observer, int ishaAngle )
@@ -62,8 +62,8 @@ bool FaceTable::follow( int day, int utcOffsetMinutes, const Astronomy::Observer
     const int64_t localMidnight = static_cast<int64_t>( day ) * s_dayS - static_cast<int64_t>( utcOffsetMinutes ) * 60;
     validUntil = localMidnight + 2 * s_dayS;
     for ( int i = 0; i < 2; ++i ) {
-        const Astronomy::SunDay sun = Astronomy::sunDay( localMidnight + i * s_dayS, observer );
-        addDay( *this, sun.riseSet, Sky::prayerTimes( day + i, observer, ishaAngle ) );
+        addDay( *this, Astronomy::sunCrossings( localMidnight + i * s_dayS, observer, Astronomy::SunRiseSet ),
+                Sky::prayerTimes( day + i, observer, ishaAngle ) );
     }
     // The tide's transits for the new day (Sky::computeDay's rule), so that
     // an always-on face kept for days still shows it.

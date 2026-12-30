@@ -126,7 +126,7 @@ void CalendarPages::show( const Moment &moment )
         return;
     }
     const int64_t local = moment.now + static_cast<int64_t>( moment.utcOffsetMinutes ) * 60;
-    const int day = static_cast<int>( ( local >= 0 ? local : local - 86399 ) / 86400 );
+    const int day = Dates::dayOf( local );
     const int second = static_cast<int>( local - static_cast<int64_t>( day ) * 86400 );
     TimeFaces::Input time = {};
     time.timeValid = true;

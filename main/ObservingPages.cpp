@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "Angles.h"
 #include "Fonts.h"
 #include "Language.h"
 #include "Panel.h"
@@ -15,7 +16,6 @@
 
 static const char *TAG = "observing";
 
-static const double s_pi = 3.14159265358979323846;
 static const lv_color_t s_grey = LV_COLOR_MAKE( 0xA0, 0xA0, 0xA0 );
 static const lv_color_t s_dim = LV_COLOR_MAKE( 0x5A, 0x5A, 0x5A );
 static const lv_color_t s_faint = LV_COLOR_MAKE( 0x38, 0x38, 0x38 );
@@ -62,11 +62,6 @@ static const int s_analemmaY = Screen::fit( 225, 184 );
 static const int s_analemmaHalf = Screen::fit( 120, 106 );  // half the drawing's height
 static const double s_pxPerMinute = 6.0;
 static const double s_pxPerDegree = Screen::Landscape ? 4.0 : 4.6;
-
-static double toRadians( double degrees )
-{
-    return degrees * s_pi / 180.0;
-}
 
 static lv_obj_t *label( lv_obj_t *parent, const lv_font_t *font, lv_color_t colour, int y, const char *text )
 {
@@ -426,12 +421,12 @@ void ObservingPages::computePlate()
             continue;
         }
         // Points about 8 px apart along the arc, at most LinePoints.
-        const double lengthPx = toRadians( end - start ) * circle.radius * dialScale();
+        const double lengthPx = Angles::toRadians( end - start ) * circle.radius * dialScale();
         int count = static_cast<int>( lengthPx / 8.0 ) + 2;
         count = count > LinePoints ? LinePoints : ( count < 8 ? 8 : count );
         Pixel *points = m_points + i * LinePoints;
         for ( int k = 0; k < count; ++k ) {
-            const double t = toRadians( start + ( end - start ) * k / ( count - 1 ) );
+            const double t = Angles::toRadians( start + ( end - start ) * k / ( count - 1 ) );
             points[k] = toPixel( circle.x + circle.radius * std::cos( t ), circle.y + circle.radius * std::sin( t ) );
         }
         m_lineCounts[i] = count;
@@ -455,15 +450,15 @@ void ObservingPages::computeRete()
     const double sidereal = Astronomy::greenwichSiderealTime( time ) + m_observer.longitude;
     m_ecliptic = Astrolabe::ecliptic( sidereal, Astronomy::obliquityOfDate( time ), latitude );
     const double limit = Astrolabe::limitRadius();
-    const double sinPhi = std::sin( toRadians( latitude ) );
-    const double cosPhi = std::cos( toRadians( latitude ) );
+    const double sinPhi = std::sin( Angles::toRadians( latitude ) );
+    const double cosPhi = std::cos( Angles::toRadians( latitude ) );
     for ( int i = 0; i < Astrolabe::StarCount; ++i ) {
         const double h = sidereal - m_starRa[i];
         const Astrolabe::Point p = Astrolabe::project( h, m_starDec[i], latitude );
         m_starShown[i] = std::hypot( p.x, p.y ) <= limit;
         m_stars[i] = toPixel( p.x, p.y );
-        const double sinAltitude = sinPhi * std::sin( toRadians( m_starDec[i] ) ) +
-                                   cosPhi * std::cos( toRadians( m_starDec[i] ) ) * std::cos( toRadians( h ) );
+        const double sinAltitude = sinPhi * std::sin( Angles::toRadians( m_starDec[i] ) ) +
+                                   cosPhi * std::cos( Angles::toRadians( m_starDec[i] ) ) * std::cos( Angles::toRadians( h ) );
         m_starUp[i] = sinAltitude > 0;
     }
     double ra = 0;
@@ -689,7 +684,7 @@ void ObservingPages::onDrawQuadrant( lv_event_t *event )
     drawLine( layer, line, px, py, px, py - s_quadrantPx );
     // Ticks every 10 degrees, longer every 30.
     for ( int degrees = 0; degrees <= 90; degrees += 10 ) {
-        const double a = toRadians( degrees );
+        const double a = Angles::toRadians( degrees );
         const int inner = s_quadrantPx - ( degrees % 30 == 0 ? 24 : 12 );
         drawLine( layer, line, px + static_cast<int>( std::lround( inner * std::cos( a ) ) ),
                   py - static_cast<int>( std::lround( inner * std::sin( a ) ) ),
@@ -699,7 +694,7 @@ void ObservingPages::onDrawQuadrant( lv_event_t *event )
     if ( self->m_drawnAltitude < 0 ) {
         return;
     }
-    const double a = toRadians( self->m_drawnAltitude );
+    const double a = Angles::toRadians( self->m_drawnAltitude );
     line.color = self->m_held ? lv_color_hex( Styles::Amber ) : lv_color_white();
     line.width = 4;
     line.round_start = 1;
@@ -714,7 +709,7 @@ void ObservingPages::onDrawQuadrant( lv_event_t *event )
 // the right north of the equator (looking north at a horizontal dial) and to the left south of it.
 static void sundialPoint( double latitude, double hourAngle, int radius, int &x, int &y )
 {
-    const double a = toRadians( Astrolabe::sundialAngle( latitude, hourAngle ) );
+    const double a = Angles::toRadians( Astrolabe::sundialAngle( latitude, hourAngle ) );
     const int side = latitude < 0 ? -1 : 1;
     x = static_cast<int>( std::lround( side * radius * std::sin( a ) ) );
     y = static_cast<int>( std::lround( -radius * std::cos( a ) ) );

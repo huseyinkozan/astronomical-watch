@@ -4,6 +4,9 @@ set(srcs "BatteryLimit.cpp" "NightRed.cpp" "BatteryLog.cpp" "EventLog.cpp" "Extr
          "fonts/jetbrains_mono_26.c" "fonts/jetbrains_mono_48.c"
          "fonts/jetbrains_mono_light_110.c" "fonts/jetbrains_mono_light_90.c" "fonts/jetbrains_mono_light_64.c" "fonts/jetbrains_mono_light_80.c" "fonts/jetbrains_mono_light_189.c"
          "fonts/dial_26.c" "fonts/dial_22.c" "fonts/dial_36.c")
+if(CONFIG_WATCH_DEV_LOGGING)
+    list(APPEND srcs "ComputeTimes.cpp")
+endif()
 # The setup portal's components are always listed: ESP-IDF collects the requirements before it
 # reads the configuration. Without WATCH_SETUP_PORTAL no source uses them.
 set(requires esp_driver_gpio esp_driver_i2c esp_driver_spi esp_driver_usb_serial_jtag
