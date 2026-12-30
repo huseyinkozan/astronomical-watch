@@ -22,6 +22,8 @@ second) and UTC offset (with the zone's next two clock changes; later ones come 
 (country/city list from GeoNames, or coordinates pasted as map apps copy them; no map; browsers give no
 geolocation to a plain HTTP page) with a name for it (shown on the Sun and prayer pages) and every setting;
 the world clock shows three of the up to four cities NVS keeps. The faces show local time.
+"Load the default pages" sets the order and the hidden parts of every page to the watch's defaults, like "Load the default faces"; Save sends them. The defaults come
+with the state (`Settings::defaultValue`), so that they are only in `Settings.cpp`.
 
 The Wi-Fi networks of the internet updates (`docs/internet.md`) have their own request, `/api/wifi`, before the save; the
 watch answers with the names and whether a password is stored, never the password, and an empty password field keeps the stored one. `/api/scan` lists the networks in reach

@@ -496,7 +496,15 @@ esp_err_t Portal::onState( httpd_req_t *request )
     // In parts: the default pages from the flash, not through the buffer.
     httpd_resp_sendstr_chunk( request, json );
     httpd_resp_sendstr_chunk( request, FaceConfig::defaultText() );
-    httpd_resp_sendstr_chunk( request, "\"}" );
+    // The settings' defaults, by the field names, for "Load the default pages". The buffer is free again: sent above.
+    strlcpy( json, "\",\"defaults\":{", jsonSize );
+    for ( int i = 0; i < Settings::ItemCount; ++i ) {
+        const int length = strlen( json );
+        snprintf( json + length, jsonSize - length, "%s\"%s\":%d", i == 0 ? "" : ",", s_fieldNames[i],
+                  Settings::defaultValue( static_cast<Settings::Item>( i ) ) );
+    }
+    strlcat( json, "}}", jsonSize );
+    httpd_resp_sendstr_chunk( request, json );
     return httpd_resp_sendstr_chunk( request, nullptr );
 }
 

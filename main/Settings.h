@@ -125,6 +125,7 @@ public:
     bool setValue( Item item, int value );
 
     int value( Item item ) const;
+    static int defaultValue( Item item );
 
 private:
     // Written by next() in the LVGL task and read by the main task; an int access is atomic.

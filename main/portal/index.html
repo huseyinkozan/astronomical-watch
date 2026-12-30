@@ -329,6 +329,7 @@
   <legend data-tr="Sayfalar">Pages</legend>
   <small data-tr="Saatin sayfa listesindeki sayfaların sırası; dikey kaydırmanın geçtiği parçaların sırası ve hangilerinin gösterileceği.">The order of the pages in the watch's page list; the order of the parts a vertical swipe steps through, and which of them to show.</small>
   <div id="orders"></div>
+  <button type="button" id="orderDefaults" class="secondary" data-tr="Varsayılan sayfaları yükle">Load the default pages</button>
 </fieldset>
 </section>
 
@@ -761,6 +762,14 @@ function setOrders(s) {
   drawOrders();
 }
 setOrders({});
+
+// The watch's defaults (Settings.cpp), by the names of the state's fields.
+let defaultOrders = null;
+$('orderDefaults').addEventListener('click', () => {
+  if (!defaultOrders || !confirm(t('Set the order and the hidden parts of every page to the defaults? Save sends them.',
+                                   'Tüm sayfaların sırası ve gizli parçaları varsayılana dönsün mü? Kaydet saate gönderir.'))) return;
+  setOrders(defaultOrders);
+});
 
 // Face pages (main/FaceConfig.h): 34 numbers each (template, clock, digital style, hands,
 // flags, eight slot items, eight parameters, the always-on bits, ring, marks, outer ring, positions,
@@ -1752,6 +1761,7 @@ fetch('/api/state').then((r) => r.json()).then((s) => {
   for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset', 'internet', 'syncHours', 'quakeNearKm', 'quakeNearMag', 'quakeFarKm', 'quakeFarMag']) if (s[id] !== undefined) $(id).value = String(s[id]);
   setEquipment(s);
   setOrders(s);
+  if (s.defaults) defaultOrders = s.defaults;
   if (s.faceItems) faceLimits = s.faceItems;
   if (s.faceDefaults) defaultFaces = s.faceDefaults;
   faces = decodeFaces(s.faces);

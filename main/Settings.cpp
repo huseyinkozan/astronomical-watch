@@ -297,3 +297,8 @@ int Settings::value( Item item ) const
 {
     return m_values[item];
 }
+
+int Settings::defaultValue( Item item )
+{
+    return s_items[item].defaultValue;
+}
