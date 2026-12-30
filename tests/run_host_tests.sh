@@ -18,6 +18,7 @@ g++ -std=c++17 -O2 -Wall -Wextra -I main tests/TonightTest.cpp main/Tonight.cpp 
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/SpaceWeatherTest.cpp main/SpaceWeather.cpp main/NoaaSwpc.cpp main/KpSymbol.cpp main/JsonReader.cpp main/Dates.cpp -o build-host/space_weather_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/TrayTest.cpp main/Tray.cpp main/TableText.cpp main/Quakes.cpp main/SpaceWeather.cpp main/Weather.cpp -o build-host/tray_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/QuakesTest.cpp main/Quakes.cpp main/Emsc.cpp main/JsonReader.cpp main/Dates.cpp -o build-host/quakes_test
+g++ -std=c++17 -O2 -Wall -Wextra -I main tests/AsteroidsTest.cpp main/Asteroids.cpp main/JplCad.cpp main/Launches.cpp main/LaunchLibrary.cpp main/JsonReader.cpp main/Dates.cpp -o build-host/asteroids_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/NetworkLogTest.cpp main/NetworkLog.cpp -o build-host/network_log_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/PassesTest.cpp main/Passes.cpp main/Satellite.cpp main/CelesTrak.cpp main/JsonReader.cpp main/Dates.cpp main/Astronomy.cpp -o build-host/passes_test
 g++ -std=c++17 -O2 -Wall -Wextra -I main tests/SkyTest.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp -o build-host/sky_test
@@ -72,6 +73,7 @@ build-host/tonight_test tests/seven_timer_answer.json
 build-host/space_weather_test tests/swpc_kp_answer.json tests/swpc_scales_answer.json tests/swpc_flares_answer.json tests/swpc_wind_answer.json tests/swpc_regions_answer.json
 build-host/tray_test
 build-host/quakes_test tests/emsc_answer.json
+build-host/asteroids_test tests/jpl_cad_answer.json tests/launch_library_answer.json
 build-host/network_log_test
 build-host/passes_test tests/celestrak_answer.json tests/pass_reference.csv
 build-host/sky_test

@@ -46,7 +46,8 @@ void SkyNewsPages::show( int64_t now, int utcOffsetMinutes, const InternetData &
 {
     const int64_t key = ( data.weather != nullptr ? data.weather->takenAt : 0 ) + ( data.station != nullptr ? data.station->list.from : 0 ) +
                         ( data.sun != nullptr ? data.sun->takenAt : 0 ) + ( data.magnetic != nullptr ? data.magnetic->takenAt : 0 ) +
-                        ( data.quakes != nullptr ? data.quakes->takenAt : 0 );
+                        ( data.quakes != nullptr ? data.quakes->takenAt : 0 ) + ( data.asteroids != nullptr ? data.asteroids->takenAt : 0 ) +
+                        ( data.launches != nullptr ? data.launches->takenAt : 0 );
     const bool changed = now / 60 != m_now / 60 || key != m_dataKey || utcOffsetMinutes != m_offsetMinutes;
     m_data = data;
     m_dataKey = key;
@@ -94,7 +95,7 @@ void SkyNewsPages::onDraw( lv_event_t *event )
     const lv_point_t origin = PageDraw::origin( event );
     const int part = static_cast<int>( reinterpret_cast<intptr_t>( lv_obj_get_user_data( lv_event_get_target_obj( event ) ) ) );
     static const Language::Text s_titles[PartCount] = { Language::SkyTonight, Language::IssName, Language::IssListName, Language::Sun, Language::MagneticName,
-                                                          Language::QuakesName };
+                                                          Language::QuakesName, Language::AsteroidsName, Language::LaunchesName };
     PageDraw::title( layer, origin, Language::text( s_titles[part] ) );
     if ( part == IssPart || part == IssListPart ) {
         page->drawStation( layer, origin, part );
@@ -112,6 +113,10 @@ void SkyNewsPages::onDraw( lv_event_t *event )
         shown = data.magnetic != nullptr && data.magnetic->stepAt( page->m_now ) >= 0;
     } else if ( part == QuakesPart ) {
         shown = data.quakes != nullptr && data.quakes->isFresh( page->m_now );
+    } else if ( part == AsteroidsPart ) {
+        shown = data.asteroids != nullptr && data.asteroids->isFresh( page->m_now );
+    } else if ( part == LaunchesPart ) {
+        shown = data.launches != nullptr && data.launches->isFresh( page->m_now );
     }
     if ( !shown ) {
         PageDraw::text( layer, origin, &jetbrains_mono_26, StackPage::PartWidth / 2, Screen::Height / 2, PageDraw::Middle, PageDraw::White,
@@ -128,6 +133,14 @@ void SkyNewsPages::onDraw( lv_event_t *event )
     }
     if ( part == QuakesPart ) {
         page->drawQuakes( layer, origin, *data.quakes );
+        return;
+    }
+    if ( part == AsteroidsPart ) {
+        page->drawAsteroids( layer, origin, *data.asteroids );
+        return;
+    }
+    if ( part == LaunchesPart ) {
+        page->drawLaunches( layer, origin, *data.launches );
         return;
     }
     page->drawTonight( layer, origin, forecast );
@@ -508,4 +521,104 @@ void SkyNewsPages::drawQuakes( lv_layer_t *layer, const lv_point_t &origin, cons
         PageDraw::text( layer, origin, &jetbrains_mono_26, PageDraw::RightX, y, PageDraw::Right, PageDraw::Grey, text );
     }
     PageDraw::source( layer, origin, m_place, quakes.latitude, quakes.longitude, quakes.takenAt, m_now, m_offsetMinutes, "EMSC" );
+}
+
+void SkyNewsPages::dayName( int64_t time, char *text, int size ) const
+{
+    int minute = 0;
+    const int ahead = daysAhead( time, minute );
+    if ( ahead == 0 || ahead == -1 ) {
+        snprintf( text, size, "%s", Language::text( ahead == 0 ? Language::SunToday : Language::SunYesterday ) );
+        return;
+    }
+    int year = 0;
+    int month = 0;
+    int day = 0;
+    Dates::civil( static_cast<int>( ( time + m_offsetMinutes * 60 ) / 86400 ), year, month, day );
+    snprintf( text, size, "%d %s", day, Language::shortMonth( month ) );
+}
+
+void SkyNewsPages::drawAsteroids( lv_layer_t *layer, const lv_point_t &origin, const Asteroids &asteroids ) const
+{
+    const int middle = StackPage::PartWidth / 2;
+    PageDraw::text( layer, origin, &jetbrains_mono_16, middle, Screen::fit( 116, 92 ), PageDraw::Middle, PageDraw::Dim, Language::text( Language::AsteroidsInfo ) );
+    // The Earth at the left, the Moon's distance as the unit.
+    const float left = 48;
+    const float unit = 32;
+    const int scaleY = Screen::fit( 150, 118 );
+    const int labelY = scaleY + Screen::fit( 20, 17 );
+    char text[40];
+    PageDraw::line( layer, origin, left, scaleY, left + Asteroids::MostMoonDistances * unit, scaleY, 0x3C3C3C, 1 );
+    PageDraw::box( layer, origin, left - 9, scaleY - 9, left + 9, scaleY + 9, 0x4682E6, LV_RADIUS_CIRCLE );
+    PageDraw::text( layer, origin, &jetbrains_mono_16, static_cast<int>( left + unit ), labelY, PageDraw::Middle, PageDraw::Grey, Language::text( Language::Moon ) );
+    for ( int mark = 5; mark <= Asteroids::MostMoonDistances; mark += 5 ) {
+        const float x = left + mark * unit;
+        PageDraw::line( layer, origin, x, scaleY - 4, x, scaleY + 4, PageDraw::Grey, 1 );
+        snprintf( text, sizeof( text ), "%d", mark );
+        PageDraw::text( layer, origin, &jetbrains_mono_16, static_cast<int>( x ), labelY, PageDraw::Middle, PageDraw::Grey, text );
+    }
+    PageDraw::box( layer, origin, left + unit - 4, scaleY - 4, left + unit + 4, scaleY + 4, 0xE1E1EB, LV_RADIUS_CIRCLE );
+    if ( asteroids.count == 0 ) {
+        PageDraw::text( layer, origin, &jetbrains_mono_26, middle, Screen::Height / 2, PageDraw::Middle, PageDraw::White, Language::text( Language::AsteroidsNone ) );
+    }
+    const int first = asteroids.first( m_now );
+    for ( int i = 0; i < Asteroids::Rows && first + i < asteroids.count; ++i ) {
+        const Asteroids::Pass &pass = asteroids.list[first + i];
+        const bool over = pass.time < m_now;
+        const uint32_t colour = over ? PageDraw::Grey : PageDraw::White;
+        const float x = left + pass.distance / 100.0f * unit;
+        PageDraw::box( layer, origin, x - 4, scaleY - 4, x + 4, scaleY + 4, over ? PageDraw::Dim : PageDraw::Amber, LV_RADIUS_CIRCLE );
+        const int y = Screen::fit( 204, 162 ) + i * Screen::fit( 44, 38 );
+        PageDraw::text( layer, origin, &jetbrains_mono_26, PageDraw::LeftX, y, PageDraw::Left, colour, pass.name );
+        const int tenths = ( pass.distance + 5 ) / 10;
+        snprintf( text, sizeof( text ), "%d.%d", tenths / 10, tenths % 10 );
+        PageDraw::text( layer, origin, &jetbrains_mono_26, PageDraw::RightX, y, PageDraw::Right, colour, text );
+        if ( pass.metres != 0 ) {
+            if ( pass.metres < 1000 ) {
+                snprintf( text, sizeof( text ), "~%d m", pass.metres );
+            } else {
+                snprintf( text, sizeof( text ), "~%.1f km", pass.metres / 1000.0 );
+            }
+            PageDraw::text( layer, origin, &jetbrains_mono_18, 300, y, PageDraw::Right, PageDraw::Grey, text );
+        }
+        char day[16];
+        dayName( pass.time, day, sizeof( day ) );
+        int minute = 0;
+        daysAhead( pass.time, minute );
+        snprintf( text, sizeof( text ), "%s %02d:%02d", day, minute / 60, minute % 60 );
+        PageDraw::text( layer, origin, &jetbrains_mono_16, PageDraw::LeftX, y + Screen::fit( 21, 19 ), PageDraw::Left, PageDraw::Grey, text );
+    }
+    PageDraw::taken( layer, origin, asteroids.takenAt, m_now, m_offsetMinutes, "NASA JPL" );
+}
+
+void SkyNewsPages::drawLaunches( lv_layer_t *layer, const lv_point_t &origin, const Launches &launches ) const
+{
+    const int first = launches.first( m_now );
+    for ( int i = 0; i < Launches::Rows && first + i < launches.count; ++i ) {
+        const Launches::Launch &launch = launches.list[first + i];
+        const bool coming = launch.sure && launch.time > m_now;
+        const int y = Screen::fit( 126, 100 ) + i * Screen::fit( 60, 51 );
+        char day[16];
+        char text[40];
+        dayName( launch.time, day, sizeof( day ) );
+        if ( launch.sure ) {
+            int minute = 0;
+            daysAhead( launch.time, minute );
+            snprintf( text, sizeof( text ), "%s %02d:%02d", day, minute / 60, minute % 60 );
+        } else {
+            snprintf( text, sizeof( text ), "%s ?", day );
+        }
+        PageDraw::text( layer, origin, &jetbrains_mono_26, PageDraw::RightX, y, PageDraw::Right, coming ? PageDraw::Amber : PageDraw::Grey, text );
+        // 22 letters fit in a row, with a wider gap where a day alone follows; a Turkish one can be two bytes.
+        int letters = launch.sure ? 1 : 2;
+        for ( int k = 0; text[k] != '\0'; ++k ) {
+            letters += ( text[k] & 0xC0 ) != 0x80 ? 1 : 0;
+        }
+        char name[sizeof( launch.rocket )];
+        Launches::shortName( launch.rocket, 22 - letters, name, sizeof( name ) );
+        PageDraw::text( layer, origin, &jetbrains_mono_26, PageDraw::LeftX, y, PageDraw::Left, coming ? PageDraw::White : PageDraw::Grey, name );
+        PageDraw::text( layer, origin, &jetbrains_mono_16, PageDraw::LeftX, y + 25, PageDraw::Left, PageDraw::Grey, launch.mission );
+        PageDraw::text( layer, origin, &jetbrains_mono_16, PageDraw::RightX, y + 25, PageDraw::Right, PageDraw::Dim, launch.site );
+    }
+    PageDraw::taken( layer, origin, launches.takenAt, m_now, m_offsetMinutes, "The Space Devs" );
 }

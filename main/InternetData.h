@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Asteroids.h"
+#include "Launches.h"
 #include "Passes.h"
 #include "Quakes.h"
 #include "Sea.h"
@@ -19,5 +21,7 @@ struct InternetData
     const SpaceWeather::Sun *sun;
     const SpaceWeather::Magnetic *magnetic;
     const Quakes *quakes;
+    const Asteroids *asteroids;
+    const Launches *launches;
     Tray::Input tray;
 };

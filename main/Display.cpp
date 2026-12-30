@@ -147,7 +147,7 @@ static const Language::Text s_calendarParts[CalendarPages::PartCount] = {
     Language::PartPlanetHours, Language::PartOldHours };
 static const Language::Text s_weatherParts[WeatherPages::PartCount] = {
     Language::WeatherNow, Language::WeatherHours, Language::WeatherDays, Language::SeaName, Language::SeaDays };
-static const Language::Text s_skyNewsParts[SkyNewsPages::PartCount] = { Language::SkyTonight, Language::IssName, Language::IssListName, Language::Sun, Language::MagneticName, Language::QuakesName };
+static const Language::Text s_skyNewsParts[SkyNewsPages::PartCount] = { Language::SkyTonight, Language::IssName, Language::IssListName, Language::Sun, Language::MagneticName, Language::QuakesName, Language::AsteroidsName, Language::LaunchesName };
 static const Language::Text s_settingsParts[SettingsPartCount] = {
     Language::PartSettings, Language::PartMoreSettings, Language::PartSetupInfo,
 #if CONFIG_WATCH_SETUP_PORTAL
@@ -257,7 +257,8 @@ struct Shot
     { "sea", WeatherPage, WeatherPages::SeaPart }, { "sea-days", WeatherPage, WeatherPages::SeaDaysPart },
     { "iss", SkyNewsPage, SkyNewsPages::IssPart }, { "iss-passes", SkyNewsPage, SkyNewsPages::IssListPart },
     { "sun-activity", SkyNewsPage, SkyNewsPages::SunPart }, { "magnetic-field", SkyNewsPage, SkyNewsPages::MagneticPart },
-    { "quakes", SkyNewsPage, SkyNewsPages::QuakesPart },
+    { "quakes", SkyNewsPage, SkyNewsPages::QuakesPart }, { "asteroids", SkyNewsPage, SkyNewsPages::AsteroidsPart },
+    { "launches", SkyNewsPage, SkyNewsPages::LaunchesPart },
 };
 [[maybe_unused]] static const int s_shotCount = sizeof( s_shots ) / sizeof( s_shots[0] );
 

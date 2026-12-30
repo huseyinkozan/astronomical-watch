@@ -824,6 +824,10 @@ public:
         QuakesName,
         QuakesDaysFmt,
         QuakesNone,
+        AsteroidsName,
+        AsteroidsInfo,
+        AsteroidsNone,
+        LaunchesName,
         TextCount
     };
 

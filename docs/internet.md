@@ -3,7 +3,7 @@
 `main/Internet.*` (joining and asking), `main/SyncRules.*` (when, and what is believed; host tests), `main/WifiNetworks.*`
 (the list), `main.cpp` (`syncIfDue`, `startSync`, `applySync`, `weatherHere`), `main/Weather.*` (the forecast), `main/Sea.*` (the sea), `main/OpenMeteo.*` (its
 source), `main/WeatherStore.*`, `main/WeatherPages.*`, `main/WeatherSymbol.*`; `main/Seeing.*`, `main/SevenTimer.*` (its source),
-`main/Tonight.*` (the verdict), `main/CelesTrak.*`, `main/Satellite.*`, `main/Passes.*` (the space station), `main/SpaceWeather.*`, `main/NoaaSwpc.*` (its source), `main/KpSymbol.*`, `main/Quakes.*`, `main/Emsc.*` (its source), `main/SkyNewsPages.*`, `main/StarSymbol.*`, `main/InternetData.h` (what the pages and the face are given); `main/JsonReader.*` (reads both sources' answers in
+`main/Tonight.*` (the verdict), `main/CelesTrak.*`, `main/Satellite.*`, `main/Passes.*` (the space station), `main/SpaceWeather.*`, `main/NoaaSwpc.*` (its source), `main/KpSymbol.*`, `main/Quakes.*`, `main/Emsc.*` (its source), `main/Asteroids.*`, `main/JplCad.*` (its source), `main/Launches.*`, `main/LaunchLibrary.*` (its source), `main/SkyNewsPages.*`, `main/StarSymbol.*`, `main/InternetData.h` (what the pages and the face are given); `main/JsonReader.*` (reads both sources' answers in
 pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the later steps (the rest of the sky): `docs/superpowers/specs/2026-12-29-internet-design.md`.
 
 ## What the owner decided
@@ -61,6 +61,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 7. The space station's orbit, from CelesTrak, while one of its two parts is ticked or a face shows the Earth, and the last one is older than 12 hours. Its passes are then computed with the radio off.
 8. The magnetic field, from NOAA, while its part is ticked or a face has the Kp icon; the Sun, likewise, while its part is ticked. Over HTTPS, below.
 9. The earthquakes, from EMSC, while their part is ticked. Likewise.
+10. The asteroids, from NASA JPL, and the launches, from The Space Devs, each while its part is ticked. Likewise.
 
 ## The weather
 
@@ -141,7 +142,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 
 ## The earthquakes
 
-- The sky page's last part: up to seven of the last 14 days, the newest first: magnitude (orange from 4, red from 5), distance and direction, the day.
+- A part of the sky page: up to seven of the last 14 days, the newest first: magnitude (orange from 4, red from 5), distance and direction, the day.
   No warning and no sound, only a sign in the face's tray (`docs/face.md`); the data is minutes to hours old.
 - **Two rings** (the owner, 2026-12-30): all from M 3 within 300 km, and the strong ones from M 5 up to 600 km. All four numbers are set in the portal
   (`Quakes::Limits`); far 0 is off. The page's small line tells what was asked for.
@@ -155,6 +156,23 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - Measured on 2026-12-30: the whole HTTPS part with NOAA's questions 3.5 s, least internal heap 73.7 KB, the task's stack 2.8 KB free.
 - Host test with a real answer: `tests/QuakesTest.cpp`, `tests/emsc_answer.json`.
 
+## The asteroids and the launches
+
+- The sky page's last two parts (mock-ups approved by the owner, 2026-12-30), ticked by default. The same for every place: the location is not sent.
+- **Asteroids** from NASA JPL's close approach service (`cad.api`, no key, 2.2 KB): 30 days ahead, up to 10 Moon distances, 12 kept, five shown; the last two that
+  are over stay in grey while enough are to come. Passes whose time is uncertain by days (`t_sigma_f` with a `_`) are left out. The size is
+  estimated from the brightness (a reflected part of 0.14), good to a factor of about two. Asked for once a day and by hand,
+  shown up to 7 days old, as the ways are known long before.
+- **Launches** from Launch Library 2 (no key, 15 questions an hour for each address, 7 KB for seven). Version 2.2.0 on purpose: the short list
+  of 2.3.0 has no launch site, its long one takes 9 KB a launch. If 2.2.0 ends, change `main/LaunchLibrary.*` only. A launch is sure when its status is
+  not "to be determined", "to be confirmed" or "hold" and its time is known to the minute; else it is grey, the day with a question mark.
+  Not shown when older than 36 hours: launches move often.
+- Its server's certificate chain ends in GTS Root R4 signed by an old GlobalSign root that ESP-IDF's bundle no longer has; GTS Root R4 itself is in it.
+  `CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_CROSS_SIGNED_VERIFY` lets the check end there. Without it: "No matching trusted root certificate found".
+- Measured on 2026-12-30, development build: the asteroids 1.8 s, the launches 2.8 s, each with a connection of its own; the whole HTTPS part 7.4 s,
+  the update 12.8 s, least internal heap 68.7 KB. The checks need more stack: the task has 12 KB now, 4.4 KB of it never used.
+- Host test with real answers: `tests/AsteroidsTest.cpp`, `tests/jpl_cad_answer.json`, `tests/launch_library_answer.json`.
+
 ## HTTPS
 
 - Only where a service answers nothing else (NOAA sends plain HTTP on to HTTPS). The certificate is checked with ESP-IDF's bundle.
@@ -165,7 +183,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
   A service that knows no parts (EMSC) sends its answer whole.
 - `CONFIG_MBEDTLS_DYNAMIC_BUFFER` and its two companions keep the buffers and certificates in the heap only while needed.
 - Measured on the board on 2026-12-30: both questions 1.3 to 1.4 s (35 KB), the whole update 6.6 to 6.8 s, least internal heap 11.9 KB, the task's
-  stack (now 10 KB) 3.2 KB free; with the PSRAM 74 KB least internal heap. The image grew by 85 KB, mostly the certificates.
+  stack (then 10 KB) 3.2 KB free; with the PSRAM 74 KB least internal heap. The image grew by 85 KB, mostly the certificates.
 
 The setup part shows the last outcome; the event log keeps each one (`EventLog::Internet`: the result, by itself or by
 hand, the time until joined and in all). Host command (development build): `u` starts one.

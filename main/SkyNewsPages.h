@@ -10,7 +10,7 @@
 
 // The sky page ("Sky"): what the sky does that the watch cannot compute alone, from the last internet update
 // (docs/internet.md). How good tonight is for observing, the space station's passes, the Sun's spots and flares and the Earth's
-// magnetic field, and the earthquakes around. Not SkyPages, the information page's Sun and Moon.
+// magnetic field, the earthquakes around, the asteroids that pass near and the next launches. Not SkyPages, the information page's Sun and Moon.
 // Display calls it with the display lock held.
 class SkyNewsPages
 {
@@ -23,6 +23,8 @@ public:
         SunPart,
         MagneticPart,
         QuakesPart,
+        AsteroidsPart,
+        LaunchesPart,
         PartCount  // the parts are numbered in the saved orders (PartOrder): new ones at the end
     };
 
@@ -54,6 +56,10 @@ private:
     void drawSun( lv_layer_t *layer, const lv_point_t &origin, const SpaceWeather::Sun &sun ) const;
     void drawMagnetic( lv_layer_t *layer, const lv_point_t &origin, const SpaceWeather::Magnetic &magnetic ) const;
     void drawQuakes( lv_layer_t *layer, const lv_point_t &origin, const Quakes &quakes ) const;
+    void drawAsteroids( lv_layer_t *layer, const lv_point_t &origin, const Asteroids &asteroids ) const;
+    void drawLaunches( lv_layer_t *layer, const lv_point_t &origin, const Launches &launches ) const;
+    // "today", "yesterday" or "4 Jan".
+    void dayName( int64_t time, char *text, int size ) const;
     // Of a moment: 0 today, 1 tomorrow; `minute` of its day.
     int daysAhead( int64_t time, int &minute ) const;
 

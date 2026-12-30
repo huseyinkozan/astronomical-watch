@@ -24,7 +24,7 @@ radio (rejected: no receiver, one country).
 ## Pages
 
 - **Weather:** now, hours, days, sea, sea days, sea bulletin, radar.
-- **Sky:** tonight, ISS, the Sun (spots, flares), magnetic field (Kp), earthquakes, asteroids, launches. No comets' part (the owner, 2026-12-30): one bright
+- **Sky:** tonight, ISS, the Sun (spots, flares), magnetic field (Kp), earthquakes, asteroids, launches (the last two **done 2026-12-30**, without the comet row). No comets' part (the owner, 2026-12-30): one bright
   enough for binoculars is a row among the asteroids, marked as a comet, and on the Earth face a sign on the Sun's orbit in its direction.
 - The sea parts are shown by default, but only where there is a sea (the owner, 2026-12-30). The sky page's parts are shown by default too (the owner, 2026-12-30); the radar hidden. Only shown parts ask for data; each
   shows its time and source. Both pages are hidden while the internet is off. No large maps.

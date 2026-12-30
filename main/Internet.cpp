@@ -6,6 +6,8 @@
 #include "CelesTrak.h"
 #include "CrashNote.h"
 #include "Emsc.h"
+#include "JplCad.h"
+#include "LaunchLibrary.h"
 #include "NoaaSwpc.h"
 #include "OpenMeteo.h"
 #include "SevenTimer.h"
@@ -77,7 +79,7 @@ esp_err_t Internet::start( const Question &question )
     m_question.zoneName = m_zoneName;
     m_hasOutcome = false;
     m_running = true;
-    if ( xTaskCreate( task, "internet", 10240, this, 2, nullptr ) != pdPASS ) {
+    if ( xTaskCreate( task, "internet", 12288, this, 2, nullptr ) != pdPASS ) {
         m_running = false;
         return ESP_ERR_NO_MEM;
     }
@@ -228,6 +230,14 @@ void Internet::run( Outcome &outcome )
         if ( m_question.quakes ) {
             CrashNote::work( CrashNote::Internet, "quakes" );
             askQuakes( outcome );
+        }
+        if ( m_question.asteroids ) {
+            CrashNote::work( CrashNote::Internet, "asteroids" );
+            askAsteroids( outcome );
+        }
+        if ( m_question.launches ) {
+            CrashNote::work( CrashNote::Internet, "launches" );
+            askLaunches( outcome );
         }
         closeConnection();
         const int secureMs = static_cast<int>( ( esp_timer_get_time() - secureUs ) / 1000 );
@@ -630,6 +640,25 @@ void Internet::askQuakes( Outcome &outcome )
     quakes.longitude = static_cast<int16_t>( m_question.longitude );
     quakes.limits = limits;
     ESP_LOGI( TAG, "Earthquakes: %d bytes, %s, %d kept", received, good ? "complete" : "not complete", quakes.count );
+}
+
+// The same for every place. Not part of the update's result, as the launches.
+void Internet::askAsteroids( Outcome &outcome )
+{
+    JplCad answer( outcome.asteroids );
+    const int received = fetch( JplCad::Url, answer );
+    outcome.asteroidsValid = answer.complete();
+    outcome.asteroids.takenAt = outcome.timeValid ? outcome.unixMs / 1000 : m_question.now;
+    ESP_LOGI( TAG, "Asteroids: %d bytes, %s, %d kept", received, outcome.asteroidsValid ? "complete" : "not complete", outcome.asteroids.count );
+}
+
+void Internet::askLaunches( Outcome &outcome )
+{
+    LaunchLibrary answer( outcome.launches );
+    const int received = fetch( LaunchLibrary::Url, answer );
+    outcome.launchesValid = answer.complete();
+    outcome.launches.takenAt = outcome.timeValid ? outcome.unixMs / 1000 : m_question.now;
+    ESP_LOGI( TAG, "Launches: %d bytes, %s, %d kept", received, outcome.launchesValid ? "complete" : "not complete", outcome.launches.count );
 }
 
 void Internet::findPasses( Outcome &outcome )
