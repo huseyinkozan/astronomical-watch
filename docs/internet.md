@@ -51,7 +51,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 4. The weather, in the same question as the offset, once a location is set (rounded to 0.1 degrees).
 5. The seeing, from 7Timer, only while the Tonight part is shown. Without it the update still counts as done.
 6. The sea, from Open-Meteo's marine service, only while one of its two parts is ticked, and not again by itself where there is none.
-7. The space station's orbit, from CelesTrak, while one of its two parts is ticked and the last one is older than 12 hours. Its passes are then computed with the radio off.
+7. The space station's orbit, from CelesTrak, while one of its two parts is ticked or a face shows the Earth, and the last one is older than 12 hours. Its passes are then computed with the radio off.
 
 ## The weather
 
@@ -109,8 +109,9 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - `main/Satellite.*` is SGP4 for low orbits, the only model these elements fit. `main/Passes.*` searches seven days for passes at least 10 degrees high
   with the Sun below -6 degrees and the station outside the Earth's shadow; at most 14 are kept.
 - Host test: `tests/pass_reference.csv` from the sgp4 package and Skyfield (`tools/make_pass_reference.py`): places within 6 m, moments within 1 s.
-- The angles are in double, the rest in float, which the chip has in hardware: one place takes 74 us (473 us all in double), the week's search 1.3 s
-  (4.4 s at first; also by longer steps while the station is far below the horizon). Measured on the board on 2026-12-30: the question takes about 0.5 s,
+- The angles are in double, the rest in float, which the chip has in hardware: one place takes 74 us (473 us all in double), the week's search 0.65 s
+  (4.4 s at first; also by longer steps while the station is far below the horizon, the Sun's direction computed once a pass, and larger slices: a
+  wait of one tick between two costs 10 ms). Measured on the board on 2026-12-30: the question takes about 0.5 s,
   the task's stack (now 8 KB) keeps 2.9 KB free. An estimate, not measured: under 0.1 mAh a day.
 - The search runs in the update's task with the radio off, in slices, so that PWR can end it. The passes and the orbit (884 bytes) are in the
   **fast** RTC memory (`RTC_FAST_ATTR`): the slow one had only about 100 bytes left with them. Deep sleep keeps the fast one on anyway, as it is part of the heap.

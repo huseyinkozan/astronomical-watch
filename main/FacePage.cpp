@@ -240,7 +240,7 @@ void FacePage::apply()
         lv_obj_set_size( m_segments, static_cast<int32_t>( std::ceil( SevenSegment::timeWidth( digitHeight ) ) ), place.digitHeight );
     }
     centreAt( m_segments, FaceConfig::CentreX, place.centreY );
-    if ( m_page.clock != FaceConfig::SunDayFace || m_page.digital != FaceConfig::EarthPicture ) {
+    if ( !FaceConfig::earth( m_page ) ) {
         freeEarth();
     }
     // A time face may take the whole screen; its box has the same centre.
@@ -442,6 +442,11 @@ void FacePage::update( const FaceText::Inputs &inputs )
     m_hour = timeValid ? inputs.hour : -1;
     m_minute = timeValid ? inputs.minute : -1;
     m_second = timeValid ? inputs.second : -1;
+    if ( inputs.now / 60 != m_stationMinute || inputs.station != m_stationOrbit ) {
+        m_stationMinute = inputs.now / 60;
+        m_stationOrbit = inputs.station;
+        m_station = TimeFaces::stationAt( inputs.station, inputs.now );
+    }
     const TimeFaces::Input dial = dialInput();
     const bool timeFace = FaceConfig::isTimeFace( m_page );
     const bool dialShown = timeValid && ( !timeFace || TimeFaces::ready( m_page, dial ) );
@@ -710,6 +715,7 @@ TimeFaces::Input FacePage::dialInput() const
         if ( m_inputs.table != nullptr ) {
             TimeFaces::setHijri( input, *m_inputs.table, m_inputs.now );
         }
+        input.station = m_station;
     }
     return input;
 }

@@ -1540,6 +1540,7 @@ void Display::showSky( const Sky::Day &day, const Sky::Now &now, const Astronomy
     inputs.internetSet = m_setup.networkKnown && m_setup.internetOn;
     inputs.internetProblem = inputs.internetSet && m_setup.updateProblem;
     inputs.weather = m_weather;
+    inputs.station = m_station != nullptr ? &m_station->elements : nullptr;
     inputs.tonight = m_tonight != nullptr ? Tonight::judge( *m_tonight, m_weather, now.time ).verdict : Tonight::NoVerdict;
     inputs.cycleColour = m_cycleLog != nullptr && ( m_cycleLog->pinHash == 0 || m_cycle.unlocked() );
     m_face.update( inputs );

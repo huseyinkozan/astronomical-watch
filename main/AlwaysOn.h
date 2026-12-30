@@ -11,6 +11,7 @@
 #include "FaceText.h"
 #include "Tonight.h"
 #include "Rtc.h"
+#include "Satellite.h"
 #include "sdkconfig.h"
 
 // Always-on face (docs/face.md, docs/power.md): the face page shown when active mode ended, drawn
@@ -48,6 +49,8 @@ public:
         const Weather *weather;
         // This night likewise; a minute wake after its end computes the next one.
         Tonight::Data *tonight;
+        // The space station's orbit, likewise.
+        const Satellite::Elements *station;
     };
 
     // Look::nightMode beyond the setting's 0 (off) and 1 (from civil dusk to civil dawn).

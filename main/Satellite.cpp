@@ -196,11 +196,34 @@ bool Satellite::position( int64_t time, float place[3] ) const
     return distance >= 1;
 }
 
-Astronomy::Position Satellite::seenFrom( const Astronomy::Observer &observer, int64_t time, bool *sunlit ) const
+bool Satellite::below( int64_t time, float &latitude, float &longitude ) const
 {
     float place[3];
     if ( !position( time, place ) ) {
-        return { -90, 0 };
+        return false;
+    }
+    const float degree = static_cast<float>( s_degree );
+    // From the Earth's centre: at most 0.2 degrees off the map's latitude.
+    latitude = std::atan2( place[2], std::sqrt( place[0] * place[0] + place[1] * place[1] ) ) / degree;
+    longitude = std::remainder( std::atan2( place[1], place[0] ) / degree - static_cast<float>( Astronomy::greenwichSiderealTime( time ) ), 360.0f );
+    return true;
+}
+
+Satellite::Direction Satellite::towardsSun( int64_t time )
+{
+    double rightAscension = 0;
+    double declination = 0;
+    Astronomy::sunEquatorial( time, rightAscension, declination );
+    const float ra = static_cast<float>( rightAscension * s_degree );
+    const float dec = static_cast<float>( declination * s_degree );
+    return { std::cos( dec ) * std::cos( ra ), std::cos( dec ) * std::sin( ra ), std::sin( dec ) };
+}
+
+Satellite::View Satellite::seenFrom( const Astronomy::Observer &observer, int64_t time, const Direction &sun ) const
+{
+    float place[3];
+    if ( !position( time, place ) ) {
+        return { -90, 0, 0, false };
     }
     // The observer on the ellipsoid, turned with the Earth.
     const float latitude = static_cast<float>( observer.latitude * s_degree );
@@ -219,17 +242,15 @@ Astronomy::Position Satellite::seenFrom( const Astronomy::Observer &observer, in
     const float north = -outward * sinLatitude + z * cosLatitude;
     const float up = outward * cosLatitude + z * sinLatitude;
 
-    if ( sunlit != nullptr ) {
-        double rightAscension = 0;
-        double declination = 0;
-        Astronomy::sunEquatorial( time, rightAscension, declination );
-        const double sun[3] = { std::cos( declination * s_degree ) * std::cos( rightAscension * s_degree ),
-                                std::cos( declination * s_degree ) * std::sin( rightAscension * s_degree ), std::sin( declination * s_degree ) };
-        const double along = place[0] * sun[0] + place[1] * sun[1] + place[2] * sun[2];
-        const double square = place[0] * place[0] + place[1] * place[1] + place[2] * place[2];
-        // Behind the Earth and closer to the shadow's axis than its radius.
-        *sunlit = along > 0 || square - along * along > s_equatorKm * s_equatorKm;
-    }
-    const double azimuth = std::atan2( east, north ) / s_degree;
-    return { std::atan2( up, std::sqrt( east * east + north * north ) ) / s_degree, azimuth < 0 ? azimuth + 360 : azimuth };
+    const float degree = static_cast<float>( s_degree );
+    const float azimuth = std::atan2( east, north ) / degree;
+    View view = {};
+    view.altitude = std::atan2( up, std::sqrt( east * east + north * north ) ) / degree;
+    view.azimuth = azimuth < 0 ? azimuth + 360 : azimuth;
+    view.sunAltitude = std::asin( cosLatitude * ( sun.x * cosLocal + sun.y * sinLocal ) + sun.z * sinLatitude ) / degree;
+    const float along = place[0] * sun.x + place[1] * sun.y + place[2] * sun.z;
+    const float square = place[0] * place[0] + place[1] * place[1] + place[2] * place[2];
+    // Behind the Earth and closer to the shadow's axis than its radius.
+    view.sunlit = along > 0 || square - along * along > static_cast<float>( s_equatorKm * s_equatorKm );
+    return view;
 }

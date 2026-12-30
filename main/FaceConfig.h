@@ -367,6 +367,7 @@ public:
     static bool digits( const Page &page ) { return page.clock == DigitalClock || ( page.clock == SunDayFace && page.digital < NoDigits ); }
 
     // The orbit of the Sun's day in the dial's `radius`: the hours stand outside it.
+    static bool earth( const Page &page ) { return page.clock == SunDayFace && page.digital == EarthPicture; }
     static float sunOrbit( float radius ) { return radius * 147 / 189; }
 
     // The Earth inside it, clear of the Sun.

@@ -60,7 +60,7 @@ public:
 
     // Starts a search from `now`; false without usable elements.
     bool start( const Satellite::Elements &elements, const Astronomy::Observer &observer, int64_t now );
-    // One slice, two hours of the sky; true when the search is over.
+    // One slice, half a day of the sky; true when the search is over.
     bool step();
     const List &list() const;
 
@@ -77,5 +77,6 @@ private:
     int64_t m_at = 0;
     int64_t m_end = 0;
     int64_t m_sunAt = 0;  // the next look at the Sun
+    Satellite::Direction m_sun = {};
     List m_list = {};
 };

@@ -591,6 +591,20 @@ static void earthTests()
     FaceConfig::Page page = facePage( FaceConfig::SunDayFace );
     page.digital = FaceConfig::EarthPicture;
     Parts parts;
+    // The space station over 90 degrees east of the wearer: left of the middle.
+    TimeFaces::Input under = skyInput( 41, 29, 0, utc( 2026, 6, 21, 10, 0 ) );
+    TimeFaces::draw( page, 189, under, collect, &parts );
+    const size_t without = parts.size();
+    parts.clear();
+    under.station = { true, 0, 119, 0, 123 };
+    TimeFaces::draw( page, 189, under, collect, &parts );
+    bool drawn = false;
+    for ( size_t i = 0; i < parts.size(); ++i ) {
+        drawn = drawn || ( parts[i].kind == AnalogClock::Disc && parts[i].radius == 2 && std::abs( parts[i].y0 ) <= 1 &&
+                           std::abs( parts[i].x0 + static_cast<int>( Earth::distance( radius, 0 ) ) ) <= 1 );
+    }
+    check( "Earth: the space station in its place", drawn && parts.size() == without + 7 );
+    parts.clear();
     TimeFaces::draw( page, 189, inputAt( 10, 10 ), collect, &parts );
     check( "Earth: not without a location", countOf( parts, AnalogClock::Globe, FaceConfig::MinuteColour, true ) == 0 && !parts.empty() );
     check( "Earth: clear of the Sun at every size", FaceConfig::earthRadius( 189 ) + 19 < FaceConfig::sunOrbit( 189 ) &&

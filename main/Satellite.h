@@ -30,8 +30,27 @@ public:
     // The place from the Earth's centre in km (true equator, mean equinox); false when the model fails.
     bool position( int64_t time, float place[3] ) const;
 
-    // Seen by `observer`, without refraction; `sunlit`: outside the Earth's shadow. Below the horizon when the model fails.
-    Astronomy::Position seenFrom( const Astronomy::Observer &observer, int64_t time, bool *sunlit = nullptr ) const;
+    // The point of the Earth below it, in degrees, the longitude from -180 to 180; false when the model fails.
+    bool below( int64_t time, float &latitude, float &longitude ) const;
+
+    struct Direction
+    {
+        float x;
+        float y;
+        float z;
+    };
+    // Towards the Sun; good for some minutes around `time`.
+    static Direction towardsSun( int64_t time );
+
+    struct View
+    {
+        float altitude;     // degrees, without refraction
+        float azimuth;
+        float sunAltitude;
+        bool sunlit;        // the satellite, outside the Earth's shadow
+    };
+    // Seen by `observer`; below the horizon when the model fails.
+    View seenFrom( const Astronomy::Observer &observer, int64_t time, const Direction &sun ) const;
 
 private:
     int64_t m_epochMs = 0;

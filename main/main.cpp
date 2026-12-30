@@ -923,6 +923,7 @@ static FaceText::AlarmIconState alarmIcons()
 #if CONFIG_WATCH_SETUP_PORTAL
 static const Weather *lookWeather();
 static Tonight::Data *lookTonight();
+static const Satellite::Elements *lookStation();
 #endif
 
 static void fillLook( int page )
@@ -945,6 +946,7 @@ static void fillLook( int page )
 #if CONFIG_WATCH_SETUP_PORTAL
     s_look.weather = lookWeather();
     s_look.tonight = lookTonight();
+    s_look.station = lookStation();
 #endif
     if ( s_skyValid ) {
         s_look.moonPercent = static_cast<int>( s_skyDay.phase.illumination * 100 + 0.5 );
@@ -1165,6 +1167,35 @@ static void updateDisplay()
     s_display.showCorners( gauges, Corners::night( corners, context.now ), red );
 }
 
+// The settings page's or the portal's factory reset: every saved choice goes but the clock's
+// rate correction (Settings::factoryReset), the portal's password and the event log; the time
+// stays in the RTC. Then a restart, so that everything starts from its defaults.
+[[noreturn]] static void factoryReset()
+{
+    ESP_LOGW( TAG, "Factory reset" );
+    // The namespaces of FaceStore, AlarmStore, DayCounters, EmergencyCard, Timers, WorldClock and
+    // CycleStore and WifiNetworks.
+    static const char *const s_stores[8] = { "faces", "alarms", "days", "card", "timers", "world", "cycle", "wifi" };
+    for ( int i = 0; i < 8; ++i ) {
+        nvs_handle_t handle = 0;
+        if ( nvs_open( s_stores[i], NVS_READWRITE, &handle ) == ESP_OK ) {
+            nvs_erase_all( handle );
+            nvs_commit( handle );
+            nvs_close( handle );
+        }
+    }
+#if CONFIG_WATCH_SETUP_PORTAL
+    WeatherStore::erase();
+#endif
+    s_settings.factoryReset();
+    // The browser's answer on its way before the Wi-Fi goes.
+    vTaskDelay( pdMS_TO_TICKS( 500 ) );
+#if CONFIG_WATCH_SETUP_PORTAL
+    s_portal.stop();
+#endif
+    restartWatch();
+}
+
 #if CONFIG_WATCH_SETUP_PORTAL
 // The internet updates in words, for the setup part: why the last one failed, and under it when the
 // last good one was.
@@ -1347,10 +1378,15 @@ static bool stationHere()
     return s_station.list.from != 0 && isHere( s_station.latitude, s_station.longitude );
 }
 
+// Whether a part of the sky page or a face's Earth shows the station.
 static bool stationWanted()
 {
     const int parts = 1 << SkyNewsPages::IssPart | 1 << SkyNewsPages::IssListPart;
-    return located() && ( s_settings.value( Settings::SkyNewsHidden ) & parts ) != parts;
+    bool shown = ( s_settings.value( Settings::SkyNewsHidden ) & parts ) != parts;
+    for ( int i = 0; i < s_facePages.count; ++i ) {
+        shown = shown || FaceConfig::earth( s_facePages.pages[i] );
+    }
+    return located() && shown;
 }
 
 #if CONFIG_WATCH_DEV_LOGGING
@@ -1432,6 +1468,16 @@ static Tonight::Data *lookTonight()
     }
 #endif
     return &s_tonight;
+}
+
+static const Satellite::Elements *lookStation()
+{
+#if CONFIG_WATCH_DEV_LOGGING
+    if ( s_scene ) {
+        return &s_sceneStation.elements;
+    }
+#endif
+    return stationHere() ? &s_station.elements : nullptr;
 }
 
 static void showWeather()
@@ -1674,33 +1720,6 @@ static void applyPortalData( const Portal::Received &received )
         setClock( received.unixMs, received.atTimerUs, false );
     }
     refreshSync();
-}
-
-// The settings page's or the portal's factory reset: every saved choice goes but the clock's
-// rate correction (Settings::factoryReset), the portal's password and the event log; the time
-// stays in the RTC. Then a restart, so that everything starts from its defaults.
-[[noreturn]] static void factoryReset()
-{
-    ESP_LOGW( TAG, "Factory reset" );
-    // The namespaces of FaceStore, AlarmStore, DayCounters, EmergencyCard, Timers, WorldClock and
-    // CycleStore and WifiNetworks.
-    static const char *const s_stores[8] = { "faces", "alarms", "days", "card", "timers", "world", "cycle", "wifi" };
-    for ( int i = 0; i < 8; ++i ) {
-        nvs_handle_t handle = 0;
-        if ( nvs_open( s_stores[i], NVS_READWRITE, &handle ) == ESP_OK ) {
-            nvs_erase_all( handle );
-            nvs_commit( handle );
-            nvs_close( handle );
-        }
-    }
-    WeatherStore::erase();
-    s_settings.factoryReset();
-    // The browser's answer on its way before the Wi-Fi goes.
-    vTaskDelay( pdMS_TO_TICKS( 500 ) );
-#if CONFIG_WATCH_SETUP_PORTAL
-    s_portal.stop();
-#endif
-    restartWatch();
 }
 
 // Setup page taps, data from the browser and the portal timeout. Returns true while the portal
@@ -2101,7 +2120,7 @@ static int runActiveMode()
     uint32_t touchHeldMs = 0;
     while ( true ) {
         const bool secondTick = sinceUpdateMs >= 1000;
-        const bool everySecond = s_displayOn && secondTick;
+        [[maybe_unused]] const bool everySecond = s_displayOn && secondTick;
         if ( secondTick ) {
             if ( s_displayOn ) {
                 updateDisplay();
@@ -3304,8 +3323,10 @@ extern "C" void app_main( void )
         s_dayCounters.load();
         AlarmStore::load( s_alarms );
         s_display.setCounters( s_dayCounters );
+#if CONFIG_WATCH_SETUP_PORTAL
         showSetupInfo();
         refreshSync();
+#endif
 #endif
         s_touchModeStart = s_peripherals.touchPowerMode( bus );
         // After a wake from always-on the BSP's reset does not always wake the touch controller

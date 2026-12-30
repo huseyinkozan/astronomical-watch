@@ -597,6 +597,9 @@ static void addTimeFace( AlwaysOn::Face &face, const AlwaysOn::Look &look, const
     if ( look.skyValid ) {
         TimeFaces::setSky( input, look.corners, look.observer.latitude, look.observer.longitude, look.equationOfTime, utcNow );
         TimeFaces::setHijri( input, look.table, utcNow );
+        if ( FaceConfig::earth( look.page ) ) {
+            input.station = TimeFaces::stationAt( look.station, utcNow );
+        }
     }
     DialTarget target = { face, look.page, FaceConfig::CentreX, place.centreY };
     TimeFaces::draw( look.page, place.analogRadius, input, addDialPart, &target );

@@ -113,6 +113,19 @@ int main( int argc, char **argv )
     check( "last place's passes", next == passes.list().count, passes.list().count );
     check( "reference read", places == 60 && found == 21, found );
 
+    // Seen from the point below it, it is overhead (that point is from the Earth's centre, not the ellipsoid's normal).
+    for ( int i = 0; i < 40; ++i ) {
+        const int64_t time = start + i * 1234;
+        float latitude = 0;
+        float longitude = 0;
+        check( "below", satellite.below( time, latitude, longitude ) && std::fabs( latitude ) < 52 && std::fabs( longitude ) <= 180, latitude );
+        const Astronomy::Observer under = { latitude, longitude };
+        const Satellite::View view = satellite.seenFrom( under, time, Satellite::towardsSun( time ) );
+        check( "overhead", view.altitude > 86, view.altitude );
+        const double sun = Astronomy::sunPosition( time, under ).altitude;
+        check( "the Sun's altitude", std::fabs( view.sunAltitude - sun ) < 0.05, view.sunAltitude - sun );
+    }
+
     // Nothing is seen from the far north, and nothing is told from old elements.
     passes.start( elements, { 80, 0 }, start );
     search( passes );

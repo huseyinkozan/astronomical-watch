@@ -12,7 +12,7 @@ const int s_sunStep = 1200;
 const double s_candidate = 5;
 const int s_shortest = 30;        // seconds
 const int s_seenStep = 20;        // shorter than that
-const int s_slice = 2 * 3600;
+const int s_slice = 12 * 3600;  // some 50 ms on the watch
 
 }  // namespace
 
@@ -48,13 +48,13 @@ const Passes::List &Passes::list() const
 
 double Passes::altitude( int64_t time ) const
 {
-    return m_satellite.seenFrom( m_observer, time ).altitude;
+    return m_satellite.seenFrom( m_observer, time, m_sun ).altitude;
 }
 
 bool Passes::visible( int64_t time ) const
 {
-    bool sunlit = false;
-    return m_satellite.seenFrom( m_observer, time, &sunlit ).altitude >= s_lowest && sunlit && Astronomy::sunPosition( time, m_observer ).altitude < s_darkSun;
+    const Satellite::View view = m_satellite.seenFrom( m_observer, time, m_sun );
+    return view.altitude >= s_lowest && view.sunlit && view.sunAltitude < s_darkSun;
 }
 
 int64_t Passes::edge( int64_t good, int64_t bad, bool lit ) const
@@ -73,7 +73,7 @@ int64_t Passes::edge( int64_t good, int64_t bad, bool lit ) const
 void Passes::track( int64_t from, int64_t to, Point *points ) const
 {
     for ( int i = 0; i < TrackCount; ++i ) {
-        const Astronomy::Position p = m_satellite.seenFrom( m_observer, from + ( to - from ) * i / ( TrackCount - 1 ) );
+        const Satellite::View p = m_satellite.seenFrom( m_observer, from + ( to - from ) * i / ( TrackCount - 1 ), m_sun );
         const double out = ( 90 - p.altitude ) * 100 / 90;
         const double angle = p.azimuth * M_PI / 180;
         points[i] = { static_cast<int8_t>( std::lround( -out * std::sin( angle ) ) ), static_cast<int8_t>( std::lround( -out * std::cos( angle ) ) ) };
@@ -82,6 +82,7 @@ void Passes::track( int64_t from, int64_t to, Point *points ) const
 
 void Passes::addPass( int64_t rise, int64_t set )
 {
+    m_sun = Satellite::towardsSun( ( rise + set ) / 2 );
     // The seen part: from the first to the last moment in the Sun under a dark sky.
     int64_t first = 0;
     int64_t last = 0;
@@ -113,7 +114,7 @@ void Passes::addPass( int64_t rise, int64_t set )
     const int64_t times[MomentCount] = { first, altitude( low ) > altitude( high ) ? low : high, last };
     Pass &pass = m_list.passes[m_list.count++];
     for ( int i = 0; i < MomentCount; ++i ) {
-        const Astronomy::Position p = m_satellite.seenFrom( m_observer, times[i] );
+        const Satellite::View p = m_satellite.seenFrom( m_observer, times[i], m_sun );
         pass.times[i] = static_cast<int32_t>( times[i] - m_list.from );
         pass.altitudes[i] = static_cast<uint8_t>( std::lround( p.altitude ) );
         pass.winds[i] = static_cast<uint8_t>( std::lround( p.azimuth / 45 ) & 7 );
