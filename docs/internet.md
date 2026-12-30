@@ -35,6 +35,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - With no known network in reach every 10 minutes (the owner, 2026-12-30: half an hour at home after hours outside must be enough); after another failure
   (a wrong password, no answer) 10, 20, 40, ... minutes, up to the interval; the last try is kept in NVS, so that a watch that powers
   off between looks does not try at each of them. While the clock is not set, three tries.
+- "Wrong password" only after two tries: a packet lost while joining ends with the same reason (15) as a wrong password (seen on 2026-12-30, the next try was good).
 - No queue of single questions (weighed 2026-12-30): a service that did not answer in an otherwise good update waits for the next one. Its last answer
   stays on the pages for a day or more, and a radio start of its own would cost more than the answer is worth.
 

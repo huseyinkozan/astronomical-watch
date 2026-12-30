@@ -448,6 +448,7 @@ Internet::Result Internet::join( int64_t deadlineUs, SyncRules::Channels &channe
               static_cast<unsigned>( log.searchMs ), found.hiddenChannels );
 
     Result result = found.otherSecurity ? WrongPassword : NoNetwork;
+    bool again = false;
     while ( !cancelled() && esp_timer_get_time() < deadlineUs ) {
         int next = -1;
         for ( int i = 0; i < networks.count; ++i ) {
@@ -490,6 +491,11 @@ Internet::Result Internet::join( int64_t deadlineUs, SyncRules::Channels &channe
                            m_disconnectReason == WIFI_REASON_HANDSHAKE_TIMEOUT;
         ESP_LOGW( TAG, "Network %d of the list not joined: reason %d", next + 1, m_disconnectReason );
         result = wrong ? WrongPassword : NotJoined;
+        // A lost packet looks the same as a wrong password: only a second try tells.
+        if ( wrong && !again ) {
+            again = true;
+            found.seen[next] = true;
+        }
         esp_wifi_disconnect();
         // Its own event must not end the next network's wait.
         vTaskDelay( pdMS_TO_TICKS( 100 ) );
