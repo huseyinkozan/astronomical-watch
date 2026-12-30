@@ -58,6 +58,7 @@ RadarPicture::RadarPicture( Kind kind, int latitude, uint8_t *cells, Rows &rows 
 {
     memset( &m_rows, 0, sizeof( m_rows ) );
     memset( m_cells, Radar::Dry, Radar::Size * Radar::Size );
+    m_good = latitude >= -LastLatitude && latitude <= LastLatitude;
 }
 
 int RadarPicture::sourceOf( int cell ) const

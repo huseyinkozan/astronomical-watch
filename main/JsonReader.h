@@ -26,7 +26,7 @@ protected:
 
     // "2026-12-30T06:00:00", with or without a Z, or the day alone, in UTC, to the minute; 0: not a time.
     static int64_t timeOf( const char *text );
-    // False, with an unusable `value`: not a number.
+    // False, with an unusable `value`: not a number, or one too large for an int, which no answer has.
     static bool numberOf( const char *text, double &value );
 
 private:

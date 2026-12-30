@@ -49,6 +49,8 @@ static const int s_radarSearch = 1;
 static const int s_radarJoin = 8;
 static const int s_radarList = 1;
 static const int s_radarPicture = 2;  // each, and that of where radars see
+// More than any service sends (the longest is 65 KB): the rest of such an answer is not waited for.
+static const int s_longestAnswer = 512 * 1024;
 static const int s_noContent = 204;  // HTTP: answered, with nothing to tell
 
 // Public time servers open to every device; pool.ntp.org asks makers for a zone of their own.
@@ -610,7 +612,7 @@ int Internet::fetch( const char *url, AnswerReader &reader, bool keep )
             status = esp_http_client_get_status_code( m_client );
             char piece[256];
             int read = 0;
-            while ( ( status == 200 || status == 206 ) && !cancelled() && esp_timer_get_time() < m_deadlineUs &&
+            while ( ( status == 200 || status == 206 ) && !cancelled() && esp_timer_get_time() < m_deadlineUs && received + part < s_longestAnswer &&
                     ( read = esp_http_client_read( m_client, piece, sizeof( piece ) ) ) > 0 ) {
                 reader.feed( piece, read );
                 part += read;
@@ -618,7 +620,7 @@ int Internet::fetch( const char *url, AnswerReader &reader, bool keep )
         }
         received += part;
         // A server that knows no parts sent the whole (200).
-    } while ( status == 206 && part == s_partSize && !reader.enough() );
+    } while ( status == 206 && part == s_partSize && received < s_longestAnswer && !reader.enough() );
     // 416: the answer ended with the part before.
     m_status = status;
     const bool good = status == 200 || status == s_noContent || status == 206 || ( status == 416 && received > 0 );
@@ -626,7 +628,7 @@ int Internet::fetch( const char *url, AnswerReader &reader, bool keep )
         ESP_LOGW( TAG, "HTTP status %d", status );
     }
     // Only after a whole answer is the next one on this connection its own.
-    if ( !keep || !good || status == 416 || !esp_http_client_is_complete_data_received( m_client ) ) {
+    if ( !keep || !good || status == 416 || received >= s_longestAnswer || !esp_http_client_is_complete_data_received( m_client ) ) {
         closeConnection();
     }
     return received;

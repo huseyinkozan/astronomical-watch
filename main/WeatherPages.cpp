@@ -543,7 +543,8 @@ void WeatherPages::drawRadar( lv_layer_t *layer, const lv_point_t &origin ) cons
         x += middle - Radar::Radius;
         y += s_radarY - Radar::Radius;
         PageDraw::box( layer, origin, x - 5, y - 5, x + 5, y + 5, PageDraw::Amber, LV_RADIUS_CIRCLE );
-        PageDraw::taken( layer, origin, m_radar->times[m_radarFrame], m_now, m_offsetMinutes, "RainViewer" );
+        PageDraw::source( layer, origin, m_place, m_radar->latitude, m_radar->longitude, m_radar->times[m_radarFrame], m_now, m_offsetMinutes,
+                          "RainViewer", Screen::fit( 17, 11 ) );
     }
 }
 

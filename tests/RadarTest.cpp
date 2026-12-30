@@ -195,6 +195,12 @@ int main( int argc, char **argv )
         check( "rain over it", radar->cellAt( 0, Radar::Radius + 48, Radar::Radius - 42 ), Radar::Light );
     }
 
+    {
+        PlainPicture picture( RadarPicture::Rain, 900, radar->rain[1] );
+        feed( picture, file, file.size(), 256 );
+        check( "none at the pole", picture.complete(), 0 );
+    }
+
     // Places and the map.
     float x = 0;
     float y = 0;

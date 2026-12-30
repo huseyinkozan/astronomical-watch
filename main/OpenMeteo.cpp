@@ -103,14 +103,6 @@ uint8_t small( double value )
     return static_cast<uint8_t>( std::lround( std::fmin( std::fmax( value, 0 ), 254 ) ) );
 }
 
-// False for "null": a value missing at some places (the rain probability, the sea inland).
-bool number( const char *text, double &value )
-{
-    char *end = nullptr;
-    value = strtod( text, &end );
-    return end != text && *end == '\0' && std::isfinite( value );
-}
-
 // Appends the zone's name with its slashes as %2F; returns the new length, 0 when it does not fit.
 int addZone( const char *zoneName, char *url, int size, int length )
 {
@@ -169,7 +161,7 @@ void OpenMeteo::onObjectEnd( const char *object )
 void OpenMeteo::onValue( const char *object, const char *key, int index, const char *text )
 {
     double value = 0;
-    if ( !number( text, value ) ) {
+    if ( !numberOf( text, value ) ) {
         return;
     }
     if ( object[0] == '\0' && index < 0 && strcmp( key, s_offsetKey ) == 0 ) {
@@ -263,7 +255,7 @@ void OpenMeteoSea::onObjectEnd( const char * )
 void OpenMeteoSea::onValue( const char *object, const char *key, int index, const char *text )
 {
     double value = 0;
-    if ( strcmp( object, "hourly" ) != 0 || index < 0 || index >= Sea::StepCount || !number( text, value ) ) {
+    if ( strcmp( object, "hourly" ) != 0 || index < 0 || index >= Sea::StepCount || !numberOf( text, value ) ) {
         return;
     }
     Sea::Step &step = m_sea.steps[index];

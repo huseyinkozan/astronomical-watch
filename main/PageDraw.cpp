@@ -72,7 +72,7 @@ void PageDraw::title( lv_layer_t *layer, const lv_point_t &origin, const char *t
 }
 
 void PageDraw::source( lv_layer_t *layer, const lv_point_t &origin, const char *place, int latitude, int longitude, int64_t takenAt,
-                       int64_t now, int utcOffsetMinutes, const char *name )
+                       int64_t now, int utcOffsetMinutes, const char *name, int lower )
 {
     char line[64];
     if ( place[0] != '\0' ) {
@@ -81,11 +81,11 @@ void PageDraw::source( lv_layer_t *layer, const lv_point_t &origin, const char *
     } else {
         snprintf( line, sizeof( line ), "%.1f, %.1f", latitude / 10.0, longitude / 10.0 );
     }
-    text( layer, origin, &jetbrains_mono_16, StackPage::PartWidth / 2, s_placeY, Middle, Grey, line );
-    taken( layer, origin, takenAt, now, utcOffsetMinutes, name );
+    text( layer, origin, &jetbrains_mono_16, StackPage::PartWidth / 2, s_placeY + lower, Middle, Grey, line );
+    taken( layer, origin, takenAt, now, utcOffsetMinutes, name, lower );
 }
 
-void PageDraw::taken( lv_layer_t *layer, const lv_point_t &origin, int64_t takenAt, int64_t now, int utcOffsetMinutes, const char *name )
+void PageDraw::taken( lv_layer_t *layer, const lv_point_t &origin, int64_t takenAt, int64_t now, int utcOffsetMinutes, const char *name, int lower )
 {
     char line[64];
     const time_t taken = static_cast<time_t>( takenAt + utcOffsetMinutes * 60 );
@@ -96,7 +96,7 @@ void PageDraw::taken( lv_layer_t *layer, const lv_point_t &origin, int64_t taken
         length = snprintf( line, sizeof( line ), "%d %s ", fields.tm_mday, Language::shortMonth( fields.tm_mon + 1 ) );
     }
     snprintf( line + length, sizeof( line ) - length, "%02d:%02d  %s", fields.tm_hour, fields.tm_min, name );
-    text( layer, origin, &jetbrains_mono_16, StackPage::PartWidth / 2, s_sourceY, Middle, Dim, line );
+    text( layer, origin, &jetbrains_mono_16, StackPage::PartWidth / 2, s_sourceY + lower, Middle, Dim, line );
 }
 
 void PageDraw::ring( lv_layer_t *layer, const lv_point_t &origin, float x, float y, float radius, uint32_t colour )

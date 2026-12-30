@@ -120,5 +120,5 @@ bool JsonReader::numberOf( const char *text, double &value )
 {
     char *end = nullptr;
     value = strtod( text, &end );
-    return end != text && *end == '\0' && std::isfinite( value );
+    return end != text && *end == '\0' && std::fabs( value ) <= INT32_MAX;
 }

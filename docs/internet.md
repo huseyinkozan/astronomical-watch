@@ -36,6 +36,9 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
   (a wrong password, no answer) 10, 20, 40, ... minutes, up to the interval; the last try is kept in NVS, so that a watch that powers
   off between looks does not try at each of them. While the clock is not set, three tries.
 - "Wrong password" only after two tries: a packet lost while joining ends with the same reason (15) as a wrong password (seen on 2026-12-30, the next try was good).
+- No answer can fill the memory: it is read in pieces of 256 bytes into places of fixed size, what is too much is passed over, and after 512 KB or 30 s the rest is
+  left. On 2026-12-30 every reader got altered, cut and overlong answers under the address and undefined-behaviour checks of g++ (over 2 million): it found the radar picture's
+  reader reading past its row for a place within half a degree of a pole (now refused beyond 85 degrees) and numbers too large for an int (now passed over).
 - No queue of single questions (weighed 2026-12-30): a service that did not answer in an otherwise good update waits for the next one. Its last answer
   stays on the pages for a day or more, and a radio start of its own would cost more than the answer is worth.
 

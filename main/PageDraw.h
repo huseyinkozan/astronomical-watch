@@ -42,11 +42,12 @@ public:
     static void title( lv_layer_t *layer, const lv_point_t &origin, const char *text );
 
     // The two lines at the bottom: the place's name (empty: its coordinates in tenths of a degree), and when the data was
-    // taken, with the day when that is not today, and by whom.
+    // taken, with the day when that is not today, and by whom. `lower`: that much farther down than usual.
     static void source( lv_layer_t *layer, const lv_point_t &origin, const char *place, int latitude, int longitude, int64_t takenAt,
-                        int64_t now, int utcOffsetMinutes, const char *name );
+                        int64_t now, int utcOffsetMinutes, const char *name, int lower = 0 );
     // Only the second line, for data that is the same everywhere.
-    static void taken( lv_layer_t *layer, const lv_point_t &origin, int64_t takenAt, int64_t now, int utcOffsetMinutes, const char *name );
+    static void taken( lv_layer_t *layer, const lv_point_t &origin, int64_t takenAt, int64_t now, int utcOffsetMinutes, const char *name,
+                       int lower = 0 );
 
     // A drawn object over the whole `part`; `index` is its user data.
     static lv_obj_t *drawing( lv_obj_t *part, int index, lv_event_cb_t onDraw, void *user );

@@ -19,6 +19,9 @@ public:
         Cover  // opaque where no radar sees
     };
 
+    // The service's map ends there (tenths of a degree); nearer to the pole a kilometre has no end of pixels.
+    static const int LastLatitude = 850;
+
     // The service's zoom for a latitude in tenths of a degree: the finest that holds the whole circle, at most 7.
     static int zoomOf( int latitude );
 
