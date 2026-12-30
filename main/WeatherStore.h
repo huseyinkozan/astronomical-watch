@@ -1,19 +1,21 @@
 #pragma once
 
+#include "Passes.h"
 #include "Sea.h"
 #include "Seeing.h"
 #include "Weather.h"
 
-// The last forecast (about 570 bytes), seeing (80) and sea (310) in an NVS partition of their own (a blob each), written after an
+// The last forecast (about 570 bytes), seeing (80) sea (310) and space station (900) in an NVS partition of their own (a blob each), written after an
 // update that brought one (at most eight times a day): a watch that powers off between looks starts with it.
 class WeatherStore
 {
 public:
     // No data when nothing (or a blob of another size) is saved.
-    static void load( Weather &weather, Seeing &seeing, Sea &sea );
+    static void load( Weather &weather, Seeing &seeing, Sea &sea, Passes::Station &station );
     static void save( const Weather &weather );
     static void save( const Seeing &seeing );
     static void save( const Sea &sea );
+    static void save( const Passes::Station &station );
     // For the factory reset.
     static void erase();
 };

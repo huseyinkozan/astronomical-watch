@@ -49,6 +49,8 @@ Try it in the browser and install it from there: **https://huseyinkozan.gitlab.i
   the water, a corner icon with the temperature; data by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
 - Tonight's sky, while the internet is on: how good the night is for observing, from the clouds, the seeing
   ([7Timer](http://www.7timer.info/)), the dark hours and the Moon; a star as a corner icon
+- The space station's passes that the eye can see, seven days ahead, computed on the watch from its orbit
+  ([CelesTrak](https://celestrak.org/))
 - English and Turkish
 
 ## Screenshots

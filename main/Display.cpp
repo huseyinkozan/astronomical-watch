@@ -146,7 +146,7 @@ static const Language::Text s_calendarParts[CalendarPages::PartCount] = {
     Language::PartPlanetHours, Language::PartOldHours };
 static const Language::Text s_weatherParts[WeatherPages::PartCount] = {
     Language::WeatherNow, Language::WeatherHours, Language::WeatherDays, Language::SeaName, Language::SeaDays };
-static const Language::Text s_skyNewsParts[SkyNewsPages::PartCount] = { Language::SkyTonight };
+static const Language::Text s_skyNewsParts[SkyNewsPages::PartCount] = { Language::SkyTonight, Language::IssName, Language::IssListName };
 static const Language::Text s_settingsParts[SettingsPartCount] = {
     Language::PartSettings, Language::PartMoreSettings, Language::PartSetupInfo,
 #if CONFIG_WATCH_SETUP_PORTAL
@@ -254,6 +254,7 @@ struct Shot
     { "weather", WeatherPage, WeatherPages::NowPart }, { "weather-hours", WeatherPage, WeatherPages::HoursPart },
     { "weather-days", WeatherPage, WeatherPages::DaysPart }, { "tonight", SkyNewsPage, SkyNewsPages::TonightPart },
     { "sea", WeatherPage, WeatherPages::SeaPart }, { "sea-days", WeatherPage, WeatherPages::SeaDaysPart },
+    { "iss", SkyNewsPage, SkyNewsPages::IssPart }, { "iss-passes", SkyNewsPage, SkyNewsPages::IssListPart },
 };
 [[maybe_unused]] static const int s_shotCount = sizeof( s_shots ) / sizeof( s_shots[0] );
 
@@ -2707,13 +2708,14 @@ bool Display::regattaRunning() const
     return m_regattaRunning;
 }
 
-void Display::setForecast( const Weather *weather, const Sea *sea, Tonight::Data *tonight, bool pagesShown, const char *place )
+void Display::setForecast( const Weather *weather, const Sea *sea, Tonight::Data *tonight, const Passes::Station *station, bool pagesShown, const char *place )
 {
     if ( !m_started || !bsp_display_lock( 1000 ) ) {
         return;
     }
     m_weather = weather;
     m_tonight = tonight;
+    m_station = station;
     m_weatherPages.setPlace( place );
     m_skyNews.setPlace( place );
     const bool seaChanged = ( sea != nullptr ) != ( m_sea != nullptr );
@@ -2746,7 +2748,7 @@ void Display::showPlanets( int64_t now, const Astronomy::Observer &observer, int
             ESP_LOGI( TAG, "Tonight computed in %d ms", ms );
         }
     }
-    m_skyNews.show( now, utcOffsetMinutes, m_weather, m_tonight );
+    m_skyNews.show( now, utcOffsetMinutes, m_weather, m_tonight, m_station );
     bsp_display_unlock();
 }
 

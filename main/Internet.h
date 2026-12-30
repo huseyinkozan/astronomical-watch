@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "JsonReader.h"
+#include "Passes.h"
 #include "Sea.h"
 #include "Seeing.h"
 #include "Weather.h"
@@ -45,6 +46,8 @@ public:
         Seeing seeing;     // likewise
         bool seaValid;     // asked for and answered, also that there is no sea
         Sea sea;           // likewise
+        bool stationValid; // the space station's passes were searched
+        Passes::Station station;
     };
 
     // The network stack, once after each boot; shared with the portal.
@@ -58,6 +61,11 @@ public:
         bool sea;
         int latitude;          // tenths of a degree (Weather::tenths)
         int longitude;
+        bool orbit;            // the space station's new elements
+        bool passes;           // its passes, with the elements below when no new ones come
+        Satellite::Elements elements;
+        Astronomy::Observer observer;  // stays on the watch
+        int64_t now;           // the watch's clock, Unix time
     };
     esp_err_t start( const Question &question );
     bool isRunning() const;
@@ -80,6 +88,8 @@ private:
     bool askForecast( Outcome &outcome );
     void askSeeing( Outcome &outcome );
     void askSea( Outcome &outcome );
+    void askOrbit( Outcome &outcome );
+    void findPasses( Outcome &outcome );
     // Asks over HTTP and hands the answer to `reader` piece by piece; the bytes read, 0 without an answer.
     int fetch( const char *url, JsonReader &reader );
     // Waits for one of `bits`; 0 at the deadline or when cancelled.

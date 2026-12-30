@@ -139,7 +139,7 @@ public:
     // `place`: its name, empty when the portal gave none. `weather` and `sea` stay valid and change only under the display lock.
     // `sea` null: no sea here, its parts are left out whatever the settings say.
     // `tonight` (null: none) likewise; its night is computed here when a new one begins.
-    void setForecast( const Weather *weather, const Sea *sea, Tonight::Data *tonight, bool pagesShown, const char *place );
+    void setForecast( const Weather *weather, const Sea *sea, Tonight::Data *tonight, const Passes::Station *station, bool pagesShown, const char *place );
 
     // The tiles side by side (Display.cpp: face, launcher, the opened page).
     static const int TileCount = 3;
@@ -366,6 +366,7 @@ private:
     WeatherPages m_weatherPages;
     SkyNewsPages m_skyNews;
     Tonight::Data *m_tonight = nullptr;
+    const Passes::Station *m_station = nullptr;
     const Weather *m_weather = nullptr;
     const Sea *m_sea = nullptr;
     bool m_weatherShown = false;

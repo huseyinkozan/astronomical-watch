@@ -766,6 +766,27 @@ public:
         GradeGood,
         GradeFair,
         GradePoor,
+        IssName,
+        IssListName,
+        // By Passes::Moment.
+        IssAppears,
+        IssHighest,
+        IssVanishes,
+        IssOverhead,
+        IssHigh,
+        IssLow,
+        IssLengthFmt,
+        IssMinutesFmt,
+        IssNoneDays,
+        IssNone,
+        IssTomorrow,
+        IssTodayShort,
+        IssTomorrowShort,
+        // The heads of the passes' list.
+        IssHeadDay,
+        IssHeadTime,
+        IssHeadLength,
+        IssHeadHeight,
         TextCount
     };
 

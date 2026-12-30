@@ -32,6 +32,7 @@ public:
                       const char *text );
     static void box( lv_layer_t *layer, const lv_point_t &origin, float x0, float y0, float x1, float y1, uint32_t colour, int radius = 0 );
     static void line( lv_layer_t *layer, const lv_point_t &origin, float x0, float y0, float x1, float y1, uint32_t colour, float width );
+    static void ring( lv_layer_t *layer, const lv_point_t &origin, float x, float y, float radius, uint32_t colour );
 
     // The part's name at the top.
     static void title( lv_layer_t *layer, const lv_point_t &origin, const char *text );

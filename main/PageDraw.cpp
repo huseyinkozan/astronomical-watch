@@ -93,6 +93,20 @@ void PageDraw::source( lv_layer_t *layer, const lv_point_t &origin, const char *
     text( layer, origin, &jetbrains_mono_16, StackPage::PartWidth / 2, s_sourceY, Middle, Dim, line );
 }
 
+void PageDraw::ring( lv_layer_t *layer, const lv_point_t &origin, float x, float y, float radius, uint32_t colour )
+{
+    lv_draw_arc_dsc_t arc;
+    lv_draw_arc_dsc_init( &arc );
+    arc.color = lv_color_hex( colour );
+    arc.width = 1;
+    arc.center.x = origin.x + lroundf( x );
+    arc.center.y = origin.y + lroundf( y );
+    arc.radius = static_cast<uint16_t>( lroundf( radius ) );
+    arc.start_angle = 0;
+    arc.end_angle = 360;
+    lv_draw_arc( layer, &arc );
+}
+
 lv_obj_t *PageDraw::drawing( lv_obj_t *part, int index, lv_event_cb_t onDraw, void *user )
 {
     lv_obj_t *object = lv_obj_create( part );

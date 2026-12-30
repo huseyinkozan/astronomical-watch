@@ -173,9 +173,13 @@ static bool s_syncByHand = false;
 RTC_DATA_ATTR static Weather s_weather;
 RTC_DATA_ATTR static Tonight::Data s_tonight;  // likewise
 RTC_DATA_ATTR static Sea s_sea;                // likewise, also that there is none
+// Likewise, the space station's passes; in the fast RTC memory, which deep sleep keeps as well (a part of the heap): the slow
+// one is almost full.
+RTC_FAST_ATTR static Passes::Station s_station;
 #if CONFIG_WATCH_DEV_LOGGING
 static Weather s_sceneWeather;
 static Sea s_sceneSea;
+static Passes::Station s_sceneStation;
 static Tonight::Data s_sceneTonight;
 static void makeSceneWeather();
 #endif
@@ -653,7 +657,7 @@ static bool pollHostCommands()
             s_display.setPages( s_facePages );
 #if CONFIG_WATCH_SETUP_PORTAL
             makeSceneWeather();
-            s_display.setForecast( &s_sceneWeather, &s_sceneSea, &s_sceneTonight, true, Language::current() == 1 ? "İstanbul" : "Istanbul" );
+            s_display.setForecast( &s_sceneWeather, &s_sceneSea, &s_sceneTonight, &s_sceneStation, true, Language::current() == 1 ? "İstanbul" : "Istanbul" );
 #endif
             // A sample emergency card, never the owner's (RAM only: s_card stays as loaded).
             EmergencyCard sceneCard = {};
@@ -1337,6 +1341,18 @@ static bool seaWanted()
     return located() && ( s_settings.value( Settings::WeatherHidden ) & parts ) != parts;
 }
 
+// Whether the space station's passes were searched for this place.
+static bool stationHere()
+{
+    return s_station.list.from != 0 && isHere( s_station.latitude, s_station.longitude );
+}
+
+static bool stationWanted()
+{
+    const int parts = 1 << SkyNewsPages::IssPart | 1 << SkyNewsPages::IssListPart;
+    return located() && ( s_settings.value( Settings::SkyNewsHidden ) & parts ) != parts;
+}
+
 #if CONFIG_WATCH_DEV_LOGGING
 // The published pictures' forecast, a made-up one for the scene's evening, never the owner's place.
 static void makeSceneWeather()
@@ -1385,6 +1401,16 @@ static void makeSceneWeather()
     for ( int i = 0; i < Seeing::StepCount; ++i ) {
         seeing.steps[i] = { Seeing::Fair, Seeing::Good };
     }
+    // A made-up orbit, with passes in the scene's week.
+    s_sceneStation.elements = { w.takenAt, now * 1000, 51.63, 180, 0.0007, 50, 90, 15.5, 0.0002 };
+    s_sceneStation.latitude = Weather::tenths( s_sceneInputs[0] / 1e6 );
+    s_sceneStation.longitude = Weather::tenths( s_sceneInputs[1] / 1e6 );
+    static Passes s_passes;
+    s_passes.start( s_sceneStation.elements, { s_sceneInputs[0] / 1e6, s_sceneInputs[1] / 1e6 }, now );
+    while ( !s_passes.step() ) {
+        vTaskDelay( 1 );
+    }
+    s_sceneStation.list = s_passes.list();
 }
 #endif
 
@@ -1415,7 +1441,8 @@ static void showWeather()
         return;
     }
 #endif
-    s_display.setForecast( weatherHere(), seaKnown() && s_sea.exists ? &s_sea : nullptr, &s_tonight, s_settings.value( Settings::InternetOn ) != 0, s_worldClock.homePlace() );
+    s_display.setForecast( weatherHere(), seaKnown() && s_sea.exists ? &s_sea : nullptr, &s_tonight, stationHere() ? &s_station : nullptr,
+                          s_settings.value( Settings::InternetOn ) != 0, s_worldClock.homePlace() );
 }
 
 // What the minute wakes need of the updates' settings.
@@ -1431,7 +1458,7 @@ static void refreshSync()
         s_sync.okAt = s_settings.value( Settings::SyncMinute ) * 60LL;
         s_sync.triedAt = s_settings.value( Settings::SyncTriedMinute ) * 60LL;
         s_sync.failures = s_sync.triedAt > s_sync.okAt ? 1 : 0;
-        WeatherStore::load( s_weather, s_tonight.seeing, s_sea );
+        WeatherStore::load( s_weather, s_tonight.seeing, s_sea, s_station );
     }
     showWeather();
 }
@@ -1441,7 +1468,7 @@ static void refreshSync()
 static bool syncWanted()
 {
     return s_sync.on && ( s_settings.value( Settings::SyncResult ) > Internet::Ok || ( located() && weatherHere() == nullptr ) ||
-                          ( seaWanted() && !seaKnown() ) ||
+                          ( seaWanted() && !seaKnown() ) || ( stationWanted() && !stationHere() ) ||
                           SyncRules::due( s_sync, rtcUnixTime() ) );
 }
 
@@ -1457,6 +1484,12 @@ static void startSync( bool byHand )
         question.sea = seaWanted() && ( byHand || !seaKnown() || s_sea.exists );
         question.latitude = Weather::tenths( s_settings.value( Settings::Latitude ) / 1e6 );
         question.longitude = Weather::tenths( s_settings.value( Settings::Longitude ) / 1e6 );
+        // CelesTrak makes new elements a few times a day and refuses the same question within two hours.
+        question.now = rtcUnixTime();
+        question.elements = s_station.elements;
+        question.orbit = stationWanted() && question.now - s_station.elements.takenAt > ( byHand ? 3 : 12 ) * 3600;
+        question.passes = question.orbit || ( stationWanted() && !stationHere() );
+        question.observer = { s_settings.value( Settings::Latitude ) / 1e6, s_settings.value( Settings::Longitude ) / 1e6 };
         const esp_err_t err = s_internet.start( question );
         ESP_LOGI( TAG, "Internet update %s: %s", byHand ? "by hand" : "due", esp_err_to_name( err ) );
     }
@@ -1506,6 +1539,17 @@ static bool applySync( const Internet::Outcome &outcome )
             bsp_display_unlock();
         }
         WeatherStore::save( s_sea );
+        showWeather();
+    }
+    if ( outcome.stationValid ) {
+        const bool locked = s_displayOn && bsp_display_lock( 1000 );
+        if ( locked || !s_displayOn ) {
+            s_station = outcome.station;
+        }
+        if ( locked ) {
+            bsp_display_unlock();
+        }
+        WeatherStore::save( s_station );
         showWeather();
     }
     const bool good = outcome.result == Internet::Ok;

@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "CelesTrak.h"
 #include "OpenMeteo.h"
 #include "SevenTimer.h"
 #include "SyncRules.h"
@@ -68,7 +69,7 @@ esp_err_t Internet::start( const Question &question )
     m_question.zoneName = m_zoneName;
     m_hasOutcome = false;
     m_running = true;
-    if ( xTaskCreate( task, "internet", 6144, this, 2, nullptr ) != pdPASS ) {
+    if ( xTaskCreate( task, "internet", 8192, this, 2, nullptr ) != pdPASS ) {
         m_running = false;
         return ESP_ERR_NO_MEM;
     }
@@ -192,6 +193,10 @@ void Internet::run( Outcome &outcome )
         if ( m_question.sea ) {
             askSea( outcome );
         }
+        outcome.station.elements = m_question.elements;
+        if ( m_question.orbit ) {
+            askOrbit( outcome );
+        }
         outcome.result = timeGood && forecastGood ? Ok : NoAnswer;
     }
     esp_event_handler_instance_unregister( WIFI_EVENT, ESP_EVENT_ANY_ID, wifiHandler );
@@ -200,6 +205,10 @@ void Internet::run( Outcome &outcome )
     esp_wifi_stop();
     esp_wifi_deinit();
     esp_netif_destroy_default_wifi( netif );
+    // With the radio off: it takes a while.
+    if ( m_question.passes && outcome.joinedMs != 0 ) {
+        findPasses( outcome );
+    }
 }
 
 Internet::Result Internet::join( int64_t deadlineUs )
@@ -425,6 +434,41 @@ void Internet::askSea( Outcome &outcome )
     outcome.sea.longitude = static_cast<int16_t>( m_question.longitude );
     ESP_LOGI( TAG, "Sea: %d bytes, %s", received,
               !outcome.seaValid ? "not complete" : ( outcome.sea.exists ? "complete" : "none at this place" ) );
+}
+
+// The space station's orbit. Not part of the update's result: the passes are then searched with the last one.
+void Internet::askOrbit( Outcome &outcome )
+{
+    Satellite::Elements elements = {};
+    CelesTrak answer( elements );
+    const int received = fetch( CelesTrak::Url, answer );
+    if ( answer.complete() ) {
+        elements.takenAt = outcome.timeValid ? outcome.unixMs / 1000 : m_question.now;
+        outcome.station.elements = elements;
+    }
+    ESP_LOGI( TAG, "Orbit: %d bytes, %s", received, answer.complete() ? "complete" : "not complete" );
+}
+
+void Internet::findPasses( Outcome &outcome )
+{
+    const int64_t startUs = esp_timer_get_time();
+    Passes passes;
+    if ( !passes.start( outcome.station.elements, m_question.observer, outcome.timeValid ? outcome.unixMs / 1000 : m_question.now ) ) {
+        ESP_LOGW( TAG, "No usable orbit" );
+        return;
+    }
+    while ( !passes.step() ) {
+        if ( cancelled() ) {
+            return;
+        }
+        // The idle task's turn (its watchdog).
+        vTaskDelay( 1 );
+    }
+    outcome.station.latitude = static_cast<int16_t>( m_question.latitude );
+    outcome.station.longitude = static_cast<int16_t>( m_question.longitude );
+    outcome.station.list = passes.list();
+    outcome.stationValid = true;
+    ESP_LOGI( TAG, "Passes: %d in %d ms", passes.list().count, static_cast<int>( ( esp_timer_get_time() - startUs ) / 1000 ) );
 }
 
 // The weather and the UTC offset of the zone now, daylight saving included, in one question; without a place
