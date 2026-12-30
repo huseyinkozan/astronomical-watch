@@ -99,6 +99,23 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - The words for the waves follow the heights of the Douglas scale (0.1, 0.5, 1.25, 2.5, 4 m). The arrow points where the waves go, the row says where they come from.
 - Real answers for the host test: `tests/open_meteo_sea_answer.json` (Nice), `tests/open_meteo_no_sea_answer.json` (Madrid).
 
+## The rain radar
+
+- A part of the weather page, **hidden by default** (mock-up agreed on 2026-12-30): a circle of 150 km (122 in the turned picture), a pixel a kilometre, north on top,
+  with rings, coasts and borders; the amber dot is the watch's own place. The text says whether it rains here, else how far and in which direction the nearest rain is.
+- From RainViewer (`main/RainViewer.*`, no key, for personal use, its name shown; plain HTTP, as the check of its two servers' certificates took 7 s): a list of 13 pictures ten minutes apart, each a PNG of 512 x 512 around a place, 1 KB when
+  dry to 65 KB, and one of where radars see. All of Turkey is covered; where none sees, thin stripes and "No radar here". Zoom 7 is its finest.
+- **Asked for only by the part itself**, not with the updates: after a few hours a radar picture says nothing. When the part has been shown for a second and its
+  picture is older than 5 minutes, or at a tap; a tap brings the last hour (7 pictures) and plays it, a further one plays it again. Each time the watch joins the
+  network anew. Nothing is kept over a deep sleep. Such an update asks for nothing else and leaves the updates' state alone; the event log has it as "radar".
+- Read row by row (`RadarPicture`), unpacked by the ROM's inflater, into cells of a kilometre in the PSRAM (0.8 MB with 7 pictures).
+- Rain counts from RainViewer's first blue on (its sand colours are weak echoes, often dry air above the ground), and only four cells together: single ones are mostly not rain.
+- The map (`main/Coasts.c`, `tools/make_coasts.py`): Natural Earth 1:50m, simplified to 2 km (the owner, 2026-12-30: less room and work): 100 KB of the image; at 3 km the coasts lost their shape.
+- Measured on 2026-12-30, development build: the newest picture 4.0 s after the wish (joined after 2.3 s), the last hour 7.4 s; over HTTPS 11.3 s and 14.6 s. The task's stack
+  5.6 KB free, least internal heap 67 KB, the map 60 ms, the image 108 KB larger. The picture's rows on the stack overflowed it: they are in the PSRAM too.
+- Trial of 2026-12-30, one evening: against the reports of airports in and near Turkey the radar showed all 4 wet ones inside its cover (3 more lie in Armenia, Georgia
+  and Iraq) and 2 of 25 dry ones as wet.
+
 ## The sky tonight
 
 - The dark hours and the Moon are computed on the watch, the cloud is the weather's, only the seeing and the transparency are

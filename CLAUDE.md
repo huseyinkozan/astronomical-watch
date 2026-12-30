@@ -63,7 +63,7 @@ the owner's decisions, constraints and reasons that the code does not say.
 | Path | Content |
 |---|---|
 | `main/` | Application component (`main.cpp` and project modules) |
-| `main/fonts/`, `CornerTable.c`, `AodGlyphs.c`, `Constellations.c` | Generated: `tools/make_fonts.sh` (needs Node.js), `tools/make_corner_table.cpp`, `tools/make_aod_glyphs.py`, `tools/make_constellations.py`, `ChineseMonths.c`: `tools/make_chinese_months.py` |
+| `main/fonts/`, `CornerTable.c`, `AodGlyphs.c`, `Constellations.c` | Generated: `tools/make_fonts.sh` (needs Node.js), `tools/make_corner_table.cpp`, `tools/make_aod_glyphs.py`, `tools/make_constellations.py`, `ChineseMonths.c`: `tools/make_chinese_months.py`, `Coasts.c`: `tools/make_coasts.py` |
 | `configs/` | Build variants added with `-D SDKCONFIG_DEFAULTS="sdkconfig.defaults;configs/<name>"`: `release`, `landscape` (the turned picture, `docs/display.md`), battery runs (`battery` and its add-ons), validators (`sound`, `sweep`, `womwake`) |
 | `tests/` | Host tests (`sh tests/run_host_tests.sh`, needs only g++) and their reference data |
 | `tools/guided_test.py` | Guided hardware tests with the tester; logs go to `test-logs/` (ignored) |

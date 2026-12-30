@@ -10,12 +10,20 @@
 #include "PageDraw.h"
 #include "Screen.h"
 #include "WeatherSymbol.h"
+#include "esp_heap_caps.h"
 
 namespace {
 
 const uint32_t s_line = 0x464646;
 const uint32_t s_cyan = 0x40C8E1;
 const uint32_t s_rainBar = 0x4682E6;
+
+// The radar's circle, one pixel a kilometre; the turned picture has less height.
+const int s_radarRadius = Screen::fit( Radar::Radius, 122 );
+const int s_radarY = Screen::fit( 255, 206 );
+// By Radar::Cell.
+const uint32_t s_radarColours[] = { 0x000000, 0x3C5A7D, 0x008CD7, 0xFFCD3C, 0xFF5037, 0x4B4B4B, 0x969696, 0x6E5A3C };
+const int s_radarStepMs = 400;
 
 // By WeatherSymbol::Colour.
 const uint32_t s_symbolColours[] = { 0xFFCD3C, 0xE1E1EB, 0xBEC8D7, 0x96A0AF, 0x40C8E1, 0xE6F0FF, 0xFFCD3C, 0x000000 };
@@ -115,6 +123,10 @@ void WeatherPages::build( lv_obj_t *tile )
     for ( int i = 0; i < PartCount; ++i ) {
         m_drawings[i] = PageDraw::drawing( m_stack.part( i ), i, onDraw, this );
     }
+    lv_obj_set_clickable( m_drawings[RadarPart], true );
+    lv_obj_add_event_cb( m_drawings[RadarPart], onRadarTap, LV_EVENT_CLICKED, this );
+    m_radarPixels = static_cast<uint16_t *>( heap_caps_malloc( Radar::Size * Radar::Size * 2, MALLOC_CAP_SPIRAM ) );
+    showRadarFrame( m_radar != nullptr ? m_radar->count - 1 : 0 );
 }
 
 void WeatherPages::forget()
@@ -123,6 +135,12 @@ void WeatherPages::forget()
     for ( int i = 0; i < PartCount; ++i ) {
         m_drawings[i] = nullptr;
     }
+    if ( m_radarTimer != nullptr ) {
+        lv_timer_delete( m_radarTimer );
+        m_radarTimer = nullptr;
+    }
+    heap_caps_free( m_radarPixels );
+    m_radarPixels = nullptr;
 }
 
 StackPage &WeatherPages::stack()
@@ -130,8 +148,20 @@ StackPage &WeatherPages::stack()
     return m_stack;
 }
 
-void WeatherPages::show( int64_t now, int utcOffsetMinutes, const Weather *weather, const Sea *sea )
+void WeatherPages::show( int64_t now, int utcOffsetMinutes, const Weather *weather, const Sea *sea, const Astronomy::Observer *observer, bool visible )
 {
+    const Astronomy::Observer place = observer != nullptr ? *observer : Astronomy::Observer{};
+    const bool moved = place.latitude != m_observer.latitude || place.longitude != m_observer.longitude;
+    m_hasPlace = observer != nullptr;
+    m_observer = place;
+    if ( moved ) {
+        showRadarFrame( m_radarFrame );
+    }
+    m_radarSeconds = visible && m_stack.current() == RadarPart ? m_radarSeconds + 1 : 0;
+    // Not for a part that a swipe only passes.
+    if ( m_radarSeconds == 2 && m_hasPlace && ( m_radar == nullptr || now - m_radar->askedAt > Radar::FreshSeconds ) ) {
+        m_radarWish = 1;
+    }
     const int localDay = static_cast<int>( ( now + utcOffsetMinutes * 60 ) / 86400 );
     const int hour = weather != nullptr ? weather->hourAt( now ) : -1;
     const int day = weather != nullptr ? weather->dayAt( localDay, now ) : -1;
@@ -178,8 +208,12 @@ void WeatherPages::onDraw( lv_event_t *event )
     lv_layer_t *layer = lv_event_get_layer( event );
     const lv_point_t origin = PageDraw::origin( event );
     static const Language::Text s_titles[PartCount] = { Language::WeatherNow, Language::WeatherHours, Language::WeatherDays,
-                                                        Language::SeaName, Language::SeaDays };
+                                                        Language::SeaName, Language::SeaDays, Language::RadarName };
     PageDraw::title( layer, origin, Language::text( s_titles[part] ) );
+    if ( part == RadarPart ) {
+        page->drawRadar( layer, origin );
+        return;
+    }
     const bool sea = part == SeaPart || part == SeaDaysPart;
     const int index = sea ? page->m_seaStep : ( part == DaysPart ? page->m_day : page->m_hour );
     if ( index < 0 ) {
@@ -460,5 +494,146 @@ void WeatherPages::drawSeaDays( lv_layer_t *layer, const lv_point_t &origin ) co
         drawArrow( layer, origin, 320, y, 9, days[i].direction );
         degreesText( text, sizeof( text ), days[i].water );
         PageDraw::text( layer, origin, &jetbrains_mono_26, 388, y, PageDraw::Right, PageDraw::White, text );
+    }
+}
+
+void WeatherPages::drawRadar( lv_layer_t *layer, const lv_point_t &origin ) const
+{
+    const int middle = StackPage::PartWidth / 2;
+    const int textY = Screen::fit( 421, 344 );
+    const bool shown = m_radar != nullptr && m_radarPixels != nullptr;
+    if ( shown ) {
+        lv_draw_image_dsc_t image;
+        lv_draw_image_dsc_init( &image );
+        image.src = &m_radarImage;
+        const int left = origin.x + middle - Radar::Radius;
+        const int top = origin.y + s_radarY - Radar::Radius;
+        const lv_area_t area = { left, top, left + Radar::Size - 1, top + Radar::Size - 1 };
+        lv_draw_image( layer, &image, &area );
+    }
+    for ( int km = 50; km <= s_radarRadius; km += 50 ) {
+        PageDraw::ring( layer, origin, middle, s_radarY, km, 0x555555 );
+    }
+    PageDraw::text( layer, origin, &jetbrains_mono_16, middle, s_radarY - s_radarRadius + 13, PageDraw::Middle, PageDraw::White,
+                    Language::text( Language::WindN ) );
+    PageDraw::text( layer, origin, &jetbrains_mono_14, middle + 4, s_radarY + 100 - 10, PageDraw::Middle, PageDraw::Grey, "100 km" );
+    char text[40];
+    uint32_t colour = PageDraw::Grey;
+    if ( !m_hasPlace ) {
+        snprintf( text, sizeof( text ), "%s", Language::text( Language::WeatherNone ) );
+    } else if ( !shown || m_radarNote != nullptr ) {
+        snprintf( text, sizeof( text ), "%s", m_radarNote != nullptr ? m_radarNote : Language::text( Language::RadarAsking ) );
+    } else {
+        const Radar::Nearest &rain = m_radarNearest;
+        colour = rain.any ? s_cyan : PageDraw::Grey;
+        if ( rain.any && rain.km < 3 ) {
+            snprintf( text, sizeof( text ), "%s", Language::text( Language::RadarHere ) );
+        } else if ( rain.any ) {
+            snprintf( text, sizeof( text ), Language::text( Language::RadarAtFmt ), rain.km,
+                      Language::text( static_cast<Language::Text>( Language::WindN + rain.direction ) ) );
+        } else {
+            snprintf( text, sizeof( text ), "%s", Language::text( rain.covered ? Language::RadarDry : Language::RadarUnseen ) );
+        }
+    }
+    PageDraw::text( layer, origin, &jetbrains_mono_26, middle, textY, PageDraw::Middle, colour, text );
+    if ( shown ) {
+        float x = 0;
+        float y = 0;
+        m_radar->positionOf( m_observer.latitude, m_observer.longitude, x, y );
+        x += middle - Radar::Radius;
+        y += s_radarY - Radar::Radius;
+        PageDraw::box( layer, origin, x - 5, y - 5, x + 5, y + 5, PageDraw::Amber, LV_RADIUS_CIRCLE );
+        PageDraw::taken( layer, origin, m_radar->times[m_radarFrame], m_now, m_offsetMinutes, "RainViewer" );
+    }
+}
+
+void WeatherPages::setRadar( const Radar *radar, const char *note )
+{
+    const bool changed = radar != m_radar;
+    m_radar = radar;
+    m_radarNote = note;
+    if ( changed ) {
+        showRadarFrame( radar != nullptr ? radar->count - 1 : 0 );
+        if ( radar != nullptr && radar->count > 1 ) {
+            playRadar();
+        }
+    } else if ( m_drawings[RadarPart] != nullptr ) {
+        lv_obj_invalidate( m_drawings[RadarPart] );
+    }
+}
+
+int WeatherPages::takeRadarWish()
+{
+    const int wish = m_radarWish;
+    m_radarWish = 0;
+    return wish;
+}
+
+void WeatherPages::tapRadar()
+{
+    if ( m_radar != nullptr && m_radar->count > 1 && m_now - m_radar->askedAt <= Radar::FreshSeconds ) {
+        playRadar();
+    } else if ( m_hasPlace ) {
+        m_radarWish = m_radar == nullptr ? 1 : Radar::FrameCount;
+    }
+}
+
+void WeatherPages::onRadarTap( lv_event_t *event )
+{
+    static_cast<WeatherPages *>( lv_event_get_user_data( event ) )->tapRadar();
+}
+
+void WeatherPages::playRadar()
+{
+    if ( m_drawings[RadarPart] == nullptr || m_radarTimer != nullptr ) {
+        return;
+    }
+    showRadarFrame( 0 );
+    m_radarTimer = lv_timer_create( onRadarTimer, s_radarStepMs, this );
+}
+
+void WeatherPages::onRadarTimer( lv_timer_t *timer )
+{
+    WeatherPages *page = static_cast<WeatherPages *>( lv_timer_get_user_data( timer ) );
+    if ( page->m_radar != nullptr && page->m_radarFrame < page->m_radar->count - 1 ) {
+        page->showRadarFrame( page->m_radarFrame + 1 );
+        return;
+    }
+    page->m_radarTimer = nullptr;
+    lv_timer_delete( timer );
+}
+
+void WeatherPages::showRadarFrame( int frame )
+{
+    m_radarFrame = frame;
+    if ( m_radar == nullptr || m_radarPixels == nullptr ) {
+        return;
+    }
+    m_radarNearest = m_radar->nearest( frame, m_observer.latitude, m_observer.longitude );
+    uint16_t colours[Radar::Border + 1];
+    for ( int i = 0; i <= Radar::Border; ++i ) {
+        colours[i] = lv_color_to_u16( lv_color_hex( s_radarColours[i] ) );
+    }
+    for ( int y = 0; y < Radar::Size; ++y ) {
+        for ( int x = 0; x < Radar::Size; ++x ) {
+            const int dx = x - Radar::Radius;
+            const int dy = y - Radar::Radius;
+            Radar::Cell cell = dx * dx + dy * dy <= s_radarRadius * s_radarRadius ? m_radar->cellAt( frame, x, y ) : Radar::Dry;
+            // Where no radar sees: thin stripes, as large grey areas shimmer.
+            if ( cell == Radar::NoRadar && ( x + y ) % 8 != 0 ) {
+                cell = Radar::Dry;
+            }
+            m_radarPixels[y * Radar::Size + x] = colours[cell];
+        }
+    }
+    m_radarImage.header.magic = LV_IMAGE_HEADER_MAGIC;
+    m_radarImage.header.cf = LV_COLOR_FORMAT_RGB565;
+    m_radarImage.header.w = Radar::Size;
+    m_radarImage.header.h = Radar::Size;
+    m_radarImage.header.stride = Radar::Size * 2;
+    m_radarImage.data_size = Radar::Size * Radar::Size * 2;
+    m_radarImage.data = reinterpret_cast<const uint8_t *>( m_radarPixels );
+    if ( m_drawings[RadarPart] != nullptr ) {
+        lv_obj_invalidate( m_drawings[RadarPart] );
     }
 }

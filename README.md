@@ -47,6 +47,8 @@ Try it in the browser and install it from there: **https://huseyinkozan.gitlab.i
   daylight saving and the weather
 - Weather, while the internet is on: this hour, the next 24 hours, six days, on the coast the waves and
   the water, a corner icon with the temperature; data by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
+- Rain radar around the watch, hidden at first: the newest picture when its part is opened, the last hour in motion at a tap
+  ([Weather data by RainViewer](https://www.rainviewer.com/))
 - Tonight's sky, while the internet is on: how good the night is for observing, from the clouds, the seeing
   ([7Timer](http://www.7timer.info/)), the dark hours and the Moon; a star as a corner icon
 - The space station's passes that the eye can see, seven days ahead, computed on the watch from its orbit
@@ -114,7 +116,7 @@ sh tests/run_host_tests.sh    # astronomy tests on the computer (g++), against S
 
 MIT, see [LICENSE](LICENSE). Dependencies (ESP-IDF, the Waveshare BSP, LVGL) keep their own
 licenses. The setup page's city list comes from [GeoNames](https://www.geonames.org/) (CC BY 4.0);
-`main/dns_server.*` is ESP-IDF example code (CC0); `main/LandMask.h` and `main/EarthMap.c` are made from
+`main/dns_server.*` is ESP-IDF example code (CC0); `main/LandMask.h`, `main/EarthMap.c` and `main/Coasts.c` are made from
 [Natural Earth](https://www.naturalearthdata.com/) land (public domain); the Messier table
 (`main/Messier.cpp`) comes from NASA HEASARC's catalogues and the magnetic model
 (`main/Magnetic.cpp`) is NOAA's World Magnetic Model WMM2025 (both public domain). The watch font is

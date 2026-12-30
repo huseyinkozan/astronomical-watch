@@ -189,6 +189,7 @@ RTC_FAST_ATTR static Launches s_launches;
 RTC_FAST_ATTR static Comet s_comet;
 RTC_FAST_ATTR static Tray::Seen s_seen;       // changed by the display's task
 RTC_FAST_ATTR static Tray::Seen s_savedSeen;
+static Radar *s_radar = nullptr;  // the pictures shown, in the PSRAM; the fixed scene's too
 #if CONFIG_WATCH_DEV_LOGGING
 static Weather s_sceneWeather;
 static Sea s_sceneSea;
@@ -201,6 +202,7 @@ static Asteroids s_sceneAsteroids;
 static Launches s_sceneLaunches;
 static void makeSceneWeather();
 static void showWeather();
+static void replaceRadar( Radar *radar, const char *note );
 static uint8_t s_forcedSigns = 0;
 static const uint8_t s_forcedComet = 0x20;  // with them: a made-up bright comet, as there is seldom a real one
 static Comet s_sceneComet;
@@ -1254,12 +1256,18 @@ static void updateDisplay()
 }
 
 #if CONFIG_WATCH_SETUP_PORTAL
+// Why an update failed; `result` from Internet::NoNetwork on.
+static const char *failureText( int result )
+{
+    static const Language::Text s_failures[] = { Language::UpdateNoNetwork, Language::UpdateWrongPassword,
+                                                 Language::UpdateNotJoined, Language::UpdateNoAnswer, Language::UpdateFailed };
+    return Language::text( s_failures[result - Internet::NoNetwork] );
+}
+
 // The internet updates in words, for the setup part: a running one's step, else why the last one failed, and under it when the
 // last good one was.
 static void updateText( char *text, int size, bool on, bool updating )
 {
-    static const Language::Text s_failures[] = { Language::UpdateNoNetwork, Language::UpdateWrongPassword,
-                                                 Language::UpdateNotJoined, Language::UpdateNoAnswer, Language::UpdateFailed };
     text[0] = '\0';
     if ( !on ) {
         return;
@@ -1268,7 +1276,7 @@ static void updateText( char *text, int size, bool on, bool updating )
         static const Language::Text s_steps[Internet::StepCount] = {
             Language::UpdateNetwork, Language::UpdateTime, Language::WeatherPageName, Language::PartSky, Language::SeaName,
             Language::IssName, Language::MagneticName, Language::Sun, Language::QuakesName, Language::AsteroidsName,
-            Language::LaunchesName, Language::UpdateComet, Language::IssListName };
+            Language::LaunchesName, Language::UpdateComet, Language::RadarName, Language::IssListName };
         const Internet::Progress progress = s_internet.progress();
         snprintf( text, size, Language::text( Language::Updating ), progress.number, progress.count,
                   Language::text( s_steps[progress.step] ) );
@@ -1277,7 +1285,7 @@ static void updateText( char *text, int size, bool on, bool updating )
     int length = 0;
     const int result = s_settings.value( Settings::SyncResult );
     if ( result >= Internet::NoNetwork ) {
-        length = snprintf( text, size, "%s\n", Language::text( s_failures[result - Internet::NoNetwork] ) );
+        length = snprintf( text, size, "%s\n", failureText( result ) );
     }
     const int minute = s_settings.value( Settings::SyncMinute );
     if ( minute == 0 ) {
@@ -1537,6 +1545,13 @@ static void makeSceneWeather()
     for ( int i = 0; i < Weather::DayCount; ++i ) {
         w.days[i] = s_days[i];
     }
+    Radar *radar = static_cast<Radar *>( heap_caps_calloc( 1, sizeof( Radar ), MALLOC_CAP_SPIRAM ) );
+    if ( radar != nullptr ) {
+        radar->latitude = Weather::tenths( s_sceneInputs[0] / 1e6 );
+        radar->longitude = Weather::tenths( s_sceneInputs[1] / 1e6 );
+        radar->makeScene( now );
+        replaceRadar( radar, nullptr );
+    }
     Sea &sea = s_sceneSea;
     sea.clear();
     sea.takenAt = w.takenAt;
@@ -1680,6 +1695,14 @@ static Tray::Input lookTray()
     return tray;
 }
 
+// Shows `radar` (null: none) in place of the pictures before, which are freed.
+static void replaceRadar( Radar *radar, const char *note )
+{
+    const bool shown = s_display.setRadar( radar, note );
+    heap_caps_free( shown ? s_radar : radar );
+    s_radar = shown ? radar : s_radar;
+}
+
 static void showWeather()
 {
 #if CONFIG_WATCH_DEV_LOGGING
@@ -1689,6 +1712,9 @@ static void showWeather()
         return;
     }
 #endif
+    if ( s_radar != nullptr && !isHere( s_radar->latitude, s_radar->longitude ) ) {
+        replaceRadar( nullptr, nullptr );
+    }
     InternetData data = {};
     data.weather = weatherHere();
     data.sea = seaKnown() && s_sea.exists ? &s_sea : nullptr;
@@ -1770,6 +1796,56 @@ static void startSync( bool byHand, bool thorough )
         const esp_err_t err = s_internet.start( question );
         ESP_LOGI( TAG, "Internet update %s: %s", byHand ? "by hand" : "due", esp_err_to_name( err ) );
     }
+}
+
+// The radar's pictures, asked for by its part (WeatherPages) alone and not with the updates: they are old within minutes.
+static void updateRadar()
+{
+    // The wish waits for a running update's end.
+    if ( s_settings.value( Settings::InternetOn ) == 0 || s_internet.isRunning() || s_portal.isRunning() ) {
+        return;
+    }
+    const int frames = s_display.takeRadarWish();
+#if CONFIG_WATCH_DEV_LOGGING
+    if ( s_scene ) {
+        return;
+    }
+#endif
+    if ( frames == 0 ) {
+        return;
+    }
+    Internet::Question question = {};
+    question.radarFrames = frames;
+    question.latitude = Weather::tenths( s_settings.value( Settings::Latitude ) / 1e6 );
+    question.longitude = Weather::tenths( s_settings.value( Settings::Longitude ) / 1e6 );
+    question.now = rtcUnixTime();
+    // The wearer waits: the last network's channel first, and all of them at once if it is not there.
+    question.channels = s_channels;
+    question.channels.scannedAt = 0;
+    question.weakestSignal = -127;
+    const esp_err_t err = s_internet.start( question );
+    ESP_LOGI( TAG, "Radar, %d pictures: %s", frames, esp_err_to_name( err ) );
+    if ( err == ESP_OK ) {
+        s_display.setRadar( s_radar, Language::text( Language::RadarAsking ) );
+    }
+}
+
+static void applyRadar( const Internet::Outcome &outcome )
+{
+    const char *note = outcome.result >= Internet::NoNetwork ? failureText( outcome.result ) : nullptr;
+    if ( outcome.radar != nullptr ) {
+        replaceRadar( outcome.radar, nullptr );
+    } else {
+        s_display.setRadar( s_radar, note );
+    }
+    s_channels = outcome.channels;
+    EventLog::Entry entry = {};
+    entry.type = EventLog::Internet;
+    entry.code = outcome.result;
+    entry.duration = static_cast<uint16_t>( outcome.totalMs < 65535 ? outcome.totalMs : 65535 );
+    entry.wakes = static_cast<uint16_t>( outcome.joinedMs < 65535 ? outcome.joinedMs : 65535 );
+    entry.touches = 3;
+    logEvent( entry, s_pmuReady );
 }
 
 // Applies an update's outcome and writes it to the event log; true when the time or the UTC offset
@@ -2077,11 +2153,15 @@ static bool servicePortal( bool everySecond )
         startSync( false, true );
     }
     Internet::Outcome outcome = {};
-    if ( s_internet.take( outcome ) && applySync( outcome ) ) {
+    const bool ended = s_internet.take( outcome );
+    if ( ended && outcome.radarAsked ) {
+        applyRadar( outcome );
+    } else if ( ended && applySync( outcome ) ) {
         s_faceTableStale = true;
         s_alarmsChanged = true;  // planned again
         showSetupInfo();
     }
+    updateRadar();
     if ( requests & Display::NewPassword ) {
         s_portal.newPassword();
     }

@@ -667,6 +667,12 @@ public:
         PercentFmt,
         SeaName,
         SeaDays,
+        RadarName,
+        RadarAsking,
+        RadarHere,
+        RadarAtFmt,  // km and one of the eight winds
+        RadarDry,
+        RadarUnseen,
         SeaWaveFrom,
         SeaPeriod,
         SeaWater,

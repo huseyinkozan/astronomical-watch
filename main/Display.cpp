@@ -146,7 +146,8 @@ static const Language::Text s_calendarParts[CalendarPages::PartCount] = {
     Language::PartCalendar, Language::PartHijriCalendar, Language::PartToday, Language::PartAnimals, Language::PartFolk,
     Language::PartPlanetHours, Language::PartOldHours };
 static const Language::Text s_weatherParts[WeatherPages::PartCount] = {
-    Language::WeatherNow, Language::WeatherHours, Language::WeatherDays, Language::SeaName, Language::SeaDays };
+    Language::WeatherNow, Language::WeatherHours, Language::WeatherDays, Language::SeaName, Language::SeaDays,
+    Language::RadarName };
 static const Language::Text s_skyNewsParts[SkyNewsPages::PartCount] = { Language::SkyTonight, Language::IssName, Language::IssListName, Language::Sun, Language::MagneticName, Language::QuakesName, Language::AsteroidsName, Language::LaunchesName };
 static const Language::Text s_settingsParts[SettingsPartCount] = {
     Language::PartSettings, Language::PartMoreSettings, Language::PartSetupInfo,
@@ -258,7 +259,7 @@ struct Shot
     { "iss", SkyNewsPage, SkyNewsPages::IssPart }, { "iss-passes", SkyNewsPage, SkyNewsPages::IssListPart },
     { "sun-activity", SkyNewsPage, SkyNewsPages::SunPart }, { "magnetic-field", SkyNewsPage, SkyNewsPages::MagneticPart },
     { "quakes", SkyNewsPage, SkyNewsPages::QuakesPart }, { "asteroids", SkyNewsPage, SkyNewsPages::AsteroidsPart },
-    { "launches", SkyNewsPage, SkyNewsPages::LaunchesPart },
+    { "launches", SkyNewsPage, SkyNewsPages::LaunchesPart }, { "radar", WeatherPage, WeatherPages::RadarPart },
 };
 [[maybe_unused]] static const int s_shotCount = sizeof( s_shots ) / sizeof( s_shots[0] );
 
@@ -2513,6 +2514,9 @@ bool Display::pressClockButton( const char *name )
         pressed = m_cycle.press( name );
     } else if ( m_appPage == CalendarPage ) {
         pressed = m_calendars.months().press( name );
+    } else if ( m_appPage == WeatherPage && strcmp( name, "radar" ) == 0 ) {
+        m_weatherPages.tapRadar();
+        pressed = true;
     } else {
         pressed = m_clock.press( name );
     }
@@ -2792,7 +2796,8 @@ void Display::showPlanets( int64_t now, const Astronomy::Observer &observer, int
     m_skyOffsetMinutes = utcOffsetMinutes;
     m_skyLocated = located;
     m_observing.show( now, observer, utcOffsetMinutes, located );
-    m_weatherPages.show( now, utcOffsetMinutes, m_data.weather, m_data.sea );
+    m_weatherPages.show( now, utcOffsetMinutes, m_data.weather, m_data.sea, located ? &observer : nullptr,
+                         m_appReady && m_appPage == WeatherPage && activeTile() == AppTile );
     if ( m_data.tonight != nullptr && m_data.weather != nullptr && located ) {
         const int64_t start = esp_timer_get_time();
         if ( Tonight::follow( m_data.tonight->night, now, observer ) ) {
@@ -2802,6 +2807,26 @@ void Display::showPlanets( int64_t now, const Astronomy::Observer &observer, int
     }
     m_skyNews.show( now, utcOffsetMinutes, m_data, located ? &observer : nullptr );
     bsp_display_unlock();
+}
+
+bool Display::setRadar( const Radar *radar, const char *note )
+{
+    if ( !m_started || !bsp_display_lock( 1000 ) ) {
+        return false;
+    }
+    m_weatherPages.setRadar( radar, note );
+    bsp_display_unlock();
+    return true;
+}
+
+int Display::takeRadarWish()
+{
+    if ( !m_started || !bsp_display_lock( s_lockTimeoutMs ) ) {
+        return 0;
+    }
+    const int wish = m_weatherPages.takeRadarWish();
+    bsp_display_unlock();
+    return wish;
 }
 
 bool Display::takePlanetsRequest( int64_t &localMidnight, Astronomy::Observer &observer )

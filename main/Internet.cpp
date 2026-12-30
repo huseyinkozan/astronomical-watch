@@ -11,6 +11,8 @@
 #include "LaunchLibrary.h"
 #include "NoaaSwpc.h"
 #include "OpenMeteo.h"
+#include "RadarPicture.h"
+#include "RainViewer.h"
 #include "SevenTimer.h"
 #include "SyncRules.h"
 #include "WifiNetworks.h"
@@ -21,6 +23,7 @@
 #include "esp_random.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
+#include "miniz.h"
 #include "freertos/task.h"
 #include "lwip/netdb.h"
 #include "lwip/sockets.h"
@@ -75,7 +78,10 @@ esp_err_t Internet::start( const Question &question )
         return ESP_ERR_NO_MEM;
     }
     xEventGroupClearBits( m_events, s_scanDone | s_haveAddress | s_disconnected | s_cancel );
-    snprintf( m_zoneName, sizeof( m_zoneName ), "%s", question.zoneName );
+    if ( m_hasOutcome ) {
+        heap_caps_free( m_outcome.radar );  // never taken
+    }
+    snprintf( m_zoneName, sizeof( m_zoneName ), "%s", question.zoneName != nullptr ? question.zoneName : "" );
     m_question = question;
     m_question.zoneName = m_zoneName;
     m_step = JoinStep;
@@ -96,6 +102,8 @@ bool Internet::isRunning() const
 bool Internet::wanted( Step step ) const
 {
     switch ( step ) {
+    case TimeStep:
+        return m_question.radarFrames == 0;
     case ForecastStep:
         return m_question.weather || m_zoneName[0] != '\0';
     case SeeingStep:
@@ -116,6 +124,8 @@ bool Internet::wanted( Step step ) const
         return m_question.launches;
     case CometStep:
         return m_question.comet;
+    case RadarStep:
+        return m_question.radarFrames > 0;
     case PassesStep:
         return m_question.passes;
     default:
@@ -126,7 +136,7 @@ bool Internet::wanted( Step step ) const
 void Internet::begin( Step step )
 {
     static const char *s_names[StepCount] = { "join", "time", "forecast", "seeing", "sea", "orbit", "magnetic",
-                                              "sun", "quakes", "asteroids", "launches", "comet", "passes" };
+                                              "sun", "quakes", "asteroids", "launches", "comet", "radar", "passes" };
     m_step = step;
     CrashNote::work( CrashNote::Internet, s_names[step] );
 }
@@ -204,6 +214,7 @@ void Internet::task( void *user )
                         : internet->m_question.weakestSignal < SyncRules::StrongSignal ? NetworkLog::LowLimit
                                                                                        : 0;
     const int64_t startUs = esp_timer_get_time();
+    outcome.radarAsked = internet->m_question.radarFrames > 0;
     internet->run( outcome );
     CrashNote::work( CrashNote::Internet, "" );
     outcome.totalMs = static_cast<uint32_t>( ( esp_timer_get_time() - startUs ) / 1000 );
@@ -213,6 +224,8 @@ void Internet::task( void *user )
     if ( !internet->cancelled() ) {
         internet->m_outcome = outcome;
         internet->m_hasOutcome = true;
+    } else {
+        heap_caps_free( outcome.radar );
     }
     internet->m_running = false;
     vTaskDelete( nullptr );
@@ -252,56 +265,7 @@ void Internet::run( Outcome &outcome )
     }
     if ( outcome.result == Ok ) {
         outcome.joinedMs = static_cast<uint32_t>( ( esp_timer_get_time() - startUs ) / 1000 );
-        begin( TimeStep );
-        const bool timeGood = askTime( outcome );
-        bool forecastGood = true;
-        if ( wanted( ForecastStep ) ) {
-            begin( ForecastStep );
-            forecastGood = askForecast( outcome );
-        }
-        if ( wanted( SeeingStep ) ) {
-            begin( SeeingStep );
-            askSeeing( outcome );
-        }
-        if ( wanted( SeaStep ) ) {
-            begin( SeaStep );
-            askSea( outcome );
-        }
-        outcome.station.elements = m_question.elements;
-        if ( wanted( OrbitStep ) ) {
-            begin( OrbitStep );
-            askOrbit( outcome );
-        }
-        const int64_t secureUs = esp_timer_get_time();
-        if ( wanted( MagneticStep ) ) {
-            begin( MagneticStep );
-            askMagnetic( outcome );
-        }
-        if ( wanted( SunStep ) ) {
-            begin( SunStep );
-            askSun( outcome );
-        }
-        if ( wanted( QuakesStep ) ) {
-            begin( QuakesStep );
-            askQuakes( outcome );
-        }
-        if ( wanted( AsteroidsStep ) ) {
-            begin( AsteroidsStep );
-            askAsteroids( outcome );
-        }
-        if ( wanted( LaunchesStep ) ) {
-            begin( LaunchesStep );
-            askLaunches( outcome );
-        }
-        if ( wanted( CometStep ) ) {
-            begin( CometStep );
-            askComet( outcome );
-        }
-        closeConnection();
-        const int secureMs = static_cast<int>( ( esp_timer_get_time() - secureUs ) / 1000 );
-        ESP_LOGI( TAG, "HTTPS part: %d ms, least internal heap so far %u", secureMs,
-                  static_cast<unsigned>( heap_caps_get_minimum_free_size( MALLOC_CAP_INTERNAL ) ) );
-        outcome.result = timeGood && forecastGood ? Ok : NoAnswer;
+        outcome.result = m_question.radarFrames > 0 ? askRadar( outcome ) : askAll( outcome );
     }
     esp_event_handler_instance_unregister( WIFI_EVENT, ESP_EVENT_ANY_ID, wifiHandler );
     esp_event_handler_instance_unregister( IP_EVENT, IP_EVENT_STA_GOT_IP, addressHandler );
@@ -314,6 +278,60 @@ void Internet::run( Outcome &outcome )
         begin( PassesStep );
         findPasses( outcome );
     }
+}
+
+Internet::Result Internet::askAll( Outcome &outcome )
+{
+    begin( TimeStep );
+    const bool timeGood = askTime( outcome );
+    bool forecastGood = true;
+    if ( wanted( ForecastStep ) ) {
+        begin( ForecastStep );
+        forecastGood = askForecast( outcome );
+    }
+    if ( wanted( SeeingStep ) ) {
+        begin( SeeingStep );
+        askSeeing( outcome );
+    }
+    if ( wanted( SeaStep ) ) {
+        begin( SeaStep );
+        askSea( outcome );
+    }
+    outcome.station.elements = m_question.elements;
+    if ( wanted( OrbitStep ) ) {
+        begin( OrbitStep );
+        askOrbit( outcome );
+    }
+    const int64_t secureUs = esp_timer_get_time();
+    if ( wanted( MagneticStep ) ) {
+        begin( MagneticStep );
+        askMagnetic( outcome );
+    }
+    if ( wanted( SunStep ) ) {
+        begin( SunStep );
+        askSun( outcome );
+    }
+    if ( wanted( QuakesStep ) ) {
+        begin( QuakesStep );
+        askQuakes( outcome );
+    }
+    if ( wanted( AsteroidsStep ) ) {
+        begin( AsteroidsStep );
+        askAsteroids( outcome );
+    }
+    if ( wanted( LaunchesStep ) ) {
+        begin( LaunchesStep );
+        askLaunches( outcome );
+    }
+    if ( wanted( CometStep ) ) {
+        begin( CometStep );
+        askComet( outcome );
+    }
+    closeConnection();
+    const int secureMs = static_cast<int>( ( esp_timer_get_time() - secureUs ) / 1000 );
+    ESP_LOGI( TAG, "HTTPS part: %d ms, least internal heap so far %u", secureMs,
+              static_cast<unsigned>( heap_caps_get_minimum_free_size( MALLOC_CAP_INTERNAL ) ) );
+    return timeGood && forecastGood ? Ok : NoAnswer;
 }
 
 static_assert( SyncRules::NetworkCount == WifiNetworks::MaxNetworks, "a channel per network" );
@@ -533,7 +551,7 @@ bool Internet::askTime( Outcome &outcome )
     return outcome.timeValid;
 }
 
-int Internet::fetch( const char *url, JsonReader &reader, bool keep )
+int Internet::fetch( const char *url, AnswerReader &reader, bool keep )
 {
     if ( cancelled() || esp_timer_get_time() >= m_deadlineUs ) {
         closeConnection();
@@ -733,6 +751,106 @@ void Internet::askComet( Outcome &outcome )
     outcome.comet.longitude = static_cast<int16_t>( m_question.longitude );
     ESP_LOGI( TAG, "Comet: %d bytes, %s, %s", received, outcome.cometValid ? "complete" : "not complete",
               outcome.comet.exists ? outcome.comet.name : "none" );
+}
+
+namespace {
+
+// A radar picture unpacked with the ROM's inflater.
+class UnpackedPicture final : public RadarPicture
+{
+public:
+    // Too large for the task's stack; one for all pictures of a question.
+    struct Work
+    {
+        tinfl_decompressor inflater;
+        uint8_t window[TINFL_LZ_DICT_SIZE];
+        Rows rows;
+    };
+
+    UnpackedPicture( Kind kind, int latitude, uint8_t *cells, Work &work ) : RadarPicture( kind, latitude, cells, work.rows ), m_work( work )
+    {
+        tinfl_init( &m_work.inflater );
+    }
+
+private:
+    void onPacked( const uint8_t *data, int length ) override
+    {
+        while ( !m_ended ) {
+            size_t taken = length;
+            size_t made = sizeof( m_work.window ) - m_at;
+            const tinfl_status status = tinfl_decompress( &m_work.inflater, data, &taken, m_work.window, m_work.window + m_at, &made,
+                                                          TINFL_FLAG_PARSE_ZLIB_HEADER | TINFL_FLAG_HAS_MORE_INPUT );
+            data += taken;
+            length -= static_cast<int>( taken );
+            unpacked( m_work.window + m_at, static_cast<int>( made ) );
+            m_at = ( m_at + made ) % sizeof( m_work.window );
+            m_ended = status <= TINFL_STATUS_DONE;
+            if ( status != TINFL_STATUS_HAS_MORE_OUTPUT ) {
+                break;
+            }
+        }
+    }
+
+    Work &m_work;
+    size_t m_at = 0;
+    bool m_ended = false;  // also by an error: then the picture is not complete
+};
+
+}  // namespace
+
+// The newest picture, or those of the last hour. The place goes out rounded to 0.1 degrees, as everywhere.
+Internet::Result Internet::askRadar( Outcome &outcome )
+{
+    begin( RadarStep );
+    const int64_t startUs = esp_timer_get_time();
+    RainViewer list;
+    int received = fetch( RainViewer::Url, list );
+    Radar *radar = list.complete() ? static_cast<Radar *>( heap_caps_calloc( 1, sizeof( Radar ), MALLOC_CAP_SPIRAM ) ) : nullptr;
+    UnpackedPicture::Work *work = static_cast<UnpackedPicture::Work *>( heap_caps_malloc( sizeof( UnpackedPicture::Work ), MALLOC_CAP_SPIRAM ) );
+    if ( radar == nullptr || work == nullptr ) {
+        heap_caps_free( radar );
+        heap_caps_free( work );
+        ESP_LOGW( TAG, "Radar: no list (%d bytes) or no memory", received );
+        return NoAnswer;
+    }
+    radar->latitude = static_cast<int16_t>( m_question.latitude );
+    radar->longitude = static_cast<int16_t>( m_question.longitude );
+    radar->askedAt = m_question.now;
+    char url[160];
+    bool good = list.coverUrl( radar->latitude, radar->longitude, url, sizeof( url ) ) > 0;
+    if ( good ) {
+        UnpackedPicture cover( RadarPicture::Cover, radar->latitude, radar->cover, *work );
+        received += fetch( url, cover, true );
+        good = cover.complete();
+    }
+    const int frames = m_question.radarFrames < list.count() ? m_question.radarFrames : list.count();
+    bool newest = false;
+    for ( int back = frames - 1; back >= 0 && good; --back ) {
+        newest = false;
+        if ( list.frameUrl( back, radar->latitude, radar->longitude, url, sizeof( url ) ) == 0 ) {
+            continue;
+        }
+        UnpackedPicture picture( RadarPicture::Rain, radar->latitude, radar->rain[radar->count], *work );
+        received += fetch( url, picture, back > 0 );
+        if ( picture.complete() ) {
+            radar->times[radar->count++] = list.timeOfFrame( back );
+            newest = true;
+        }
+    }
+    closeConnection();
+    heap_caps_free( work );
+    const int askedMs = static_cast<int>( ( esp_timer_get_time() - startUs ) / 1000 );
+    if ( newest ) {
+        radar->drawLines();
+        outcome.radar = radar;
+    } else {
+        heap_caps_free( radar );
+    }
+    ESP_LOGI( TAG, "Radar: %d bytes, %s, %d of %d pictures, asked %d ms, map %d ms, least internal heap so far %u", received,
+              newest ? "complete" : "not complete", newest ? radar->count : 0, frames, askedMs,
+              static_cast<int>( ( esp_timer_get_time() - startUs ) / 1000 ) - askedMs,
+              static_cast<unsigned>( heap_caps_get_minimum_free_size( MALLOC_CAP_INTERNAL ) ) );
+    return newest ? Ok : NoAnswer;
 }
 
 void Internet::findPasses( Outcome &outcome )

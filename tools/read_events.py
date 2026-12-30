@@ -68,7 +68,7 @@ def words(fields):
         parts.append(f'{fields["duration"]} s')
     elif kind == 7:
         parts.append(UPDATE_RESULTS.get(code, str(code)))
-        parts.append('by hand' if fields['touches'] == '2' else 'by itself')
+        parts.append({'2': 'by hand', '3': 'radar'}.get(fields['touches'], 'by itself'))
         joined = int(fields['wakes'])
         parts.append(f'joined after {joined / 1000:.1f} s' if joined else 'not joined')
         parts.append(f'{int(fields["duration"]) / 1000:.1f} s in all')

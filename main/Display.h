@@ -149,6 +149,10 @@ public:
     // and set of a day it asks for (a few hundred milliseconds) and hands them over.
     void showPlanets( int64_t now, const Astronomy::Observer &observer, int utcOffsetMinutes, bool located );
     bool takePlanetsRequest( int64_t &localMidnight, Astronomy::Observer &observer );
+    // The weather page's radar (WeatherPages::setRadar, takeRadarWish). False: the display was busy or off, the pictures
+    // before these are still in use.
+    bool setRadar( const Radar *radar, const char *note );
+    int takeRadarWish();
     void showPlanetsDay( const Planets::Day &day, int64_t localMidnight, const Astronomy::Observer &observer );
     bool takeMilkyWayRequest( int64_t &noon, Astronomy::Observer &observer );
     void showMilkyWayNight( const Observing::MilkyWayNight &night, bool hasNext, int64_t nextNoon, int64_t noon,

@@ -19,6 +19,7 @@ on it. Links checked on 2026-12-26. Add a row in the change that adds the featur
 | Time in words | the idea only: a clock that says "quarter to eight" | [Xfce](https://docs.xfce.org/xfce/xfce4-panel/clock), KDE and GNOME's "fuzzy clock"; words and the table of letters our own | summary |
 | Base 16 clock | the hours and minutes in base 16 | [wmhexaclock](https://www.dockapps.net/category/time) | summary |
 | Planet of the hour, of the weekday | the order Saturn to Moon; 24 hours leave 3 over, which gives the weekdays their planets; hours from sunrise | [Wikipedia, Planetary hours](https://en.wikipedia.org/wiki/Planetary_hours) | read in part |
+| The rain radar's map | coasts and borders 1:50m, simplified to 2 km | [Natural Earth](https://www.naturalearthdata.com/) | data |
 | The Earth's picture | land 1:110m | [Natural Earth](https://www.naturalearthdata.com/) | data |
 
 Division, Calendar, Hourglass, Sand star, Spiral, Tower and the Sun's day are our own designs. Why the day has 24 hours (background, not used

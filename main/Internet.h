@@ -4,11 +4,12 @@
 
 #include "Asteroids.h"
 #include "Comet.h"
-#include "JsonReader.h"
+#include "AnswerReader.h"
 #include "Launches.h"
 #include "NetworkLog.h"
 #include "Passes.h"
 #include "Quakes.h"
+#include "Radar.h"
 #include "Sea.h"
 #include "Seeing.h"
 #include "SpaceWeather.h"
@@ -55,6 +56,7 @@ public:
         AsteroidsStep,
         LaunchesStep,
         CometStep,
+        RadarStep,
         PassesStep,
         StepCount
     };
@@ -99,6 +101,9 @@ public:
         Launches launches;
         bool cometValid;  // asked for and answered, also that there is none
         Comet comet;
+        // Of a question for the radar alone; its new owner frees it (heap_caps_free). Null: none came.
+        bool radarAsked;
+        Radar *radar;
     };
 
     // The network stack, once after each boot; shared with the portal.
@@ -120,6 +125,8 @@ public:
         bool asteroids;
         bool launches;
         bool comet;
+        // Pictures of the rain radar, 0: none. Else nothing but them is asked for: the wearer waits.
+        int radarFrames;
         bool passes;           // its passes, with the elements below when no new ones come
         Satellite::Elements elements;
         Astronomy::Observer observer;  // stays on the watch
@@ -145,6 +152,9 @@ private:
     static void onEvent( void *user, esp_event_base_t base, int32_t id, void *data );
     static void task( void *user );
     void run( Outcome &outcome );
+    // The questions once joined.
+    Result askAll( Outcome &outcome );
+    Result askRadar( Outcome &outcome );
     bool wanted( Step step ) const;
     // Notes the step for progress() and for a crash.
     void begin( Step step );
@@ -178,7 +188,7 @@ private:
     void findPasses( Outcome &outcome );
     // Asks over HTTP or HTTPS and hands the answer to `reader` piece by piece; the bytes read, 0 without an answer. `keep`
     // leaves the connection open for the next question to the same server: a new HTTPS one costs most of its time.
-    int fetch( const char *url, JsonReader &reader, bool keep = false );
+    int fetch( const char *url, AnswerReader &reader, bool keep = false );
     void closeConnection();
     // Waits for one of `bits`; 0 at the deadline or when cancelled.
     EventBits_t wait( EventBits_t bits, int64_t deadlineUs );

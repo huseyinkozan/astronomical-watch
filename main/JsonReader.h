@@ -2,26 +2,25 @@
 
 #include <cstdint>
 
+#include "AnswerReader.h"
+
 // Reads a JSON answer piece by piece, so that it is never in memory at once, and hands each value to the
 // reader of a service (OpenMeteo, SevenTimer) with the names around it. The order of the names does not matter.
 // Plain C++ for the host tests.
-class JsonReader
+class JsonReader : public AnswerReader
 {
 public:
-    void feed( const char *text, int length );
+    void feed( const char *text, int length ) override;
 
     // The answer arrived whole.
     bool ended() const;
-
-    // The rest of the answer is not needed.
-    virtual bool enough() const { return false; }
 
 protected:
     ~JsonReader() = default;
 
     // `object`: the name of the object that holds the value, "" for the outermost; an object in an array has the
     // array's name. `index`: the place in an array of values, -1 outside one. `text`: a number, a string without
-    // its quotes, "null", "true" or "false"; cut to 31 characters.
+    // its quotes, "null", "true" or "false"; cut to 47 characters.
     virtual void onValue( const char *object, const char *key, int index, const char *text ) = 0;
     virtual void onObjectEnd( const char *object ) = 0;
 
@@ -31,7 +30,7 @@ protected:
     static bool numberOf( const char *text, double &value );
 
 private:
-    static const int WordSize = 32;
+    static const int WordSize = 48;
     static const int MaxLevels = 5;  // what lies deeper is passed over
 
     struct Level
