@@ -12,7 +12,7 @@ set(requires esp_driver_gpio esp_driver_i2c esp_driver_spi esp_driver_usb_serial
 
 # Setup portal (Kconfig WATCH_SETUP_PORTAL).
 if(CONFIG_WATCH_SETUP_PORTAL)
-    list(APPEND srcs "Portal.cpp" "dns_server.c" "Internet.cpp" "SyncRules.cpp" "WifiNetworks.cpp" "JsonReader.cpp" "OpenMeteo.cpp" "CelesTrak.cpp" "NoaaSwpc.cpp" "SevenTimer.cpp" "WeatherStore.cpp")
+    list(APPEND srcs "Portal.cpp" "dns_server.c" "Internet.cpp" "SyncRules.cpp" "WifiNetworks.cpp" "JsonReader.cpp" "OpenMeteo.cpp" "CelesTrak.cpp" "NoaaSwpc.cpp" "NetworkLog.cpp" "SevenTimer.cpp" "WeatherStore.cpp")
 endif()
 
 idf_component_register(SRCS ${srcs}

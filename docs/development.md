@@ -9,6 +9,9 @@ It keeps the last 96: the 24 KB NVS partition cannot grow (its table entry survi
 On 2026-12-29 589 of the 630 places were taken (the log 289, Raise 64, the radio's calibration 68), too few to rewrite the forecast: the
 internet's data has its own 32 KB after the core dump, registered by the program (`main/WeatherStore.cpp`), as the table cannot change.
 New saved data that can be fetched again belongs there.
+The network log (`main/NetworkLog.*`, in that store, 96 entries, 2.7 KB; written only with the development mode setting on) tells how each internet update found its network: on which channel, by which step, the
+signal, the time spent, the battery. All tries in a row without a network are one entry, written once an hour, so weeks fit; the event log leaves these tries out. No names,
+only the place in the list. `tools/read_events.py` and the portal's download show it with the events, with sums; "E" in every build.
 The first event after an update from v0.0.12 or older cuts the log to 96: up to 32 entries go, on some watches the newest
 ones, and the order has one break until the ring has turned once. Read the log before such an update.
 Written once at the event, never at every minute wake; the development mode setting (in the portal) adds an

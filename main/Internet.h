@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "JsonReader.h"
+#include "NetworkLog.h"
 #include "Passes.h"
 #include "Sea.h"
 #include "Seeing.h"
@@ -39,6 +40,7 @@ public:
     {
         Result result;
         SyncRules::Channels channels;  // Question::channels with what this update saw
+        NetworkLog::Entry log;         // the network's part of it; main.cpp fills in the rest
         uint32_t joinedMs;  // from the start to an address, 0: never
         uint32_t totalMs;
         bool timeValid;
@@ -106,8 +108,12 @@ private:
         bool any;
         bool otherSecurity;
         uint16_t hiddenChannels;
+        // The strongest known network, also when it is too weak; signal 0: none.
+        int8_t signal;
+        uint8_t network;
+        uint8_t channel;
     };
-    Result join( int64_t deadlineUs, SyncRules::Channels &channels );
+    Result join( int64_t deadlineUs, SyncRules::Channels &channels, NetworkLog::Entry &log );
     // Result Ok: the scan ended, whatever it found.
     Result scan( wifi_scan_config_t &config, const WifiNetworks &networks, int64_t deadlineUs, SyncRules::Channels &channels, Found &found );
     bool askTime( Outcome &outcome );

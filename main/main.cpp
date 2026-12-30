@@ -176,7 +176,7 @@ RTC_DATA_ATTR static Sea s_sea;                // likewise, also that there is n
 // Likewise, the space station's passes; in the fast RTC memory, which deep sleep keeps as well (a part of the heap): the slow
 // one is almost full.
 RTC_FAST_ATTR static Passes::Station s_station;
-RTC_FAST_ATTR static SyncRules::Channels s_channels;  // a power-on starts with a scan of all channels
+RTC_FAST_ATTR static SyncRules::Channels s_channels;
 RTC_FAST_ATTR static SpaceWeather::Sun s_sun;
 RTC_FAST_ATTR static SpaceWeather::Magnetic s_magnetic;
 #if CONFIG_WATCH_DEV_LOGGING
@@ -287,6 +287,13 @@ static char s_hostLine[32];
 [[maybe_unused]] static int s_sceneMinute = 19 * 60 + 19;  // of the local day
 static int s_hostLineLength = 0;
 
+#if CONFIG_WATCH_SETUP_PORTAL
+static void printLine( const char *line, void * )
+{
+    fputs( line, stdout );
+}
+#endif
+
 // Development commands from the host: the guided test sends the UTC time as
 // "T YYYY-MM-DD HH:MM:SS", timed so that the RTC's next second matches the host's;
 // tools/screenshot.py sends "S <page>" for a screenshot of that page (Display::capture; "S <page> keep" as
@@ -370,6 +377,10 @@ static bool pollHostCommands()
         // Each print takes seconds on the UART console: a pause after it lets the idle task feed
         // the task watchdog, which reset the watch when two requests came in a row.
         if ( s_hostLine[0] == 'E' && s_hostLine[1] == '\0' ) {
+            // First, as the reader stops at the events' end.
+#if CONFIG_WATCH_SETUP_PORTAL
+            WeatherStore::writeLog( s_settings.value( Settings::UtcOffset ), printLine, nullptr );
+#endif
             EventLog::print( s_settings.value( Settings::UtcOffset ) );
             vTaskDelay( 1 );
             continue;
@@ -1557,6 +1568,7 @@ static void refreshSync()
         s_sync.triedAt = s_settings.value( Settings::SyncTriedMinute ) * 60LL;
         s_sync.failures = s_sync.triedAt > s_sync.okAt ? 1 : 0;
         WeatherStore::load( s_weather, s_tonight.seeing, s_sea, s_station, s_sun, s_magnetic );
+        WeatherStore::load( s_channels );
     }
     showWeather();
 }
@@ -1665,7 +1677,11 @@ static bool applySync( const Internet::Outcome &outcome )
     }
     // An update that never ended brings none.
     if ( outcome.totalMs != 0 ) {
+        const bool moved = memcmp( s_channels.of, outcome.channels.of, sizeof( s_channels.of ) ) != 0 || s_channels.last != outcome.channels.last;
         s_channels = outcome.channels;
+        if ( moved ) {
+            WeatherStore::save( s_channels );
+        }
     }
     const bool good = outcome.result == Internet::Ok;
     SyncRules::tried( s_sync, now, good, outcome.result == Internet::NoNetwork );
@@ -1678,7 +1694,28 @@ static bool applySync( const Internet::Outcome &outcome )
     entry.duration = static_cast<uint16_t>( outcome.totalMs < 65535 ? outcome.totalMs : 65535 );
     entry.wakes = static_cast<uint16_t>( outcome.joinedMs < 65535 ? outcome.joinedMs : 65535 );
     entry.touches = s_syncByHand ? 2 : 1;
-    logEvent( entry, s_pmuReady );
+    // The tries of a day outside would push all else out of the event log; the development mode's network log has them.
+    if ( outcome.result != Internet::NoNetwork || s_syncByHand ) {
+        logEvent( entry, s_pmuReady );
+    }
+    if ( s_settings.value( Settings::DevMode ) == 0 ) {
+        return changed;
+    }
+    NetworkLog::Entry network = outcome.log;
+    network.time = static_cast<uint32_t>( now );
+    network.lastTime = network.time;
+    network.tries = 1;
+    network.totalMs = outcome.totalMs;
+    network.result = outcome.result;
+    network.flags |= s_syncByHand ? NetworkLog::ByHand : 0;
+    // Read here: a minute wake has not.
+    uint16_t millivolts = 0;
+    bool vbusGood = false;
+    if ( s_pmuReady ) {
+        s_pmu.readBattery( millivolts, network.batteryFirst, vbusGood );
+    }
+    network.batteryLast = network.batteryFirst;
+    WeatherStore::log( network );
     return changed;
 }
 

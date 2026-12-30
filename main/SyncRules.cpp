@@ -56,7 +56,7 @@ bool SyncRules::scansAll( const Channels &channels, int64_t now )
 int SyncRules::weakestSignal( const State &state, int64_t now )
 {
     const bool overdue = state.okAt <= 0 || state.okAt > now || now - state.okAt > 2 * state.intervalMinutes * 60LL;
-    return overdue ? -80 : -65;
+    return overdue ? -80 : StrongSignal;
 }
 
 bool SyncRules::setsClock( int64_t errorMs, int64_t secondsSinceSet )

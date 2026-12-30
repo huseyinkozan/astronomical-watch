@@ -143,6 +143,9 @@ void Internet::task( void *user )
     Outcome outcome = {};
     outcome.result = Failed;
     outcome.channels = internet->m_question.channels;
+    outcome.log.flags = internet->m_question.allChannels                             ? NetworkLog::Thorough
+                        : internet->m_question.weakestSignal < SyncRules::StrongSignal ? NetworkLog::LowLimit
+                                                                                       : 0;
     const int64_t startUs = esp_timer_get_time();
     internet->run( outcome );
     outcome.totalMs = static_cast<uint32_t>( ( esp_timer_get_time() - startUs ) / 1000 );
@@ -184,7 +187,7 @@ void Internet::run( Outcome &outcome )
     if ( err == ESP_OK ) {
         // A few seconds at full power end sooner than with the modem's naps.
         esp_wifi_set_ps( WIFI_PS_NONE );
-        outcome.result = join( startUs + s_joinUs, outcome.channels );
+        outcome.result = join( startUs + s_joinUs, outcome.channels, outcome.log );
     } else {
         ESP_LOGE( TAG, "Wi-Fi start failed: %s", esp_err_to_name( err ) );
     }
@@ -261,22 +264,31 @@ Internet::Result Internet::scan( wifi_scan_config_t &config, const WifiNetworks 
             found.otherSecurity = true;
             continue;
         }
+        if ( found.signal == 0 || record.rssi > found.signal ) {
+            found.signal = record.rssi;
+            found.network = static_cast<uint8_t>( known + 1 );
+            found.channel = record.primary;
+        }
+        // Also of a weak one: it is looked for there when the watch is nearer.
+        if ( !found.seen[known] ) {
+            channels.of[known] = record.primary;
+        }
         if ( record.rssi < m_question.weakestSignal ) {
             ESP_LOGI( TAG, "Network %d of the list is too weak: %d dBm", known + 1, record.rssi );
             continue;
         }
         if ( !found.seen[known] || record.rssi > found.best[known].rssi ) {
             found.best[known] = record;
+            channels.of[known] = record.primary;
             found.seen[known] = true;
             found.any = true;
-            channels.of[known] = record.primary;
         }
     }
     esp_wifi_clear_ap_list();
     return Ok;
 }
 
-Internet::Result Internet::join( int64_t deadlineUs, SyncRules::Channels &channels )
+Internet::Result Internet::join( int64_t deadlineUs, SyncRules::Channels &channels, NetworkLog::Entry &log )
 {
     WifiNetworks networks;
     networks.load();
@@ -299,6 +311,9 @@ Internet::Result Internet::join( int64_t deadlineUs, SyncRules::Channels &channe
         if ( result != Ok ) {
             return result;
         }
+        if ( found.any ) {
+            log.foundBy = i < 0 ? NetworkLog::LastChannel : NetworkLog::KnownChannel;
+        }
     }
     // Then all channels (2.5 s); where some networks hide their names, each known one not found is
     // called by its name there.
@@ -312,14 +327,22 @@ Internet::Result Internet::join( int64_t deadlineUs, SyncRules::Channels &channe
             config.channel_bitmap.ghz_2_channels = found.hiddenChannels;
         } else {
             channels.scannedAt = m_question.now;
+            log.scansOfAll = 1;
         }
         const Result result = scan( config, networks, deadlineUs, channels, found );
         if ( result != Ok ) {
             return result;
         }
     }
-    ESP_LOGI( TAG, "Scanned %s after %d ms, channels with hidden networks: 0x%04x", channels.scannedAt == m_question.now ? "all channels" : "the known channels",
-              static_cast<int>( ( esp_timer_get_time() - ( deadlineUs - s_joinUs ) ) / 1000 ), found.hiddenChannels );
+    if ( found.any && log.foundBy == NetworkLog::NotFound ) {
+        log.foundBy = NetworkLog::AllChannels;
+    }
+    log.searchMs = static_cast<uint32_t>( ( esp_timer_get_time() - ( deadlineUs - s_joinUs ) ) / 1000 );
+    log.signal = found.signal;
+    log.network = found.network;
+    log.channel = found.channel;
+    ESP_LOGI( TAG, "Scanned %s after %u ms, channels with hidden networks: 0x%04x", log.scansOfAll != 0 ? "all channels" : "the known channels",
+              static_cast<unsigned>( log.searchMs ), found.hiddenChannels );
 
     Result result = found.otherSecurity ? WrongPassword : NoNetwork;
     while ( !cancelled() && esp_timer_get_time() < deadlineUs ) {
@@ -354,6 +377,9 @@ Internet::Result Internet::join( int64_t deadlineUs, SyncRules::Channels &channe
         if ( ( bits & s_haveAddress ) != 0 ) {
             ESP_LOGI( TAG, "Joined network %d of the list, %d dBm", next + 1, found.best[next].rssi );
             channels.last = static_cast<uint8_t>( next );
+            log.signal = found.best[next].rssi;
+            log.network = static_cast<uint8_t>( next + 1 );
+            log.channel = found.best[next].primary;
             return Ok;
         }
         const bool wrong = m_disconnectReason == WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT ||

@@ -81,6 +81,44 @@ def words(fields):
     return '; '.join(parts)
 
 
+# NetworkLog::FoundBy.
+FOUND_BY = ['', 'on its last channel', 'another one of the list on its channel', 'by a scan of all channels']
+
+
+def show_network(lines):
+    """How the updates found their network (NetworkLog): a line each, the tries in a row without one together, then sums."""
+    # A request repeated before the watch answered prints the log again.
+    rows = list(dict.fromkeys(line for line in lines if line.startswith('NETWORK ')))
+    if not rows:
+        return
+    print('\nThe network of the updates')
+    sums = {}
+    for line in rows:
+        match = re.match(r'NETWORK (\S+ \S+) to (\S+ \S+) (.*)', line)
+        if not match:
+            continue
+        fields = dict(item.split('=', 1) for item in match.group(3).split())
+        result, tries, scans, flags = int(fields['result']), int(fields['tries']), int(fields['all']), int(fields['flags'], 16)
+        search, total = (int(fields[name][:-2]) / 1000 for name in ('search', 'total'))
+        parts = [UPDATE_RESULTS.get(result, str(result))]
+        if result == 2:
+            parts.append(f'{tries} tries until {match.group(2)}, {scans} of all channels' if tries > 1 else 'one try')
+            if fields['signal'] != '0':
+                parts.append(f'too weak: network {fields["network"]}, {fields["signal"]} dBm at best')
+        else:
+            parts.append(f'network {fields["network"]} {FOUND_BY[int(fields["found"])]}, channel {fields["channel"]}, {fields["signal"]} dBm')
+        parts.append(f'search {search:.1f} s, {total:.1f} s in all, battery {fields["battery"]}')
+        notes = [name for bit, name in ((1, 'by hand'), (2, 'active or USB'), (4, 'overdue, weaker signal allowed')) if flags & bit]
+        print(f'{match.group(1)}  {"; ".join(parts)}' + (f' [{", ".join(notes)}]' if notes else ''))
+        kind = 'on USB or active' if flags & 2 else 'on battery, screen off'
+        key = (kind, 'without a network' if result == 2 else UPDATE_RESULTS.get(result, str(result)))
+        old = sums.get(key, (0, 0, 0))
+        sums[key] = (old[0] + tries, old[1] + scans, old[2] + total)
+    print('Sums')
+    for (kind, result), (tries, scans, total) in sorted(sums.items()):
+        print(f'  {kind}, {result}: {tries} tries, {scans} scans of all channels, {total:.0f} s ({total / tries:.2f} s each)')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--port', default='/dev/ttyACM0')
@@ -88,8 +126,9 @@ def main():
     args = parser.parse_args()
     if args.file:
         with open(args.file, encoding='utf-8', errors='replace') as source:
-            lines = [line.strip() for line in source if line.startswith('EVENT ')]
+            lines = [line.strip() for line in source if line.startswith(('EVENT ', 'NETWORK '))]
         show(lines)
+        show_network(lines)
         print(f'{len(lines)} entries from {args.file}')
         return 0
 
@@ -102,6 +141,7 @@ def main():
     # to wait for. A line break first ends any partial line in the watch's input. The port goes
     # away whenever the watch sleeps; it is opened again when it returns.
     lines = []
+    network = []
     started = False
     start = time.time()
     last = 0
@@ -120,6 +160,8 @@ def main():
                 port = None
             time.sleep(0.2)
             continue
+        if line.startswith('NETWORK ') and not started:
+            network.append(line)
         if line == 'EVENTS BEGIN':
             started = True
         if line.startswith('EVENT '):
@@ -133,9 +175,10 @@ def main():
     os.makedirs('test-logs', exist_ok=True)
     path = os.path.join('test-logs', f'events-{datetime.datetime.now():%Y%m%d-%H%M%S}.log')
     with open(path, 'w') as log:
-        for line in lines + raise_lines:
+        for line in network + lines + raise_lines:
             log.write(line + '\n')
     show(lines)
+    show_network(network)
     show_raise(raise_lines, datetime.datetime.now())
     print(f'{len(lines)} entries. Raw log: {path}')
     return 0

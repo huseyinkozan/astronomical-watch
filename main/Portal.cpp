@@ -1,6 +1,7 @@
 #include "Portal.h"
 #include "EventLog.h"
 #include "Internet.h"
+#include "WeatherStore.h"
 #include "WifiNetworks.h"
 
 #include <cctype>
@@ -594,6 +595,7 @@ esp_err_t Portal::onEvents( httpd_req_t *request )
     httpd_resp_set_hdr( request, "Content-Disposition", "attachment; filename=\"watch-events.txt\"" );
     noCache( request );
     // The format of tools/read_events.py, which also reads a downloaded file.
+    WeatherStore::writeLog( portal->m_settings->value( Settings::UtcOffset ), sendLine, request );
     EventLog::write( portal->m_settings->value( Settings::UtcOffset ), sendLine, request );
     return httpd_resp_sendstr_chunk( request, nullptr );
 }

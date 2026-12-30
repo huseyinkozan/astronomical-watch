@@ -1,9 +1,11 @@
 #pragma once
 
+#include "NetworkLog.h"
 #include "Passes.h"
 #include "Sea.h"
 #include "Seeing.h"
 #include "SpaceWeather.h"
+#include "SyncRules.h"
 #include "Weather.h"
 
 // The last forecast (about 570 bytes), seeing (80), sea (310), space station (900), Sun (80) and magnetic field (64) in an NVS
@@ -20,6 +22,14 @@ public:
     static void save( const Passes::Station &station );
     static void save( const SpaceWeather::Sun &sun );
     static void save( const SpaceWeather::Magnetic &magnetic );
+    // The networks' channels, saved when one changed.
+    static void load( SyncRules::Channels &channels );
+    static void save( const SyncRules::Channels &channels );
+    // Adds an update to the network log (2.7 KB), or goes on with its newest entry, kept in RTC memory: tries without a
+    // network are written once an hour, with their scan of all channels.
+    static void log( const NetworkLog::Entry &entry );
+    // The network log's lines, each handed to `write`.
+    static void writeLog( int utcOffsetMinutes, void ( *write )( const char *line, void *user ), void *user );
     // For the factory reset.
     static void erase();
 };

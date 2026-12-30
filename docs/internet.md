@@ -39,7 +39,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 1. Looking for a known network (`Internet::join`, the owner's order, 2026-12-30): the one joined last, called by its name on its last channel, then the
    others of the list on theirs, 0.1 to 0.2 s each; the first one found is joined. Then a scan of all channels (2.5 s), at most once an hour (`SyncRules::scansAll`), which joins the
    strongest known network, then the next (20 s in all); where some hide their names, each stored one not found is called by its name on those channels. The names are
-   sent in the clear by this, as any device does for a hidden network. The channels are in RTC memory: after a power-on all are scanned.
+   sent in the clear by this, as any device does for a hidden network. The channels, also of a network too weak to join, are in RTC memory and in NVS (written when one changes).
    Active mode and USB power scan all channels at once, which refreshes the list, and take any signal. On battery with the screen off a network
    under -65 dBm counts as not in reach (the owner); without an update for two intervals the limit is -80 (`SyncRules::weakestSignal`), as the watch may live in a room with a weak signal.
    No scan of its own to refresh the channels: a channel that changed is found by the next scan of all, within the hour.

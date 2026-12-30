@@ -1,5 +1,8 @@
 #include "WeatherStore.h"
 
+#include <new>
+
+#include "esp_attr.h"
 #include "esp_log.h"
 #include "esp_partition.h"
 #include "nvs.h"
@@ -11,6 +14,11 @@ static const char *s_forecastKey = "forecast";
 static const char *s_seeingKey = "seeing";
 static const char *s_seaKey = "sea";
 static const char *s_stationKey = "station";
+// The network log's newest entry since the power-on, tries 0: none.
+RTC_FAST_ATTR static NetworkLog::Entry s_last;
+
+static const char *s_networkKey = "network";
+static const char *s_channelsKey = "channels";
 static const char *s_sunKey = "sun";
 static const char *s_magneticKey = "magnetic";
 
@@ -139,6 +147,79 @@ void WeatherStore::save( const SpaceWeather::Sun &sun )
 void WeatherStore::save( const SpaceWeather::Magnetic &magnetic )
 {
     saveBlob( s_magneticKey, &magnetic, sizeof( magnetic ) );
+}
+
+void WeatherStore::load( SyncRules::Channels &channels )
+{
+    nvs_handle_t handle = 0;
+    channels = {};
+    if ( openStore( NVS_READONLY, handle ) == ESP_OK ) {
+        if ( !loadBlob( handle, s_channelsKey, &channels, sizeof( channels ) ) ) {
+            channels = {};
+        }
+        closeStore( handle );
+    }
+}
+
+void WeatherStore::save( const SyncRules::Channels &channels )
+{
+    saveBlob( s_channelsKey, &channels, sizeof( channels ) );
+}
+
+// Null without memory; the caller deletes it.
+static NetworkLog::Ring *loadRing()
+{
+    NetworkLog::Ring *ring = new ( std::nothrow ) NetworkLog::Ring();
+    nvs_handle_t handle = 0;
+    if ( ring != nullptr && openStore( NVS_READONLY, handle ) == ESP_OK ) {
+        if ( !loadBlob( handle, s_networkKey, ring, sizeof( *ring ) ) || ring->count > NetworkLog::Capacity || ring->next >= NetworkLog::Capacity ) {
+            *ring = {};
+        }
+        closeStore( handle );
+    }
+    return ring;
+}
+
+void WeatherStore::log( const NetworkLog::Entry &entry )
+{
+    const NetworkLog::Entry before = s_last;
+    const bool merged = NetworkLog::merge( s_last, entry );
+    if ( merged && entry.scansOfAll == 0 ) {
+        return;
+    }
+    NetworkLog::Ring *ring = loadRing();
+    if ( ring == nullptr ) {
+        return;
+    }
+    if ( merged ) {
+        ring->replaceLast( s_last );
+    } else {
+        // With the tries since it was written.
+        if ( before.tries != 0 ) {
+            ring->replaceLast( before );
+        }
+        ring->add( entry );
+        s_last = entry;
+    }
+    saveBlob( s_networkKey, ring, sizeof( *ring ) );
+    delete ring;
+}
+
+void WeatherStore::writeLog( int utcOffsetMinutes, void ( *write )( const char *line, void *user ), void *user )
+{
+    NetworkLog::Ring *ring = loadRing();
+    if ( ring == nullptr ) {
+        return;
+    }
+    if ( s_last.tries != 0 ) {
+        ring->replaceLast( s_last );
+    }
+    char line[256];
+    for ( int i = 0; i < ring->count; ++i ) {
+        NetworkLog::line( ring->at( i ), utcOffsetMinutes, line, sizeof( line ) );
+        write( line, user );
+    }
+    delete ring;
 }
 
 void WeatherStore::erase()

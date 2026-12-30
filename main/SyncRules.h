@@ -36,6 +36,7 @@ public:
 
     // The weakest signal in dBm an update by itself is made with. A lower one serves when none was good for two
     // intervals: the watch may be worn and laid down only where the network is weak.
+    static const int StrongSignal = -65;
     static int weakestSignal( const State &state, int64_t now );
 
     // Whether the clock is set to the time from the internet: when it is wrong by a visible part of

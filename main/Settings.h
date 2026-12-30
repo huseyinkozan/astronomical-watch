@@ -11,7 +11,7 @@ public:
     {
         DisplayTimeout,  // seconds without touch until active mode ends
         AlwaysOnFace,    // 1: always-on face after active mode, 0: power off
-        DevMode,         // 1: development mode, more entries in the event log (EventLog)
+        DevMode,         // 1: development mode, more entries in the event log (EventLog) and the network log
         AutoOff,         // minutes without motion in always-on until power-off, 0: never
         UsbStayOn,       // 1: no display timeout while USB power is present
         Language,        // Language::Id: 0 English, 1 Turkish
