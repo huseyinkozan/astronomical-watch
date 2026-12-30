@@ -143,11 +143,12 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - Only where a service answers nothing else (NOAA sends plain HTTP on to HTTPS). The certificate is checked with ESP-IDF's bundle.
 - A new connection takes about 0.9 s, a further question over the same one about 0.1 s: `fetch( ..., keep )`.
 - **An answer is asked for in parts of 4 KB** (HTTP `Range`): a server encrypts up to 16 KB as one block, which has to be in the internal heap in one
-  piece, and there is no such piece in active mode (the first try failed there). Of five services tried only one agrees to smaller blocks.
+  piece, and there was no such piece in active mode (the first try failed there). Since the PSRAM (docs/hardware.md, 2026-12-30) there is room;
+  the parts stay, as they work. Of five services tried only one agrees to smaller blocks.
   A service that knows no parts must have answers below about 8 KB.
 - `CONFIG_MBEDTLS_DYNAMIC_BUFFER` and its two companions keep the buffers and certificates in the heap only while needed.
 - Measured on the board on 2026-12-30: both questions 1.3 to 1.4 s (35 KB), the whole update 6.6 to 6.8 s, least internal heap 11.9 KB, the task's
-  stack (now 10 KB) 3.2 KB free. The image grew by 85 KB, mostly the certificates.
+  stack (now 10 KB) 3.2 KB free; with the PSRAM 74 KB least internal heap. The image grew by 85 KB, mostly the certificates.
 
 The setup part shows the last outcome; the event log keeps each one (`EventLog::Internet`: the result, by itself or by
 hand, the time until joined and in all). Host command (development build): `u` starts one.

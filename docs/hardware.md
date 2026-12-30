@@ -585,7 +585,7 @@ Validated on this board [HW] (guided test `display`, 2026-10-31; `main/Display.*
 - `bsp_display_start()` (LVGL 9.6, `esp_lvgl_port` 2.9) shows the image after the sleep
   preparation's deep standby: its reset pulse leaves deep standby. Panel start, touch included,
   takes about 0.4 s after ALDO2 is switched on. The LVGL draw buffer is 410 × 100 pixels in
-  internal RAM (the BSP ignores its PSRAM flag); PSRAM is not enabled.
+  internal RAM (the BSP ignores its PSRAM flag); PSRAM was not enabled then.
 - DSI_PWR_EN needs ALDO2: with the time on screen, switching ALDO2 off darkened the panel at once
   while the controller kept running. So the panel's high-voltage supply follows ALDO2, and ALDO2
   off also removes that supply's quiescent current whenever the display is not needed.
@@ -604,7 +604,7 @@ LVGL start without `bsp_display_start()` [REF][HW] (M8, 2026-11-12; `main/Displa
   (it also sets the handles that `bsp_display_brightness_set()` uses), `lvgl_port_add_disp()`
   (flush done on the QSPI transfer-done callback), the BSP's even/odd area rounder, and
   `bsp_touch_new()` with `lvgl_port_add_touch()`. No stripes since then.
-- With `buff_dma = true` and `sw_rotate = false` (the BSP has `false` and `true`) the touch
+- Since 2026-12-30 `buff_dma = true` with `sw_rotate = true` (section PSRAM). With `buff_dma = true` and `sw_rotate = false` (the BSP has `false` and `true`) the touch
   controller raised no interrupt at all (TP_INT stayed high during swipes, no LVGL press); with
   the BSP's flags it works. Which of the two flags matters, and why, is [?].
 - Large dark-grey areas (0x202020 row backgrounds) shimmer continuously on this panel at every
@@ -769,7 +769,7 @@ Taps on the settings page (M8, `main/Display.cpp`) [REF][HW]:
 - Rows are 108 px high (8.7 mm), about the Wear OS minimum touch target of 48 dp (~9 mm).
 
 ### Internal RAM in active mode [HW] (2026-11-15, development build; `main/Display.cpp`)
-PSRAM is not enabled; LVGL and Wi-Fi share the internal heap.
+Before the PSRAM (next section): LVGL and Wi-Fi shared the internal heap.
 - With every page built at a PWR wake (about 600 LVGL objects after the clock page was added),
   1.64 s went to building the pages and the first frame, 76 KB of heap remained, and with the
   setup portal's Wi-Fi on only 6.9 KB: LVGL crashed drawing a corner arc (core dump:
@@ -812,6 +812,19 @@ PSRAM is not enabled; LVGL and Wi-Fi share the internal heap.
   planets take 0.43 s in the main task (five planets: 1.7 s before the places were interpolated
   through the day, 0.31 s after).
 
+### PSRAM [HW] (2026-12-30, development build; `sdkconfig.defaults`)
+In use since 2026-12-30 as more heap: 8 MB, octal, 80 MHz (found: AP, generation 3, 64 Mbit). What the internal RAM keeps: stacks, DMA buffers, static data, Wi-Fi's own.
+- Internal heap, without PSRAM / with every `malloc` in it (`SPIRAM_MALLOC_ALWAYSINTERNAL=0`): 93.5 / 136 KB free with the face; with the
+  launcher shown during an internet update 1.3 KB at the least, where HTTPS failed, / **74 KB**. With only blocks over 16 KB in PSRAM: 6.8 KB.
+- Drawing the same swipes: 97 to 117 ms a frame / 95 to 116 ms. Pages built in 236 / 227 ms.
+- A minute wake: 47 / 49 ms from reset to `app_main`, the program's 197 ms unchanged (warnings only in the log). Without the memory test
+  (`SPIRAM_MEMTEST=n`), so PSRAM starts at every boot; the later start (`SPIRAM_BOOT_INIT=n`) is not worth its code.
+- `esp_lvgl_port` asks for its draw buffers with `MALLOC_CAP_DEFAULT`, which is PSRAM first whatever the limit: the SPI driver then copies each
+  band through internal RAM, and when that failed ("Failed to allocate priv TX buffer") the LVGL task waited for ever (task watchdog).
+  So `buff_dma` is set in `Display.cpp`, with `sw_rotate` as before (the touch controller, section FT3168).
+- The AES unit does the same with TLS records ("esp-aes: Failed to allocate memory"): software AES instead.
+- Deep sleep: VDD_SPI, which feeds the PSRAM, is cut as before (below). The current is not measured with the meter since. [?]
+
 ### Astronomy computation time [HW] (M10, 2026-11-12; `main/Astronomy.*`, `main/Hijri.*`)
 The ESP32-S3 has a single-precision FPU only; the astronomy code uses `double`, done in software.
 Measured on the board (`esp_timer`, active mode, default build):
@@ -830,8 +843,8 @@ Measured on the board (`esp_timer`, active mode, default build):
 - Deep sleep ≈ 7–8 µA [DS Table 5-10]. Each wake from deep sleep is a full boot.
 - VDD_SPI is in 3.3 V mode (VDD3P3_RTC through R_SPI) and feeds the GD25Q256 and the in-package
   PSRAM. ESP-IDF v6.1 hands it to the sleep state machine with `RTC_CNTL_SDIO_PD_EN` set in deep
-  sleep, so the switch opens [TRM §10.3.4.3; `rtc_sleep.c`]. `CONFIG_SPIRAM` is off: the PSRAM is
-  never initialised. Its data lines GPIO33–37 are not reserved, so ESP-IDF isolates them in deep
+  sleep, so the switch opens [TRM §10.3.4.3; `rtc_sleep.c`]. Until 2026-12-30 `CONFIG_SPIRAM` was off and the PSRAM
+  never initialised; its data lines GPIO33–37 were not reserved, so ESP-IDF isolated them in deep
   sleep together with the other digital pads once `gpio_deep_sleep_hold_en` is set (always, run H).
 - Reports of mA-level deep sleep on ESP32-S3R8 boards (Arduino Nano ESP32: about 1.75 mA) trace
   to flash lines left floating with the flash powered from the main 3.3 V rail; here the flash is

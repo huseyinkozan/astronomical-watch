@@ -38,7 +38,7 @@ static int cpuLoad()
     return s_load;
 }
 
-// Of the internal RAM, the only one in use (PSRAM is not enabled).
+// Of the internal RAM, the scarce one (PSRAM has megabytes free).
 static int ramUsed()
 {
     const size_t total = heap_caps_get_total_size( MALLOC_CAP_INTERNAL );

@@ -10,7 +10,8 @@ Active mode starts LVGL in `main/Display.cpp`, not with `bsp_display_start()`: t
 an RGB panel, so LVGL draws into the buffer while it is still being sent (docs/hardware.md, Display). It opens
 the panel with `Panel::openForLvgl`, not `bsp_display_new()`, whose last init command sets full brightness and
 flashed the old always-on image; the panel stays dark until LVGL's first frame. LVGL renders only in its own
-task (the main task's stack overflows), and allocates from the ESP-IDF heap.
+task (the main task's stack overflows), and allocates from the ESP-IDF heap, which is in
+PSRAM; its draw buffers must stay in internal RAM (`buff_dma`, docs/hardware.md, PSRAM).
 
 ## Brightness and mirroring
 

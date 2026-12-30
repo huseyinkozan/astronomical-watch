@@ -126,7 +126,7 @@ Details, limits and reasons: `docs/power.md`.
   areas shimmer: black with outlines.
 - Touch rows are 7.8 x 26 mm; one tap steps a value or opens `ListPicker`; pages do not scroll
   vertically (swipes step the parts).
-- LVGL renders only in its own task. Internal heap is tight: one drawn object or `TablePart` per part, shared
+- LVGL renders only in its own task. The heap is in PSRAM, but draw buffers, stacks and Wi-Fi need the scarce internal RAM: one drawn object or `TablePart` per part, shared
   `Styles`, only one stacked page built at a time (`docs/display.md`).
 - A page holds at most eight parts; new `Page` numbers come last in the enum (the order is saved in NVS; from the ninth on
   a page has its place in a setting of its own).

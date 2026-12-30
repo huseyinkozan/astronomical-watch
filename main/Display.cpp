@@ -390,8 +390,11 @@ static lv_display_t *startLvgl( lv_indev_t *&touch )
     displayConfig.hres = BSP_LCD_H_RES;
     displayConfig.vres = BSP_LCD_V_RES;
     displayConfig.color_format = LV_COLOR_FORMAT_RGB565;
-    // Buffer flags as in the BSP. With buff_dma set and sw_rotate cleared the touch controller
-    // raised no interrupt at all; the cause is not known (docs/hardware.md, FT3168).
+    // Internal RAM: without the flag the buffers come from PSRAM, which the SPI DMA cannot read; the driver then copies each band
+    // and, without room for the copy, the LVGL task waits for ever.
+    displayConfig.flags.buff_dma = true;
+    // As in the BSP: with it cleared (and buff_dma set) the touch controller raised no interrupt at all; the cause is not known
+    // (docs/hardware.md, FT3168).
     displayConfig.flags.sw_rotate = true;
     displayConfig.flags.swap_bytes = true;
     lv_display_t *display = lvgl_port_add_disp( &displayConfig );
