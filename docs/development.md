@@ -22,7 +22,8 @@ The network log (`main/NetworkLog.*`, in that store, 96 entries, 2.7 KB; written
 signal, the time spent, the battery. All tries in a row without a network are one entry, written once an hour, so weeks fit; the event log leaves these tries out. No names,
 only the place in the list. `tools/read_events.py` and the portal's download show it with the events, with sums; "E" in every build.
 Written once at the event, never at every minute wake; the development mode setting (in the portal) adds an
-always-on summary every 30 min. A crash leaves a core dump in its flash partition; so does a task that starves
+always-on summary every 30 min. Its "longest wake" leaves out the first drawing and the wakes with an internet
+update (since 2026-12-31; before, they hid the usual ones). A crash leaves a core dump in its flash partition; so does a task that starves
 the idle task for 5 s (the task watchdog resets the watch instead of only warning; development command "W"
 tests it). Read both over USB: `python tools/read_events.py`, then `idf.py -p /dev/ttyACM0 coredump-info`.
 The reader also asks for the last Raise looks and PWR presses (command "r", in every build; `docs/power.md`). They live in RTC

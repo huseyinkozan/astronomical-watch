@@ -2022,6 +2022,7 @@ static bool syncIfDue( int percent, bool usb, bool settingsLoaded )
         s_settings.load();
         s_worldClock.load();
     }
+    s_deepSleep.leaveOutThisWake();
     startSync( false, usb );
     int pressedMs = 0;
     // The update ends by itself well before this.
@@ -3036,6 +3037,9 @@ static void alwaysOnTick( i2c_master_bus_handle_t bus, bool pmuReady, bool motio
         darkenScreen( pmuReady );
     } else {
         lightScreen( pmuReady );
+        if ( s_alwaysOn.minutes() == 0 ) {
+            s_deepSleep.leaveOutThisWake();
+        }
         sleepUs = s_alwaysOn.update( Rtc::addMinutes( time, offsetMinutes ), unixTime( time ), timeRead,
                                      !oscillatorStopped, batteryPercent, charging, s_motion.offShareLeft(),
                                      s_lookEndUs != 0 ? s_lookBrightness : 0 );

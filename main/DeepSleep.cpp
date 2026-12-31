@@ -57,6 +57,7 @@ RTC_DATA_ATTR static bool s_powerKeyPullUp;
 
 static DeepSleep::Event s_currentWake = DeepSleep::Event::PowerOn;
 static bool s_activeSession = false;
+static bool s_unusualWake = false;
 
 static const char *eventName( DeepSleep::Event event )
 {
@@ -238,7 +239,7 @@ void DeepSleep::enter( uint64_t timerUs, int ext0Gpio, int ext0Level )
     // esp_timer starts after the bootloader, so this misses about 250 ms of boot time.
     s_stats.lastAwakeMs = static_cast<uint32_t>( esp_timer_get_time() / 1000 );
     s_stats.totalAwakeMs += s_stats.lastAwakeMs;
-    if ( s_currentWake == Event::WakeTimer && !s_activeSession ) {
+    if ( s_currentWake == Event::WakeTimer && !s_activeSession && !s_unusualWake ) {
         s_stats.lastTimerAwakeMs = s_stats.lastAwakeMs;
         if ( s_stats.lastAwakeMs > s_stats.longestTimerAwakeMs ) {
             s_stats.longestTimerAwakeMs = s_stats.lastAwakeMs;
@@ -277,4 +278,9 @@ void DeepSleep::clearLongestTimerWake()
 void DeepSleep::activeModeStarted()
 {
     s_activeSession = true;
+}
+
+void DeepSleep::leaveOutThisWake()
+{
+    s_unusualWake = true;
 }

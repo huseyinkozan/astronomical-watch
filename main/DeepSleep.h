@@ -46,4 +46,8 @@ public:
     // A timer wake that starts active mode (an alarm): its session is not a short timer wake,
     // so it stays out of the timer wake statistics and flushes the console like a PWR wake.
     void activeModeStarted();
+
+    // This wake does more than a minute's work (the first drawing, an internet update): it stays out
+    // of the timer wake statistics, or it would hide how long the usual ones take.
+    void leaveOutThisWake();
 };
