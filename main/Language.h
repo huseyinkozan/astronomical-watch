@@ -859,6 +859,21 @@ public:
         AsteroidsNone,
         CometName,
         LaunchesName,
+        MeteorShowersName,
+        MeteorNightFmt,
+        MeteorRate,
+        MeteorBest,
+        MeteorSource,
+        // By MeteorShowers::Shower.
+        MeteorQuadrantids,
+        MeteorLyrids,
+        MeteorEtaAquariids,
+        MeteorDeltaAquariids,
+        MeteorPerseids,
+        MeteorOrionids,
+        MeteorLeonids,
+        MeteorGeminids,
+        MeteorUrsids,
         TextCount
     };
 

@@ -62,7 +62,7 @@ after the Moon and hidden by default; the battery and about parts moved to the s
 settings order have new NVS keys for the new layout; the Sun part shows the time to sunset or sunrise and,
 while the Sun is up, a turnaround time, now plus half the daylight left, `Sky::turnaround`; the Time part's
 UTC row names its date when it is not the local one), planets (the seven planets and the Earth: the solar
-system on a logarithmic scale, the sky seen from the south with the planets' names (below), the day's rise and set, distances;
+system on a logarithmic scale, the sky seen from the south with the planets' names (below), the day's rise and set, distances, meteor showers;
 `main/PlanetPages.*`, the day's rise and set computed in the main task on the page's request, 0.4 s; design:
 `docs/superpowers/specs/2026-11-19-planets-design.md`) and settings (settings, raise test, what the portal
 set, setup portal, its QR code, factory reset, battery, about, the last two shown before the reset; the setup
@@ -76,6 +76,13 @@ The solar system part shows which half of it is above the horizon (the owner, 20
 the horizon dim as on the sky part. The horizon through the Earth cuts the map in two (`Planets::halfArcAbove`, host-tested against the
 altitudes); on the logarithmic scale that line is curved, so it is not drawn, and a filled area would shimmer on the panel. By day it
 tells what is up, not what the eye sees. Without a place all orbits stay dim.
+
+The meteor showers part (mock-up approved by the owner, 2026-12-31): the next of nine large yearly showers with its night, meteors an hour (ZHR),
+best time with the radiant's direction and altitude, the Moon's lit part; below it the four after it, by the date of the night's morning.
+`main/MeteorShowers.*`, computed on the watch, no internet: the Sun reaches the same longitude at each peak. Host-tested against the hours of the
+IMO's calendar for 2027. The night goes from noon to noon and is the one the peak falls in; the best time is when the radiant stands highest while the
+Sun is 12 degrees down (6 where it never gets that dark), "--" when it stays down. A shower whose radiant never climbs 10 degrees at the
+place is left out. The hour takes today's UTC offset, so before a change to summer time it is an hour off until then.
 
 The names on the sky part (the owner, 2026-12-30): inside the circle, 16 px, in the planets' colours, each joined to its planet by a line;
 dim below the horizon; none for the Sun and the Moon. `main/SkyNames.*` chooses the places each minute (host-tested): at least 20 px

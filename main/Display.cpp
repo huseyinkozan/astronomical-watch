@@ -132,7 +132,7 @@ static const Language::Text s_infoParts[Display::InfoCount] = {
     Language::Sun, Language::Twilight, Language::PrayerTimes, Language::Moon, Language::SunCompass, Language::Time,
     Language::PartTide };
 static const Language::Text s_planetsParts[PlanetPages::PartCount] = {
-    Language::PartSolarSystem, Language::PartSky, Language::RiseAndSet, Language::Distance };
+    Language::PartSolarSystem, Language::PartSky, Language::RiseAndSet, Language::Distance, Language::MeteorShowersName };
 static const Language::Text s_toolsParts[ToolPages::PartCount] = {
     Language::PartTorch,     Language::PartCounter, Language::PartRandom,    Language::PartCalculator,
     Language::PartConverter, Language::PartLevel,   Language::PartMetronome, Language::PartCard };
@@ -260,7 +260,7 @@ struct Shot
     { "sun-activity", SkyNewsPage, SkyNewsPages::SunPart }, { "magnetic-field", SkyNewsPage, SkyNewsPages::MagneticPart },
     { "quakes", SkyNewsPage, SkyNewsPages::QuakesPart }, { "asteroids", SkyNewsPage, SkyNewsPages::AsteroidsPart },
     { "launches", SkyNewsPage, SkyNewsPages::LaunchesPart }, { "radar", WeatherPage, WeatherPages::RadarPart },
-    { "air", WeatherPage, WeatherPages::AirPart },
+    { "air", WeatherPage, WeatherPages::AirPart }, { "meteors", PlanetsPage, PlanetPages::MeteorPart },
 };
 [[maybe_unused]] static const int s_shotCount = sizeof( s_shots ) / sizeof( s_shots[0] );
 
@@ -2777,6 +2777,7 @@ void Display::setForecast( const InternetData &data, bool pagesShown, const char
     }
     m_weatherPages.setPlace( place );
     m_skyNews.setPlace( place );
+    m_planets.setPlace( place );
     const bool seaChanged = ( data.sea != nullptr ) != ( m_data.sea != nullptr );
     m_data = data;
     if ( pagesShown != m_weatherShown || seaChanged ) {

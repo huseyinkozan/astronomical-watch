@@ -1,10 +1,13 @@
 #include "PlanetPages.h"
+#include "Dates.h"
 #include "Fonts.h"
 #include "Language.h"
+#include "PageDraw.h"
 #include "Screen.h"
 
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 
 namespace {
 
@@ -140,6 +143,7 @@ void PlanetPages::build( lv_obj_t *tile )
     m_stack.build( tile, PartCount, Language::text( Language::PlanetsPageName ) );
     m_orbits = createDrawing( m_stack.part( OrbitsPart ), onDrawOrbits, this );
     m_sky = createDrawing( m_stack.part( SkyPart ), onDrawSky, this );
+    m_meteors = PageDraw::drawing( m_stack.part( MeteorPart ), 0, onDrawMeteors, this );
 
     m_riseSet.text().set( 0, 1, Language::text( Language::Rise ) );
     m_riseSet.text().set( 0, 2, Language::text( Language::Set ) );
@@ -171,6 +175,7 @@ void PlanetPages::forget()
     m_distance.forget();
     m_orbits = nullptr;
     m_sky = nullptr;
+    m_meteors = nullptr;
     m_built = false;
 }
 
@@ -268,12 +273,40 @@ void PlanetPages::place()
         placeNames();
     }
     m_distance.refresh();
+    followShowers();
     if ( m_orbits != nullptr ) {
         lv_obj_invalidate( m_orbits );
     }
     if ( m_sky != nullptr ) {
         lv_obj_invalidate( m_sky );
     }
+}
+
+void PlanetPages::setPlace( const char *place )
+{
+    if ( strcmp( m_place, place ) == 0 ) {
+        return;
+    }
+    snprintf( m_place, sizeof( m_place ), "%s", place );
+    if ( m_meteors != nullptr ) {
+        lv_obj_invalidate( m_meteors );
+    }
+}
+
+// The nights stay until the first of them is over at noon: computed again only then or at another place.
+void PlanetPages::followShowers()
+{
+    const int64_t end = m_showers[0].noon + 86400;
+    if ( !m_located || ( m_showerCount > 0 && m_now < end && m_now >= m_showerFrom && sameObserver( m_observer, m_showerObserver ) &&
+                         m_offsetMinutes == m_showerOffsetMinutes ) ) {
+        return;
+    }
+    m_showerCount = MeteorShowers::comingNights( m_now, m_offsetMinutes, m_observer, m_showers, ShownShowers );
+    m_showerBest = m_showerCount > 0 ? MeteorShowers::best( m_showers[0], m_observer ) : MeteorShowers::Best {};
+    m_showerFrom = m_now;
+    m_showerObserver = m_observer;
+    m_showerOffsetMinutes = m_offsetMinutes;
+    lv_obj_invalidate( m_meteors );
 }
 
 // The Sun and the Moon need no name, their discs tell them.
@@ -460,4 +493,81 @@ void PlanetPages::onDrawSky( lv_event_t *event )
             drawDot( layer, area.x1 + dot.x, area.y1 + dot.y, dot.radius, dot.colour );
         }
     }
+}
+
+void PlanetPages::onDrawMeteors( lv_event_t *event )
+{
+    const PlanetPages *self = static_cast<PlanetPages *>( lv_event_get_user_data( event ) );
+    lv_layer_t *layer = lv_event_get_layer( event );
+    const lv_point_t origin = PageDraw::origin( event );
+    const int middle = StackPage::PartWidth / 2;
+    const lv_font_t *font = &jetbrains_mono_26;
+    PageDraw::title( layer, origin, Language::text( Language::MeteorShowersName ) );
+    if ( !self->m_located || self->m_showerCount == 0 ) {
+        PageDraw::text( layer, origin, font, middle, Screen::fit( 250, 208 ), PageDraw::Middle, PageDraw::Grey, Language::text( Language::NoLocation ) );
+        return;
+    }
+    const int64_t offset = self->m_offsetMinutes * 60;
+    char text[48];
+    for ( int i = 0; i < self->m_showerCount; ++i ) {
+        const MeteorShowers::Night &night = self->m_showers[i];
+        const char *name = Language::text( static_cast<Language::Text>( Language::MeteorQuadrantids + night.shower ) );
+        // The night's evening and morning.
+        const int evening = Dates::dayOf( night.noon + offset );
+        int year = 0;
+        int month = 0;
+        int day = 0;
+        int nextMonth = 0;
+        int nextDay = 0;
+        Dates::civil( evening, year, month, day );
+        Dates::civil( evening + 1, year, nextMonth, nextDay );
+        char moon[8];
+        snprintf( moon, sizeof( moon ), Language::text( Language::PercentFmt ), night.moon );
+        const uint32_t moonColour = night.moon < 30 ? PageDraw::Green : ( night.moon > 60 ? PageDraw::Grey : PageDraw::White );
+        if ( i > 0 ) {
+            const int y = Screen::fit( 312, 244 ) + ( i - 1 ) * Screen::fit( 28, 27 );
+            PageDraw::text( layer, origin, font, PageDraw::LeftX, y, PageDraw::Left, PageDraw::Grey, name );
+            snprintf( text, sizeof( text ), "%d %s", nextDay, Language::shortMonth( nextMonth ) );
+            PageDraw::text( layer, origin, font, 304, y, PageDraw::Right, PageDraw::White, text );
+            PageDraw::text( layer, origin, font, PageDraw::RightX, y, PageDraw::Right, moonColour, moon );
+            continue;
+        }
+        PageDraw::text( layer, origin, &jetbrains_mono_48, middle, Screen::fit( 131, 98 ), PageDraw::Middle, PageDraw::Amber, name );
+        char from[16];
+        if ( month == nextMonth ) {
+            snprintf( from, sizeof( from ), "%d", day );
+        } else {
+            snprintf( from, sizeof( from ), "%d %s", day, Language::shortMonth( month ) );
+        }
+        snprintf( text, sizeof( text ), Language::text( Language::MeteorNightFmt ), from, nextDay, Language::shortMonth( nextMonth ) );
+        PageDraw::text( layer, origin, font, middle, Screen::fit( 173, 132 ), PageDraw::Middle, PageDraw::White, text );
+
+        const Language::Text rows[] = { Language::MeteorRate, Language::MeteorBest, Language::Moon };
+        for ( int row = 0; row < 3; ++row ) {
+            const int y = Screen::fit( 210, 160 ) + row * Screen::fit( 30, 27 );
+            uint32_t colour = PageDraw::White;
+            if ( row == 0 ) {
+                snprintf( text, sizeof( text ), "%d", MeteorShowers::hourlyRate( night.shower ) );
+            } else if ( row == 2 ) {
+                snprintf( text, sizeof( text ), "%s", moon );
+                colour = moonColour;
+            } else if ( self->m_showerBest.occurs ) {
+                const Astronomy::Position &radiant = self->m_showerBest.radiant;
+                char clock[8];
+                formatTime( clock, sizeof( clock ), { true, self->m_showerBest.time }, self->m_offsetMinutes );
+                snprintf( text, sizeof( text ), "%s  %s %d°", clock,
+                          Language::text( static_cast<Language::Text>( Language::WindN + lround( radiant.azimuth / 45 ) % 8 ) ),
+                          static_cast<int>( lround( radiant.altitude ) ) );
+            } else {
+                snprintf( text, sizeof( text ), "--" );
+            }
+            PageDraw::text( layer, origin, font, PageDraw::LeftX, y, PageDraw::Left, PageDraw::Grey, Language::text( rows[row] ) );
+            PageDraw::text( layer, origin, font, PageDraw::RightX, y, PageDraw::Right, colour, text );
+        }
+        const int lineY = Screen::fit( 291, 229 );
+        PageDraw::line( layer, origin, 60, lineY, 350, lineY, s_lineColour, 1 );
+    }
+    PageDraw::place( layer, origin, self->m_place, static_cast<int>( lround( self->m_observer.latitude * 10 ) ),
+                     static_cast<int>( lround( self->m_observer.longitude * 10 ) ) );
+    PageDraw::note( layer, origin, Language::text( Language::MeteorSource ) );
 }

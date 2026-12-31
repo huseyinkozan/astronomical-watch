@@ -68,6 +68,7 @@ cycle_test tests/CycleTest.cpp main/Cycle.cpp main/CycleLog.cpp
 hayiz_test tests/HayizTest.cpp main/Hayiz.cpp main/CycleLog.cpp
 tide_test tests/TideTest.cpp main/Tide.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp
 planets_test tests/PlanetsTest.cpp main/Planets.cpp main/Astronomy.cpp
+meteor_showers_test tests/MeteorShowersTest.cpp main/MeteorShowers.cpp main/Astronomy.cpp main/Dates.cpp
 sky_names_test tests/SkyNamesTest.cpp main/SkyNames.cpp main/Planets.cpp main/Astronomy.cpp main/Dates.cpp
 list_picker_test tests/ListPickerTest.cpp main/ListPickerRules.cpp
 raise_detect_test tests/RaiseDetectTest.cpp main/RaiseDetect.cpp
@@ -121,6 +122,7 @@ $out/portal_form_test tests/portal_save_form.txt
 $out/astrolabe_test tests/astrolabe_reference.csv
 $out/observing_test tests/observing_reference.csv
 $out/navigation_test tests/navigation_reference.csv tests/wmm2025_test_values.txt
+$out/meteor_showers_test
 $out/sky_names_test
 $out/planets_test tests/planet_reference.csv tests/planet_risings.csv tests/planet_arcs.csv
 # main/CornerTable.c must be what the corner geometry gives today.

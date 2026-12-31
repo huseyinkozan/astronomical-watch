@@ -21,7 +21,7 @@ Try it in the browser and install it from there: **https://huseyinkozan.gitlab.i
 - Tide: an approximate tide from the Moon and the coast's interval, as a corner gauge, a wave
   icon and a day's curve
 - Prayer times by Diyanet's method; solar, ezani and sidereal time, the qibla time
-- Planets: the solar system, the sky, rise and set, distances
+- Planets: the solar system, the sky, rise and set, distances; the coming meteor showers with their best hour and the Moon
 - Clock page: world clock, stopwatch, countdown (with a regatta start), day counters, alarms
 - Calendar page: Gregorian and Hijri months with Diyanet's religious days, the date in eight calendars (Hijri, Rumi, Iranian, Hebrew, Chinese, Indian, Ethiopian, Julian day),
   the animal calendars of the Turks and the Chinese, planetary hours, old hours, the folk calendar of Anatolia

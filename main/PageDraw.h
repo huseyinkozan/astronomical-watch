@@ -45,6 +45,9 @@ public:
     // taken, with the day when that is not today, and by whom. `lower`: that much farther down than usual.
     static void source( lv_layer_t *layer, const lv_point_t &origin, const char *place, int latitude, int longitude, int64_t takenAt,
                         int64_t now, int utcOffsetMinutes, const char *name, int lower = 0 );
+    // Its two lines alone: the place, for what the watch computes itself, and a small dim note.
+    static void place( lv_layer_t *layer, const lv_point_t &origin, const char *place, int latitude, int longitude, int lower = 0 );
+    static void note( lv_layer_t *layer, const lv_point_t &origin, const char *line, int lower = 0 );
     // Only the second line, for data that is the same everywhere.
     static void taken( lv_layer_t *layer, const lv_point_t &origin, int64_t takenAt, int64_t now, int utcOffsetMinutes, const char *name,
                        int lower = 0 );

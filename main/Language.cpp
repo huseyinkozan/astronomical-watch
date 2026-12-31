@@ -785,6 +785,20 @@ static const char *s_texts[][2] = {
     { "No near pass", "Yakın geçiş yok" },
     { "comet", "kuyruklu yıldız" },
     { "Launches", "Fırlatmalar" },
+    { "Meteor showers", "Meteor yağmurları" },
+    { "Night of %s / %d %s", "%s / %d %s gecesi" },
+    { "At most an hour", "Saatte en çok" },
+    { "Best", "En iyi" },
+    { "Data: IMO", "Veri: IMO" },
+    { "Quadrantids", "Quadrantid" },
+    { "Lyrids", "Lirid" },
+    { "Eta Aqr", "Eta Kova" },
+    { "Delta Aqr", "Delta Kova" },
+    { "Perseids", "Perseid" },
+    { "Orionids", "Orionid" },
+    { "Leonids", "Leonid" },
+    { "Geminids", "Geminid" },
+    { "Ursids", "Ursid" },
 };
 // One pair per text: a missing one would shift every text after it.
 static_assert( sizeof( s_texts ) / sizeof( s_texts[0] ) == Language::TextCount, "a text pair per Language::Text" );
