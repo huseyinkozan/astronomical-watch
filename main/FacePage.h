@@ -59,6 +59,8 @@ private:
     static void onDrawWeatherIcon( lv_event_t *event );
     static void onDrawTonightIcon( lv_event_t *event );
     static void onDrawKpIcon( lv_event_t *event );
+    static void onDrawNote( lv_event_t *event );
+    void updateNotes();
     static void onDrawTray( lv_event_t *event );
     static void onDrawCycleIcon( lv_event_t *event );
     void apply();
@@ -93,6 +95,11 @@ private:
     lv_obj_t *m_kpIcon = nullptr;     // FaceConfig::KpIcon: the number between the lines
     lv_obj_t *m_kpText = nullptr;
     uint8_t m_kp = SpaceWeather::Unknown;  // what it shows
+    // FaceConfig::AirIcon, StationIcon, ShowerIcon, in this order: the symbol (CornerNews) and its text.
+    static const int NoteCount = 3;
+    lv_obj_t *m_notes[NoteCount] = {};
+    lv_obj_t *m_noteTexts[NoteCount] = {};
+    CornerNews::Note m_shownNotes[NoteCount] = {};  // an empty text: nothing
     lv_obj_t *m_tray = nullptr;  // Tray: the signs beside the top line
     Tray::Sign m_signs[Tray::MaxSigns] = {};
     int m_signCount = 0;

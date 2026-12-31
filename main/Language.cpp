@@ -540,6 +540,7 @@ static const char *s_texts[][2] = {
     { "falling", "alçalır" },
     { "%c%d.%d m", "%c%d,%d m" },
     { "No tide data\nfor this place", "Bu yer için\ngelgit verisi yok" },
+    { "%d d", "%d gün" },
     { "Cancel", "İptal" },
     { "Raise", "Bakınca" },
     { "Low", "Düşük" },

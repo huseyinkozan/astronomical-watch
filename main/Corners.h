@@ -54,6 +54,17 @@ public:
         TideFalling,    // and while it falls
         System,         // the RAM, the CPU, the chip's temperature
         SystemHigh,     // 90 % or more, 65 degrees or more
+        AirGood,        // by Air::Band
+        AirFair,
+        AirModerate,
+        AirPoor,
+        AirVeryPoor,
+        AirExtreme,
+        LevelLow,       // the UV index and Kp
+        LevelMiddle,
+        LevelHigh,
+        LevelVeryHigh,
+        StationPass,
         KindCount
     };
 
@@ -119,6 +130,11 @@ public:
         float temperature;  // degrees Celsius
         bool temperatureValid;
         bool alwaysOn;
+        // The internet's data (CornerNews::fill); < 0: unknown.
+        int airIndex;
+        int uvTenths;
+        int kp;
+        int64_t nextPass;  // Unix time, 0: none within a day
     };
 
     // Each gauge lies on the quarter circle that cuts the panel's corner (120 px, docs/hardware.md,

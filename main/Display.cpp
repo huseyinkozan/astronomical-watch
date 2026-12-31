@@ -1572,6 +1572,7 @@ void Display::showSky( const Sky::Day &day, const Sky::Now &now, const Astronomy
     inputs.tray.timerRunning = m_alarmIcons.timerRunning;
     inputs.weather = m_data.weather;
     inputs.tide = m_data.tide;
+    inputs.news = { m_data.air, m_data.magnetic, { m_data.stations[Passes::Iss], m_data.stations[Passes::Tiangong] } };
     inputs.station = m_data.stations[Passes::Iss] != nullptr ? &m_data.stations[Passes::Iss]->elements : nullptr;
     inputs.comet = m_data.comet;
     inputs.tonight = m_data.tonight != nullptr ? Tonight::judge( *m_data.tonight, m_data.weather, now.time ).verdict : Tonight::NoVerdict;
@@ -1979,7 +1980,8 @@ void Display::onFaceClicked( lv_event_t *event )
     const FaceTap::Target target = FaceTap::at( input, self->m_pressX, self->m_pressY );
     // By FaceTap::Target: the stacked page and its part.
     static const int s_pages[] = { -1, InfoPage, InfoPage, InfoPage, SettingsPage, InfoPage, PlanetsPage, ClockPage, CalendarPage,
-                                   CalendarPage, ClockPage, ClockPage, ClockPage, ClockPage, SettingsPage, SettingsPage, ToolsPage, CyclePage, InfoPage, WeatherPage, SkyNewsPage, SkyNewsPage };
+                                   CalendarPage, ClockPage, ClockPage, ClockPage, ClockPage, SettingsPage, SettingsPage, ToolsPage, CyclePage, InfoPage, WeatherPage, SkyNewsPage, SkyNewsPage,
+                                   SkyNewsPage, WeatherPage, PlanetsPage };
     static const int s_parts[] = { -1, InfoSun, InfoMoon, InfoPrayer, SettingsBattery, InfoTime, PlanetPages::SkyPart,
                                    ClockPages::WorldPart, CalendarPages::GregorianPart, CalendarPages::HijriPart,
                                    ClockPages::DaysPart, ClockPages::AlarmsPart, ClockPages::StopwatchPart,
@@ -1989,7 +1991,8 @@ void Display::onFaceClicked( lv_event_t *event )
 #else
                                    SettingsRows,
 #endif
-                                   ToolPages::CardPart, CyclePages::SpiralPart, InfoTide, WeatherPages::NowPart, SkyNewsPages::TonightPart, SkyNewsPages::MagneticPart };
+                                   ToolPages::CardPart, CyclePages::SpiralPart, InfoTide, WeatherPages::NowPart, SkyNewsPages::TonightPart, SkyNewsPages::MagneticPart,
+                                   SkyNewsPages::IssPart, WeatherPages::AirPart, PlanetPages::MeteorPart };
     static_assert( sizeof( s_pages ) / sizeof( s_pages[0] ) == FaceTap::TargetCount, "a page per target" );
     static_assert( sizeof( s_parts ) / sizeof( s_parts[0] ) == FaceTap::TargetCount, "a part per target" );
     ESP_LOGI( TAG, "Face tap at %d,%d: target %d", self->m_pressX, self->m_pressY, target );

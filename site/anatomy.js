@@ -66,6 +66,12 @@ const cornerIcons = [
    'Bu gecenin gökyüzüne bakmaya ne kadar uygun olduğu: dolu, yarım ya da boş yıldız. Portalda internetin açılması gerekir; dokununca gök sayfası açılır.', 'v0.0.15'],
   ['kp', 'Kp icon', 'Kp simgesi', 'How much the Sun disturbs the Earth\'s magnetic field, from 0 to 9: green calm, yellow active, orange a storm, red a severe one. Needs the internet switched on in the portal; a tap opens the magnetic field.',
    'Güneş\'in Dünya\'nın manyetik alanını ne kadar bozduğu, 0 ile 9 arası: yeşil sakin, sarı hareketli, turuncu fırtına, kırmızı şiddetli fırtına. Portalda internetin açılması gerekir; dokununca manyetik alan açılır.', 'v0.0.15'],
+  ['air', 'Air quality', 'Hava kalitesi', 'The European air quality index of this hour in its colour, green good to violet extremely poor. Needs the internet switched on in the portal; a tap opens the air quality.',
+   'Bu saatin Avrupa hava kalitesi endeksi, kendi renginde: yeşil iyi, mor son derece kötü. Portalda internetin açılması gerekir; dokununca hava kalitesi açılır.', 'v0.0.15'],
+  ['station', 'Space station', 'Uzay istasyonu', 'When the ISS or Tiangong next passes so that the eye can see it, if within a day; else empty. Needs the internet switched on in the portal; a tap opens the passes.',
+   'ISS ya da Tiangong\'un gözle görülebilecek sıradaki geçişinin saati, bir gün içindeyse; değilse boş. Portalda internetin açılması gerekir; dokununca geçişler açılır.', 'v0.0.15'],
+  ['shower', 'Meteor shower', 'Meteor yağmuru', 'In the week before a large meteor shower the days left, on its night the best hour; else empty. Computed on the watch; a tap opens the meteor showers.',
+   'Büyük bir meteor yağmurundan önceki haftada kalan gün, o gece en iyi saat; değilse boş. Saatte hesaplanır; dokununca meteor yağmurları açılır.', 'v0.0.15'],
 ];
 const cornerTexts = [['Weekday', 'Hafta günü', 'Sun', 'Paz'], ['Day of the month', 'Ayın günü', '21', '21'],
   ['Hijri day of the month', 'Hicri ayın günü', '5', '5'], ['Month', 'Ay adı', 'Jun', 'Haz'],
@@ -95,6 +101,10 @@ const gaugeRows = [
    'Ay\'dan hesaplanan gelgit seviyesi: su yükselirken camgöbeği, alçalırken mavi. Suyun ne zaman yüksek ya da alçak olduğunu gösterir, ne kadar olduğunu değil; portalda gelgit gecikmesi gerekir.', 'v0.0.11'],
   ['Memory, processor load, chip temperature', 'Bellek, işlemci yükü, çip sıcaklığı', 'The memory in use, how busy the processor is, or its temperature from 0 to 80 °C; red when high. Empty on the always-on face, where the processor sleeps.',
    'Kullanılan bellek, işlemcinin ne kadar meşgul olduğu ya da 0 ile 80 °C arasında sıcaklığı; yükselince kırmızı. İşlemcinin uyuduğu bekleme yüzünde boş kalır.', 'v0.0.13'],
+  ['Air quality, UV, magnetic field', 'Hava kalitesi, UV, manyetik alan', 'The air quality index from 0 to 100, the UV index from 0 to 11 or Kp from 0 to 9, green when low to red when high. Needs the internet switched on in the portal.',
+   '0 ile 100 arası hava kalitesi endeksi, 0 ile 11 arası UV endeksi ya da 0 ile 9 arası Kp; düşükken yeşil, yükseldikçe kırmızı. Portalda internetin açılması gerekir.', 'v0.0.15'],
+  ['Space station', 'Uzay istasyonu', 'Fills in the day before the next pass of the ISS or Tiangong that the eye can see. Needs the internet switched on in the portal.',
+   'ISS ya da Tiangong\'un gözle görülebilecek sıradaki geçişinden önceki bir günde dolar. Portalda internetin açılması gerekir.', 'v0.0.15'],
 ];
 
 // The clocks a face page can have: [name, text, the example faces (faces.js)].

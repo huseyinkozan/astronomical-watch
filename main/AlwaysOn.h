@@ -5,6 +5,7 @@
 #include "AnalogClock.h"
 #include "AodGlyphs.h"
 #include "Astronomy.h"
+#include "CornerNews.h"
 #include "Corners.h"
 #include "FaceConfig.h"
 #include "FaceTable.h"
@@ -54,8 +55,8 @@ public:
         // The space station's orbit, likewise.
         const Satellite::Elements *station;
         const Comet *comet;
-        // The magnetic field, likewise.
-        const SpaceWeather::Magnetic *magnetic;
+        // The air, the magnetic field and the stations' passes, likewise.
+        CornerNews::Source news;
         // The tide's waters, likewise.
         const TideLevels *tide;
         Tray::Input tray;

@@ -8,6 +8,7 @@
 #include "Sea.h"
 #include "StackPage.h"
 #include "Weather.h"
+#include "WeatherSymbol.h"
 #include "WorldClock.h"
 #include "lvgl.h"
 
@@ -55,6 +56,9 @@ public:
     void setPlace( const char *place );
 
     // The symbol `size` wide around (x, y) on the screen, also for the face's corner icon.
+    // Around (`x`, `y`); `oneColour` 0: in the parts' own ones.
+    static void drawParts( lv_layer_t *layer, int x, int y, const WeatherSymbol::Part *parts, int count, uint32_t oneColour = 0 );
+    static uint32_t airColour( int band );
     static void drawSymbol( lv_layer_t *layer, int x, int y, int size, Weather::Kind kind, bool night );
 
 private:

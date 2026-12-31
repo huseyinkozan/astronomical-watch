@@ -836,7 +836,10 @@ const faceCorners = [['Nothing', 'Boş'], ['Moon phase', 'Ay evresi'], ['Weekday
   ['Tide wave icon (needs the tide interval or the internet)', 'Gelgit dalga simgesi (gelgit gecikmesi ya da internet gerekir)'],
   ['Weather icon with the temperature (needs the internet)', 'Hava simgesi ve sıcaklık (internet gerekir)'],
   ['Observing star: how good tonight is (needs the internet)', 'Gözlem yıldızı: bu gece ne kadar uygun (internet gerekir)'],
-  ['Kp icon: the Earth\'s magnetic field (needs the internet)', 'Kp simgesi: Dünya\'nın manyetik alanı (internet gerekir)']];
+  ['Kp icon: the Earth\'s magnetic field (needs the internet)', 'Kp simgesi: Dünya\'nın manyetik alanı (internet gerekir)'],
+  ['Air quality index (needs the internet)', 'Hava kalitesi endeksi (internet gerekir)', '42', '42'],
+  ['Space station: its next visible pass within a day (needs the internet)', 'Uzay istasyonu: bir gün içindeki sıradaki görünür geçişi (internet gerekir)', '21:38', '21:38'],
+  ['Meteor shower: the days left in the last week, the best hour on the night', 'Meteor yağmuru: son haftada kalan gün, o gece en iyi saat', '3 d', '3 gün']];
 // FaceConfig::TimeIcon: the alarm days and the hourglass of their own (AlarmDays, TimerGlass,
 // offered no more) show as it.
 const AlarmDaysCorner = 13, TimeIconCorner = 14, TimerGlassCorner = 15;
@@ -1014,7 +1017,11 @@ const gaugeItems = [['Nothing', 'Boş'], ['Day or night', 'Gündüz ya da gece']
   ['Tide (cyan rising, blue falling; needs the tide interval or the internet)', 'Gelgit (yükselirken camgöbeği, alçalırken mavi; gelgit gecikmesi ya da internet gerekir)'],
   ['Memory in use (not on the always-on face)', 'Kullanılan bellek (beklemede yok)'],
   ['Processor load (not on the always-on face)', 'İşlemci yükü (beklemede yok)'],
-  ['Chip temperature, 0 to 80 °C (not on the always-on face)', 'Çip sıcaklığı, 0–80 °C (beklemede yok)']];
+  ['Chip temperature, 0 to 80 °C (not on the always-on face)', 'Çip sıcaklığı, 0–80 °C (beklemede yok)'],
+  ['Air quality index, 0 to 100 (needs the internet)', 'Hava kalitesi endeksi, 0–100 (internet gerekir)'],
+  ['UV index, 0 to 11 (needs the internet)', 'UV endeksi, 0–11 (internet gerekir)'],
+  ['Magnetic field Kp, 0 to 9 (needs the internet)', 'Manyetik alan Kp, 0–9 (internet gerekir)'],
+  ['Space station: fills in the day before its next visible pass (needs the internet)', 'Uzay istasyonu: sıradaki görünür geçişinden önceki bir günde dolar (internet gerekir)']];
 const gaugeCounterFills = [['since it was saved', 'kaydedildiğinden beri'], ['yearly', 'yıllık'], ['the last 30 days', 'son 30 gün'],
   ['the last 100 days', 'son 100 gün']];
 const DayCounterGauge = 14, HourGauge = 16;

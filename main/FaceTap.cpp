@@ -79,6 +79,13 @@ FaceTap::Target FaceTap::gaugeTarget( int gauge )
         return TidePart;
     case FaceConfig::CycleGauge:
         return CyclePart;
+    case FaceConfig::AirGauge:
+    case FaceConfig::UvGauge:
+        return AirPart;
+    case FaceConfig::KpGauge:
+        return MagneticPart;
+    case FaceConfig::PassGauge:
+        return StationPart;
     default:
         return NoTarget;
     }
@@ -120,6 +127,12 @@ FaceTap::Target FaceTap::cornerTarget( int item, bool stopwatchRunning, bool cou
         return TonightPart;
     case FaceConfig::KpIcon:
         return MagneticPart;
+    case FaceConfig::AirIcon:
+        return AirPart;
+    case FaceConfig::StationIcon:
+        return StationPart;
+    case FaceConfig::ShowerIcon:
+        return MeteorPart;
     case FaceConfig::CycleIcon:
         return CyclePart;
     default:

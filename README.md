@@ -21,7 +21,7 @@ Try it in the browser and install it from there: **https://huseyinkozan.gitlab.i
 - Tide: an approximate tide from the Moon and the coast's interval, or the day's high and low waters with their heights
   from the internet, as a corner gauge, a wave icon and a day's curve
 - Prayer times by Diyanet's method; solar, ezani and sidereal time, the qibla time
-- Planets: the solar system, the sky, rise and set, distances; the coming meteor showers with their best hour and the Moon
+- Planets: the solar system, the sky, rise and set, distances; the coming meteor showers with their best hour and the Moon, also as a corner icon
 - Clock page: world clock, stopwatch, countdown (with a regatta start), day counters, alarms
 - Calendar page: Gregorian and Hijri months with Diyanet's religious days, the date in eight calendars (Hijri, Rumi, Iranian, Hebrew, Chinese, Indian, Ethiopian, Julian day),
   the animal calendars of the Turks and the Chinese, planetary hours, old hours, the folk calendar of Anatolia
@@ -50,17 +50,18 @@ Try it in the browser and install it from there: **https://huseyinkozan.gitlab.i
 - Rain radar around the watch, hidden at first: the newest picture when its part is opened, the last hour in motion at a tap
   ([Weather data by RainViewer](https://www.rainviewer.com/)), with the lightning of the last half hour in Europe, Africa and the
   Middle East (contains modified [EUMETSAT](https://www.eumetsat.int/) Meteosat data 2026)
-- Air quality of the next 24 hours, the day's highest UV, desert dust and pollen (Open-Meteo with the models of the
+- Air quality of the next 24 hours, the day's highest UV, desert dust and pollen, the index and the UV also in a corner of the face (Open-Meteo with the models of the
   [Copernicus Atmosphere Monitoring Service](https://atmosphere.copernicus.eu/))
 - Tonight's sky, while the internet is on: how good the night is for observing, from the clouds, the seeing
   ([7Timer](http://www.7timer.info/)), the dark hours and the Moon; a star as a corner icon
-- The passes of the space stations ISS and Tiangong that the eye can see, seven days ahead, computed on the watch from their orbits
+- The passes of the space stations ISS and Tiangong that the eye can see, seven days ahead, computed on the watch from their orbits,
+  the next one also as a corner icon or gauge
   ([CelesTrak](https://celestrak.org/))
 - What a radio receives where you are: the FM stations around, once a country is chosen (list by
   [FMbassy](https://github.com/cariacou/FMbassy)), medium and long wave stations with their direction, the short wave
   broadcasts on air now ([EiBi](http://www.eibispace.de/))
 - The Sun's spots and flares and the Earth's magnetic field (Kp, storms, aurora), while the internet is on; Kp as a
-  corner icon; data by [NOAA SWPC](https://www.swpc.noaa.gov/)
+  corner icon or gauge; data by [NOAA SWPC](https://www.swpc.noaa.gov/)
 - The earthquakes around, the small ones near and the strong ones farther away, with distances to choose; data by
   [EMSC](https://www.emsc-csem.org/)
 - Hidden at first, to be ticked in the setup page: asteroids that pass near the Earth, with their distance and size (data by [NASA JPL](https://cneos.jpl.nasa.gov/ca/)), and the

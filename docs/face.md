@@ -24,7 +24,11 @@ box at low water, the crest at the top at high water, blue under a lighter line,
 always-on face the ring and the line in white; one per page as the other drawn icons; a tap opens the tide
 part), and the weather: this hour's symbol with the temperature under it (`main/WeatherSymbol.*` for both faces; nothing without a
 forecast; a tap opens the weather page), top right on the first default page (the owner, 2026-12-29: in place of the time icon), top left on those with the large digits and the sundial, and the observing star (`main/StarSymbol.*`: full, half or an outline, how good
-tonight is, `docs/internet.md`; nothing without a forecast; a tap opens the sky page), top right on the large digits, and the magnetic field's Kp between its lines (`main/KpSymbol.*`; a tap opens its part), top left on the Sun's day with the Earth. A text longer than its slot (`FaceConfig::textWidth`) is cut to whole characters, a name before its
+tonight is, `docs/internet.md`; nothing without a forecast; a tap opens the sky page), top right on the large digits, and the magnetic field's Kp between its lines (`main/KpSymbol.*`; a tap opens its part), top left on the Sun's day with the Earth. Three icons of a small symbol and a text
+(`main/CornerNews.*`, the same for both faces; mock-up approved by the owner, 2026-12-31), on no default page: the air quality index in its band's colour over two waves of wind, the start
+of a space station's next visible pass within a day (optional here and not in the tray: not everybody follows it), and the next large meteor shower, the days left in the week before and its best hour from the
+midnight of its day to the next noon (`FaceTable::showerNoon`, computed with the sky day only while a page has the icon). Their notes are 18 px on both faces (`aodTexts[AOD_TEXT_NOTE]`). No icons for the radar and the lightning, whose
+data comes only while their part is open, nor for the radio. A text longer than its slot (`FaceConfig::textWidth`) is cut to whole characters, a name before its
 number.
 
 ### The tray
@@ -228,7 +232,8 @@ the week, the month, the Hijri month, the year, a day counter (since it was save
 days), the Sun's altitude, the hour, the minute or the second, which stays empty on the always-on face, the
 tide (`Tide`: cyan rising, blue falling, empty without the interval or the internet's tide), the internal RAM in use, both cores' load or the
 chip's temperature from 0 to 80 °C (`SystemLoad`: violet, red from 90 % or 65 °C, read only while shown; empty on the always-on
-face, where the chip sleeps; the battery's current is not measurable on this board), or the display timeout's time left,
+face, where the chip sleeps; the battery's current is not measurable on this board), the internet's air quality index (0 to 100), UV index
+(0 to 11) and Kp (0 to 9) in their pages' colours, the day before a station's next visible pass (white; `CornerNews::fill`; empty without data), or the display timeout's time left,
 which the always-on face turns into the time left until the power-off without motion, `Motion::offShareLeft`).
 `main/Corners.*` computes them (host-tested rules), `main/CornerView.*` draws them on LVGL's top layer,
 `AlwaysOn` with its own bitmaps. The defaults: top left the day (yellow, sunrise to sunset) or the night

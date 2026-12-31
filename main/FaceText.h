@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "Comet.h"
+#include "CornerNews.h"
 #include "Corners.h"
 #include "FaceConfig.h"
 #include "Satellite.h"
@@ -62,6 +63,7 @@ public:
         uint8_t tonight;         // FaceConfig::ObservingIcon: Tonight::Verdict
         Tray::Input tray;        // the active face's signs beside the top line
         uint8_t kp;              // FaceConfig::KpIcon: SpaceWeather::Magnetic::kpAt
+        CornerNews::Source news; // FaceConfig::AirIcon, StationIcon, ShowerIcon
         bool cycleColour;  // the cycle page is unlocked: its icon in the phase colours
     };
 
@@ -70,6 +72,9 @@ public:
     // `maxCharacters` loses letters of the name, never of the number; others are left to fit().
     static void text( FaceConfig::TextItem item, int parameter, const Inputs &in, char *out, int size,
                       int maxCharacters = 64 );
+
+    // How far the local time shown is ahead of `now`.
+    static int offsetMinutes( const Inputs &in );
 
     // Empty for the corners drawn as icons (MoonIcon, WeekdayIcon).
     static void corner( FaceConfig::CornerItem item, const Inputs &in, char *out, int size );

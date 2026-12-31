@@ -47,7 +47,11 @@ static const uint32_t s_activeColours[] = { 0x000000, 0xFFD040, 0x5078FF, 0x40D0
                                             // The tide: cyan rising, blue falling.
                                             0x40D0E0, 0x4080E0,
                                             // The chip's state violet, red when high.
-                                            0xB080FF, 0xFF4030 };
+                                            0xB080FF, 0xFF4030,
+                                            // The air's bands, as on its page.
+                                            0x50C878, 0x96C850, 0xF0C83C, 0xFF8232, 0xE63C3C, 0xB450C8,
+                                            // The UV index and Kp; the station white.
+                                            0x3CC85A, 0xFFCD3C, 0xFFB040, 0xFF4637, 0xE1E1EB };
 static_assert( sizeof( s_activeColours ) / sizeof( s_activeColours[0] ) == Corners::KindCount, "a colour per kind" );
 
 static float clamp01( float value )

@@ -304,3 +304,9 @@ void FaceText::corner( FaceConfig::CornerItem item, const Inputs &in, char *out,
         break;
     }
 }
+
+int FaceText::offsetMinutes( const Inputs &in )
+{
+    const int64_t local = Dates::dayNumber( in.year, in.month, in.day ) * 86400LL + in.hour * 3600 + in.minute * 60 + in.second;
+    return static_cast<int>( std::lround( ( local - in.now ) / 60.0 ) );
+}

@@ -297,6 +297,29 @@ int main()
         check( "cycle past its length: full", one( FaceConfig::CycleGauge, 0, at( 0, 12, 0 ) ), Corners::CycleKind, 0, 1000 );
         context.cycleDay = 0;
         check( "no cycle logged: empty", one( FaceConfig::CycleGauge, 0, at( 0, 12, 0 ) ), Corners::Empty, 0, 0 );
+        // The internet's data, also on the always-on face.
+        context.airIndex = 42;
+        context.uvTenths = 52;
+        context.kp = 3;
+        context.nextPass = at( 0, 18, 0 );
+        check( "air", one( FaceConfig::AirGauge, 0, at( 0, 12, 0 ), true ), Corners::AirModerate, 0, 420 );
+        check( "UV", one( FaceConfig::UvGauge, 0, at( 0, 12, 0 ), true ), Corners::LevelMiddle, 0, 472 );
+        check( "Kp", one( FaceConfig::KpGauge, 0, at( 0, 12, 0 ), true ), Corners::LevelLow, 0, 333 );
+        check( "a pass in 6 hours", one( FaceConfig::PassGauge, 0, at( 0, 12, 0 ), true ), Corners::StationPass, 0, 750 );
+        check( "a pass that lasts: full", one( FaceConfig::PassGauge, 0, at( 0, 18, 1 ) ), Corners::StationPass, 0, 1000 );
+        context.airIndex = 180;
+        context.uvTenths = 130;
+        context.kp = 9;
+        check( "air: at most full", one( FaceConfig::AirGauge, 0, at( 0, 12, 0 ) ), Corners::AirExtreme, 0, 1000 );
+        check( "UV: at most full", one( FaceConfig::UvGauge, 0, at( 0, 12, 0 ) ), Corners::LevelVeryHigh, 0, 1000 );
+        check( "Kp 9: full", one( FaceConfig::KpGauge, 0, at( 0, 12, 0 ) ), Corners::LevelVeryHigh, 0, 1000 );
+        context.airIndex = -1;
+        context.uvTenths = -1;
+        context.kp = -1;
+        context.nextPass = 0;
+        for ( int item = FaceConfig::AirGauge; item <= FaceConfig::PassGauge; ++item ) {
+            check( "no data: empty", one( item, 0, at( 0, 12, 0 ) ), Corners::Empty, 0, 0 );
+        }
         // The tide (Tide::State from the caller): the level, cyan rising, blue falling; nothing
         // without the interval set.
         context.tide = {};

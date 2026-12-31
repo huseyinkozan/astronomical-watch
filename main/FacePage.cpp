@@ -194,6 +194,14 @@ void FacePage::build( lv_obj_t *tile )
     lv_obj_add_event_cb( m_kpIcon, onDrawKpIcon, LV_EVENT_DRAW_MAIN, this );
     m_kpText = createLabel( m_kpIcon, &jetbrains_mono_26, lv_color_white() );
     lv_obj_center( m_kpText );
+    for ( int i = 0; i < NoteCount; ++i ) {
+        m_notes[i] = createBox( m_root, 2 * CornerNews::HalfSize, 2 * CornerNews::HalfSize );
+        lv_obj_add_event_cb( m_notes[i], onDrawNote, LV_EVENT_DRAW_MAIN, this );
+        const bool air = FaceConfig::AirIcon + i == FaceConfig::AirIcon;
+        m_noteTexts[i] = createLabel( m_notes[i], air ? &jetbrains_mono_26 : &jetbrains_mono_18, lv_color_white() );
+        lv_obj_align( m_noteTexts[i], LV_ALIGN_CENTER, 0, air ? CornerNews::AirTextY : CornerNews::TextY );
+        m_shownNotes[i] = {};
+    }
     m_tray = createBox( m_root, s_trayWidth, s_trayHeight );
     lv_obj_set_pos( m_tray, FaceConfig::CentreX - s_trayWidth / 2, 0 );
     lv_obj_add_event_cb( m_tray, onDrawTray, LV_EVENT_DRAW_MAIN, this );
@@ -278,6 +286,7 @@ void FacePage::apply()
     bool weatherIcon = false;
     bool tonightIcon = false;
     bool kpIcon = false;
+    bool notes[NoteCount] = {};
     for ( int i = 0; i < 4; ++i ) {
         const int item = m_page.items[FaceConfig::TopLeft + i];
         // One icon of each kind: the first corner that asks for it.
@@ -308,6 +317,11 @@ void FacePage::apply()
         if ( item == FaceConfig::KpIcon && !kpIcon ) {
             kpIcon = true;
             centreAt( m_kpIcon, FaceConfig::CornerX[i], FaceConfig::CornerY[i] );
+        }
+        const int note = item - FaceConfig::AirIcon;
+        if ( note >= 0 && note < NoteCount && !notes[note] ) {
+            notes[note] = true;
+            centreAt( m_notes[note], FaceConfig::CornerX[i], FaceConfig::CornerY[i] );
         }
         if ( item == FaceConfig::WeatherIcon && !weatherIcon ) {
             weatherIcon = true;
@@ -341,6 +355,9 @@ void FacePage::apply()
     lv_obj_set_hidden( m_weatherIcon, !weatherIcon );
     lv_obj_set_hidden( m_tonightIcon, !tonightIcon );
     lv_obj_set_hidden( m_kpIcon, !kpIcon );
+    for ( int i = 0; i < NoteCount; ++i ) {
+        lv_obj_set_hidden( m_notes[i], !notes[i] );
+    }
     // The clock and the texts again for the new page.
     m_hour = -1;
     update( m_inputs );
@@ -445,6 +462,7 @@ void FacePage::update( const FaceText::Inputs &inputs )
     if ( strcmp( lv_label_get_text( m_weatherText ), degrees ) != 0 ) {
         lv_label_set_text( m_weatherText, degrees );
     }
+    updateNotes();
     const bool timeValid = inputs.timeValid;
     followSecond( inputs.second );
     // Without a valid time (the clock never set, as after the battery was unplugged) the clock
@@ -1551,6 +1569,46 @@ void FacePage::onDrawKpIcon( lv_event_t *event )
             PageDraw::line( lv_event_get_layer( event ), middle, x[k - 1], y[k - 1], x[k], y[k], SkyNewsPages::kpColour( face->m_kp ), 2 );
         }
     }
+}
+
+void FacePage::updateNotes()
+{
+    for ( int i = 0; i < NoteCount; ++i ) {
+        CornerNews::Note note = {};
+        if ( !m_inputs.timeValid || m_inputs.table == nullptr ||
+             !CornerNews::note( FaceConfig::AirIcon + i, m_inputs.news, *m_inputs.table, m_inputs.now, FaceText::offsetMinutes( m_inputs ), note ) ) {
+            note = {};
+        }
+        CornerNews::Note &shown = m_shownNotes[i];
+        if ( strcmp( note.text, shown.text ) == 0 && note.band == shown.band && note.lit == shown.lit ) {
+            continue;
+        }
+        shown = note;
+        lv_label_set_text( m_noteTexts[i], note.text );
+        if ( note.band >= 0 ) {
+            lv_obj_set_style_text_color( m_noteTexts[i], lv_color_hex( WeatherPages::airColour( note.band ) ), 0 );
+        }
+        lv_obj_invalidate( m_notes[i] );
+    }
+}
+
+void FacePage::onDrawNote( lv_event_t *event )
+{
+    const FacePage *face = static_cast<FacePage *>( lv_event_get_user_data( event ) );
+    int index = 0;
+    while ( face->m_notes[index] != lv_event_get_current_target( event ) ) {
+        ++index;
+    }
+    const CornerNews::Note &note = face->m_shownNotes[index];
+    if ( note.text[0] == '\0' ) {
+        return;
+    }
+    int32_t cx = 0;
+    int32_t cy = 0;
+    boxCentre( face->m_notes[index], cx, cy );
+    WeatherSymbol::Part parts[WeatherSymbol::MaxParts];
+    const int count = CornerNews::symbol( FaceConfig::AirIcon + index, note.lit, parts );
+    WeatherPages::drawParts( lv_event_get_layer( event ), cx, cy, parts, count, note.band >= 0 ? WeatherPages::airColour( note.band ) : 0 );
 }
 
 void FacePage::onDrawTray( lv_event_t *event )

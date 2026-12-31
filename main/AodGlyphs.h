@@ -77,7 +77,12 @@ typedef struct
     int16_t left;
     int16_t middle;
 } AodText;
-extern const AodText aodTexts[2];
+// The third: the corner icons' notes (CornerNews), 18 px.
+enum
+{
+    AOD_TEXT_NOTE = 2
+};
+extern const AodText aodTexts[3];
 
 #ifdef __cplusplus
 }

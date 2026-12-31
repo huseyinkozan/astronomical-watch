@@ -308,6 +308,8 @@ def main():
     wordArrays, words = largeText(writer, 'word', font('Regular', 48), [c for c in SMALL_CHARACTERS if c.isalpha()] + list("-'"))
     hexArrays, hexDigits = largeText(writer, 'hex', font('Light', 110), '0123456789ABCDEF:')
 
+    noteArrays, notes = largeText(writer, 'note', font('Regular', 18), '0123456789: dgnü')
+
     rows = []
     for i in range(0, len(writer.data), 16):
         rows.append('    ' + ' '.join(f'0x{b:02X},' for b in writer.data[i:i + 16]))
@@ -327,8 +329,8 @@ def main():
                      'const AodGlyph aodAnimals[12] = { ' + animals + ' };\n\n'
                      'const AodGlyph aodDigits[2][11] = {\n    ' + digits + '\n};\n'
                      'const int aodDigitAdvance[2] = { ' + digitAdvances + ' };\n\n'
-                     + wordArrays + '\n' + hexArrays + '\n'
-                     'const AodText aodTexts[2] = { ' + words + ', ' + hexDigits + ' };\n')
+                     + wordArrays + '\n' + hexArrays + '\n' + noteArrays + '\n'
+                     'const AodText aodTexts[3] = { ' + words + ', ' + hexDigits + ', ' + notes + ' };\n')
     print(f'{OUTPUT}: {len(writer.data)} bytes of bitmaps; AOD_STYLE_COUNT must be {len(styles)}, '
           f'AOD_SMALL_COUNT {len(codes)}, advance {advance}, line {lineHeight}')
 

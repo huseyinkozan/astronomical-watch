@@ -4,8 +4,10 @@
 
 #include <cmath>
 
+#include "Air.h"
 #include "Dates.h"
 #include "FaceConfig.h"
+#include "SpaceWeather.h"
 
 static const int64_t s_dayS = 86400;
 static const int64_t s_lunarDayS = 89428;  // the mean time from one moonrise to the next
@@ -283,6 +285,27 @@ static Corners::Gauge gaugeOf( int item, int parameter, const Corners::Input &in
     case FaceConfig::TemperatureGauge:
         if ( !context.alwaysOn && context.temperatureValid ) {
             gauge = { 0, share( context.temperature, 80 ), context.temperature >= 65 ? Corners::SystemHigh : Corners::System, false };
+        }
+        return gauge;
+    case FaceConfig::AirGauge:
+        if ( context.airIndex >= 0 ) {
+            gauge = { 0, share( context.airIndex, 100 ), static_cast<Corners::Kind>( Corners::AirGood + Air::bandOf( static_cast<uint8_t>( context.airIndex ) ) ), false };
+        }
+        return gauge;
+    case FaceConfig::UvGauge:
+        if ( context.uvTenths >= 0 ) {
+            const int uv = context.uvTenths;
+            gauge = { 0, share( uv, 110 ), uv < 30 ? Corners::LevelLow : ( uv < 60 ? Corners::LevelMiddle : ( uv < 80 ? Corners::LevelHigh : Corners::LevelVeryHigh ) ), false };
+        }
+        return gauge;
+    case FaceConfig::KpGauge:
+        if ( context.kp >= 0 ) {
+            gauge = { 0, share( context.kp, 9 ), static_cast<Corners::Kind>( Corners::LevelLow + SpaceWeather::levelOf( context.kp ) ), false };
+        }
+        return gauge;
+    case FaceConfig::PassGauge:
+        if ( context.nextPass != 0 ) {
+            gauge = { 0, share( s_dayS - ( context.nextPass - now ), s_dayS ), Corners::StationPass, false };
         }
         return gauge;
     case FaceConfig::DayCounterGauge:

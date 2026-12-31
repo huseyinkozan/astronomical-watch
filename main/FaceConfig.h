@@ -248,6 +248,9 @@ public:
         WeatherIcon,  // this hour's weather and temperature (Weather); nothing without data
         ObservingIcon,  // a star: how good tonight is for observing (Tonight); nothing without data
         KpIcon,  // the magnetic field's Kp between its lines (SpaceWeather); nothing without data
+        AirIcon,      // the air quality index over two waves of wind (CornerNews, these three); nothing without data
+        StationIcon,  // the start of a space station's next visible pass; nothing without one within a day
+        ShowerIcon,   // the next large meteor shower: the days left in the week before, its best hour on the night
         CornerItemCount
     };
 
@@ -319,6 +322,10 @@ public:
         RamGauge,          // the internal RAM in use; these three on the active face only (SystemLoad)
         CpuGauge,          // both cores' load
         TemperatureGauge,  // the chip's, 0 to 80 degrees Celsius
+        AirGauge,          // the air quality index, 0 to 100; these four empty without the internet's data
+        UvGauge,           // the UV index, 0 to 11
+        KpGauge,           // the magnetic field, 0 to 9
+        PassGauge,         // fills in the day before a space station's next visible pass
         GaugeItemCount
     };
     enum CounterFill : uint8_t

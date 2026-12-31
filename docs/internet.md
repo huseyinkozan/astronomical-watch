@@ -66,10 +66,10 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 4. The weather, in the same question as the offset, once a location is set (rounded to 0.1 degrees).
 5. The seeing, from 7Timer, only while the Tonight part is ticked or a face has the observing icon. Without it the update still counts as done.
 6. The sea, from Open-Meteo's marine service, only while one of its two parts is ticked, and not again by itself where there is none.
-7. The air quality, from Open-Meteo's service for it, while its part is ticked.
+7. The air quality, from Open-Meteo's service for it, while its part is ticked or a face has its icon, its gauge or the UV index'.
 8. The tide, from Open-Meteo's marine service, once a day, while the portal's setting asks for it and its part is ticked or a face has its icon or gauge.
-9. The orbits of the space stations, from CelesTrak, a question each, while one of the two parts is ticked and the last one is older than 12 hours: the ISS also for a face with the Earth, Tiangong only while its setting is on. The passes are then computed with the radio off.
-10. The magnetic field, from NOAA, while its part is ticked or a face has the Kp icon; the Sun, likewise, while its part is ticked. Over HTTPS, below.
+9. The orbits of the space stations, from CelesTrak, a question each, while one of the two parts is ticked and the last one is older than 12 hours: both also for a face's station icon or gauge, the ISS for a face with the Earth, Tiangong only while its setting is on. The passes are then computed with the radio off.
+10. The magnetic field, from NOAA, while its part is ticked or a face has the Kp icon or gauge; the Sun, likewise, while its part is ticked. Over HTTPS, below.
 11. The earthquakes, from EMSC, while their part is ticked. Likewise.
 12. The asteroids, from NASA JPL, and the launches, from The Space Devs, each while its part is ticked. Likewise.
 13. The bright comet, from COBS, while the asteroids' part is ticked. Likewise.

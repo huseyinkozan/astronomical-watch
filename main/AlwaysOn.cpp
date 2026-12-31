@@ -306,6 +306,24 @@ static void addTideIcon( AlwaysOn::Face &face, const Tide::State &tide, int cx, 
     }
 }
 
+// The parts of a symbol around (cx, cy), in the idle mode's colours or all in one.
+static void addParts( AlwaysOn::Face &face, const WeatherSymbol::Part *parts, int count, int cx, int cy, int colour = -1 )
+{
+    // By WeatherSymbol::Colour.
+    static const AlwaysOn::Colour s_colourOf[] = { AlwaysOn::Yellow, AlwaysOn::White, AlwaysOn::White, AlwaysOn::White,
+                                                   AlwaysOn::Cyan,   AlwaysOn::White, AlwaysOn::Yellow, AlwaysOn::Black };
+    for ( int i = 0; i < count; ++i ) {
+        const WeatherSymbol::Part &p = parts[i];
+        const AlwaysOn::ShapeKind kind = p.shape == WeatherSymbol::Disc ? AlwaysOn::DiscShape
+                                         : p.shape == WeatherSymbol::Box ? AlwaysOn::BoxShape : AlwaysOn::LineShape;
+        const int size = static_cast<int>( lroundf( p.size ) );
+        addShape( face, kind, colour < 0 ? s_colourOf[p.colour] : static_cast<AlwaysOn::Colour>( colour ),
+                  cx + static_cast<int>( lroundf( p.x0 ) ), cy + static_cast<int>( lroundf( p.y0 ) ),
+                  p.shape == WeatherSymbol::Disc ? size : 0, p.shape == WeatherSymbol::Line ? size : 0,
+                  cx + static_cast<int>( lroundf( p.x1 ) ), cy + static_cast<int>( lroundf( p.y1 ) ) );
+    }
+}
+
 // The weather icon as on the active face: this hour's symbol in the idle mode's colours, the temperature under it.
 static void addWeatherIcon( AlwaysOn::Face &face, const Weather *weather, int64_t now, int cx, int cy )
 {
@@ -313,22 +331,11 @@ static void addWeatherIcon( AlwaysOn::Face &face, const Weather *weather, int64_
     if ( index < 0 ) {
         return;
     }
-    // By WeatherSymbol::Colour.
-    static const AlwaysOn::Colour s_colourOf[] = { AlwaysOn::Yellow, AlwaysOn::White, AlwaysOn::White, AlwaysOn::White,
-                                                   AlwaysOn::Cyan,   AlwaysOn::White, AlwaysOn::Yellow, AlwaysOn::Black };
     const Weather::Hour &hour = weather->hours[index];
     WeatherSymbol::Part parts[WeatherSymbol::MaxParts];
     const int count = WeatherSymbol::parts( hour.kind, hour.night, WeatherSymbol::CornerSize, parts );
     const int y = cy + WeatherSymbol::CornerSymbolY;
-    for ( int i = 0; i < count; ++i ) {
-        const WeatherSymbol::Part &p = parts[i];
-        const AlwaysOn::ShapeKind kind = p.shape == WeatherSymbol::Disc ? AlwaysOn::DiscShape
-                                         : p.shape == WeatherSymbol::Box ? AlwaysOn::BoxShape : AlwaysOn::LineShape;
-        const int size = static_cast<int>( lroundf( p.size ) );
-        addShape( face, kind, s_colourOf[p.colour], cx + static_cast<int>( lroundf( p.x0 ) ), y + static_cast<int>( lroundf( p.y0 ) ),
-                  p.shape == WeatherSymbol::Disc ? size : 0, p.shape == WeatherSymbol::Line ? size : 0,
-                  cx + static_cast<int>( lroundf( p.x1 ) ), y + static_cast<int>( lroundf( p.y1 ) ) );
-    }
+    addParts( face, parts, count, cx, y );
     char text[8];
     snprintf( text, sizeof( text ), "%d°", Weather::wholeDegrees( hour.temperature ) );
     addSmallText( face, text, cx, cy + WeatherSymbol::CornerTextY, AlwaysOn::White );
@@ -370,7 +377,27 @@ static void addTonightIcon( AlwaysOn::Face &face, Tonight::Verdict verdict, int 
 
 static int kpOf( const AlwaysOn::Look &look, int64_t now )
 {
-    return look.magnetic != nullptr ? look.magnetic->kpAt( now ) : static_cast<int>( SpaceWeather::Unknown );
+    return look.news.magnetic != nullptr ? look.news.magnetic->kpAt( now ) : static_cast<int>( SpaceWeather::Unknown );
+}
+
+static void addLargeText( AlwaysOn::Face &face, const char *text, const AodText &set, int x, int y, AlwaysOn::Colour colour );
+
+// The air quality, the next station pass or the next meteor shower, as on the active face.
+static void addCornerNote( AlwaysOn::Face &face, int item, const AlwaysOn::Look &look, int64_t now, int offsetMinutes, int cx, int cy )
+{
+    CornerNews::Note note = {};
+    if ( !CornerNews::note( item, look.news, look.table, now, offsetMinutes, note ) ) {
+        return;
+    }
+    // -1: the symbol's own colours.
+    const int colour = note.band >= 0 ? AlwaysOn::gaugeColour( static_cast<Corners::Kind>( Corners::AirGood + note.band ) ) : -1;
+    WeatherSymbol::Part parts[WeatherSymbol::MaxParts];
+    addParts( face, parts, CornerNews::symbol( item, note.lit, parts ), cx, cy, colour );
+    if ( note.band >= 0 ) {
+        addSmallText( face, note.text, cx, cy + CornerNews::AirTextY, colour >= 0 ? static_cast<AlwaysOn::Colour>( colour ) : AlwaysOn::White );
+    } else {
+        addLargeText( face, note.text, aodTexts[AOD_TEXT_NOTE], cx, cy + CornerNews::TextY, AlwaysOn::White );
+    }
 }
 
 // The Kp icon as on the active face; there is no orange here, the number tells a storm from an active field.
@@ -991,6 +1018,10 @@ const AlwaysOn::Face &AlwaysOn::layout( const Look &look, const Rtc::DateTime &t
             }
         } else if ( item == FaceConfig::KpIcon ) {
             addKpIcon( face, kpOf( look, in.now ), x, y );
+        } else if ( CornerNews::isNote( item ) ) {
+            if ( in.timeValid ) {
+                addCornerNote( face, item, look, in.now, FaceText::offsetMinutes( in ), x, y );
+            }
         } else if ( item == FaceConfig::CycleIcon ) {
             if ( in.timeValid ) {
                 addCycleIcon( face, look.table, Dates::dayNumber( in.year, in.month, in.day ), x, y );
@@ -1008,7 +1039,9 @@ int AlwaysOn::gaugeColour( Corners::Kind kind )
     // By Corners::Kind; orange and the Moon's dark grey have no idle-mode colour.
     static const int colours[] = { -1,     Yellow, Blue,  Green, Yellow, Red,   White, White, White,
                                    Yellow, White,  Yellow, White, Green,  Blue,  Yellow, White, White, Red, Yellow, White,
-                                   Cyan,   Blue,   Magenta, Red };
+                                   Cyan,   Blue,   Magenta, Red,
+                                   Green,  Green,  Yellow, Yellow, Red, Magenta,
+                                   Green,  Yellow, Yellow, Red,   White };
     static_assert( sizeof( colours ) / sizeof( colours[0] ) == Corners::KindCount, "an idle colour per kind" );
     return colours[kind];
 }
@@ -1503,6 +1536,7 @@ static void computeGauges( const AlwaysOn::Look &look, int64_t utcNow, int offse
         context.counterSavedDays[i] = look.table.counterSavedDays[i];
         context.counterValid[i] = look.table.counterNames[i][0] != '\0';
     }
+    CornerNews::fill( look.news, utcNow, context );
     Corners::compute( look.corners, context, look.gauges, look.gaugeParameters, gauges );
 }
 

@@ -32,6 +32,7 @@
 #include "Display.h"
 #include "FaceStore.h"
 #include "FaceTable.h"
+#include "MeteorShowers.h"
 #include "Motion.h"
 #include "Panel.h"
 #include "Peripherals.h"
@@ -585,6 +586,7 @@ static bool pollHostCommands()
             if ( style >= 0 && style < s_facePages.count && slot >= 0 && slot < FaceConfig::SlotCount && item >= 0 &&
                  item < 256 ) {
                 s_facePages.pages[style].items[slot] = static_cast<uint8_t>( item );
+                s_faceTableStale = true;
             }
             s_display.setFaceSlot( style, slot, item );
             continue;
@@ -857,6 +859,28 @@ static void logEvent( EventLog::Entry entry, bool pmuReady )
 }
 
 
+// Whether a corner of a face shows the icon.
+static bool iconShown( FaceConfig::CornerItem icon )
+{
+    for ( int i = 0; i < s_facePages.count; ++i ) {
+        for ( int corner = 0; corner < 4; ++corner ) {
+            if ( s_facePages.pages[i].items[FaceConfig::TopLeft + corner] == icon ) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+static bool gaugeShown( FaceConfig::GaugeItem gauge )
+{
+    bool shown = false;
+    for ( int corner = 0; corner < 4; ++corner ) {
+        shown = shown || s_facePages.gauges[corner] == gauge;
+    }
+    return shown;
+}
+
 static void buildFaceTable( const Astronomy::Observer &observer, int offsetMinutes, int ishaAngle )
 {
     s_faceTable = {};
@@ -898,6 +922,15 @@ static void buildFaceTable( const Astronomy::Observer &observer, int offsetMinut
     // The tide for its gauge and icon, here and on the always-on face; none without a location.
     s_faceTable.setTide( s_skyDay, s_settings.value( Settings::TideInterval ),
                          observer.latitude != 0 || observer.longitude != 0 );
+    if ( iconShown( FaceConfig::ShowerIcon ) && ( observer.latitude != 0 || observer.longitude != 0 ) ) {
+        // Still last night's until noon; the large showers are more than a week apart, so one is enough for a day.
+        MeteorShowers::Night night = {};
+        if ( MeteorShowers::comingNights( s_skyDay.localMidnight, offsetMinutes, observer, &night, 1 ) == 1 ) {
+            const MeteorShowers::Best best = MeteorShowers::best( night, observer );
+            s_faceTable.showerNoon = night.noon;
+            s_faceTable.showerBest = best.occurs ? best.time : 0;
+        }
+    }
     const Cycle::State cycle = Cycle::analyse( cycleLog, s_skyDay.day );
     if ( cycle.cycleDay > 0 ) {
         s_faceTable.cycleStart = cycle.periods[cycle.count - 1].start;
@@ -1007,7 +1040,7 @@ static FaceText::AlarmIconState alarmIcons()
 static const Weather *lookWeather();
 static Tonight::Data *lookTonight();
 static const Satellite::Elements *lookStation();
-static const SpaceWeather::Magnetic *lookMagnetic();
+static CornerNews::Source lookNews();
 static const TideLevels *lookTide();
 static const Comet *lookComet();
 static Tray::Input lookTray();
@@ -1035,7 +1068,7 @@ static void fillLook( int page )
     s_look.tonight = lookTonight();
     s_look.station = lookStation();
     s_look.comet = lookComet();
-    s_look.magnetic = lookMagnetic();
+    s_look.news = lookNews();
     s_look.tide = lookTide();
     s_look.tray = lookTray();
 #endif
@@ -1251,6 +1284,9 @@ static void updateDisplay()
         context.counterValid[i] = s_faceTable.counterNames[i][0] != '\0';
     }
     SystemLoad::read( s_facePages.gauges, context );
+#if CONFIG_WATCH_SETUP_PORTAL
+    CornerNews::fill( lookNews(), context.now, context );
+#endif
     Corners::compute( corners, context, s_facePages.gauges, s_facePages.gaugeParameters, gauges );
     // The red night mode from civil dusk to civil dawn; never without a location.
     const bool red = s_hostNightRed ||
@@ -1486,29 +1522,8 @@ static bool airHere()
 
 static bool airWanted()
 {
-    return located() && ( s_settings.value( Settings::WeatherHidden ) & 1 << WeatherPages::AirPart ) == 0;
-}
-
-// Whether a corner of a face shows the icon.
-static bool iconShown( FaceConfig::CornerItem icon )
-{
-    for ( int i = 0; i < s_facePages.count; ++i ) {
-        for ( int corner = 0; corner < 4; ++corner ) {
-            if ( s_facePages.pages[i].items[FaceConfig::TopLeft + corner] == icon ) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
-static bool gaugeShown( FaceConfig::GaugeItem gauge )
-{
-    bool shown = false;
-    for ( int corner = 0; corner < 4; ++corner ) {
-        shown = shown || s_facePages.gauges[corner] == gauge;
-    }
-    return shown;
+    return located() && ( ( s_settings.value( Settings::WeatherHidden ) & 1 << WeatherPages::AirPart ) == 0 || iconShown( FaceConfig::AirIcon ) ||
+                          gaugeShown( FaceConfig::AirGauge ) || gaugeShown( FaceConfig::UvGauge ) );
 }
 
 static bool tideHere()
@@ -1536,11 +1551,16 @@ static bool stationHere( int station )
     return s.list.from != 0 && isHere( s.latitude, s.longitude );
 }
 
-// Whether a part of the sky page or, the ISS, a face's Earth shows the station.
+static const Passes::Station *tiangongShown()
+{
+    return s_settings.value( Settings::TiangongOn ) != 0 && stationHere( Passes::Tiangong ) ? &s_stations[Passes::Tiangong] : nullptr;
+}
+
+// Whether a part of the sky page, a face's icon or gauge or, the ISS, a face's Earth shows the station.
 static bool stationWanted( int station )
 {
     const int parts = 1 << SkyNewsPages::IssPart | 1 << SkyNewsPages::IssListPart;
-    bool shown = ( s_settings.value( Settings::SkyNewsHidden ) & parts ) != parts;
+    bool shown = ( s_settings.value( Settings::SkyNewsHidden ) & parts ) != parts || iconShown( FaceConfig::StationIcon ) || gaugeShown( FaceConfig::PassGauge );
     if ( station == Passes::Tiangong ) {
         return located() && shown && s_settings.value( Settings::TiangongOn ) != 0;
     }
@@ -1621,7 +1641,7 @@ static bool launchesWanted()
 // Whether the magnetic field's part or a face's Kp icon is shown.
 static bool magneticWanted()
 {
-    return ( s_settings.value( Settings::SkyNewsHidden ) & 1 << SkyNewsPages::MagneticPart ) == 0 || iconShown( FaceConfig::KpIcon );
+    return ( s_settings.value( Settings::SkyNewsHidden ) & 1 << SkyNewsPages::MagneticPart ) == 0 || iconShown( FaceConfig::KpIcon ) || gaugeShown( FaceConfig::KpGauge );
 }
 
 #if CONFIG_WATCH_DEV_LOGGING
@@ -1800,6 +1820,20 @@ static const SpaceWeather::Magnetic *lookMagnetic()
     return s_settings.value( Settings::InternetOn ) != 0 && s_magnetic.takenAt != 0 ? &s_magnetic : nullptr;
 }
 
+static CornerNews::Source lookNews()
+{
+#if CONFIG_WATCH_DEV_LOGGING
+    if ( s_scene ) {
+        return { &s_sceneAir, &s_sceneMagnetic, { &s_sceneStations[Passes::Iss], &s_sceneStations[Passes::Tiangong] } };
+    }
+#endif
+    CornerNews::Source news = {};
+    if ( s_settings.value( Settings::InternetOn ) != 0 ) {
+        news = { airHere() ? &s_air : nullptr, lookMagnetic(), { stationHere( Passes::Iss ) ? &s_stations[Passes::Iss] : nullptr, tiangongShown() } };
+    }
+    return news;
+}
+
 // Null: none, or the watch's own rule is chosen.
 static const TideLevels *lookTide()
 {
@@ -1893,7 +1927,7 @@ static void showWeather()
     data.tide = lookTide();
     data.tonight = &s_tonight;
     data.stations[Passes::Iss] = stationHere( Passes::Iss ) ? &s_stations[Passes::Iss] : nullptr;
-    data.stations[Passes::Tiangong] = s_settings.value( Settings::TiangongOn ) != 0 && stationHere( Passes::Tiangong ) ? &s_stations[Passes::Tiangong] : nullptr;
+    data.stations[Passes::Tiangong] = tiangongShown();
     data.sun = s_sun.takenAt != 0 ? &s_sun : nullptr;
     data.magnetic = lookMagnetic();
     data.quakes = lookQuakes();
@@ -2342,6 +2376,7 @@ static void applyPortalData( const Portal::Received &received )
     if ( received.facesValid ) {
         s_facePages = received.faces;
         FaceStore::save( s_facePages );
+        s_faceTableStale = true;  // the meteor showers' icon
         // "Show on the watch": that page, on the face tile (setPages shows the page set here).
         if ( received.faceShow >= 0 && received.faceShow < s_facePages.count ) {
             s_settings.setValue( Settings::FaceStyle, received.faceShow );

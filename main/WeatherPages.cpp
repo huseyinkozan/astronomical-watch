@@ -15,6 +15,8 @@
 namespace {
 
 const uint32_t s_line = 0x464646;
+// By Air::Band.
+const uint32_t s_bandColours[Air::BandCount] = { 0x50C878, 0x96C850, 0xF0C83C, 0xFF8232, 0xE63C3C, 0xB450C8 };
 const uint32_t s_cyan = 0x40C8E1;
 const uint32_t s_rainBar = 0x4682E6;
 
@@ -100,14 +102,24 @@ void drawArrow( lv_layer_t *layer, const lv_point_t &origin, float x, float y, f
 
 }  // namespace
 
+uint32_t WeatherPages::airColour( int band )
+{
+    return s_bandColours[band];
+}
+
 void WeatherPages::drawSymbol( lv_layer_t *layer, int x, int y, int size, Weather::Kind kind, bool night )
 {
     WeatherSymbol::Part parts[WeatherSymbol::MaxParts];
     const int count = WeatherSymbol::parts( kind, night, static_cast<float>( size ), parts );
+    drawParts( layer, x, y, parts, count );
+}
+
+void WeatherPages::drawParts( lv_layer_t *layer, int x, int y, const WeatherSymbol::Part *parts, int count, uint32_t oneColour )
+{
     const lv_point_t origin = { x, y };
     for ( int i = 0; i < count; ++i ) {
         const WeatherSymbol::Part &p = parts[i];
-        const uint32_t colour = s_symbolColours[p.colour];
+        const uint32_t colour = oneColour != 0 ? oneColour : s_symbolColours[p.colour];
         if ( p.shape == WeatherSymbol::Disc ) {
             PageDraw::box( layer, origin, p.x0 - p.size, p.y0 - p.size, p.x0 + p.size, p.y0 + p.size, colour, LV_RADIUS_CIRCLE );
         } else if ( p.shape == WeatherSymbol::Box ) {
@@ -481,7 +493,6 @@ void WeatherPages::drawSea( lv_layer_t *layer, const lv_point_t &origin, int fir
 void WeatherPages::drawAir( lv_layer_t *layer, const lv_point_t &origin, int first ) const
 {
     // By Air::Band.
-    static const uint32_t s_bandColours[Air::BandCount] = { 0x50C878, 0x96C850, 0xF0C83C, 0xFF8232, 0xE63C3C, 0xB450C8 };
     const Air &air = *m_air;
     const Air::Hour &now = air.hours[first];
     char text[32];

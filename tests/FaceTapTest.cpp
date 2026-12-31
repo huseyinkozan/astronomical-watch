@@ -111,6 +111,13 @@ int main()
     check( "tide icon opens the tide", FaceTap::cornerTarget( FaceConfig::TideIcon, false, false ), FaceTap::TidePart );
     check( "weather icon opens the weather", FaceTap::cornerTarget( FaceConfig::WeatherIcon, false, false ), FaceTap::WeatherPart );
     check( "observing star opens tonight", FaceTap::cornerTarget( FaceConfig::ObservingIcon, false, false ), FaceTap::TonightPart );
+    check( "air icon opens the air", FaceTap::cornerTarget( FaceConfig::AirIcon, false, false ), FaceTap::AirPart );
+    check( "station icon opens the passes", FaceTap::cornerTarget( FaceConfig::StationIcon, false, false ), FaceTap::StationPart );
+    check( "shower icon opens the showers", FaceTap::cornerTarget( FaceConfig::ShowerIcon, false, false ), FaceTap::MeteorPart );
+    check( "UV gauge opens the air", FaceTap::gaugeTarget( FaceConfig::UvGauge ), FaceTap::AirPart );
+    check( "air gauge opens the air", FaceTap::gaugeTarget( FaceConfig::AirGauge ), FaceTap::AirPart );
+    check( "Kp gauge opens the magnetic field", FaceTap::gaugeTarget( FaceConfig::KpGauge ), FaceTap::MagneticPart );
+    check( "pass gauge opens the passes", FaceTap::gaugeTarget( FaceConfig::PassGauge ), FaceTap::StationPart );
     check( "Kp icon opens the magnetic field", FaceTap::cornerTarget( FaceConfig::KpIcon, false, false ), FaceTap::MagneticPart );
     // A wide Full arcs page (no inner texts): the ring between the arcs grows with them.
     page.layout = FaceConfig::FullArcs;

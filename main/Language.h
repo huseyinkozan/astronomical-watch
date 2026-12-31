@@ -594,6 +594,7 @@ public:
         TideFalls,
         TideMetresFmt,   // the sign, metres and tenths
         TideNone,
+        ShowerDaysFmt,   // the face's icon
         Cancel,          // the list picker's button
         RaiseRow,        // settings: raise to wake
         RaiseLow,

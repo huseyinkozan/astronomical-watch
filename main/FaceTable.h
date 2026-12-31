@@ -64,6 +64,10 @@ public:
     int64_t moonTransits[Tide::TransitCount];
     int16_t tideInterval;
 
+    // The next night of a large meteor shower for its icon (CornerNews): the local noon it begins with, and its best hour, 0: none.
+    int64_t showerNoon;
+    int64_t showerBest;
+
     // The tide's inputs from the day: off without a location (at longitude 0 the times would be
     // hours off) or without the interval (Tide::Off).
     void setTide( const Sky::Day &day, int intervalMinutes, bool located );

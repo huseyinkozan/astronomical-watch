@@ -36,6 +36,9 @@ public:
         WeatherPart,    // the weather page's first part
         TonightPart,    // the sky page's
         MagneticPart,   // its magnetic field
+        StationPart,    // its space stations' next pass
+        AirPart,        // the weather page's air quality
+        MeteorPart,     // the planets page's meteor showers
         TargetCount     // Display's tables of pages and parts have one entry per target
     };
 
