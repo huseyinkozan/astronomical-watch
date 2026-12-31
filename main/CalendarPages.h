@@ -57,6 +57,7 @@ private:
     static const int AnimalRows = 4;
 
     static void onGesture( lv_event_t *event );
+    void showMonths();
     static void onDrawAnimals( lv_event_t *event );
     void showToday( const Moment &moment, const TimeFaces::Input &time, int day );
     void showAnimals( int day, int minuteOfDay );

@@ -186,12 +186,44 @@ void StackPage::show( int index, int direction )
     if ( m_count > 1 ) {
         m_marks.show( PartOrder::position( m_order, m_shown, index ) );
     }
+    showScreens();
     if ( direction != 0 && previous != index ) {
         lv_obj_set_hidden( m_parts[previous], false );
         slide( m_parts[previous], 0, -direction * Panel::HEIGHT, true );
         slide( m_parts[index], direction * Panel::HEIGHT, 0, false );
     }
     lv_obj_send_event( m_tile, LV_EVENT_VALUE_CHANGED, nullptr );
+}
+
+void StackPage::setScreens( int part, int count, int index )
+{
+    const uint8_t screens = static_cast<uint8_t>( count );
+    const uint8_t screen = static_cast<uint8_t>( index );
+    if ( m_tile == nullptr || ( m_screens[part] == screens && m_screen[part] == screen ) ) {
+        return;
+    }
+    m_screens[part] = screens;
+    m_screen[part] = screen;
+    if ( part == m_current ) {
+        showScreens();
+    }
+}
+
+void StackPage::showScreens()
+{
+    const int count = m_screens[m_current];
+    if ( count > 1 ) {
+        if ( m_screenMarks.object() == nullptr ) {
+            m_screenMarks.build( m_tile, count, true );
+            // Over the parts, the tile's first children; under what may cover the page.
+            lv_obj_move_to_index( m_screenMarks.object(), m_count );
+        }
+        m_screenMarks.setCount( count );
+        m_screenMarks.show( m_screen[m_current] );
+    }
+    if ( m_screenMarks.object() != nullptr ) {
+        m_screenMarks.setVisible( count > 1 );
+    }
 }
 
 void StackPage::onGesture( lv_event_t *event )
@@ -256,7 +288,9 @@ void StackPage::forget()
     m_headerName = nullptr;
     for ( int i = 0; i < MaxParts; ++i ) {
         m_parts[i] = nullptr;
+        m_screens[i] = 0;
     }
+    m_screenMarks.forget();
     m_marks.forget();
 }
 

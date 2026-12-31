@@ -8,6 +8,7 @@
 #include "Launches.h"
 #include "NetworkLog.h"
 #include "FmList.h"
+#include "ShortList.h"
 #include "Passes.h"
 #include "Quakes.h"
 #include "Radar.h"
@@ -60,6 +61,7 @@ public:
         LaunchesStep,
         CometStep,
         FmStep,
+        ShortStep,
         RadarStep,
         PassesStep,
         StepCount
@@ -109,6 +111,8 @@ public:
         Comet comet;
         // The FM stations around the place; its new owner frees it (heap_caps_free). Null: none came.
         FmList *fm;
+        // The short wave broadcasts, likewise.
+        ShortList *shortWave;
         // Of a question for the radar alone; its new owner frees it (heap_caps_free). Null: none came.
         bool radarAsked;
         Radar *radar;
@@ -135,6 +139,8 @@ public:
         bool launches;
         bool comet;
         int fmArea;            // the FM stations of FMbassy::area, 0: not asked for
+        int shortSeason;       // the short wave broadcasts of EiBi::season, 0: not asked for
+        bool shortBefore;      // else those of the season before: there is no list yet
         // Pictures of the rain radar, 0: none. Else nothing but them is asked for: the wearer waits.
         int radarFrames;
         bool passes[Passes::StationCount];  // its passes, with the elements below when no new ones come
@@ -200,6 +206,7 @@ private:
     void askLaunches( Outcome &outcome );
     void askComet( Outcome &outcome );
     void askFm( Outcome &outcome );
+    void askShort( Outcome &outcome );
     void findPasses( Outcome &outcome, int station );
     // Asks over HTTP or HTTPS and hands the answer to `reader` piece by piece; the bytes read, 0 without an answer. `keep`
     // leaves the connection open for the next question to the same server: a new HTTPS one costs most of its time.

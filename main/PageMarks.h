@@ -5,7 +5,7 @@
 // The marks of a page that steps through its contents with a vertical swipe (information parts,
 // always-on styles, face layouts): one short bar per item along the right edge, a dot when they are
 // many, in line with the corner gauges and clear of them, the current one light. `horizontal` puts them along the bottom
-// edge instead, for the pages swiped sideways. Called with the display lock held.
+// edge instead, for what is swiped sideways: the pages, for a moment, and a part's screens (StackPage::setScreens). Called with the display lock held.
 class PageMarks
 {
 public:
@@ -20,6 +20,7 @@ public:
     void flash( int index );
 
     void setVisible( bool visible );
+    lv_obj_t *object() const;
 
     // A finger on the marks at the right edge: a strip wider than they are, clear of the rows beside it.
     static bool isOnBar( int x, int y );

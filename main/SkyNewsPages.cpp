@@ -33,6 +33,7 @@ void SkyNewsPages::build( lv_obj_t *tile )
     for ( int i = 0; i < PartCount; ++i ) {
         m_drawings[i] = PageDraw::drawing( m_stack.part( i ), i, onDraw, this );
     }
+    showStation();
 }
 
 void SkyNewsPages::forget()
@@ -67,12 +68,19 @@ int SkyNewsPages::stationShown() const
     return first.station;
 }
 
+void SkyNewsPages::showStation()
+{
+    const bool both = m_data.stations[Passes::Iss] != nullptr && m_data.stations[Passes::Tiangong] != nullptr;
+    m_stack.setScreens( IssPart, both ? Passes::StationCount : 0, stationShown() );
+}
+
 void SkyNewsPages::onGesture( lv_event_t *event )
 {
     SkyNewsPages *self = static_cast<SkyNewsPages *>( lv_event_get_user_data( event ) );
     const lv_dir_t direction = lv_indev_get_gesture_dir( lv_indev_active() );
     if ( self->swipesSideways() && ( direction == LV_DIR_LEFT || direction == LV_DIR_RIGHT ) ) {
         self->m_station = self->stationShown() == Passes::Iss ? Passes::Tiangong : Passes::Iss;
+        self->showStation();
         lv_obj_invalidate( self->m_drawings[IssPart] );
     }
 }
@@ -93,6 +101,7 @@ void SkyNewsPages::show( int64_t now, int utcOffsetMinutes, const InternetData &
     m_offsetMinutes = utcOffsetMinutes;
     m_located = observer != nullptr;
     m_observer = m_located ? *observer : Astronomy::Observer{};
+    showStation();
     if ( newBest ) {
         m_bestKnown = m_located && data.comet != nullptr && data.comet->best( now, m_observer, m_best );
     }
@@ -274,13 +283,6 @@ void SkyNewsPages::drawStation( lv_layer_t *layer, const lv_point_t &origin, int
     }
     Passes::Coming coming[s_listRows];
     const int count = Passes::coming( stations, m_now, coming, s_listRows );
-    if ( sideways ) {
-        PageDraw::sideways( layer, origin );
-        for ( int i = 0; i < Passes::StationCount; ++i ) {
-            PageDraw::text( layer, origin, &jetbrains_mono_18, i == Passes::Iss ? 155 : 235, PageDraw::SidewaysY, PageDraw::Middle,
-                            i == stationShown() ? PageDraw::White : PageDraw::Dim, s_stationNames[i] );
-        }
-    }
     // The one of the next pass, or without one a station searched lately: an old search has nothing to say about the next seven days.
     const Passes::Station *station = count > 0 ? m_data.stations[coming[0].station] : nullptr;
     for ( int i = 0; i < Passes::StationCount && station == nullptr; ++i ) {

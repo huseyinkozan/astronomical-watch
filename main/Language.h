@@ -894,8 +894,40 @@ public:
         RadioAlgeria,
         RadioMorocco,
         RadioMongolia,
+        RadioTurkey,
+        RadioMoldova,
+        RadioCyprus,
+        RadioIran,
+        RadioLithuania,
+        RadioKuwait,
+        RadioChina,
+        RadioArmenia,
+        RadioOman,
+        RadioHungary,
+        RadioQatar,
+        RadioTajikistan,
+        RadioKyrgyzstan,
+        RadioSriLanka,
+        RadioIndia,
+        RadioBenin,
+        RadioBonaire,
+        RadioKorea,
+        RadioJapan,
+        RadioAustralia,
+        RadioUnitedStates,
+        RadioUnitedKingdom,
+        RadioEgypt,
+        RadioTunisia,
+        RadioEswatini,
+        RadioVietnam,
+        RadioMediumWave,
+        RadioOnAir,
+        RadioNoneOnAir,
+        RadioSpoken,
         TextCount
     };
 
     static const char *text( Text id );
+    // A broadcast's language in three letters, by EiBi's code; a rare one's code itself.
+    static const char *radioLanguage( const char *code );
 };

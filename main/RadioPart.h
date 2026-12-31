@@ -4,13 +4,15 @@
 
 #include "Astronomy.h"
 #include "FmList.h"
+#include "Language.h"
 #include "Radio.h"
+#include "ShortList.h"
 #include "StackPage.h"
 #include "WorldClock.h"
 #include "lvgl.h"
 
-// The information page's radio part: the FM stations around the place, then the long and the short wave, a screen each; a
-// sideways swipe goes through them, as through the calendar's months. Display calls it with the display lock held.
+// The information page's radio part: the FM stations around the place, then what can be heard on medium, long and
+// short wave, in screens side by side; a sideways swipe goes through them, marks along the bottom show them. Display calls it with the display lock held.
 class RadioPart
 {
 public:
@@ -24,18 +26,35 @@ public:
 
     void setPlace( const char *place );
 
-    // Every second. `fmOn`: a country is chosen in the portal; `fm` null: its list did not come yet. `observer` null: no location.
-    void show( int64_t now, int utcOffsetMinutes, bool fmOn, const FmList *fm, const Astronomy::Observer *observer );
+    // Every second. `fmOn`: a country is chosen in the portal; `fm` null: its list did not come yet. `shortWave`: null
+    // without it. `observer` null: no location.
+    void show( int64_t now, int utcOffsetMinutes, bool fmOn, const FmList *fm, const ShortList *shortWave, const Astronomy::Observer *observer );
 
 private:
     static void onGesture( lv_event_t *event );
     static void onDraw( lv_event_t *event );
-    int fmScreens() const;
+    enum Kind
+    {
+        Fm,
+        Medium,
+        Long,
+        OnAir,
+        Bands,
+        KindCount
+    };
+    int screensOf( int kind ) const;
     int screens() const;
+    // The kind of the screen shown; `screen`: its number among them.
+    int kindShown( int &screen ) const;
+    void showScreen();
     void drawFm( lv_layer_t *layer, const lv_point_t &origin, int screen ) const;
-    void drawWaves( lv_layer_t *layer, const lv_point_t &origin, bool longWave ) const;
+    void drawStations( lv_layer_t *layer, const lv_point_t &origin, bool medium, int screen ) const;
+    void drawOnAir( lv_layer_t *layer, const lv_point_t &origin, int screen ) const;
+    void drawBands( lv_layer_t *layer, const lv_point_t &origin ) const;
+    void drawHead( lv_layer_t *layer, const lv_point_t &origin, Language::Text title, Language::Text state ) const;
 
     static const int LongRows = 5;
+    static const int MostOnAir = 140;
     StackPage *m_stack = nullptr;
     lv_obj_t *m_tile = nullptr;
     lv_obj_t *m_drawing = nullptr;
@@ -53,4 +72,9 @@ private:
     int64_t m_changeFrom = 0;
     Radio::Heard m_long[LongRows] = {};
     int m_longCount = 0;
+    Radio::Heard m_medium[Radio::MostMedium] = {};
+    int m_mediumCount = 0;
+    const ShortList *m_shortWave = nullptr;
+    uint16_t m_onAir[MostOnAir] = {};  // rows of the list
+    int m_onAirCount = 0;
 };

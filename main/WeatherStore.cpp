@@ -26,6 +26,7 @@ static const char *s_launchesKey = "launches";
 static const char *s_cometKey = "comet";
 static const char *s_seenKey = "seen";
 static const char *s_fmKey = "fm";
+static const char *s_shortKey = "short";
 
 static esp_err_t openStore( nvs_open_mode_t mode, nvs_handle_t &handle )
 {
@@ -183,6 +184,42 @@ void WeatherStore::save( const FmList &fm )
     saveBlob( s_fmKey, &fm, sizeof( fm ) );
 }
 
+bool WeatherStore::load( ShortList &list )
+{
+    nvs_handle_t handle = 0;
+    if ( ExtraStore::open( ExtraStore::RadioLists, s_namespace, NVS_READONLY, handle ) != ESP_OK ) {
+        return false;
+    }
+    size_t size = sizeof( list );
+    const esp_err_t err = nvs_get_blob( handle, s_shortKey, &list, &size );
+    ExtraStore::close( ExtraStore::RadioLists, handle );
+    bool good = err == ESP_OK && size >= offsetof( ShortList, rows ) && list.rowCount >= 0 && list.rowCount <= ShortList::MaxRows &&
+                list.nameCount >= 0 && list.nameCount <= ShortList::MaxNames && size == list.usedSize();
+    for ( int i = 0; good && i < ShortList::MaxNames; ++i ) {
+        list.names[i][ShortList::NameSize - 1] = '\0';
+    }
+    for ( int i = 0; good && i < list.rowCount; ++i ) {
+        good = list.rows[i].name < list.nameCount && list.rows[i].language[ShortList::LanguageSize - 1] == '\0';
+    }
+    return good;
+}
+
+void WeatherStore::save( const ShortList &list )
+{
+    nvs_handle_t handle = 0;
+    esp_err_t err = ExtraStore::open( ExtraStore::RadioLists, s_namespace, NVS_READWRITE, handle );
+    if ( err == ESP_OK ) {
+        err = nvs_set_blob( handle, s_shortKey, &list, list.usedSize() );
+        if ( err == ESP_OK ) {
+            err = nvs_commit( handle );
+        }
+        ExtraStore::close( ExtraStore::RadioLists, handle );
+    }
+    if ( err != ESP_OK ) {
+        ESP_LOGE( TAG, "Short wave list not saved: %s", esp_err_to_name( err ) );
+    }
+}
+
 void WeatherStore::load( Tray::Seen &seen )
 {
     nvs_handle_t handle = 0;
@@ -275,7 +312,10 @@ void WeatherStore::writeLog( int utcOffsetMinutes, void ( *write )( const char *
 
 void WeatherStore::erase()
 {
-    const esp_err_t err = ExtraStore::erase( ExtraStore::InternetData );
+    esp_err_t err = ExtraStore::erase( ExtraStore::InternetData );
+    if ( err == ESP_OK ) {
+        err = ExtraStore::erase( ExtraStore::RadioLists );
+    }
     if ( err != ESP_OK ) {
         ESP_LOGE( TAG, "Erase failed: %s", esp_err_to_name( err ) );
     }

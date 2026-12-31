@@ -37,6 +37,7 @@
 #include "Peripherals.h"
 #include "RaiseWake.h"
 #if CONFIG_WATCH_SETUP_PORTAL
+#include "EiBi.h"
 #include "FMbassy.h"
 #include "Internet.h"
 #include "Portal.h"
@@ -192,6 +193,7 @@ RTC_FAST_ATTR static Comet s_comet;
 RTC_FAST_ATTR static Tray::Seen s_seen;       // changed by the display's task
 RTC_FAST_ATTR static Tray::Seen s_savedSeen;
 static FmList *s_fm = nullptr;    // in the PSRAM, from NVS when a page may show it
+static ShortList *s_short = nullptr;  // likewise
 static Radar *s_radar = nullptr;  // the pictures shown, in the PSRAM; the fixed scene's too
 #if CONFIG_WATCH_DEV_LOGGING
 static Weather s_sceneWeather;
@@ -205,6 +207,7 @@ static Quakes s_sceneQuakes;
 static Asteroids s_sceneAsteroids;
 static Launches s_sceneLaunches;
 static FmList s_sceneFm;
+static ShortList *s_sceneShort = nullptr;
 static void makeSceneWeather();
 static void showWeather();
 static void replaceRadar( Radar *radar, const char *note );
@@ -1299,7 +1302,7 @@ static void updateText( char *text, int size, bool on, bool updating )
         static const Language::Text s_steps[] = {
             Language::UpdateNetwork, Language::UpdateTime, Language::WeatherPageName, Language::PartSky, Language::SeaName,
             Language::AirName, Language::IssName, Language::MagneticName, Language::Sun, Language::QuakesName, Language::AsteroidsName,
-            Language::LaunchesName, Language::UpdateComet, Language::PartRadio, Language::RadarName, Language::IssListName };
+            Language::LaunchesName, Language::UpdateComet, Language::PartRadio, Language::RadioShortWave, Language::RadarName, Language::IssListName };
         static_assert( sizeof( s_steps ) / sizeof( s_steps[0] ) == Internet::StepCount, "a name per step" );
         const Internet::Progress progress = s_internet.progress();
         snprintf( text, size, Language::text( Language::Updating ), progress.number, progress.count,
@@ -1501,10 +1504,20 @@ static bool stationWanted( int station )
     return located() && shown;
 }
 
+static bool radioWanted()
+{
+    return located() && ( s_settings.value( Settings::InfoHidden ) & 1 << Display::InfoRadio ) == 0;
+}
+
 static bool fmWanted()
 {
-    return located() && FMbassy::isArea( s_settings.value( Settings::FmArea ) ) &&
-           ( s_settings.value( Settings::InfoHidden ) & 1 << Display::InfoRadio ) == 0;
+    return radioWanted() && FMbassy::isArea( s_settings.value( Settings::FmArea ) );
+}
+
+static bool shortHere()
+{
+    return s_short != nullptr && s_short->servesPlace( Weather::tenths( s_settings.value( Settings::Latitude ) / 1e6 ),
+                                                     Weather::tenths( s_settings.value( Settings::Longitude ) / 1e6 ) );
 }
 
 static bool fmHere()
@@ -1680,6 +1693,15 @@ static void makeSceneWeather()
                                         { hour + 119 * 3600 + 1200, "Ariane 64", "MTG-I2", "Guiana", true },
                                         { hour + 160 * 3600, "Long March 12", "SatNet LEO Group", "Wenchang", false },
                                         { hour + 236 * 3600 + 2100, "Electron", "StriX", "Rocket Lab", true } } };
+    if ( s_sceneShort == nullptr ) {
+        s_sceneShort = static_cast<ShortList *>( heap_caps_calloc( 1, sizeof( ShortList ), MALLOC_CAP_SPIRAM ) );
+    }
+    if ( s_sceneShort != nullptr ) {
+        *s_sceneShort = { w.takenAt, EiBi::season( now ), 0, 0, 5, 9, { "Voice of Vietnam", "BBC", "Radio Romania Int.", "China Radio Int.", "Radio Exterior" },
+                          { { 11620, 0, 1440, 127, 3, "E" }, { 11800, 0, 1440, 127, 2, "F" }, { 11940, 0, 1440, 127, 4, "S" }, { 12095, 0, 1440, 127, 1, "E" },
+                            { 13670, 0, 1440, 127, 3, "TU" }, { 15310, 0, 1440, 127, 1, "A" }, { 15450, 0, 1440, 127, 2, "R" }, { 17490, 0, 1440, 127, 3, "D" },
+                            { 17840, 0, 1440, 127, 0, "FS" } } };
+    }
     s_sceneFm = { w.takenAt, FMbassy::area( "tr" ), static_cast<int16_t>( latitude / 10 ), static_cast<int16_t>( longitude / 10 ), 14,
                   { { 8820, "TRT Radyo 3" }, { 8960, "Kafa Radyo" }, { 9140, "TRT FM" }, { 9180, "İstanbul'un Sesi" }, { 9500, "Açık Radyo" }, { 9560, "TRT Radyo 1" },
                     { 9620, "Radyo Eksen" }, { 9720, "Metro FM" }, { 9840, "Best FM" }, { 9960, "TRT Radyo 4" }, { 10160, "TRT Nağme" }, { 10300, "Meteorolojinin Sesi" },
@@ -1775,11 +1797,25 @@ static void replaceRadar( Radar *radar, const char *note )
     s_radar = shown ? radar : s_radar;
 }
 
+// From the flash to the PSRAM, once, when a page may show it.
+template <typename List> static void loadList( List *&kept, bool &loaded )
+{
+    if ( loaded || kept != nullptr ) {
+        return;
+    }
+    loaded = true;
+    kept = static_cast<List *>( heap_caps_calloc( 1, sizeof( List ), MALLOC_CAP_SPIRAM ) );
+    if ( kept != nullptr && !WeatherStore::load( *kept ) ) {
+        heap_caps_free( kept );
+        kept = nullptr;
+    }
+}
+
 static void showWeather()
 {
 #if CONFIG_WATCH_DEV_LOGGING
     if ( s_scene ) {
-        s_display.setForecast( { &s_sceneWeather, &s_sceneSea, &s_sceneAir, &s_sceneTonight, { &s_sceneStations[Passes::Iss], &s_sceneStations[Passes::Tiangong] }, &s_sceneSun, &s_sceneMagnetic, &s_sceneQuakes, &s_sceneAsteroids, &s_sceneLaunches, lookComet(), true, &s_sceneFm, lookTray() }, true,
+        s_display.setForecast( { &s_sceneWeather, &s_sceneSea, &s_sceneAir, &s_sceneTonight, { &s_sceneStations[Passes::Iss], &s_sceneStations[Passes::Tiangong] }, &s_sceneSun, &s_sceneMagnetic, &s_sceneQuakes, &s_sceneAsteroids, &s_sceneLaunches, lookComet(), true, &s_sceneFm, s_sceneShort, lookTray() }, true,
                                Language::current() == 1 ? "İstanbul" : "Istanbul" );
         return;
     }
@@ -1803,15 +1839,15 @@ static void showWeather()
     data.tray = lookTray();
     data.fmOn = s_settings.value( Settings::InternetOn ) != 0 && fmWanted();
     static bool s_fmLoaded = false;
-    if ( data.fmOn && !s_fmLoaded ) {
-        s_fmLoaded = true;
-        FmList *saved = static_cast<FmList *>( heap_caps_calloc( 1, sizeof( FmList ), MALLOC_CAP_SPIRAM ) );
-        if ( saved != nullptr && s_fm == nullptr && WeatherStore::load( *saved ) ) {
-            s_fm = saved;
-        } else {
-            heap_caps_free( saved );
-        }
+    static bool s_shortLoaded = false;
+    const bool shortOn = s_settings.value( Settings::InternetOn ) != 0 && radioWanted();
+    if ( data.fmOn ) {
+        loadList( s_fm, s_fmLoaded );
     }
+    if ( shortOn ) {
+        loadList( s_short, s_shortLoaded );
+    }
+    data.shortWave = shortOn && shortHere() ? s_short : nullptr;
     data.fm = data.fmOn && fmHere() ? s_fm : nullptr;
     s_display.setForecast( data, s_settings.value( Settings::InternetOn ) != 0, s_worldClock.homePlace() );
 }
@@ -1844,7 +1880,7 @@ static bool syncWanted()
     return s_sync.on && ( s_settings.value( Settings::SyncResult ) > Internet::Ok || ( located() && weatherHere() == nullptr ) ||
                           ( seaWanted() && !seaKnown() ) || ( airWanted() && !airHere() ) || stationMissing() ||
                           ( sunWanted() && s_sun.takenAt == 0 ) || ( magneticWanted() && s_magnetic.takenAt == 0 ) || ( quakesWanted() && ( !quakesHere() || !( s_quakes.limits == quakeLimits() ) ) ) ||
-                          ( asteroidsWanted() && s_asteroids.takenAt == 0 ) || ( launchesWanted() && s_launches.takenAt == 0 ) || ( cometWanted() && !cometHere() ) || ( fmWanted() && !fmHere() ) ||
+                          ( asteroidsWanted() && s_asteroids.takenAt == 0 ) || ( launchesWanted() && s_launches.takenAt == 0 ) || ( cometWanted() && !cometHere() ) || ( fmWanted() && !fmHere() ) || ( radioWanted() && !shortHere() ) ||
                           SyncRules::due( s_sync, rtcUnixTime() ) );
 }
 
@@ -1876,6 +1912,11 @@ static void startSync( bool byHand, bool thorough )
         // Some hundred KB of what hardly changes: twice a year, by hand after a month, and not on a wake for an update alone.
         const int fmDays = byHand ? 30 : 180;
         question.fmArea = thorough && fmWanted() && ( !fmHere() || question.now - s_fm->takenAt > fmDays * 86400LL ) ? s_settings.value( Settings::FmArea ) : 0;
+        // Likewise: a new list comes with each season.
+        const int season = EiBi::season( question.now );
+        question.shortBefore = !shortHere();
+        question.shortSeason = thorough && radioWanted() && question.now != 0 &&
+                               ( !shortHere() || s_short->season != season || ( byHand && question.now - s_short->takenAt > 30 * 86400LL ) ) ? season : 0;
         question.channels = s_channels;
         question.allChannels = thorough;
         question.weakestSignal = thorough ? -127 : SyncRules::weakestSignal( s_sync, question.now );
@@ -1950,23 +1991,25 @@ static void applyRadar( const Internet::Outcome &outcome )
 }
 
 // The pages point at the list: a new one goes into the same memory, with the display locked.
-static void takeFm( FmList *list )
+template <typename List> static void takeList( List *list, List *&kept )
 {
     if ( list == nullptr ) {
         return;
     }
     const bool locked = s_displayOn && bsp_display_lock( 1000 );
     if ( locked || !s_displayOn ) {
-        WeatherStore::save( *list );
-        if ( s_fm == nullptr ) {
-            s_fm = list;
+        if ( kept == nullptr ) {
+            kept = list;
             list = nullptr;
         } else {
-            *s_fm = *list;
+            *kept = *list;
         }
     }
     if ( locked ) {
         bsp_display_unlock();
+    }
+    if ( locked || !s_displayOn ) {
+        WeatherStore::save( *kept );
     }
     heap_caps_free( list );
     showWeather();
@@ -1980,7 +2023,8 @@ static bool applySync( const Internet::Outcome &outcome )
     if ( outcome.timeValid ) {
         changed = setClock( outcome.unixMs, outcome.atTimerUs, true );
     }
-    takeFm( outcome.fm );
+    takeList( outcome.fm, s_fm );
+    takeList( outcome.shortWave, s_short );
     const int64_t now = rtcUnixTime();
     if ( outcome.offsetValid && now != 0 && SyncRules::changesOffset( homeZone(), now, outcome.offsetMinutes ) ) {
         ESP_LOGI( TAG, "UTC offset from the internet: %d min", outcome.offsetMinutes );

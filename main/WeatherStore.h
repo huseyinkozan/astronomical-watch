@@ -4,6 +4,7 @@
 #include "Asteroids.h"
 #include "Comet.h"
 #include "FmList.h"
+#include "ShortList.h"
 #include "Launches.h"
 #include "NetworkLog.h"
 #include "Passes.h"
@@ -37,6 +38,9 @@ public:
     // The FM stations (3.1 KB); false: none.
     static bool load( FmList &fm );
     static void save( const FmList &fm );
+    // The short wave broadcasts (up to 18 KB, in a partition of their own); false: none.
+    static bool load( ShortList &list );
+    static void save( const ShortList &list );
     // The networks' channels, saved when one changed.
     static void load( SyncRules::Channels &channels );
     static void save( const SyncRules::Channels &channels );

@@ -8,7 +8,7 @@ touch controller state), the end of always-on, power-offs, alarms and internet u
 **Where saved data goes.** The settings' NVS partition (24 KB, 630 places) cannot grow: its table entry survives updates through the portal. It
 once ran full and the face pages could not be saved ("Save failed: ESP_ERR_NVS_NOT_ENOUGH_SPACE"). So it holds only what the user chose; a number takes one
 place. Everything else goes into partitions which the program registers in the free flash after the core dump (`main/ExtraStore.*`): "internet" (32 KB, can
-be asked for again) and "logs" (64 KB: events, crashes, Raise's windows). The logs moved there on 2026-12-30 (`EventLog::moveOld`, once at the first boot
+be asked for again), "logs" (64 KB: events, crashes, Raise's windows) and "radio" (64 KB: the short wave list, can be asked for again). The logs moved there on 2026-12-30 (`EventLog::moveOld`, once at the first boot
 after an update from v0.0.14 or older; checked on the board, no entry lost): 563 of 630 places before, about 210 after. A return to an older version begins a new log
 in the old place.
 

@@ -177,6 +177,8 @@ void CyclePages::recompute()
 
 void CyclePages::refresh()
 {
+    // The months have no end: the marks are the year's twelve.
+    m_stack.setScreens( CalendarPart, 12, calendarMonth() - 1 );
     for ( int i = 0; i < PartCount; ++i ) {
         if ( m_objects[i] != nullptr ) {
             lv_obj_invalidate( m_objects[i] );

@@ -53,8 +53,9 @@ FACE_PAGE = 0
 # (site/faces.js).
 FACE_STYLES = [0, 1, 12, 5, 15, 13, 19, 18]
 # Parts that ask the main task for their values once they show (the Milky Way window): the first
-# picture only opens them, the second one, after the answer, is kept.
-ASK_ON_SHOW = {34}
+# picture only opens them, the second one, after the answer, is kept. The space station and the radio
+# first show the values of the page's last opening: the wearer's own, not the scene's.
+ASK_ON_SHOW = {34, 62, 72}
 # A drag ("v", Display::simulateDrag) instead of a button.
 SWIPE_LEFT = 'v 320 250 90 250 400 0'
 # The other views of a part, for the site's preview (--views): the presses ("B <button>" on the
@@ -82,9 +83,9 @@ VIEWS = {
     38: (['body', 'body', 'body', 'body', 'body'], ['body']),
     39: (['aim'], ['aim']),
     43: (['legend', 'close;open-entry'], ['close']),
-    # Sideways swipes: Tiangong's pass; the long and the short wave after the scene's two screens of stations.
+    # Sideways swipes: Tiangong's pass; the long wave, the broadcasts on air and the short wave bands, of the scene's seven screens.
     62: ([SWIPE_LEFT], [SWIPE_LEFT]),
-    72: ([SWIPE_LEFT + ';' + SWIPE_LEFT, SWIPE_LEFT], [SWIPE_LEFT]),
+    72: ([';'.join([SWIPE_LEFT] * 3), SWIPE_LEFT, SWIPE_LEFT + ';' + SWIPE_LEFT], [SWIPE_LEFT]),
 }
 
 

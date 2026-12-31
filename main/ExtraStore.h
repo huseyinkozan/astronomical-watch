@@ -12,7 +12,8 @@ public:
     enum Partition
     {
         InternetData = 0,  // can be asked for again (WeatherStore)
-        Logs = 1           // the event log, crashes, Raise's windows
+        Logs = 1,          // the event log, crashes, Raise's windows
+        RadioLists = 2     // can be asked for again (WeatherStore)
     };
 
     // Open only while it is used, so that NVS keeps no table of it in the internal heap; another task waits meanwhile.

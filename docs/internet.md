@@ -73,6 +73,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 11. The asteroids, from NASA JPL, and the launches, from The Space Devs, each while its part is ticked. Likewise.
 12. The bright comet, from COBS, while the asteroids' part is ticked. Likewise.
 13. The FM stations, from FMbassy, once a country is chosen in the portal and while the radio part is ticked. Likewise, seldom.
+14. The short wave broadcasts, from EiBi, while the radio part is ticked: once a season, over plain HTTP.
 
 ## The weather
 
@@ -248,6 +249,20 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - Measured on 2026-12-31, development build: Turkey 267 KB in 6.5 s, the whole update by hand 16.2 s, least internal heap 58.6 KB, the task's stack
   7.8 KB free. The longest file, Italy's 888 KB, would take about 25 s (an estimate).
 - Host test: `tests/RadioTest.cpp` with cuts of the real files.
+
+## The short wave broadcasts
+
+- What is on air now on the radio part's short wave screens (mock-up approved by the owner, 2026-12-31). From the season's file of
+  [EiBi](http://www.eibispace.de/) (`main/EiBi.*`): one file for the whole world, whose README allows the use in other software. The site has no HTTPS and nothing
+  secret is asked. No service was found that filters it, so the watch does: it reads the file as it comes and keeps its own part (`main/ShortList.h`).
+- Kept: broadcasts beamed to an area around the place (EiBi's area codes, each a circle of our own estimate), in the broadcast bands, on regular days. Left out:
+  jammers, ships, digital (DRM) ones, and stations with their transmitter in the Netherlands, Finland, Denmark, Norway or Belgium: these are small hobby and pirate stations
+  listed day and night on many frequencies, which filled half of the first screens.
+- **Once a season**: the lists change on the last Sundays of March and October. Asked for at the change, for a place 300 km away or more, and by hand after 30 days; only in active mode or on USB.
+  A new season's file may come late: the one before is taken then.
+- Up to 160 names and 1200 rows (22 KB) in the PSRAM and in the flash partition "radio" (`docs/development.md`).
+- Measured on 2026-12-31, development build: 488 KB in 8.1 and 11.4 s, 516 broadcasts of 44 stations for Anatolia, least internal heap 56.6 KB, the task's stack 7.8 KB free.
+- Host test: `tests/RadioTest.cpp` with a cut of the winter file (`tests/eibi_b26.csv`).
 
 ## HTTPS
 

@@ -118,6 +118,14 @@ void CalendarPages::onGesture( lv_event_t *event )
     } else if ( self->m_stack.current() == HijriPart ) {
         self->m_months.stepHijri( step );
     }
+    self->showMonths();
+}
+
+// The months have no end: the marks are the year's twelve.
+void CalendarPages::showMonths()
+{
+    m_stack.setScreens( GregorianPart, 12, m_months.gregorianMonth() - 1 );
+    m_stack.setScreens( HijriPart, 12, m_months.hijriMonth() - 1 );
 }
 
 void CalendarPages::show( const Moment &moment )
@@ -125,6 +133,7 @@ void CalendarPages::show( const Moment &moment )
     if ( !m_built ) {
         return;
     }
+    showMonths();
     const int64_t local = moment.now + static_cast<int64_t>( moment.utcOffsetMinutes ) * 60;
     const int day = Dates::dayOf( local );
     const int second = static_cast<int>( local - static_cast<int64_t>( day ) * 86400 );

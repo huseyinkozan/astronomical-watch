@@ -1,0 +1,364 @@
+kHz:75;Time(UTC):93;Days:59;ITU:49;Station:201;Lng:49;Target:62;Remarks:135;P:35;Start:60;Stop:60;
+17.2;0730-0830;24Dec;S;SAQ Grimeton;-CW;Glo;gr;6;1712;2412
+531;2200-2300;;ALG;R.Algiers Int.;F;NAf;fk;1;;
+594;1000-1515;;IND;AIR Akashvani Ext.Sce;BE;BGD;ko;1;;
+639;1300-1400;;G;BBC;A;ME;/CYP;1;;
+684;0000-0100;;CHN;China Radio Int.;KH;SEA;d;1;;
+720;0630-0700;;G;BBC;E;ME;/CYP;1;;
+765;0220-1520;;IRN;IRIB Voice of I.R.Iran;A;ME;c;1;;
+873;1200-1230;Sa;HNG;Nemzetiségi Rádió;AR;HNG;lh;2;;
+882;0015-0030;We;IND;Trans World Radio;GON;SAs;/CLN-p;1;;
+891;1930-2000;;ALG;R.Algiers Int.;S;NAf;of;1;;
+963;1500-1817;;TUN;Radio Tunis Chaine Int.;F;TUN;;1;;[0924]
+1044;1400-1500;;CHN;China Radio Int.;J;FE;ch;1;;
+1089;1930-2000;;ALG;R.Algiers Int.;S;NAf;ad;1;;
+1140;0000-2400;;USA;Radio Marti;S;CUB;mm;1;;
+1188;1600-1700;;CHN;China Radio Int.;HI;SAs;k;1;;
+1197;1900-2000;Mo-Sa;ROU;Radio Neumarkt;D;ROU;;2;;[0326]
+1296;1730-2330;;USA;Radio Farda;FS;IRN;/TJK;1;;
+1341;1130-1200;;CHN;China Radio Int.;TAG;SEA;gz;1;;
+1377;1740-1755;;USA;Trans World Radio;KPK;CAs;/ARM;1;;[1025]
+1413;0030-0100;;G;BBC;DR;AFG;/OMA-a;1;;
+1422;1200-1300;We;TWN;Radio Taiwan Int.;T;FE;m;1;;
+1476;1826-1911;;SWZ;Trans World Radio;E;NIG;/BEN-p;1;;
+1557;0800-0900;;TWN;Radio Taiwan Int.;VN;SEA;k;1;;
+1566;1955-2025;Fr;SWZ;Trans World Radio;KIS;WAf;/BEN-p;1;;
+1566;2210-2240;Mo-Fr;SWZ;Trans World Radio;F;WAf;/BEN-p;1;;
+1644;2235-2250;;CNR;Las Palmas Radio;S;NAO;pr;1;;[0125]
+1659;1705-1720;;ISL;Reykjavik Radio;E;NAO;hf;1;;
+1677;2033-2048;;IRL;Malin Head Coastguard;E;WEu;mh;1;;[1121]
+1695;0233-0248;;NOR;Telenor Kystradio North;NO;NEu;bv;1;;[1121]
+1696;2303-2318;;F;CROSS La Garde Radio Wx;F,E;WEu;g;5;;
+1707;2303-2318;;E;Coruña Radio;S;SEu;ar;1;;[1121]
+1722;0233-0248;;NOR;Telenor Kystradio North;NO;NEu;bj;1;;
+1734;0933-0943;;DNK;Lyngby Radio;E;NEu;bl;1;;
+1752;0633-0648;;IRL;Valentia Radio;E;WEu;v;1;;
+1761;0505-0520;;ISL;Reykjavik Radio;E;NAO;n;1;;
+1770;0000-2400;;ISL;Reykjavik Radio TFA;IS;NAO;rs;1;;
+1785;2233-2248;;NOR;Telenor Kystradio South;NO;NEu;fs;2;;[0226]
+1876;2005-2020;;ISL;Reykjavik Radio;E;NAO;rs;1;;
+1925;1650-1705;;G;Humber Coastguard Wx;E;WEu;cu;2;;
+2063.8;1800-0600;;F;FUG French Navy FSK;F;Eu;sa;1;;
+2226;1310-1325;;G;Falmouth Coastguard Wx;E;WEu;sm;2;;
+2545;1333-1343;;MRT;CROSS Martinique Wx;F;Car;fc;1;;
+2582;1705-1745;;CAN;VFF Iqaluit Radio;E;ENA;r;1;1507;3110
+2598;1637-1700;;CAN;VCP Placentia NL;E;ENA;sj;1;;
+2598;2037-2100;;CAN;VOK Labrador Coastguard;E;ENA;cw;1;;[0120]
+2677;0635-0645;;F;CROSS Corsen Radio Wx;F;WEu;oe;2;;
+2680;0000-2400;;ISR;4XZ Israeli Navy Haifa;-CW;;;1;;[0321]
+2749;2317-2330;;CAN;VCF Les Escoumins QC;F,E;ENA;lv;1;;[1122]
+2799;0633-0643;;GRC;Olimpia Radio;E;SEE;i;1;;
+2869;0000-2400;;USA;San Francisco Radio CEP;E;EOc;dx;1;;
+2992;0000-2400;;IRL;Shannon Aeradio J;E;NAO;s;1;;
+3325;1400-1500;;INS;Voice of Indonesia;IN;INS;p;8;;[0224]
+3458;0800-2345;USB;CHN;Guangzhou Volmet x00,30;E;FE;;1;;[0122]
+3593.8;0000-2400;;RUS;Channel Marker P;-CW;RUS;kl;1;;[0116]
+3855;1236-1551;;D;DWD Pinneberg Met Fax;;Eu;pi;1;;[1216]
+3955;2100-2200;;KOR;KBS World Radio;F;Eu;/G-w;4;;
+3995;2200-2400;;EQA;HCJB Voice of Andes;D;CEu;/D-we;2;;
+4159.5;0815-0840;irr;CHN;XSQ Guangzhou Meteo Fax;E;FE;gx;1;;
+4271;2200-1000;;CAN;CFH Halifax Radio;-TY;NAm;hx;1;;
+4357;1135-1150;;CHL;CBA Antofagasta Radio;S;CHL;a;1;;
+4375;1815-1845;;AFS;ZSC Cape Town Radio;E;SAf;ct;1;;[0125]
+4557.7;0000-2400;;RUS;Channel Marker D;-CW;EEu;se;1;;[1025]
+4675;1100-1800;;IRL;Shannon Aeradio D;E;NAO;s;1;;
+4765;0030-0400;;CUB;Radio Progreso;S;Car;b;8;;[1125]
+4880;0000-2400;;HOL;Radio Europa;NL;WEu;kl;1;1411;[1226]
+4980;1200-1225;;CHN;Xinjiang RTV;UI;CHN;uc;4;;
+5040;0657-1058;;VUT;Radio Vanuatu;BSL;VUT;;1;;[1126]
+5050;0100-0200;;CZE;Radio Prague;E;CAm;/USA-o;4;;
+5130;0200-0300;Tu-Sa;USA;WBCQ The Planet;E;NAm;q;2;;[0126]
+5409;2000-2010;Th,Su;POL;E11 Polish Spy Numbers;E;;p;1;0105;3108
+5547;0000-2400;;IRL;Shannon HFDL (ID7);-HF;NAO;s;1;;
+5643;0000-2400;;USA;San Francisco Radio SP;E;Oc;/HWA-m;1;;
+5803;0000-2400;;CAN;VFF Iqaluit Radio;E;NAm;hr;1;1505;3110
+5850;1100-1130;;USA;WRMI Radio Miami Int.;M;WNA;o;1;;
+5900;1800-1900;;USA;Brother Stair;E;Eu;/BUL-s;1;;[0726]
+5935;2200-1200;;USA;WWCR 2 Nashville, TN;E;NAm;n;5;;
+5955;1600-1700;We;J;Shiokaze;E;KRE;y;6;2510;2411
+5965;0900-1000;;CHN;China Radio Int.;M;FE;b;0;;
+5980;0130-0200;irr;F;TDF DIGITAL;F;Eu;i;0;;
+5990;2300-2400;;CHN;China Radio Int.;E;CAm;/CUB;0;;
+6000;2300-2400;Mo-Fr;CUB;Radio Habana Cuba;S;ENA;q;5;;[0322]
+6020;0100-0200;;CHN;China Radio Int.;UR;SAs;ka;0;;
+6035;1000-1030;;CHN;Yunnan Radio Int.;VN;CHN;kl;1;;[1125]
+6050;0900-1000;We-Mo;CHN;Xizang RTV;M;CHN;t;1;;
+6055;2225-2300;Su-Th;J;Radio Nikkei 1;J;FE;c;1;;
+6070;0700-1400;30Dec;D;SM Radio Dessau;D;Eu;r;6;2810;3012
+6080;2150-0230;;CHN;PBS Hulun Buir;MO;CHN;ha;1;;[1119]
+6095;0300-0400;;CHN;Unknown station;-MX;CHN;xx;6;1412;1412
+6100;1700-1730;SaSu;SWZ;Trans World Radio;YAO;MOZ;;1;;[0924]
+6110;1900-2000;;ROU;Radio Romania DIGITAL;D;WEu;t;0;;
+6125;2023-2300;;CHN;China National Radio 1;M;CHN;s;5;;[1019]
+6140;1730-1800;;SVK;Radio Slovakia Int.;E;Eu;/LUX-j;2;;[0826]
+6150;0700-1500;;D;Europa24;D;Eu;dt;4;;[1226]
+6165;1200-1300;;CHN;China Radio Int.;R;CAs;q;0;;
+6170;1700-1800;;KRE;Voice of Korea;R;Eu;u;4;;[1026]
+6180;1900-2000;;ROU;Radio Romania Int.;D;WEu;t;0;;
+6190;1140-1200;;J;NHK Radio Japan;K;FE;y;0;;
+6195;0130-0200;;G;BBC;DR;AFG;/OMA-a;6;2510;3011
+6218.6;0000-2400;;CAN;VFF Iqaluit Radio;E;NAm;in;1;1505;3110
+6230;1400-1500;;TWN;Sound of Hope;M;FE;;1;;[1126]
+6280;2130-2200;;TWN;Sound of Hope;M;FE;;1;;
+6340.5;0230-0505;;USA;NMF Fax Boston MA;;ENA;bo;1;;[0226]
+6484.5;0000-2400;;CHN;XSV Tianjin Radio;-TY;FE;tj;1;;
+6510;0000-2400;;TUR;TAH Turk Radio Istanbul;E;ME;is;1;;
+6622;0000-2400;;CAN;Gander Radio F;E;NAO;g;1;;[0822]
+6679;0000-2400;;NZL;Auckland Volmet x20,x50;E;FE;a;1;;[0726]
+6765.1;1800-2000;;THA;Bangkok Meterolog.Radio;E,T;SEA;bv;1;;[0626]
+6865.1;0100-0200;;TWN;Sound of Hope;M;FE;;1;;
+6900;2000-2100;;TWN;Sound of Hope;M;FE;;1;;
+6945;0000-2400;irr;USA;Various pirates;E;NAm;xx;1;;[1126]
+7038.5;0000-2400;;CZE;OK0EU Beacon D;-CW;Eu;dl;1;;
+7205;2300-0200;;CHN;Xinjiang RTV;UI;CHN;uc;5;;
+7210;0100-0200;;TWN;Sound of Hope;M;FE;;1;;
+7220;2300-2400;;CHN;China Radio Int.;VN;SEA;x;0;;
+7220;1500-1600;;VTN;Voice of Vietnam;VN;ME;s;1;;
+7235;1500-1600;;CHN;China Radio Int.;M;SAs;ka;0;;
+7250;1100-1300;;CHN;China Radio Int.;E;SAs;ka;0;;
+7260;0800-1100;We-Mo;CHN;Xinjiang RTV;M;CHN;uc;1;;[1225]
+7270;0950-1605;;CHN;PBS Nei Menggu;MO;CHN;hh;1;;[0326]
+7280.1;1400-1500;;TWN;Sound of Hope;M;FE;;1;;[0324]
+7285;1130-1200;;VTN;Voice of Vietnam;F;SEA;s;1;;
+7295;2000-2100;;CHN;China Radio Int.;E;ME;u;0;;
+7305;1800-1900;;CHN;Unknown station;-MX;CHN;xx;6;1512;1512
+7310;1700-2000;;TWN;Sound of Hope;M;FE;;1;;[0826]
+7325;1300-1400;;CHN;China Radio Int.;J;FE;x;0;;
+7340;1800-1900;;CHN;China Radio Int.;I;SEu;ka;0;;
+7350;1100-1200;;CHN;China National Radio 11;TB;CHN;as;4;;[1122]
+7360;1800-2000;;CHN;China Radio Int.;F;SEu;x;0;;
+7375;1705-1805;;J;Shiokaze;J;KRE;y;6;2510;2411
+7390;2000-2030;;CHN;China Radio Int.;SR;Eu;x;0;;
+7396.8;1440-1445;;THA;HSW64 Bangkok Meteo Fax;;SEA;u;1;;
+7410;0400-0500;alt;ROU;Radio Romania Int.;E;WNA;t;0;;
+7425;1300-1605;;CHN;CNR 2 China Business R.;M;CHN;x;1;;[0919]
+7435;1700-1800;;CHN;China Radio Int.;E;SAf;b;0;;
+7450;0900-1000;We-Mo;CHN;Xizang RTV;M;CHN;t;1;;
+7480;2100-2400;;USA;Voice of America;M;FE;/KWT;0;;
+7520;2100-2200;19Dec;F;Mystery for Joy;E;Eu;/ARM;6;1912;1912
+7555;1730-1900;;USA;Voice of America;M;FE;/PHL-t;6;0912;0912
+7590;1800-1830;Su;CAN;Bible Voice;R;EEu;/UZB;0;;
+7645;0000-0100;;TWN;Sound of Hope;M;FE;;1;;
+7730;1400-1500;;TWN;Sound of Hope;M;FE;;1;;[0324]
+7750.2;2300-2400;;TWN;Sound of Hope;M;FE;;1;;
+7880;0430-0545;;D;DWD Pinneberg Met Fax;;Eu;pi;1;;
+7906;0435-0445;;VTN;Da Nang Radio XVT;VN;SEA;dn;1;;
+7906;0650-0700;;VTN;Hue Radio;VN;SEA;hu;1;;
+7906;0935-0945;;VTN;Phan Rang Radio;VN;SEA;pr;1;;
+7906;1220-1230;;VTN;Vung Tau Radio;VN;SEA;vt;1;;[0318]
+8180;0720-0730;Th,Fr;POL;E11 Polish Spy Numbers;E;;p;1;0111;2802
+8297;2203-2245;;NZL;ZLM Taupo Maritime R.;E;Oc;t;1;;
+8431;0000-2400;;CHN;XSQ Guangzhou Radio;-TY;FE;gx;1;;[0219]
+8502;0330-0345;;USA;NMG USCG New Orleans;E;NAm;nm;1;;[0423]
+8658;0930-0945;;J;JFX Kagoshima Fish.Fax;;WOc;m;1;;
+8743;1500-1700;;THA;Bangkok Meterolog.Radio;E,T;SEA;bv;1;;[0526]
+8764;2315-2345;;USA;NMN USCG Chesapeake;E;NAm;ch;1;;[0920]
+8825;0000-2400;;THA;Hat Yai HFDL (ID6);-HF;SEA;hy;1;;
+8885;0000-2400;;BHR;Al Muharraq HFDL (ID15);-HF;ME;m;1;;[0424]
+8933;0000-2400;;USA;San Francisco R. LDOC;E;Oc;dx;1;;[0815]
+9110;1400-1600;;USA;NMF Fax Boston MA;;ENA;bo;1;;[0223]
+9155.1;1600-1700;;TWN;Sound of Hope;M;FE;;1;;
+9200;1300-1400;;TWN;Sound of Hope;M;FE;;1;;
+9230;1200-1300;;TWN;Sound of Hope;M;FE;;1;;[1224]
+9275;1000-1600;;HKG;FEBC i-Radio Liangyou;M;FE;/PHL-b;0;;[0325]
+9300;1200-1300;;TWN;Sound of Hope;M;FE;;1;;[1224]
+9340;0000-0100;;TWN;Sound of Hope;M;FE;;1;;
+9365;1100-1400;;USA;Voice of America;M;FE;/PHL-t;0;;
+9410;1700-1800;;CHN;China Radio Int.;HR;Eu;ka;0;;
+9420;1500-1600;;CHN;China National Radio 13;M;CHN;L;1;;
+9440;1300-1400;;CHN;China Radio Int.;EO;SEA;n;0;;
+9450;1300-1400;;CHN;China Radio Int.;HI;SAs;ka;0;;
+9470;0800-1100;We-Mo;CHN;Xinjiang RTV;KZ;CHN;uc;1;;[0822]
+9490;1000-1020;;J;NHK Radio Japan;M;FE;y;0;;
+9515;1100-1200;;CHN;China Radio Int.;M;SAs;ka;0;;
+9530;1200-1300;;TWN;Sound of Hope;M;FE;;1;;
+9540;1200-1300;;TWN;Sound of Hope;M;FE;;1;;
+9560;0000-0100;;CHN;China Radio Int.;E;FE;b;0;;
+9570;1300-1400;;KOR;KBS World Radio;E;SEA;k;1;;[0626]
+9585;1900-1930;Su;USA;Follow the Bible Min.;E;SAf;/ASC;5;;[1026]
+9605;1700-1800;;ALS;KNLS New Life Station;R;FE;ap;0;;
+9620;0000-0100;;CHN;China Radio Int.;M;SEA;k;0;;
+9635;0800-1800;;MLI;Radio Mali;BM;WAf;k;1;;[1226]
+9645;1830-2030;;CHN;China Radio Int.;F;WAf;k;0;;
+9660;1100-1200;;TWN;Radio Taiwan Int.;M;FE;k;1;;[0426]
+9675;0600-0900;We-Mo;CHN;China National Radio 1;M;CHN;b;1;;[1026]
+9690;0000-0300;Tu-Sa;E;Radio Exterior España;S;NAm;n;4;;
+9690;1700-1800;;INS;Voice of Indonesia;S;INS;j;1;;[1126]
+9705;1940-2000;;CVA;Radio Vaticana;Ros;CAf;;4;;
+9720;2300-2400;;CHN;China Radio Int.;J;FE;x;0;;
+9730;0600-0700;;KRE;Voice of Korea;E;FE;u;1;;[1026]
+9745;0000-0100;;CHN;CNR 7 Greater Bay Area;CA;CHN;ka;1;;[0126]
+9765;1045-1215;;CHN;CNR1 Jammer/Firedrake;M;FE;;1;;
+9785;0600-0800;Th-Tu;CHN;China National Radio 8;K;CHN;B;1;;
+9795;1530-1630;;USA;Radio Free Asia;K;FE;/XUU;0;;
+9820;1300-1530;;CHN;Beibu Bay Radio;M;FE;n;1;;
+9835;1100-1200;;CHN;Xinjiang RTV;M;CHN;uc;5;;[1025]
+9835;1830-1900;;VTN;Voice of Vietnam;D;Eu;s;1;;
+9835;2000-2030;;VTN;Voice of Vietnam;D;Eu;s;1;;[1026]
+9840;2300-2330;;VTN;Voice of Vietnam;IN;INS;s;1;;[1121]
+9850;2100-2130;;TWN;Sound of Hope;M;FE;;1;;
+9870;1330-1500;;IND;AIR Akashvani Ext.Sce;DR;AFG;b;1;;
+9880;1600-1700;;CHN;China Radio Int.;E;SEA;n;0;;
+9890;1700-1800;;KRE;Voice of Korea;A;ME;u;1;;[0724]
+9910;0130-0200;;USA;VoA Radio Ashna;PS;AFG;/PHL-t;6;2510;3110
+9930;0510-0605;Sa;USA;Hope Radio 3;E;FE;/PLW;1;;
+9955;2200-0300;;USA;WRMI Radio Miami Int.;E;LAm;o;2;;
+9970;2130-2200;;TWN;Sound of Hope;M;FE;;1;;[1121]
+10000;1400-1500;Mo-Fr;ARG;LOL Buenos Aires;-TS;ARG;b;1;;[1121]
+10084;0000-2400;;IND;Mumbai Radio;E;SAs;;1;;
+10239;1540-1550;Tu,Fr;RUS;E07 Russian Spy Numbers;E;RUS;m;1;0112;3112
+10819.9;1300-1400;;TWN;Sound of Hope;M;FE;;1;;[0125]
+10872.1;0000-2400;;RUS;Channel Marker A;-CW;RUS;as;1;;[1122]
+10940;2300-2400;;TWN;Sound of Hope;M;FE;;1;;
+11039;0000-2400;;D;DWD 2 Pinneberg RTTY;E;Eu;pi;1;;[0826]
+11120;1500-1600;;TWN;Sound of Hope;M;FE;;1;;
+11285;0000-2400;;IND;Chennai Radio;E;SAs;;1;;[0918]
+11330;0000-2400;;USA;New York Radio;E;Car;bg;1;;[0323]
+11410;0200-1200;;TWN;Sound of Hope;M;FE;;1;;[1225]
+11440;2200-2300;;TWN;Sound of Hope;M;FE;;1;;
+11500;2000-2100;;TWN;Sound of Hope;M;FE;;1;;
+11535;1200-1300;;TWN;Sound of Hope;M;FE;;1;;[1122]
+11560;1530-1700;;USA;Trans World Radio;K;FE;/UZB;5;;[1026]
+11600;0000-0600;;CHN;CNR 2 China Business R.;M;CHN;x;4;;
+11610;0600-0900;Th-Tu;CHN;CNR 2 China Business R.;M;CHN;B;1;;[0222]
+11620;1100-1200;;USA;Voice of America;M;FE;/PHL-t;0;;
+11640;1300-1400;;CHN;China Radio Int.;E;Eu;ka;0;;
+11660;1300-1500;;CHN;CNR1 Jammer/Firedrake;M;FE;;0;;
+11685;0000-0600;;CHN;China National Radio 11;TB;CHN;as;1;;[0426]
+11700;0700-0800;;F;Radio France Int.;F;WAf;i;0;;
+11710;1400-1500;;KRE;Voice of Korea;F;NAm;u;1;;[0826]
+11720;1030-1330;;VTN;Voice of Vietnam 1;VN;SEA;x;1;;
+11740;0115-0145;Tu,Th;USA;Voice of America;E;FE;/PHL-t;0;;
+11760;0000-0100;;CUB;Radio Habana Cuba;E;Am;b;1;;[0626]
+11765;1400-1500;;TWN;Sound of Hope;M;FE;;1;;
+11774.7;1600-1700;;TWN;Sound of Hope;M;FE;;1;;[0422]
+11795;1200-1300;;KOR;KBS World Radio;K;SAm;k;1;;[0626]
+11815;1620-1640;;CVA;Radio Vaticana;R;CAs;;5;;
+11825;1045-1100;;USA;Trans World Radio;MO;CHN;/UZB;4;;
+11865;1155-1210;irr;IND;AIR Akashvani Ext.Sce;E;Tib;d;1;;
+11880;0200-0300;;CUB;Radio Habana Cuba;E;CAm;;1;;
+11885;1600-1630;;VTN;Voice of Vietnam;E;Eu;s;1;;[1026]
+11885;1830-1900;;VTN;Voice of Vietnam;D;Eu;s;1;;[0326]
+11885;2000-2030;;VTN;Voice of Vietnam;D;Eu;s;1;;[1026]
+11905;0100-0200;;CHN;China National Radio 6;AM;TWN;B;1;;
+11925;1245-1315;Su;USA;Trans World Radio;M;FE;/TJK;0;;
+11955;2200-0100;;J;NHK Radio Japan;J;FE;y;0;;
+11970;1300-1400;;TWN;Sound of Hope;M;FE;;1;;
+11980;1200-1300;;CHN;China Radio Int.;E;SEA;k;0;;
+11995;1630-1700;Mo-Fr;G;BBC;PS;AFG;/OMA-a;0;;
+12015;1300-1330;;MNG;Voice of Mongolia;J;As;u;8;;[1024]
+12030;2130-2200;Mo;E;Radio Exterior España;M;ME;n;4;;
+12055;0000-2400;;HOL;SunDance Radio;NL;Eu;n;1;1812;
+12080;1100-1200;;CHN;CNR1 Jammer/Firedrake;M;FE;;0;;
+12095;1830-1850;Mo-Fr;G;BBC;AH;EAf;/OMA-a;0;;
+12120;1245-1300;;PHL;FEBC Manila;C-D;SEA;b;0;;[1025]
+12140;1600-1630;;USA;VoA Radio Ashna;DR;AFG;/KWT;0;;
+12160;2100-2130;;TWN;Sound of Hope;M;FE;;1;;
+12210;0000-0100;;TWN;Sound of Hope;M;FE;;1;;[1123]
+12280;0200-1200;;TWN;Sound of Hope;M;FE;;1;;[0925]
+12359;0933-0943;;VTN;Hai Phong Radio XVG;VN;SEA;hp;1;;
+12382;0000-0155;;CHN;XSG Shanghai Radio Fax;M;FE;sh;1;;
+12457;1850-1900;We,Sa;POL;S11a Polish Spy Numbers;R;;p;1;0105;3108[0821]
+12630;0315-0325;Mo,We;POL;E11 Polish Spy Numbers;E;;p;1;0103;3004
+12788;1115-1145;;USA;NMG USCG New Orleans;E;NAm;nm;1;;[0314]
+12820;1200-1300;;TWN;Sound of Hope;M;FE;;1;;[1224]
+12865;2200-2300;;TWN;Sound of Hope;M;FE;;1;;
+12916.5;0900-2400;;KOR;HLF Seoul Radio;-CW;FE;;1;;[1021]
+12984;1430-1440;Tu,Sa;POL;E11 Polish Spy Numbers;E;;p;1;0105;3108
+13074;0020-0035;;J;JFX Kagoshima Fish.Fax;;WOc;m;1;;
+13092;0000-2400;;CHN;XSV Tianjin Radio;M;FE;tj;1;;
+13160;0200-1200;;TWN;Sound of Hope;M;FE;;1;;[1123]
+13282;0000-2400;;NZL;Auckland Volmet x20,x50;E;FE;a;1;;[0726]
+13339;0000-2400;;USA;San Francisco Radio NP;E;NOc;/ALS-ba;1;;
+13470;0100-0200;;TWN;Sound of Hope;M;FE;;1;;
+13528.2;0000-2400;;RUS;Channel Marker F;-CW;FE;vl;1;;[0221]
+13550;2130-2200;;TWN;Sound of Hope;M;FE;;1;;
+13590;1200-1300;;TWN;Sound of Hope;M;FE;;1;;[0222]
+13630;0200-1200;;TWN;Sound of Hope;M;FE;;1;;[0423]
+13650;2300-2400;;CHN;China Radio Int.;P;SAm;/CUB;0;;
+13670;0200-0300;;CHN;Xinjiang RTV;UI;CHN;uc;5;;[1026]
+13680;2200-2300;;TWN;Sound of Hope;M;FE;;1;;[0424]
+13705;2330-2350;SaSu;J;NHK Radio Japan;VN;SEA;y;0;;
+13730.1;1200-1300;;TWN;Sound of Hope;M;FE;;1;;[0525]
+13760;0900-1000;;KRE;Voice of Korea;K;Eu;u;8;;
+13780;0130-0230;;CHN;China Radio Int.;NE;FE;k;0;;
+13805;2130-1500;;CHN;CNR1 Jammer/Firedrake;M;FE;u;1;;[0726]
+13830;1730-1800;;CVA;Radio Vaticana;TIG;EAf;;1;;
+13860;0230-0300;;USA;VoA Radio Ashna;PS;AFG;/KWT;0;;
+13882.5;2035-2300;;D;DWD Pinneberg Met Fax;;Eu;pi;1;;[0822]
+13920;0100-0200;;TWN;Sound of Hope;M;FE;;1;;[1223]
+13980;0100-0200;;TWN;Sound of Hope;M;FE;;1;;[1223]
+14430;1400-1500;;TWN;Sound of Hope;M;FE;;1;;[1224]
+14580;0000-0100;;TWN;Sound of Hope;M;FE;;1;;
+14690;1200-1300;;TWN;Sound of Hope;M;FE;;1;;[0223]
+14794;1040-1050;Th,Sa;RUS;E07 Russian Spy Numbers;E;RUS;m;1;0112;3112
+14870.1;1300-1400;;TWN;Sound of Hope;M;FE;;1;;
+14940;2200-1600;;CHN;CNR1 Jammer/Firedrake;M;CHN;;1;;[0525]
+15000;0100-0900;;CHN;BPM Xian;-TS;CHN;p;1;;[1118]
+15125;0000-0100;;CHN;China Radio Int.;E;SEA;b;0;;
+15140;0400-0500;;CUB;Radio Habana Cuba;P;NAm;b;1;;[0526]
+15180;1100-1200;;CHN;China Radio Int.;BU;SEE;ka;0;;
+15215.1;1200-1230;Su-Tu;IND;Gaweylon Tibetan Radio;TB;SAs;/UAE;1;;[1025]
+15245.2;1500-1600;;KRE;Voice of Korea;E;Eu;u;5;;[0624]
+15270;1000-1100;;USA;Adventist World Radio;M;FE;/GUM-a;0;;
+15295;1300-1400;;TWN;Sound of Hope;M;FE;;1;;
+15310;0930-1030;;G;BBC;PS;AFG;/OMA-a;6;2510;2911
+15335;0800-0900;;CHN;China Radio Int.;R;EEu;ka;0;;
+15360;1820-1920;;IRN;IRIB Voice of I.R.Iran;HA;WAf;s;8;;
+15380;1600-2200;;USA;Radio Marti;S;CUB;g;0;;
+15390;2230-2300;Fr-Mo;E;Radio Exterior España;S;Af;n;5;;
+15410;0230-0245;;IND;AIR Akashvani Ext.Sce;HI;NPL;b;1;;[0726]
+15425;0200-0300;;CHN;China Radio Int.;AM;SEA;x;0;;
+15450;0030-0045;Fr-Su;PHL;FEBC Manila;RUM;SEA;b;0;;[0526]
+15470;0920-1250;;IRN;IRIB Voice of I.R.Iran;DR;CAs;s;8;;
+15500;2000-2100;Fr;E;Radio Exterior España;A;NAm;n;5;;
+15520;2000-2030;Mo;E;Radio Exterior España;SEF;ME;n;5;;
+15550;0000-0100;;CHN;CNR 7 Greater Bay Area;CA;CHN;h;1;;[0825]
+15570;0000-0600;;CHN;China National Radio 11;TB;CHN;as;1;;[0326]
+15585;1200-1230;;CLA;Voice of Martyrs;K;KRE;/UZB;5;;[0925]
+15610;1400-1500;;TWN;Sound of Hope;M;FE;;1;;
+15640;1230-1330;;USA;VoA Radio Ashna;DR;AFG;/KWT;0;;
+15710;0100-0200;;CHN;China National Radio 6;AM;TWN;B;1;;[0525]
+15730;2130-2200;;TWN;Sound of Hope;M;FE;;1;;
+15760;2300-2400;;TWN;Sound of Hope;M;FE;;1;;[0925]
+15800;0000-0100;;TWN;Sound of Hope;M;FE;;1;;
+15858;1500-1510;Tu,Fr;RUS;E07 Russian Spy Numbers;E;RUS;m;1;0102;2802
+15920;0000-0100;;TWN;Sound of Hope;M;FE;;1;;
+15970;1300-1400;;TWN;Sound of Hope;M;FE;;1;;
+16132;1020-1030;Th,Sa;RUS;E07 Russian Spy Numbers;E;RUS;m;1;0111;3011
+16249.7;0200-1200;;TWN;Sound of Hope;M;FE;;1;;[1123]
+16317;0220-0230;Su;RUS;V07 Russian Spy Numbers;S;FE;kh;1;0110;3110
+16562.5;0000-0540;;CHN;XSQ Guangzhou Meteo Fax;E;FE;gx;1;;[1020]
+16790;0100-0200;;TWN;Sound of Hope;M;FE;;1;;
+16980;0000-0100;;TWN;Sound of Hope;M;FE;;1;;
+17146.4;1630-1715;;CHL;CBV Valparaiso Met Fax;;SAm;v;1;;
+17170;0200-1200;;TWN;Sound of Hope;M;FE;;1;;[0626]
+17392;0740-0756;;CHN;XSV Tianjin Radio;M;FE;tj;1;;
+17440;2130-1300;;CHN;CNR1 Jammer/Firedrake;M;FE;;1;;[1020]
+17490;0700-0900;;CHN;China Radio Int.;E;Eu;ka;0;;
+17520;1720-1740;;THA;HSW64 Bangkok Meteo Fax;;SEA;u;1;;
+17550;0000-0600;;CHN;China National Radio 1;M;CHN;b;5;;
+17595;0600-0900;We-Mo;CHN;China National Radio 1;M;CHN;s;5;;[0625]
+17640;1200-1230;;G;BBC;F;WAf;/ASC;0;;
+17670;1600-1630;;S;IBRA Radio Sama;AH;EAf;/G-w;6;0101;2803
+17700;1200-1300;alt;ROU;Radio Romania Int.;E;WEu;t;0;;
+17710;0800-1100;;CHN;CNR1 DIGITAL;M;CHN;k;0;;
+17715;2200-2230;Sa;E;Radio Exterior España;R;SAm;n;5;;
+17750;0700-0800;;CHN;China Radio Int.;AM;SEA;x;0;;
+17760;0300-0400;;CHN;China Radio Int.DIGITAL;M;Oc;k;0;;
+17790;0930-1050;1.Su;CVA;Radio Vaticana;GZ;EAf;;2;;
+17810;0830-0930;;G;BBC;DR;AFG;/OMA-a;0;;
+17850;0900-1000;;F;Radio France Int.;F;WAf;i;0;;
+17890;0600-0900;We-Mo;CHN;China National Radio 1;M;CHN;b;1;;[0625]
+17928;0000-2400;;THA;Hat Yai HFDL (ID6);-HF;SEA;hy;1;;
+18192;1000-1010;Th,Sa;RUS;E07 Russian Spy Numbers;E;RUS;m;1;0103;3103
+18940;0130-0200;;CHN;China Radio Int.DIGITAL;M;Oc;k;0;;
+19184;0820-0830;We;POL;E11 Polish Spy Numbers;E;;p;1;0103;3004
+20048.3;0000-2400;;RUS;Channel Marker K;-CW;FE;pk;1;;[1122]
+21490.1;1200-1300;;TWN;Sound of Hope;M;FE;;1;;
+21550;0200-1200;;TWN;Sound of Hope;M;FE;;1;;[0626]
+21630;1400-1430;Mo-Fr;G;BBC;HA;WAf;/ASC;0;;
+21720;0230-0530;;USA;Radio Azadi;PS;AFG;/THA-u;6;0911;2703
+21906;0600-0610;Mo,We;POL;E11 Polish Spy Numbers;E;;p;1;0105;3108
+22376;0500-0510;;GUM;NRV NAVTEX Guam;E;WOc;;1;;
+23004;0510-0520;Mo,We;POL;S11a Polish Spy Numbers;R;;p;1;0103;3004

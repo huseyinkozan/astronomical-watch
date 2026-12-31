@@ -54,6 +54,8 @@ private:
     static void onDraw( lv_event_t *event );
     static void onGesture( lv_event_t *event );
     int stationShown() const;
+    // The marks of the next pass's two screens.
+    void showStation();
     void drawTonight( lv_layer_t *layer, const lv_point_t &origin, const Tonight::Forecast &forecast ) const;
     void drawStation( lv_layer_t *layer, const lv_point_t &origin, int part ) const;
     void drawPass( lv_layer_t *layer, const lv_point_t &origin, const Passes::List &list, const Passes::Pass &pass ) const;

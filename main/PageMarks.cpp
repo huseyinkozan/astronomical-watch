@@ -66,6 +66,11 @@ void PageMarks::onDraw( lv_event_t *event )
     lv_draw_rect_dsc_init( &rect );
     const int span = marks->m_horizontal ? all.x2 - all.x1 + 1 : all.y2 - all.y1 + 1;
     const int count = marks->m_scrollLength > 0 ? 2 : marks->m_count;
+    if ( marks->m_horizontal ) {
+        // The pages' marks come over a part's.
+        rect.bg_color = lv_color_black();
+        lv_draw_rect( lv_event_get_layer( event ), &rect, &all );
+    }
     for ( int i = 0; i < count; ++i ) {
         int start = 0;
         int length = span;
@@ -118,6 +123,11 @@ void PageMarks::flash( int index )
 void PageMarks::setVisible( bool visible )
 {
     lv_obj_set_hidden( m_object, !visible );
+}
+
+lv_obj_t *PageMarks::object() const
+{
+    return m_object;
 }
 
 void PageMarks::onHide( lv_timer_t *timer )

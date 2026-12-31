@@ -8,7 +8,7 @@
 #include "lvgl.h"
 
 // The Gregorian and Hijri months of the calendar page (CalendarPages): a tap chooses a day on both,
-// a sideways swipe shows the month before or after ("<" and ">" say so). The Hijri months are
+// a sideways swipe shows the month before or after. The Hijri months are
 // computed by the main task (up to 0.5 s each with the local crescent method), which takes the
 // request and hands the month back. Called with the display lock held.
 class MonthCalendars
@@ -24,6 +24,10 @@ public:
 
     void stepGregorian( int step );
     void stepHijri( int step );
+
+    // The months shown, 1 to 12; 0: none yet.
+    int gregorianMonth() const;
+    int hijriMonth() const;
 
     // A Hijri month the calendar asked for: with `step` 0 the month that holds local day
     // `fromDay`; with 1 the month after the one that starts on `fromDay` and lasts `length` days,

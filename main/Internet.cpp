@@ -7,6 +7,7 @@
 #include "CrashNote.h"
 #include "Cobs.h"
 #include "Emsc.h"
+#include "EiBi.h"
 #include "FMbassy.h"
 #include "JplCad.h"
 #include "LaunchLibrary.h"
@@ -52,8 +53,8 @@ static const int s_radarList = 1;
 static const int s_radarPicture = 2;  // each, and that of where radars see
 // More than any service sends (the longest are the FM lists, up to 890 KB): the rest of such an answer is not waited for.
 static const int s_longestAnswer = 1024 * 1024;
-// The FM lists get this long after the rest of the update: twice a year, with the display on or on USB.
-static const int64_t s_fmUs = 60 * 1000000LL;
+// The radio lists get this long each after the rest of the update: twice a year, with the display on or on USB.
+static const int64_t s_listUs = 60 * 1000000LL;
 static const int s_noContent = 204;  // HTTP: answered, with nothing to tell
 
 // Public time servers open to every device; pool.ntp.org asks makers for a zone of their own.
@@ -91,6 +92,7 @@ esp_err_t Internet::start( const Question &question )
     if ( m_hasOutcome ) {
         heap_caps_free( m_outcome.radar );  // never taken
         heap_caps_free( m_outcome.fm );
+        heap_caps_free( m_outcome.shortWave );
     }
     snprintf( m_zoneName, sizeof( m_zoneName ), "%s", question.zoneName != nullptr ? question.zoneName : "" );
     m_question = question;
@@ -140,6 +142,8 @@ bool Internet::wanted( Step step ) const
         return m_question.comet;
     case FmStep:
         return m_question.fmArea != 0;
+    case ShortStep:
+        return m_question.shortSeason != 0;
     case RadarStep:
         return m_question.radarFrames > 0;
     case PassesStep:
@@ -152,7 +156,7 @@ bool Internet::wanted( Step step ) const
 void Internet::begin( Step step )
 {
     static const char *s_names[StepCount] = { "join", "time", "forecast", "seeing", "sea", "air", "orbit", "magnetic",
-                                              "sun", "quakes", "asteroids", "launches", "comet", "fm", "radar", "passes" };
+                                              "sun", "quakes", "asteroids", "launches", "comet", "fm", "short wave", "radar", "passes" };
     m_step = step;
     CrashNote::work( CrashNote::Internet, s_names[step] );
 }
@@ -253,6 +257,7 @@ void Internet::task( void *user )
     } else {
         heap_caps_free( outcome.radar );
         heap_caps_free( outcome.fm );
+        heap_caps_free( outcome.shortWave );
     }
     internet->m_running = false;
     vTaskDelete( nullptr );
@@ -367,6 +372,10 @@ Internet::Result Internet::askAll( Outcome &outcome )
     if ( wanted( FmStep ) ) {
         begin( FmStep );
         askFm( outcome );
+    }
+    if ( wanted( ShortStep ) ) {
+        begin( ShortStep );
+        askShort( outcome );
     }
     closeConnection();
     const int secureMs = static_cast<int>( ( esp_timer_get_time() - secureUs ) / 1000 );
@@ -799,7 +808,7 @@ void Internet::askFm( Outcome &outcome )
     bool good = list != nullptr && found != nullptr && FMbassy::transmittersUrl( m_question.fmArea, url, sizeof( url ) );
     int received = 0;
     if ( good ) {
-        m_deadlineUs = startUs + s_fmUs;
+        m_deadlineUs = startUs + s_listUs;
         FMbassy::Transmitters transmitters( *list, *found, m_question.observer );
         received = fetch( url, transmitters, true );
         transmitters.finish();
@@ -822,6 +831,40 @@ void Internet::askFm( Outcome &outcome )
     }
     ESP_LOGI( TAG, "FM: %d bytes in %d ms, %s, %d stations", received, static_cast<int>( ( esp_timer_get_time() - startUs ) / 1000 ),
               good ? "complete" : "not complete", good ? static_cast<int>( list->count ) : 0 );
+    if ( !good ) {
+        heap_caps_free( list );
+    }
+}
+
+// The same file for the whole world, of which the watch keeps its part. Not part of the update's result.
+void Internet::askShort( Outcome &outcome )
+{
+    const int64_t startUs = esp_timer_get_time();
+    ShortList *list = static_cast<ShortList *>( heap_caps_calloc( 1, sizeof( ShortList ), MALLOC_CAP_SPIRAM ) );
+    if ( list == nullptr ) {
+        return;
+    }
+    m_deadlineUs = startUs + s_listUs;
+    bool good = false;
+    int received = 0;
+    // A new season's file may come some days late.
+    for ( int back = 0; back < ( m_question.shortBefore ? 2 : 1 ) && !good; ++back ) {
+        char url[64];
+        list->season = m_question.shortSeason - back;
+        EiBi::url( list->season, url, sizeof( url ) );
+        EiBi answer( *list, m_question.observer );
+        received = fetch( url, answer );
+        answer.finish();
+        good = m_whole && answer.any();
+    }
+    if ( good ) {
+        list->takenAt = outcome.timeValid ? outcome.unixMs / 1000 : m_question.now;
+        list->latitude = static_cast<int16_t>( m_question.latitude );
+        list->longitude = static_cast<int16_t>( m_question.longitude );
+        outcome.shortWave = list;
+    }
+    ESP_LOGI( TAG, "Short wave: %d bytes in %d ms, %s, %d broadcasts, %d stations", received, static_cast<int>( ( esp_timer_get_time() - startUs ) / 1000 ),
+              good ? "complete" : "not complete", static_cast<int>( list->rowCount ), static_cast<int>( list->nameCount ) );
     if ( !good ) {
         heap_caps_free( list );
     }

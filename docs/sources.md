@@ -75,3 +75,15 @@ Where they disagree:
 - Sitte-i sevir: Ozen has 21 to 26 April in the almanac's list and 20 to 25 in the villages'; Aksu 20 to 25. The watch takes the first.
 - Zemheri: 21, 22 or 23 December; Koc and Keskin's almanac column and Ozen have 22.
 - Ram joining (koc katimi) and the storms differ by weeks: left out.
+
+## Radio stations
+
+The tables of `main/Radio.cpp`, winter of 2026/27. Check them with each new year.
+
+| Part | What was taken | Source | |
+|---|---|---|---|
+| Medium wave: Europe, Middle East, Africa | hours, powers, places | the BDXC's [guides](https://bdxc.org.uk/) to medium wave in Europe, the Middle East, Africa and the UK, compared with [EiBi](http://www.eibispace.de/) | read |
+| Medium wave: United States, Australia, Japan | places, powers | [FMbassy](https://github.com/cariacou/FMbassy)'s medium wave list | read |
+| Medium wave: China (except 1521 kHz), Sri Lanka, India, Korea, Kyrgyzstan; Algeria's 531 kHz | hours from EiBi; the powers | not checked with a source: they only decide how far a station is shown | **unchecked** |
+
+Saudi Arabia's and Iran's stations for their own country are left out: the BDXC's guide calls its data on them historical. Romania sends with half its power from 04 to 20 UTC.

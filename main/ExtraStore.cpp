@@ -16,6 +16,7 @@ struct Place
 static const Place s_places[] = {
     { "internet", 0x830000, 0x8000 },
     { "logs", 0x838000, 0x10000 },
+    { "radio", 0x848000, 0x10000 },
 };
 
 static SemaphoreHandle_t mutex()

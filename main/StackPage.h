@@ -49,6 +49,10 @@ public:
     // tile's swipe handler goes, the order and the part shown stay for the next build.
     void forget();
 
+    // A part with screens side by side, stepped by a sideways swipe: marks along the bottom edge show them while the part
+    // is shown. `count` below 2: none.
+    void setScreens( int part, int count, int index );
+
     // While locked a vertical swipe steps no part (the torch's brightness drag).
     void setSwipeLocked( bool locked );
 
@@ -69,6 +73,7 @@ public:
 
 private:
     static void onGesture( lv_event_t *event );
+    void showScreens();
     static void onDrawHeaderLine( lv_event_t *event );
 
     lv_obj_t *m_tile = nullptr;
@@ -81,6 +86,9 @@ private:
     lv_obj_t *m_headerLine = nullptr;
     lv_obj_t *m_headerName = nullptr;
     PageMarks m_marks;
+    PageMarks m_screenMarks;  // built with the first part that has screens
+    uint8_t m_screens[MaxParts] = {};
+    uint8_t m_screen[MaxParts] = {};
     QuickChoice m_choice;  // built with its first drag
     int m_choicePlace = 0;  // in m_order
 };

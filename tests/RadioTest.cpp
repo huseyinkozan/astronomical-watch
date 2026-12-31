@@ -7,6 +7,7 @@
 #include <string>
 
 #include "Dates.h"
+#include "EiBi.h"
 #include "FMbassy.h"
 #include "Radio.h"
 
@@ -138,15 +139,131 @@ static void testWaves()
     }
 }
 
+static bool has( const Radio::Heard *heard, int count, int khz, Radio::Country country )
+{
+    for ( int i = 0; i < count; ++i ) {
+        if ( heard[i].khz == khz && heard[i].country == country ) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void testMedium()
+{
+    const Astronomy::Observer istanbul = { 41.01, 28.98 };
+    const int64_t midnight = Dates::dayNumber( 2026, 12, 31 ) * 86400LL;
+    Radio::Heard heard[Radio::MostMedium] = {};
+    // 18:30 UTC, night.
+    int count = Radio::mediumWave( midnight + 18 * 3600 + 1800, istanbul, heard, Radio::MostMedium );
+    check( has( heard, count, 1521, Radio::China ), "China at night" );
+    check( has( heard, count, 1413, Radio::Moldova ) && has( heard, count, 639, Radio::Cyprus ) && has( heard, count, 702, Radio::Iran ), "the near strong ones" );
+    check( !has( heard, count, 1413, Radio::Oman ) && !has( heard, count, 639, Radio::Iran ) && !has( heard, count, 630, Radio::Turkey ), "the farther one of a frequency, the day's" );
+    for ( int i = 0; i < count; ++i ) {
+        check( heard[i].km <= 5000 && ( i == 0 || heard[i].km >= heard[i - 1].km ), "by distance" );
+        for ( int j = 0; j < i; ++j ) {
+            check( heard[i].khz != heard[j].khz, "a frequency once" );
+        }
+        if ( heard[i].khz == 1521 ) {
+            check( std::abs( heard[i].km - 4655 ) < 15 && heard[i].wind == 1, "how far and where" );
+        }
+    }
+    // Past midnight UTC in the hours of 18:00 to 05:00.
+    count = Radio::mediumWave( midnight + 3 * 3600, istanbul, heard, Radio::MostMedium );
+    check( has( heard, count, 1413, Radio::Moldova ) && !has( heard, count, 1521, Radio::China ), "hours over midnight" );
+    // Noon in Konya: only near ones.
+    count = Radio::mediumWave( midnight + 9 * 3600, { 37.87, 32.48 }, heard, Radio::MostMedium );
+    check( count >= 2 && has( heard, count, 630, Radio::Turkey ) && has( heard, count, 891, Radio::Turkey ) && heard[count - 1].km <= 700, "by day along the ground" );
+    count = Radio::mediumWave( midnight + 5 * 3600, { 41.9, -87.6 }, heard, Radio::MostMedium );
+    check( count > 15 && heard[0].country == Radio::UnitedStates, "Chicago at night" );
+    check( Radio::mediumWave( midnight + 18 * 3600, istanbul, heard, 3 ) == 3 && heard[2].km >= heard[1].km, "no more than asked for" );
+}
+
+static void testShort( const std::string &schedule )
+{
+    const int64_t winter = Dates::dayNumber( 2026, 12, 31 ) * 86400LL;
+    char url[64];
+    EiBi::url( EiBi::season( winter ), url, sizeof( url ) );
+    check( strcmp( url, "http://www.eibispace.de/dx/sked-b26.csv" ) == 0, "winter" );
+    check( EiBi::season( Dates::dayNumber( 2027, 3, 27 ) * 86400LL ) == 2026 * 2 + 1 && EiBi::season( Dates::dayNumber( 2027, 3, 28 ) * 86400LL ) == 2027 * 2, "to the last Sunday of March" );
+    check( EiBi::season( Dates::dayNumber( 2027, 10, 30 ) * 86400LL ) == 2027 * 2 && EiBi::season( Dates::dayNumber( 2027, 10, 31 ) * 86400LL ) == 2027 * 2 + 1, "to the last Sunday of October" );
+    EiBi::url( 2027 * 2, url, sizeof( url ) );
+    check( strstr( url, "sked-a27.csv" ) != nullptr, "summer" );
+
+    check( EiBi::days( "" ) == 0x7F && EiBi::days( "Mo-Fr" ) == 0x1F && EiBi::days( "Sa-Mo" ) == 0x61 && EiBi::days( "Tu,Th" ) == 0x0A, "days" );
+    check( EiBi::days( "SaSu" ) == 0x60 && EiBi::days( "156" ) == 0x31 && EiBi::days( "Su" ) == 0x40, "other forms of days" );
+    check( EiBi::days( "24Dec" ) == 0 && EiBi::days( "1.Sa" ) == 0 && EiBi::days( "irr" ) == 0 && EiBi::days( "Mo-" ) == 0 && EiBi::days( "M" ) == 0 && EiBi::days( "3Nov" ) == 0, "what is not regular" );
+
+    static ShortList list;
+    for ( int piece = 1; piece < 400; piece += 133 ) {
+        list = {};
+        EiBi reader( list, { 41.01, 28.98 } );
+        feed( reader, schedule, piece );
+        check( reader.any() && list.rowCount > 20 && list.nameCount > 5, "the season's list" );
+        bool vietnam = false;
+        for ( int i = 0; i < list.rowCount; ++i ) {
+            const ShortList::Row &row = list.rows[i];
+            check( row.khz >= 2300 && row.khz <= 26100 && row.days != 0 && row.from < 1440 && row.to <= 1440 && row.name < list.nameCount && row.language[0] != '-', "a row" );
+            vietnam = vietnam || strcmp( list.names[row.name], "Voice of Vietnam" ) == 0;
+        }
+        check( vietnam, "a station's name" );
+    }
+    list.takenAt = 1;
+    list.latitude = 410;
+    list.longitude = 290;
+    check( list.servesPlace( 399, 300 ) && !list.servesPlace( 391, 342 ), "the same part of the world" );
+
+    // Hours in one, a jammer, a ship, a date, the other side of the world, letters with marks, no line break at the end.
+    list = {};
+    EiBi made( list, { 41.01, 28.98 } );
+    feed( made, "kHz:75;Time(UTC):93;Days:59;ITU:49;Station:201;Lng:49;Target:62;Remarks:135;P:35;Start:60;Stop:60;\r\n"
+                "5900;1700-1800;;CHN;China Radio Int.;TU;ME;;1;;;\r\n5900;1800-1900;;CHN;China Radio Int.;TU;ME;;1;;;\r\n"
+                "5900;1900-2000;;CHN;China Radio Int.;E;ME;;1;;;\r\n6000;1700-1800;;CHN;Chinese Jammer;M;ME;;1;;;\r\n"
+                "8812;0000-2400;;TUR;TAH Turk Radio;E;ME;;1;;;\r\n6100;1700-1800;24Dec;D;R. X;D;Eu;;6;;;\r\n6100;1700-1800;;D;R. Y;D;Eu;;8;;;\r\n"
+                "6100;1700-1800;;AUS;R. Z;E;Oc;;1;;;\r\n7205.5;2300-0100;Sa;D;R. \"M\xFCnchen\";D,E;Eu;;1;;;\r\n6200;1700-1861;;D;R. T;D;Eu;;1;;;\r\n"
+                "6250;0000-2400;;HOL;R. Hobby;NL;Eu;n;0;;\r\n7210;0000-2400;;D;R. X DIGITAL;D;Eu;;1;;;\r\n"
+                "9500;0000-2400;;D;R. All;;Eu;;0", 3 );
+    check( list.rowCount == 4 && list.nameCount == 3, "which are kept" );
+    static ShortList abroad;
+    EiBi dutch( abroad, { 41.01, 28.98 } );
+    feed( dutch, "kHz:75;Time(UTC):93;Days:59;ITU:49;Station:201;Lng:49;Target:62;Remarks:135;P:35;\n"
+                 "7315;0430-0500;;HOL;Radio Dabanga;AR;ME;/CVA;1;\n7315;0500-0530;;HOL;R. Hobby;AR;ME;n;1;\n", 7 );
+    check( abroad.rowCount == 1 && strcmp( abroad.names[0], "Radio Dabanga" ) == 0, "a small country's station through a transmitter abroad" );
+    check( list.rows[0].from == 17 * 60 && list.rows[0].to == 19 * 60 && strcmp( list.rows[0].language, "TU" ) == 0 && strcmp( list.rows[1].language, "E" ) == 0, "hours in one" );
+    check( strcmp( list.names[1], "R. \"Munchen\"" ) == 0 || strcmp( list.names[1], "R. \"München\"" ) == 0, "marks" );
+    check( list.rows[2].khz == 7206 && strcmp( list.rows[2].language, "D" ) == 0, "half a kHz, the first language" );
+    uint16_t rows[8];
+    const int64_t saturday = Dates::dayNumber( 2027, 1, 2 ) * 86400LL;
+    check( Radio::shortWave( saturday + 18 * 3600, true, list, rows, 8 ) == 2 && rows[0] == 0 && rows[1] == 3, "on the air at 18:00" );
+    check( Radio::shortWave( saturday + 23 * 3600 + 1800, true, list, rows, 8 ) == 2 && rows[0] == 2, "on Saturday night" );
+    check( Radio::shortWave( saturday + 86400 + 1800, true, list, rows, 8 ) == 2, "past midnight" );
+    check( Radio::shortWave( saturday + 1800, true, list, rows, 8 ) == 1 && Radio::shortWave( saturday + 86400 + 23 * 3600 + 1800, true, list, rows, 8 ) == 1, "not a day before or after" );
+    check( Radio::shortWave( saturday + 18 * 3600, false, list, rows, 8 ) == 0 && Radio::shortWave( saturday + 18 * 3600, true, list, rows, 1 ) == 1, "by day, no more than asked for" );
+
+    // More than fit.
+    std::string many = "kHz:75;Time(UTC):93;Days:59;Station:201;Lng:49;Target:62;P:35;\n";
+    for ( int i = 0; i < 1500; ++i ) {
+        many += "5900;" + std::string( i % 2 == 0 ? "1000-1100" : "1200-1300" ) + ";;S" + std::to_string( i % 100 ) + "x;" + char( 'A' + i / 100 ) + ";Eu;1;\n";
+    }
+    for ( int i = 0; i < 200; ++i ) {
+        many += "5905;1000-1100;;N" + std::to_string( i ) + ";E;Eu;1;\n";
+    }
+    EiBi full( list, { 41.01, 28.98 } );
+    feed( full, many, 100 );
+    check( list.rowCount == ShortList::MaxRows && list.nameCount <= ShortList::MaxNames, "a full list" );
+}
+
 int main( int argc, char **argv )
 {
-    if ( argc < 3 ) {
+    if ( argc < 4 ) {
         printf( "FAIL no files\n" );
         return 1;
     }
     testLists( load( argv[1] ), load( argv[2] ) );
     testAreas();
     testWaves();
+    testMedium();
+    testShort( load( argv[3] ) );
     printf( "Radio: %d checks, %d failures\n", s_checks, s_failures );
     return s_failures == 0 ? 0 : 1;
 }

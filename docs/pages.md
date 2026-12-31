@@ -78,10 +78,14 @@ altitudes); on the logarithmic scale that line is curved, so it is not drawn, an
 tells what is up, not what the eye sees. Without a place all orbits stay dim.
 
 The radio part, the information page's eighth and last (mock-up approved by the owner, 2026-12-31; `main/RadioPart.*`, `main/Radio.*`): the FM stations around
-the place (`docs/internet.md`), then the long and the short wave, a screen each. A sideways swipe goes through them as through the calendar's months. The two
-waves need no internet: long wave from a table of the stations still on air in 2026, by day those the ground wave carries (1000 km), by night up
+the place (`docs/internet.md`), then medium, long and short wave. A sideways swipe goes through the screens, marks along the bottom tell which one shows. The
+short wave's broadcasts on air now come from the internet too; the rest needs none: long wave from a table of the stations still on air in 2026, by day those the ground wave carries (1000 km), by night up
 to 3500 km; the short wave bands that are open by day or by night, which starts and ends with the Sun 6 degrees down. These limits are rules of
-thumb, not a forecast. With a new year check the table: long wave stations close one after another.
+thumb, not a forecast. With a new year check the tables: stations on long and medium wave close one after another.
+
+Medium wave (the owner, 2026-12-31: show the strong ones heard far away) is a table in `main/Radio.cpp` too, with each station's hours: 95 % of the entries in EiBi's lists
+were the same after half a year, 89 % after a year. How far one is heard goes by its power (`s_reaches`), those on air now, nearest first, at most 35. The
+short wave changes too fast for a table (74 % after half a year). Its screens show what is on air now, by day above 10 MHz, by night below, and the languages.
 
 The meteor showers part (mock-up approved by the owner, 2026-12-31): the next of nine large yearly showers with its night, meteors an hour (ZHR),
 best time with the radiant's direction and altitude, the Moon's lit part; below it the four after it, by the date of the night's morning.
@@ -124,7 +128,7 @@ bending up to them; their parts start `StackPage::HeaderPad` lower.
 The Gregorian and Hijri months (`main/MonthCalendars.*`) are the calendar page's first two parts, and the page is the
 second one of the launcher (the owner's choice of 2026-12-26: they were parts of the clock page before; the orders and
 masks of both pages got new NVS keys for it). With all seven parts built the page leaves 105 KB of internal heap, with
-the portal on 46 KB (the clock page 28 KB; development build, 2026-12-26). On a month a sideways swipe steps the month, so the page swipe stops there ("<" ">" at the bottom say so;
+the portal on 46 KB (the clock page 28 KB; development build, 2026-12-26). On a month a sideways swipe steps the month, so the page swipe stops there (twelve marks at the bottom say so, the months of the year, as the months themselves have no end;
 BOOT still goes back); a tap chooses a day, marked on both calendars until the next wake (the Hijri month of a
 day chosen on the Gregorian one is computed then). The Hijri calendar marks Diyanet's religious days with a
 green dot (`main/HolyDays.*`, host-tested against Diyanet's 2026 calendar: the kandils on their evenings,
@@ -152,6 +156,9 @@ stays on until the start (PWR still ends it, and the signals with it); no alarm 
 Marks along the right edge, in line with the corner gauges, show the position (`main/PageMarks.*`; on the face
 only for a moment after a step); marks along the bottom edge show the tile while the tiles are swiped
 sideways.
+
+A part with several screens side by side (the next pass's two stations, the radio, the endless months as the twelve of the year) has its own marks at the same place for as long as it
+shows (`StackPage::setScreens`; the owner, 2026-12-31: a second screen behind a swipe was not found); the tiles' marks come over them.
 
 A drag up or down along them is the quick way through what is long (the owner, 2026-12-29): a strip of 48 px at the
 right edge, beside the rows, takes it. On the face (or a long press there, in place of the brightness) the screen goes black

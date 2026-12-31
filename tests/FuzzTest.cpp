@@ -16,6 +16,8 @@
 #include "CelesTrak.h"
 #include "Cobs.h"
 #include "Emsc.h"
+#include "EiBi.h"
+#include "Radio.h"
 #include "FMbassy.h"
 #include "FaceConfig.h"
 #include "JplCad.h"
@@ -345,6 +347,16 @@ static void readFm( const std::string &transmitters, const std::string &stations
     FMbassy::sort( s_list );
 }
 
+static void readShort( const std::string &schedule )
+{
+    static ShortList s_list;
+    EiBi reader( s_list, { 41.0, 29.0 } );
+    reader.feed( schedule.data(), static_cast<int>( schedule.size() ) );
+    reader.finish();
+    uint16_t rows[20];
+    Radio::shortWave( below( 1000000 ) * 600LL, below( 2 ) == 0, s_list, rows, 20 );
+}
+
 int main( int argc, char **argv )
 {
     const int seed = argc > 1 ? atoi( argv[1] ) : 1;
@@ -375,6 +387,7 @@ int main( int argc, char **argv )
 
     const std::string transmitters = load( "tests/fmbassy_fm.csv" );
     const std::string stations = load( "tests/fmbassy_stations.csv" );
+    const std::string schedule = load( "tests/eibi_b26.csv" );
     const std::string save = load( "tests/portal_save_form.txt" );
 
     long count = 0;
@@ -386,6 +399,7 @@ int main( int argc, char **argv )
         // Slow by its length: seldom.
         if ( below( 8 ) == 0 ) {
             readFm( damaged( transmitters, false ), damaged( stations, false ) );
+            readShort( damaged( schedule, false ) );
             ++count;
         }
         if ( FaceConfig::decode( damaged( pages, false ).c_str(), s_pages ) ) {

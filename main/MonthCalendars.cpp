@@ -114,12 +114,6 @@ void MonthCalendars::buildCalendar( Calendar &calendar, lv_obj_t *part )
     // Taps choose a day; swipes still reach the tile (the month and part steps).
     lv_obj_add_event_cb( calendar.grid, onCalendarTouch, LV_EVENT_PRESSED, this );
     lv_obj_add_event_cb( calendar.grid, onCalendarTouch, LV_EVENT_CLICKED, this );
-    // At the bottom, where the page marks show while the pages are swiped: here a sideways swipe
-    // moves the month. The turned picture has room for them only beside the month's name.
-    const int arrowX = Screen::fit( 70, 176 );
-    const int arrowY = Screen::fit( 458, s_titleY );
-    label( part, s_grey, -arrowX, arrowY, "<" );
-    label( part, s_grey, arrowX, arrowY, ">" );
     calendar.footer = label( part, s_grey, 0, Screen::fit( 410, 338 ), "" );
 }
 
@@ -358,6 +352,16 @@ void MonthCalendars::showHijriMonth( const Hijri::Month &month, int today, int m
     lv_label_set_text_fmt( m_hijri.title, "%s %d", SkyPages::hijriMonthName( month.month ), month.year );
     showHijriMarks();
     showHolyDays();
+}
+
+int MonthCalendars::gregorianMonth() const
+{
+    return m_gregorianShown[1];
+}
+
+int MonthCalendars::hijriMonth() const
+{
+    return m_hijriMonth.month;
 }
 
 void MonthCalendars::stepGregorian( int step )

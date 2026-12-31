@@ -101,6 +101,8 @@ private:
     void drawSpiral( lv_layer_t *layer, const lv_area_t &area ) const;
     void drawSpiralTexts( lv_layer_t *layer ) const;
     void drawCalendar( lv_layer_t *layer, const lv_area_t &area ) const;
+    // 1 to 12.
+    int calendarMonth() const;
     void drawHistory( lv_layer_t *layer, const lv_area_t &area ) const;
     void drawMoon( lv_layer_t *layer, const lv_area_t &area ) const;
     void drawPregnancy( lv_layer_t *layer, const lv_area_t &area ) const;

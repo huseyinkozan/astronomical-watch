@@ -307,6 +307,14 @@ static void shownMonth( int today, int step, int &year, int &month )
     }
 }
 
+int CyclePages::calendarMonth() const
+{
+    int year = 0;
+    int month = 0;
+    shownMonth( m_today, m_monthStep, year, month );
+    return month;
+}
+
 int CyclePages::calendarDayAt( const lv_point_t &point ) const
 {
     int year = 0;
@@ -398,13 +406,6 @@ void CyclePages::drawCalendar( lv_layer_t *layer, const lv_area_t &area ) const
             mx += 14;
         }
     }
-    // The month's arrows: at the bottom, or beside its name in the turned picture.
-    const int arrowX = Screen::fit( 70, 176 );
-    const int arrowY = Screen::fit( 458, 40 );
-    text( layer, &jetbrains_mono_26, textGrey(), LV_TEXT_ALIGN_CENTER, CycleLayout::Centre - arrowX - 20, arrowY,
-          CycleLayout::Centre - arrowX + 20, arrowY + 32, "<" );
-    text( layer, &jetbrains_mono_26, textGrey(), LV_TEXT_ALIGN_CENTER, CycleLayout::Centre + arrowX - 20, arrowY,
-          CycleLayout::Centre + arrowX + 20, arrowY + 32, ">" );
     (void)area;
 }
 

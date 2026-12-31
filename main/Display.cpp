@@ -2829,7 +2829,7 @@ void Display::showPlanets( int64_t now, const Astronomy::Observer &observer, int
         }
     }
     m_skyNews.show( now, utcOffsetMinutes, m_data, located ? &observer : nullptr );
-    m_radio.show( now, utcOffsetMinutes, m_data.fmOn, m_data.fm, located ? &observer : nullptr );
+    m_radio.show( now, utcOffsetMinutes, m_data.fmOn, m_data.fm, m_data.shortWave, located ? &observer : nullptr );
     bsp_display_unlock();
 }
 

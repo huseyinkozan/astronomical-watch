@@ -1,6 +1,7 @@
 #include "Language.h"
 
 #include <cstdio>
+#include <cstring>
 
 static int s_language = Language::English;
 
@@ -818,6 +819,36 @@ static const char *s_texts[][2] = {
     { "Algeria", "Cezayir" },
     { "Morocco", "Fas" },
     { "Mongolia", "Moğolistan" },
+    { "Turkey", "Türkiye" },
+    { "Moldova", "Moldova" },
+    { "Cyprus", "Kıbrıs" },
+    { "Iran", "İran" },
+    { "Lithuania", "Litvanya" },
+    { "Kuwait", "Kuveyt" },
+    { "China", "Çin" },
+    { "Armenia", "Ermenistan" },
+    { "Oman", "Umman" },
+    { "Hungary", "Macaristan" },
+    { "Qatar", "Katar" },
+    { "Tajikistan", "Tacikistan" },
+    { "Kyrgyzstan", "Kırgızistan" },
+    { "Sri Lanka", "Sri Lanka" },
+    { "India", "Hindistan" },
+    { "Benin", "Benin" },
+    { "Bonaire", "Bonaire" },
+    { "Korea", "Kore" },
+    { "Japan", "Japonya" },
+    { "Australia", "Avustralya" },
+    { "USA", "ABD" },
+    { "England", "İngiltere" },
+    { "Egypt", "Mısır" },
+    { "Tunisia", "Tunus" },
+    { "Eswatini", "Esvatini" },
+    { "Vietnam", "Vietnam" },
+    { "Medium wave", "Orta dalga" },
+    { "On the air now", "Şu an yayında" },
+    { "None in reach now", "Şu an yayın yok" },
+    { "language", "dil" },
 };
 // One pair per text: a missing one would shift every text after it.
 static_assert( sizeof( s_texts ) / sizeof( s_texts[0] ) == Language::TextCount, "a text pair per Language::Text" );
@@ -1158,4 +1189,71 @@ int Language::litWords( int hour, int minute, LitWord words[MaxLitWords], int &d
         words[count++] = { 8, "OCLOCK", false };
     }
     return count;
+}
+
+const char *Language::radioLanguage( const char *code )
+{
+    static const char *const s_names[][3] = {
+        { "E", "Eng", "İng" },
+        { "TU", "Tur", "Tür" },
+        { "D", "Ger", "Alm" },
+        { "F", "Fre", "Fra" },
+        { "S", "Spa", "İsp" },
+        { "I", "Ita", "İta" },
+        { "P", "Por", "Por" },
+        { "NL", "Dut", "Fel" },
+        { "R", "Rus", "Rus" },
+        { "UK", "Ukr", "Ukr" },
+        { "BY", "Bel", "Bel" },
+        { "PO", "Pol", "Leh" },
+        { "CZ", "Cze", "Çek" },
+        { "SK", "Slk", "Slo" },
+        { "HU", "Hun", "Mac" },
+        { "RO", "Rom", "Rum" },
+        { "BU", "Bul", "Bul" },
+        { "GR", "Gre", "Yun" },
+        { "SR", "Srb", "Sır" },
+        { "HR", "Cro", "Hır" },
+        { "AL", "Alb", "Arn" },
+        { "FI", "Fin", "Fin" },
+        { "NO", "Nor", "Nor" },
+        { "DA", "Dan", "Dan" },
+        { "A", "Ara", "Ara" },
+        { "FS", "Per", "Far" },
+        { "KU", "Kur", "Kür" },
+        { "AZ", "Aze", "Aze" },
+        { "AR", "Arm", "Erm" },
+        { "HB", "Heb", "İbr" },
+        { "TK", "Tkm", "Tkm" },
+        { "KZ", "Kaz", "Kaz" },
+        { "UZ", "Uzb", "Özb" },
+        { "TJ", "Taj", "Tac" },
+        { "KG", "Kyr", "Kır" },
+        { "PS", "Pas", "Peş" },
+        { "DR", "Dar", "Der" },
+        { "UR", "Urd", "Urd" },
+        { "HI", "Hin", "Hin" },
+        { "BE", "Ben", "Ben" },
+        { "NE", "Nep", "Nep" },
+        { "TB", "Tib", "Tib" },
+        { "M", "Chi", "Çin" },
+        { "CA", "Can", "Kan" },
+        { "J", "Jap", "Jap" },
+        { "K", "Kor", "Kor" },
+        { "MO", "Mon", "Moğ" },
+        { "VN", "Vie", "Vie" },
+        { "T", "Tha", "Tay" },
+        { "IN", "Ind", "End" },
+        { "BR", "Bur", "Bur" },
+        { "SWA", "Swa", "Sva" },
+        { "HA", "Hau", "Hau" },
+        { "AH", "Amh", "Amh" },
+        { "SO", "Som", "Som" },
+    };
+    for ( size_t i = 0; i < sizeof( s_names ) / sizeof( s_names[0] ); ++i ) {
+        if ( strcmp( s_names[i][0], code ) == 0 ) {
+            return s_names[i][1 + current()];
+        }
+    }
+    return code;
 }
