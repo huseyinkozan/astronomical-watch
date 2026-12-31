@@ -260,6 +260,7 @@ struct Shot
     { "sun-activity", SkyNewsPage, SkyNewsPages::SunPart }, { "magnetic-field", SkyNewsPage, SkyNewsPages::MagneticPart },
     { "quakes", SkyNewsPage, SkyNewsPages::QuakesPart }, { "asteroids", SkyNewsPage, SkyNewsPages::AsteroidsPart },
     { "launches", SkyNewsPage, SkyNewsPages::LaunchesPart }, { "radar", WeatherPage, WeatherPages::RadarPart },
+    { "air", WeatherPage, WeatherPages::AirPart },
 };
 [[maybe_unused]] static const int s_shotCount = sizeof( s_shots ) / sizeof( s_shots[0] );
 
@@ -2798,7 +2799,7 @@ void Display::showPlanets( int64_t now, const Astronomy::Observer &observer, int
     m_skyOffsetMinutes = utcOffsetMinutes;
     m_skyLocated = located;
     m_observing.show( now, observer, utcOffsetMinutes, located );
-    m_weatherPages.show( now, utcOffsetMinutes, m_data.weather, m_data.sea, located ? &observer : nullptr,
+    m_weatherPages.show( now, utcOffsetMinutes, m_data.weather, m_data.sea, m_data.air, located ? &observer : nullptr,
                          m_appReady && m_appPage == WeatherPage && activeTile() == AppTile );
     if ( m_data.tonight != nullptr && m_data.weather != nullptr && located ) {
         const int64_t start = esp_timer_get_time();

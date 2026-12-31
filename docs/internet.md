@@ -1,7 +1,7 @@
 # Internet Updates
 
 `main/Internet.*` (joining and asking), `main/SyncRules.*` (when, and what is believed; host tests), `main/WifiNetworks.*`
-(the list), `main.cpp` (`syncIfDue`, `startSync`, `applySync`, `weatherHere`), `main/Weather.*` (the forecast), `main/Sea.*` (the sea), `main/OpenMeteo.*` (its
+(the list), `main.cpp` (`syncIfDue`, `startSync`, `applySync`, `weatherHere`), `main/Weather.*` (the forecast), `main/Sea.*` (the sea), `main/Air.*` (the air quality), `main/OpenMeteo.*` (its
 source), `main/WeatherStore.*`, `main/WeatherPages.*`, `main/WeatherSymbol.*`; `main/Seeing.*`, `main/SevenTimer.*` (its source),
 `main/Tonight.*` (the verdict), `main/CelesTrak.*`, `main/Satellite.*`, `main/Passes.*` (the space station), `main/SpaceWeather.*`, `main/NoaaSwpc.*` (its source), `main/KpSymbol.*`, `main/Quakes.*`, `main/Emsc.*` (its source), `main/Asteroids.*`, `main/JplCad.*` (its source), `main/Launches.*`, `main/LaunchLibrary.*` (its source), `main/Comet.*`, `main/Cobs.*` (its source), `main/SkyNewsPages.*`, `main/StarSymbol.*`, `main/InternetData.h` (what the pages and the face are given); `main/JsonReader.*` (reads both sources' answers in
 pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the later steps (the rest of the sky): `docs/superpowers/specs/2026-12-29-internet-design.md`.
@@ -66,11 +66,12 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 4. The weather, in the same question as the offset, once a location is set (rounded to 0.1 degrees).
 5. The seeing, from 7Timer, only while the Tonight part is shown. Without it the update still counts as done.
 6. The sea, from Open-Meteo's marine service, only while one of its two parts is ticked, and not again by itself where there is none.
-7. The space station's orbit, from CelesTrak, while one of its two parts is ticked or a face shows the Earth, and the last one is older than 12 hours. Its passes are then computed with the radio off.
-8. The magnetic field, from NOAA, while its part is ticked or a face has the Kp icon; the Sun, likewise, while its part is ticked. Over HTTPS, below.
-9. The earthquakes, from EMSC, while their part is ticked. Likewise.
-10. The asteroids, from NASA JPL, and the launches, from The Space Devs, each while its part is ticked. Likewise.
-11. The bright comet, from COBS, while the asteroids' part is ticked. Likewise.
+7. The air quality, from Open-Meteo's service for it, while its part is ticked.
+8. The space station's orbit, from CelesTrak, while one of its two parts is ticked or a face shows the Earth, and the last one is older than 12 hours. Its passes are then computed with the radio off.
+9. The magnetic field, from NOAA, while its part is ticked or a face has the Kp icon; the Sun, likewise, while its part is ticked. Over HTTPS, below.
+10. The earthquakes, from EMSC, while their part is ticked. Likewise.
+11. The asteroids, from NASA JPL, and the launches, from The Space Devs, each while its part is ticked. Likewise.
+12. The bright comet, from COBS, while the asteroids' part is ticked. Likewise.
 
 ## The weather
 
@@ -102,6 +103,16 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - Seven days in steps of three hours (`temporal_resolution=hourly_3`): one answer of 2.4 KB, 310 bytes in RTC memory; the days are made from the steps on the watch.
 - The words for the waves follow the heights of the Douglas scale (0.1, 0.5, 1.25, 2.5, 4 m). The arrow points where the waves go, the row says where they come from.
 - Real answers for the host test: `tests/open_meteo_sea_answer.json` (Nice), `tests/open_meteo_no_sea_answer.json` (Madrid).
+
+## The air quality
+
+- A part of the weather page, ticked by default (mock-up approved by the owner, 2026-12-31): the European index with its word and colour, the next
+  24 hours as bars, the day's highest UV, PM2.5, desert dust, the plant with the most pollen of the day.
+- From Open-Meteo's air quality service over plain HTTP (`OpenMeteoAir`), with the weather: three days by the hour, 4.4 KB, 600 bytes in the fast RTC memory.
+  The models are Copernicus' (CAMS): 11 km in Europe, 45 km elsewhere; its name must stand beside Open-Meteo's.
+- Pollen comes only for Europe (Ankara and Istanbul are in, Sydney is not) and in its season: "--" where unknown, "None" at 0.
+- The same European index everywhere, whatever a country uses itself.
+- A real answer: `tests/open_meteo_air_answer.json`.
 
 ## The rain radar
 

@@ -148,7 +148,7 @@ StackPage &WeatherPages::stack()
     return m_stack;
 }
 
-void WeatherPages::show( int64_t now, int utcOffsetMinutes, const Weather *weather, const Sea *sea, const Astronomy::Observer *observer, bool visible )
+void WeatherPages::show( int64_t now, int utcOffsetMinutes, const Weather *weather, const Sea *sea, const Air *air, const Astronomy::Observer *observer, bool visible )
 {
     const Astronomy::Observer place = observer != nullptr ? *observer : Astronomy::Observer{};
     const bool moved = place.latitude != m_observer.latitude || place.longitude != m_observer.longitude;
@@ -168,9 +168,14 @@ void WeatherPages::show( int64_t now, int utcOffsetMinutes, const Weather *weath
     const int64_t takenAt = weather != nullptr ? weather->takenAt : 0;
     const int seaStep = sea != nullptr ? sea->stepAt( now ) : -1;
     const int64_t seaTakenAt = sea != nullptr ? sea->takenAt : 0;
+    const int airHour = air != nullptr ? air->hourAt( now ) : -1;
+    const int64_t airTakenAt = air != nullptr ? air->takenAt : 0;
     const bool newDay = localDay != static_cast<int>( ( m_now + m_offsetMinutes * 60 ) / 86400 );
     const bool changed = hour != m_hour || day != m_day || takenAt != m_takenAt || utcOffsetMinutes != m_offsetMinutes ||
-                         seaStep != m_seaStep || seaTakenAt != m_seaTakenAt || newDay;
+                         seaStep != m_seaStep || seaTakenAt != m_seaTakenAt || airHour != m_airHour || airTakenAt != m_airTakenAt || newDay;
+    m_air = air;
+    m_airHour = airHour;
+    m_airTakenAt = airTakenAt;
     m_sea = sea;
     m_seaStep = seaStep;
     m_seaTakenAt = seaTakenAt;
@@ -208,14 +213,14 @@ void WeatherPages::onDraw( lv_event_t *event )
     lv_layer_t *layer = lv_event_get_layer( event );
     const lv_point_t origin = PageDraw::origin( event );
     static const Language::Text s_titles[PartCount] = { Language::WeatherNow, Language::WeatherHours, Language::WeatherDays,
-                                                        Language::SeaName, Language::SeaDays, Language::RadarName };
+                                                        Language::SeaName, Language::SeaDays, Language::RadarName, Language::AirName };
     PageDraw::title( layer, origin, Language::text( s_titles[part] ) );
     if ( part == RadarPart ) {
         page->drawRadar( layer, origin );
         return;
     }
     const bool sea = part == SeaPart || part == SeaDaysPart;
-    const int index = sea ? page->m_seaStep : ( part == DaysPart ? page->m_day : page->m_hour );
+    const int index = sea ? page->m_seaStep : ( part == AirPart ? page->m_airHour : ( part == DaysPart ? page->m_day : page->m_hour ) );
     if ( index < 0 ) {
         PageDraw::text( layer, origin, &jetbrains_mono_26, StackPage::PartWidth / 2, Screen::Height / 2, PageDraw::Middle, PageDraw::White,
                   Language::text( Language::WeatherNone ) );
@@ -229,6 +234,13 @@ void WeatherPages::onDraw( lv_event_t *event )
         }
         PageDraw::source( layer, origin, page->m_place, page->m_sea->latitude, page->m_sea->longitude, page->m_seaTakenAt, page->m_now,
                           page->m_offsetMinutes, "Open-Meteo" );
+        return;
+    }
+    if ( part == AirPart ) {
+        page->drawAir( layer, origin, index );
+        // CAMS wants its name beside Open-Meteo's.
+        PageDraw::source( layer, origin, page->m_place, page->m_air->latitude, page->m_air->longitude, page->m_airTakenAt, page->m_now,
+                          page->m_offsetMinutes, "Open-Meteo, CAMS" );
         return;
     }
     if ( part == NowPart ) {
@@ -462,6 +474,68 @@ void WeatherPages::drawSea( lv_layer_t *layer, const lv_point_t &origin, int fir
         snprintf( text, sizeof( text ), "%02d", static_cast<int>( local / 3600 % 24 ) );
         PageDraw::text( layer, origin, &jetbrains_mono_16, static_cast<int>( left + ( i - first ) * width ), bottom + 12, PageDraw::Middle,
                         PageDraw::Grey, text );
+    }
+}
+
+void WeatherPages::drawAir( lv_layer_t *layer, const lv_point_t &origin, int first ) const
+{
+    // By Air::Band.
+    static const uint32_t s_bandColours[Air::BandCount] = { 0x50C878, 0x96C850, 0xF0C83C, 0xFF8232, 0xE63C3C, 0xB450C8 };
+    const Air &air = *m_air;
+    const Air::Hour &now = air.hours[first];
+    char text[32];
+    const int numberY = Screen::fit( 142, 104 );
+    if ( now.index == Air::Unknown ) {
+        PageDraw::text( layer, origin, &jetbrains_mono_48, StackPage::PartWidth / 2, numberY, PageDraw::Middle, PageDraw::White, "--" );
+    } else {
+        const Air::Band band = Air::bandOf( now.index );
+        snprintf( text, sizeof( text ), "%d", now.index );
+        PageDraw::text( layer, origin, &jetbrains_mono_light_80, 125, numberY, PageDraw::Middle, s_bandColours[band], text );
+        PageDraw::text( layer, origin, &jetbrains_mono_26, 275, numberY, PageDraw::Middle, s_bandColours[band],
+                        Language::text( static_cast<Language::Text>( Language::AirGood + band ) ) );
+    }
+
+    // The next 24 hours' index, a bar an hour; its scale ends at 100, where the last band begins.
+    const float left = 45;
+    const float width = 320.0f / 24;
+    const int bottom = Screen::fit( 250, 186 );
+    const float height = Screen::fit( 58, 40 );
+    PageDraw::line( layer, origin, left, bottom + 2, left + 24 * width, bottom + 2, s_line, 1 );
+    for ( int i = 0; i < 24 && first + i < air.count; ++i ) {
+        const uint8_t index = air.hours[first + i].index;
+        const float x = left + i * width;
+        if ( index != Air::Unknown ) {
+            const float top = bottom - std::fmax( 3.0f, std::fmin( index, 100 ) * height / 100 );
+            PageDraw::box( layer, origin, x, top, x + width - 4, bottom, s_bandColours[Air::bandOf( index )], 2 );
+        }
+        if ( i % 6 == 0 ) {
+            const int64_t local = air.firstHour + ( first + i ) * 3600LL + m_offsetMinutes * 60;
+            snprintf( text, sizeof( text ), "%02d", static_cast<int>( local / 3600 % 24 ) );
+            PageDraw::text( layer, origin, &jetbrains_mono_16, static_cast<int>( x + width / 2 ), bottom + 14, PageDraw::Middle, PageDraw::Grey, text );
+        }
+    }
+
+    const Air::Day today = air.dayOf( static_cast<int>( ( m_now + m_offsetMinutes * 60 ) / 86400 ), m_offsetMinutes );
+    static const Language::Text s_names[] = { Language::AirUv, Language::AirFine, Language::AirDesert, Language::AirPollen };
+    for ( int i = 0; i < 4; ++i ) {
+        const int y = Screen::fit( 296, 226 ) + i * Screen::fit( 32, 28 );
+        const uint16_t dust = i == 1 ? now.fine : now.desert;
+        uint32_t colour = PageDraw::White;
+        snprintf( text, sizeof( text ), "--" );
+        if ( i == 0 && today.uv != Air::Unknown ) {
+            // The World Health Organization's steps: from 3 on protection is needed, from 8 on extra.
+            const int uv = ( today.uv + 5 ) / 10;
+            colour = uv < 3 ? PageDraw::Green : ( uv < 6 ? PageDraw::Yellow : ( uv < 8 ? 0xFF8232 : PageDraw::Red ) );
+            snprintf( text, sizeof( text ), "%d  %02d:00", uv, today.uvHour );
+        } else if ( ( i == 1 || i == 2 ) && dust != Air::UnknownDust ) {
+            snprintf( text, sizeof( text ), "%d µg/m³", dust );
+        } else if ( i == 3 && today.pollen == 0 ) {
+            snprintf( text, sizeof( text ), "%s", Language::text( Language::AirNoPollen ) );
+        } else if ( i == 3 && today.pollen != Air::Unknown ) {
+            snprintf( text, sizeof( text ), "%s %d/m³", Language::text( static_cast<Language::Text>( Language::PollenAlder + today.plant ) ), today.pollen );
+        }
+        PageDraw::text( layer, origin, &jetbrains_mono_26, PageDraw::LeftX, y, PageDraw::Left, PageDraw::Grey, Language::text( s_names[i] ) );
+        PageDraw::text( layer, origin, &jetbrains_mono_26, PageDraw::RightX, y, PageDraw::Right, colour, text );
     }
 }
 

@@ -10,6 +10,7 @@
 #include "Passes.h"
 #include "Quakes.h"
 #include "Radar.h"
+#include "Air.h"
 #include "Sea.h"
 #include "Seeing.h"
 #include "SpaceWeather.h"
@@ -49,6 +50,7 @@ public:
         ForecastStep,
         SeeingStep,
         SeaStep,
+        AirStep,
         OrbitStep,
         MagneticStep,
         SunStep,
@@ -87,6 +89,8 @@ public:
         Seeing seeing;     // likewise
         bool seaValid;     // asked for and answered, also that there is no sea
         Sea sea;           // likewise
+        bool airValid;
+        Air air;           // likewise
         bool stationValid; // the space station's passes were searched
         Passes::Station station;
         bool sunValid;     // asked for and answered
@@ -115,6 +119,7 @@ public:
         bool weather;
         bool seeing;
         bool sea;
+        bool air;
         int latitude;          // tenths of a degree (Weather::tenths)
         int longitude;
         bool orbit;            // the space station's new elements
@@ -181,6 +186,7 @@ private:
     bool askForecast( Outcome &outcome );
     void askSeeing( Outcome &outcome );
     void askSea( Outcome &outcome );
+    void askAir( Outcome &outcome );
     void askOrbit( Outcome &outcome );
     void askSun( Outcome &outcome );
     void askMagnetic( Outcome &outcome );

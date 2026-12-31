@@ -2,6 +2,7 @@
 
 #include <cstdint>
 
+#include "Air.h"
 #include "JsonReader.h"
 #include "Sea.h"
 #include "Weather.h"
@@ -58,4 +59,24 @@ private:
 
     Sea &m_sea;
     bool m_uneven = false;
+};
+
+// Its air quality forecast (the models of Copernicus, CAMS), likewise.
+class OpenMeteoAir : public JsonReader
+{
+public:
+    static int url( int latitude, int longitude, char *url, int size );
+
+    explicit OpenMeteoAir( Air &air );
+
+    // The whole answer arrived with evenly spaced times and the quality index of at least one hour.
+    bool complete() const;
+
+private:
+    void onValue( const char *object, const char *key, int index, const char *text ) override;
+    void onObjectEnd( const char *object ) override;
+
+    Air &m_air;
+    bool m_uneven = false;
+    bool m_hasIndex = false;
 };

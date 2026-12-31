@@ -30,7 +30,7 @@ regatta_test tests/RegattaTest.cpp main/Regatta.cpp
 corners_test tests/CornersTest.cpp main/Corners.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp
 zones_test tests/ZonesTest.cpp main/Zones.cpp
 sync_rules_test tests/SyncRulesTest.cpp main/SyncRules.cpp main/WifiNetworks.cpp main/Zones.cpp
-weather_test tests/WeatherTest.cpp main/Weather.cpp main/Sea.cpp main/JsonReader.cpp main/Dates.cpp main/OpenMeteo.cpp main/WeatherSymbol.cpp
+weather_test tests/WeatherTest.cpp main/Weather.cpp main/Sea.cpp main/Air.cpp main/JsonReader.cpp main/Dates.cpp main/OpenMeteo.cpp main/WeatherSymbol.cpp
 tonight_test tests/TonightTest.cpp main/Tonight.cpp main/Seeing.cpp main/JsonReader.cpp main/SevenTimer.cpp main/StarSymbol.cpp main/Weather.cpp main/Observing.cpp main/Messier.cpp main/Dates.cpp main/Astronomy.cpp
 space_weather_test tests/SpaceWeatherTest.cpp main/SpaceWeather.cpp main/NoaaSwpc.cpp main/KpSymbol.cpp main/JsonReader.cpp main/Dates.cpp
 tray_test tests/TrayTest.cpp main/Tray.cpp main/TableText.cpp main/Quakes.cpp main/SpaceWeather.cpp main/Weather.cpp
@@ -88,7 +88,7 @@ $out/hijri_test
 $out/corners_test
 $out/zones_test
 $out/sync_rules_test
-$out/weather_test tests/open_meteo_answer.json tests/open_meteo_sea_answer.json tests/open_meteo_no_sea_answer.json
+$out/weather_test tests/open_meteo_answer.json tests/open_meteo_sea_answer.json tests/open_meteo_no_sea_answer.json tests/open_meteo_air_answer.json
 $out/tonight_test tests/seven_timer_answer.json
 $out/space_weather_test tests/swpc_kp_answer.json tests/swpc_scales_answer.json tests/swpc_flares_answer.json tests/swpc_wind_answer.json tests/swpc_regions_answer.json
 $out/tray_test
@@ -134,7 +134,7 @@ fi
 if [ -n "$SANITIZE" ]; then
     g++ -std=c++17 $flags -Wall -Wextra -I main -o $out/fuzz_test tests/FuzzTest.cpp main/JsonReader.cpp main/OpenMeteo.cpp \
         main/SevenTimer.cpp main/CelesTrak.cpp main/NoaaSwpc.cpp main/Emsc.cpp main/JplCad.cpp main/Cobs.cpp main/LaunchLibrary.cpp \
-        main/RainViewer.cpp main/RadarPicture.cpp main/Radar.cpp main/Dates.cpp main/Weather.cpp main/Sea.cpp main/Seeing.cpp \
+        main/RainViewer.cpp main/RadarPicture.cpp main/Radar.cpp main/Dates.cpp main/Weather.cpp main/Sea.cpp main/Air.cpp main/Seeing.cpp \
         main/Satellite.cpp main/SpaceWeather.cpp main/Quakes.cpp main/Asteroids.cpp main/Comet.cpp main/Launches.cpp \
         main/Astronomy.cpp main/FaceConfig.cpp main/FaceFit.cpp main/SevenSegment.cpp main/Alarms.cpp main/AlarmIcons.cpp \
         main/Zones.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Hijri.cpp \

@@ -118,6 +118,8 @@ bool Internet::wanted( Step step ) const
         return m_question.seeing;
     case SeaStep:
         return m_question.sea;
+    case AirStep:
+        return m_question.air;
     case OrbitStep:
         return m_question.orbit;
     case MagneticStep:
@@ -143,7 +145,7 @@ bool Internet::wanted( Step step ) const
 
 void Internet::begin( Step step )
 {
-    static const char *s_names[StepCount] = { "join", "time", "forecast", "seeing", "sea", "orbit", "magnetic",
+    static const char *s_names[StepCount] = { "join", "time", "forecast", "seeing", "sea", "air", "orbit", "magnetic",
                                               "sun", "quakes", "asteroids", "launches", "comet", "radar", "passes" };
     m_step = step;
     CrashNote::work( CrashNote::Internet, s_names[step] );
@@ -314,6 +316,10 @@ Internet::Result Internet::askAll( Outcome &outcome )
     if ( wanted( SeaStep ) ) {
         begin( SeaStep );
         askSea( outcome );
+    }
+    if ( wanted( AirStep ) ) {
+        begin( AirStep );
+        askAir( outcome );
     }
     outcome.station.elements = m_question.elements;
     if ( wanted( OrbitStep ) ) {
@@ -671,6 +677,21 @@ void Internet::askSea( Outcome &outcome )
     outcome.sea.longitude = static_cast<int16_t>( m_question.longitude );
     ESP_LOGI( TAG, "Sea: %d bytes, %s", received,
               !outcome.seaValid ? "not complete" : ( outcome.sea.exists ? "complete" : "none at this place" ) );
+}
+
+// The air quality. Not part of the update's result either.
+void Internet::askAir( Outcome &outcome )
+{
+    char url[320];
+    if ( OpenMeteoAir::url( m_question.latitude, m_question.longitude, url, sizeof( url ) ) == 0 ) {
+        return;
+    }
+    OpenMeteoAir answer( outcome.air );
+    const int received = fetch( url, answer );
+    outcome.airValid = answer.complete();
+    outcome.air.latitude = static_cast<int16_t>( m_question.latitude );
+    outcome.air.longitude = static_cast<int16_t>( m_question.longitude );
+    ESP_LOGI( TAG, "Air: %d bytes, %s", received, outcome.airValid ? "complete" : "not complete" );
 }
 
 // The space station's orbit. Not part of the update's result: the passes are then searched with the last one.

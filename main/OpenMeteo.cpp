@@ -58,6 +58,13 @@ const char *const s_offsetKey = "utc_offset_seconds";
 const char *const s_address = "http://api.open-meteo.com/v1/forecast";
 
 const char *const s_seaAddress = "http://marine-api.open-meteo.com/v1/marine";
+const char *const s_airAddress = "http://air-quality-api.open-meteo.com/v1/air-quality";
+const char *const s_airIndex = "european_aqi";
+const char *const s_airFine = "pm2_5";
+const char *const s_airDesert = "dust";
+const char *const s_airUv = "uv_index";
+// By Air::Plant.
+const char *const s_airPollen[Air::PlantCount] = { "alder_pollen", "birch_pollen", "grass_pollen", "mugwort_pollen", "olive_pollen", "ragweed_pollen" };
 const char *const s_seaWave = "wave_height";
 const char *const s_seaDirection = "wave_direction";
 const char *const s_seaPeriod = "wave_period";
@@ -283,4 +290,65 @@ void OpenMeteoSea::onValue( const char *object, const char *key, int index, cons
 bool OpenMeteoSea::complete() const
 {
     return ended() && m_sea.firstStep != 0 && m_sea.count == Sea::StepCount && !m_uneven;
+}
+
+int OpenMeteoAir::url( int latitude, int longitude, char *url, int size )
+{
+    // From the place's own midnight on: three days in 4.4 KB, so that 24 hours are left when the data gets too old.
+    static_assert( Air::HourCount == 3 * 24, "as asked" );
+    int length = snprintf( url, size, "%s?latitude=%.1f&longitude=%.1f&timeformat=unixtime&forecast_days=3&timezone=auto&hourly=%s,%s,%s,%s",
+                           s_airAddress, latitude / 10.0, longitude / 10.0, s_airIndex, s_airFine, s_airDesert, s_airUv );
+    for ( int i = 0; i < Air::PlantCount && length < size; ++i ) {
+        length += snprintf( url + length, size - length, ",%s", s_airPollen[i] );
+    }
+    return length < size ? length : 0;
+}
+
+OpenMeteoAir::OpenMeteoAir( Air &air )
+    : m_air( air )
+{
+    m_air.clear();
+}
+
+void OpenMeteoAir::onObjectEnd( const char * )
+{
+}
+
+void OpenMeteoAir::onValue( const char *object, const char *key, int index, const char *text )
+{
+    double value = 0;
+    if ( strcmp( object, "hourly" ) != 0 || index < 0 || index >= Air::HourCount || !numberOf( text, value ) ) {
+        return;
+    }
+    Air::Hour &hour = m_air.hours[index];
+    const uint16_t dust = static_cast<uint16_t>( std::lround( std::fmin( std::fmax( value, 0 ), 9999 ) ) );
+    if ( strcmp( key, "time" ) == 0 ) {
+        const int64_t time = static_cast<int64_t>( value );
+        if ( index == 0 ) {
+            m_air.firstHour = time;
+        }
+        m_uneven = m_uneven || time != m_air.firstHour + index * 3600LL;
+        m_air.count = static_cast<uint8_t>( index + 1 );
+    } else if ( strcmp( key, s_airIndex ) == 0 ) {
+        hour.index = small( value );
+        m_hasIndex = true;
+    } else if ( strcmp( key, s_airFine ) == 0 ) {
+        hour.fine = dust;
+    } else if ( strcmp( key, s_airDesert ) == 0 ) {
+        hour.desert = dust;
+    } else if ( strcmp( key, s_airUv ) == 0 ) {
+        hour.uv = small( value * 10 );
+    }
+    for ( int i = 0; i < Air::PlantCount; ++i ) {
+        const uint8_t grains = small( value );
+        if ( strcmp( key, s_airPollen[i] ) == 0 && ( hour.pollen == Air::Unknown || grains > hour.pollen ) ) {
+            hour.pollen = grains;
+            hour.plant = static_cast<uint8_t>( i );
+        }
+    }
+}
+
+bool OpenMeteoAir::complete() const
+{
+    return ended() && m_hasIndex && m_air.firstHour != 0 && m_air.count == Air::HourCount && !m_uneven;
 }

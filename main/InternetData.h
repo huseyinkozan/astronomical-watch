@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Air.h"
 #include "Asteroids.h"
 #include "Comet.h"
 #include "Launches.h"
@@ -17,6 +18,7 @@ struct InternetData
 {
     const Weather *weather;
     const Sea *sea;
+    const Air *air;
     Tonight::Data *tonight;
     const Passes::Station *station;
     const SpaceWeather::Sun *sun;

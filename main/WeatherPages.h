@@ -2,6 +2,7 @@
 
 #include <cstdint>
 
+#include "Air.h"
 #include "Astronomy.h"
 #include "Radar.h"
 #include "Sea.h"
@@ -10,7 +11,7 @@
 #include "WorldClock.h"
 #include "lvgl.h"
 
-// The weather page: now, the next 24 hours, the days, the sea and its days, the rain radar, each one drawn object. Only from the last update's
+// The weather page: now, the next 24 hours, the days, the sea and its days, the rain radar, the air quality, each one drawn object. Only from the last update's
 // data (docs/internet.md); Display calls it with the display lock held.
 class WeatherPages
 {
@@ -23,6 +24,7 @@ public:
         SeaPart,  // the sea parts only where there is a sea (Display::decodeOrder)
         SeaDaysPart,
         RadarPart,  // asks for its data itself while it is shown
+        AirPart,
         PartCount  // the parts are numbered in the saved orders (PartOrder): new ones at the end
     };
 
@@ -33,10 +35,10 @@ public:
 
     StackPage &stack();
 
-    // Every second: draws again when the hour, the day or the data changed. `weather` and
-    // `sea` null: none; else they stay valid and change only under the display lock.
+    // Every second: draws again when the hour, the day or the data changed. `weather`,
+    // `sea` and `air` null: none; else they stay valid and change only under the display lock.
     // `observer` null: no place; `visible`: the page is on the screen.
-    void show( int64_t now, int utcOffsetMinutes, const Weather *weather, const Sea *sea, const Astronomy::Observer *observer, bool visible );
+    void show( int64_t now, int utcOffsetMinutes, const Weather *weather, const Sea *sea, const Air *air, const Astronomy::Observer *observer, bool visible );
 
     // The radar's pictures, null: none; they stay valid until the next call. `note`: a text in place of what they tell (that new
     // ones are asked for, or why none came), null: none. More than one new picture plays at once.
@@ -59,6 +61,7 @@ private:
     void drawDays( lv_layer_t *layer, const lv_point_t &origin, int first ) const;
     void drawSea( lv_layer_t *layer, const lv_point_t &origin, int first ) const;
     void drawSeaDays( lv_layer_t *layer, const lv_point_t &origin ) const;
+    void drawAir( lv_layer_t *layer, const lv_point_t &origin, int first ) const;
     void drawRadar( lv_layer_t *layer, const lv_point_t &origin ) const;
     static void onRadarTap( lv_event_t *event );
     static void onRadarTimer( lv_timer_t *timer );
@@ -72,6 +75,9 @@ private:
     const Sea *m_sea = nullptr;
     int64_t m_seaTakenAt = 0;  // as drawn
     int m_seaStep = -1;        // Sea::stepAt() drawn
+    const Air *m_air = nullptr;
+    int64_t m_airTakenAt = 0;  // as drawn
+    int m_airHour = -1;        // Air::hourAt() drawn
     int64_t m_now = 0;
     int m_offsetMinutes = 0;
     int64_t m_takenAt = 0;  // of the data drawn, 0: none

@@ -7,6 +7,7 @@
 #include <cstring>
 
 #include "OpenMeteo.h"
+#include "Air.h"
 #include "Sea.h"
 #include "Weather.h"
 #include "WeatherSymbol.h"
@@ -51,6 +52,64 @@ static bool parseSea( const char *text, int length, int piece, Sea &sea )
         parser.feed( text + at, length - at < piece ? length - at : piece );
     }
     return parser.complete();
+}
+
+static bool parseAir( const char *text, int length, int piece, Air &air )
+{
+    OpenMeteoAir parser( air );
+    for ( int at = 0; at < length; at += piece ) {
+        parser.feed( text + at, length - at < piece ? length - at : piece );
+    }
+    return parser.complete();
+}
+
+// open_meteo_air_answer.json: the air at 41 N 29 E of 2026-12-31.
+static void testAir( const char *path )
+{
+    static char text[6000];
+    static Air air;
+    const int length = readFile( path, text, sizeof( text ) );
+    const int pieces[] = { 1, 7, 256, 6000 };
+    for ( int i = 0; i < 4; ++i ) {
+        check( "air: complete", parseAir( text, length, pieces[i], air ), 1 );
+        check( "air: hours", air.count, 72 );
+        check( "air: first hour", air.firstHour, 1798664400 );
+        check( "air: index at 14:00", air.hours[14].index, 42 );
+        check( "air: 18.9 ug/m3", air.hours[14].fine, 19 );
+        check( "air: no desert dust", air.hours[14].desert, 0 );
+        check( "air: UV 1.2", air.hours[14].uv, 12 );
+        check( "air: no pollen in December", air.hours[14].pollen, 0 );
+    }
+    const int64_t start = air.firstHour;
+    check( "air: not taken yet", air.hourAt( start ), -1 );
+    air.takenAt = start + 14 * 3600;
+    check( "air: the nearest hour", air.hourAt( start + 14 * 3600 + 1801 ), 15 );
+    check( "air: too old", air.hourAt( start + 51 * 3600 ), -1 );
+    const int today = static_cast<int>( ( start + 3 * 3600 ) / 86400 );
+    const Air::Day day = air.dayOf( today, 180 );
+    check( "air: the day's highest UV", day.uv, 14 );
+    check( "air: at 13:00", day.uvHour, 13 );
+    check( "air: no such day", air.dayOf( today + 3, 180 ).uv, Air::Unknown );
+    check( "air: cut answer refused", parseAir( text, length - 40, 256, air ), 0 );
+    check( "air: error answer refused", parseAir( "{\"error\":true}", 14, 256, air ), 0 );
+
+    // Two plants in the air, and none known, as outside Europe.
+    const char *plants = "{\"hourly\":{\"european_aqi\":[null,101],\"grass_pollen\":[12.6,null],\"olive_pollen\":[40,null],\"ragweed_pollen\":[3,null]}}";
+    parseAir( plants, static_cast<int>( strlen( plants ) ), 5, air );
+    check( "air: the plant with the most", air.hours[0].plant, Air::Olive );
+    check( "air: its grains", air.hours[0].pollen, 40 );
+    check( "air: pollen unknown", air.hours[1].pollen, Air::Unknown );
+    check( "air: index unknown", air.hours[0].index, Air::Unknown );
+
+    const uint8_t indexes[] = { 0, 20, 21, 40, 60, 61, 80, 100, 101, 254 };
+    const Air::Band bands[] = { Air::Good, Air::Good, Air::Fair, Air::Fair, Air::Moderate, Air::Poor, Air::Poor, Air::VeryPoor, Air::Extreme, Air::Extreme };
+    for ( int i = 0; i < 10; ++i ) {
+        check( "air: band", Air::bandOf( indexes[i] ), bands[i] );
+    }
+    char url[320];
+    const int urlLength = OpenMeteoAir::url( -339, -1512, url, sizeof( url ) );
+    check( "air: question fits", urlLength, static_cast<long long>( strlen( url ) ) );
+    check( "air: the place to 0.1 degrees", strstr( url, "latitude=-33.9&longitude=-151.2&" ) != nullptr, 1 );
 }
 
 static void testSea( const char *seaPath, const char *inlandPath )
@@ -235,9 +294,10 @@ int main( int argc, char **argv )
         }
     }
 
-    check( "three answers given", argc, 4 );
-    if ( argc == 4 ) {
+    check( "four answers given", argc, 5 );
+    if ( argc == 5 ) {
         testSea( argv[2], argv[3] );
+        testAir( argv[4] );
     }
 
     printf( "Weather: %d checks, %d failures\n", s_checks, s_failures );

@@ -204,6 +204,16 @@ static void readAnswer( int service, const std::string &text )
         feed( reader, text );
         break;
     }
+    case 14: {
+        Air air = {};
+        OpenMeteoAir reader( air );
+        feed( reader, text );
+        if ( reader.complete() ) {
+            air.hourAt( s_now );
+            air.dayOf( s_now / 86400, 180 );
+        }
+        break;
+    }
     default: {
         RainViewer reader;
         feed( reader, text );
@@ -289,11 +299,10 @@ static std::string makePicture()
     return png;
 }
 
-static bool readPicture( const std::string &png )
+static bool readPicture( const std::string &png, int latitude )
 {
     static Radar s_radar;
     static RadarPicture::Rows s_rows;
-    const int latitude = below( 1801 ) - 900;
     Picture picture( below( 2 ) != 0 ? RadarPicture::Rain : RadarPicture::Cover, latitude, s_radar.rain[0], s_rows );
     feed( picture, png );
     s_radar.latitude = static_cast<int16_t>( latitude );
@@ -327,14 +336,15 @@ int main( int argc, char **argv )
     s_random.seed( static_cast<unsigned>( seed ) );
     static const char *s_files[] = { "open_meteo", "open_meteo_sea", "seven_timer", "celestrak", "swpc_kp", "swpc_scales",
                                      "swpc_flares", "swpc_wind", "swpc_regions", "emsc", "jpl_cad", "cobs", "launch_library",
-                                     "rainviewer" };
+                                     "rainviewer", "open_meteo_air" };
     const int fileCount = sizeof( s_files ) / sizeof( s_files[0] );
     std::string answers[fileCount];
     for ( int i = 0; i < fileCount; ++i ) {
         answers[i] = load( ( std::string( "tests/" ) + s_files[i] + "_answer.json" ).c_str() );
     }
     const std::string png = makePicture();
-    if ( !readPicture( png ) ) {
+    // Not at a random place: near the poles the reader refuses every picture.
+    if ( !readPicture( png, 410 ) ) {
         printf( "The undamaged picture is not read\n" );
         return 1;
     }
@@ -365,7 +375,7 @@ int main( int argc, char **argv )
         readForms( save );
         count += fileCount + 5;
         if ( below( 4 ) == 0 ) {
-            readPicture( damaged( png, false ) );
+            readPicture( damaged( png, false ), below( 1801 ) - 900 );
             ++count;
         }
     }

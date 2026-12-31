@@ -49,6 +49,8 @@ Try it in the browser and install it from there: **https://huseyinkozan.gitlab.i
   the water, a corner icon with the temperature; data by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
 - Rain radar around the watch, hidden at first: the newest picture when its part is opened, the last hour in motion at a tap
   ([Weather data by RainViewer](https://www.rainviewer.com/))
+- Air quality of the next 24 hours, the day's highest UV, desert dust and pollen (Open-Meteo with the models of the
+  [Copernicus Atmosphere Monitoring Service](https://atmosphere.copernicus.eu/))
 - Tonight's sky, while the internet is on: how good the night is for observing, from the clouds, the seeing
   ([7Timer](http://www.7timer.info/)), the dark hours and the Moon; a star as a corner icon
 - The space station's passes that the eye can see, seven days ahead, computed on the watch from its orbit
