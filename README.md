@@ -18,8 +18,8 @@ Try it in the browser and install it from there: **https://huseyinkozan.gitlab.i
 - Sun: rise, set, noon, twilights, golden and blue hours, day length, a sun compass
 - Moon: phase, illumination, age, rise and set, the new crescent; the Hijri date,
   its day from sunset or from midnight
-- Tide: an approximate tide from the Moon and the coast's interval, as a corner gauge, a wave
-  icon and a day's curve
+- Tide: an approximate tide from the Moon and the coast's interval, or the day's high and low waters with their heights
+  from the internet, as a corner gauge, a wave icon and a day's curve
 - Prayer times by Diyanet's method; solar, ezani and sidereal time, the qibla time
 - Planets: the solar system, the sky, rise and set, distances; the coming meteor showers with their best hour and the Moon
 - Clock page: world clock, stopwatch, countdown (with a regatta start), day counters, alarms

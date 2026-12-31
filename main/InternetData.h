@@ -9,6 +9,7 @@
 #include "Passes.h"
 #include "Quakes.h"
 #include "Sea.h"
+#include "TideLevels.h"
 #include "SpaceWeather.h"
 #include "Tonight.h"
 #include "Tray.h"
@@ -21,6 +22,7 @@ struct InternetData
     const Weather *weather;
     const Sea *sea;
     const Air *air;
+    const TideLevels *tide;  // with waters, and the wearer wants them in place of the watch's own rule (Tide)
     Tonight::Data *tonight;
     const Passes::Station *stations[Passes::StationCount];
     const SpaceWeather::Sun *sun;

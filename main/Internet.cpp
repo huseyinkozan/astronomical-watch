@@ -132,6 +132,8 @@ bool Internet::wanted( Step step ) const
         return m_question.sea;
     case AirStep:
         return m_question.air;
+    case TideStep:
+        return m_question.tide;
     case OrbitStep:
         return m_question.orbit[Passes::Iss] || m_question.orbit[Passes::Tiangong];
     case MagneticStep:
@@ -161,7 +163,7 @@ bool Internet::wanted( Step step ) const
 
 void Internet::begin( Step step )
 {
-    static const char *s_names[StepCount] = { "join", "time", "forecast", "seeing", "sea", "air", "orbit", "magnetic",
+    static const char *s_names[StepCount] = { "join", "time", "forecast", "seeing", "sea", "air", "tide", "orbit", "magnetic",
                                               "sun", "quakes", "asteroids", "launches", "comet", "fm", "short wave", "radar", "passes" };
     m_step = step;
     CrashNote::work( CrashNote::Internet, s_names[step] );
@@ -349,6 +351,10 @@ Internet::Result Internet::askAll( Outcome &outcome )
     if ( wanted( AirStep ) ) {
         begin( AirStep );
         askAir( outcome );
+    }
+    if ( wanted( TideStep ) ) {
+        begin( TideStep );
+        askTide( outcome );
     }
     for ( int i = 0; i < Passes::StationCount; ++i ) {
         outcome.stations[i].elements = m_question.elements[i];
@@ -733,6 +739,21 @@ void Internet::askAir( Outcome &outcome )
     outcome.air.latitude = static_cast<int16_t>( m_question.latitude );
     outcome.air.longitude = static_cast<int16_t>( m_question.longitude );
     ESP_LOGI( TAG, "Air: %d bytes, %s", received, outcome.airValid ? "complete" : "not complete" );
+}
+
+// The high and low waters. Not part of the update's result either.
+void Internet::askTide( Outcome &outcome )
+{
+    char url[320];
+    if ( OpenMeteoTide::url( m_question.latitude, m_question.longitude, url, sizeof( url ) ) == 0 ) {
+        return;
+    }
+    OpenMeteoTide answer( outcome.tide );
+    const int received = fetch( url, answer );
+    outcome.tideValid = answer.complete();
+    outcome.tide.latitude = static_cast<int16_t>( m_question.latitude );
+    outcome.tide.longitude = static_cast<int16_t>( m_question.longitude );
+    ESP_LOGI( TAG, "Tide: %d bytes, %s, %d waters", received, outcome.tideValid ? "complete" : "not complete", outcome.tide.count );
 }
 
 // The space stations' orbits. Not part of the update's result: the passes are then searched with the last ones.

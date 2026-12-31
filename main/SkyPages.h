@@ -2,6 +2,7 @@
 
 #include "Sky.h"
 #include "TablePart.h"
+#include "TideLevels.h"
 #include "lvgl.h"
 
 // The astronomy pages of active mode (M10a, plain text; the designs follow in M10b): Sun,
@@ -25,8 +26,9 @@ public:
 
     // The tide part (Tide, docs/superpowers/specs/2026-11-23-tide-design.md, D): the local day's
     // curve, its high and low waters, the state now, the Moon's strength and the interval; a
-    // message alone without the interval (Tide::Off).
-    void showTide( const Sky::Day &day, int intervalMinutes, int64_t now, int utcOffsetMinutes );
+    // message alone without the interval (Tide::Off). With `levels`, the internet's tide: the curve and today's waters with
+    // their heights. `internet`: it is wanted, though there may be none (`levels` null).
+    void showTide( const Sky::Day &day, int intervalMinutes, const TideLevels *levels, bool internet, int64_t now, int utcOffsetMinutes );
 
     // The parts were deleted with their page; show() does nothing until the next build.
     void forget();
@@ -47,8 +49,18 @@ private:
     // computed again for a new day or interval; the moment's place along it.
     static const int TideSamples = 97;
     static void onDrawTideCurve( lv_event_t *event );
+    static void onDrawTideWaters( lv_event_t *event );
+    void clearTideRows();
+    void sampleTide( const Sky::Day &day, int intervalMinutes );
+    void showOwnTide( const Sky::Day &day, int intervalMinutes, int64_t now, int utcOffsetMinutes, bool newDay );
     lv_obj_t *m_tideCurve = nullptr;
     lv_obj_t *m_tideMessage = nullptr;
+    // The internet's tide: the rows under the curve, drawn from these.
+    lv_obj_t *m_tideWaters = nullptr;
+    const TideLevels *m_levels = nullptr;
+    int64_t m_tideMidnight = 0;
+    int64_t m_tideTime = 0;
+    int m_tideOffsetMinutes = 0;
     int16_t m_tideLevels[TideSamples] = {};
     bool m_tideRising[TideSamples] = {};
     int64_t m_tideKey = 0;  // the day, the interval and the UTC offset the samples are for

@@ -567,8 +567,7 @@ void Display::buildInfoPage()
     m_sky.setPlace( m_setupTexts[0] );
     if ( m_haveSky ) {
         m_sky.show( m_day, m_now, m_hijri, m_offsetMinutes );
-        m_sky.showTide( m_day, m_located ? m_settings->value( Settings::TideInterval ) : Tide::Off, m_now.time,
-                        m_offsetMinutes );
+        showTide();
     }
     applyOrders();
 }
@@ -1496,6 +1495,12 @@ void Display::applySetup()
     }
 }
 
+void Display::showTide()
+{
+    m_sky.showTide( m_day, m_located ? m_settings->value( Settings::TideInterval ) : Tide::Off, m_data.tide,
+                    m_settings->value( Settings::TideSource ) != 0, m_now.time, m_offsetMinutes );
+}
+
 void Display::showCalendars()
 {
     if ( m_haveSky && m_appPage == CalendarPage ) {
@@ -1516,12 +1521,12 @@ void Display::showSky( const Sky::Day &day, const Sky::Now &now, const Astronomy
     table.hijri( today, now.time, m_hijri, hijriSecond );
     m_calendars.months().setHijriEvening( table.hijriEvening( today, now.time ) );
     m_sky.show( day, now, m_hijri, utcOffsetMinutes );
-    m_sky.showTide( day, located ? m_settings->value( Settings::TideInterval ) : Tide::Off, now.time, utcOffsetMinutes );
     m_day = day;
     m_now = now;
     m_offsetMinutes = utcOffsetMinutes;
     m_haveSky = true;
     m_located = located;
+    showTide();
     showCalendars();
     m_moonPercent = static_cast<int>( day.phase.illumination * 100 + 0.5 );
     m_waxing = day.phase.elongation < 180;
@@ -1566,6 +1571,7 @@ void Display::showSky( const Sky::Day &day, const Sky::Now &now, const Astronomy
     inputs.tray = m_data.tray;
     inputs.tray.timerRunning = m_alarmIcons.timerRunning;
     inputs.weather = m_data.weather;
+    inputs.tide = m_data.tide;
     inputs.station = m_data.stations[Passes::Iss] != nullptr ? &m_data.stations[Passes::Iss]->elements : nullptr;
     inputs.comet = m_data.comet;
     inputs.tonight = m_data.tonight != nullptr ? Tonight::judge( *m_data.tonight, m_data.weather, now.time ).verdict : Tonight::NoVerdict;
@@ -2557,8 +2563,6 @@ void Display::capture( int page, bool asShown, bool printed )
         lv_tileview_set_tile_by_index( m_pages, LauncherTile, 0, LV_ANIM_OFF );
     } else {
         openPart( shot.page, shot.part, false );
-        // A part left out of the order is shown too.
-        stack( shot.page ).show( shot.part, 0 );
     }
     // The jump to the page counts as a swipe; the pictures show the pages at rest.
     m_pageMarks.setVisible( false );

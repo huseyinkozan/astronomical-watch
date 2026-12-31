@@ -65,6 +65,7 @@ const char *const s_airDesert = "dust";
 const char *const s_airUv = "uv_index";
 // By Air::Plant.
 const char *const s_airPollen[Air::PlantCount] = { "alder_pollen", "birch_pollen", "grass_pollen", "mugwort_pollen", "olive_pollen", "ragweed_pollen" };
+const char *const s_seaLevel = "sea_level_height_msl";  // m
 const char *const s_seaWave = "wave_height";
 const char *const s_seaDirection = "wave_direction";
 const char *const s_seaPeriod = "wave_period";
@@ -351,4 +352,54 @@ void OpenMeteoAir::onValue( const char *object, const char *key, int index, cons
 bool OpenMeteoAir::complete() const
 {
     return ended() && m_hasIndex && m_air.firstHour != 0 && m_air.count == Air::HourCount && !m_uneven;
+}
+
+int OpenMeteoTide::url( int latitude, int longitude, char *url, int size )
+{
+    // Whole days of UTC; the one before covers this morning everywhere. 3.5 KB.
+    static_assert( TideLevels::HourCount == ( 1 + 8 ) * 24, "as asked" );
+    const int length = snprintf( url, size, "%s?latitude=%.1f&longitude=%.1f&timeformat=unixtime&past_days=1&forecast_days=8&hourly=%s", s_seaAddress,
+                                 latitude / 10.0, longitude / 10.0, s_seaLevel );
+    return length < size ? length : 0;
+}
+
+OpenMeteoTide::OpenMeteoTide( TideLevels &tide )
+    : m_tide( tide )
+{
+    m_tide = {};
+    for ( int i = 0; i < TideLevels::HourCount; ++i ) {
+        m_hours[i] = TideLevels::Unknown;
+    }
+}
+
+void OpenMeteoTide::onObjectEnd( const char * )
+{
+}
+
+void OpenMeteoTide::onValue( const char *object, const char *key, int index, const char *text )
+{
+    double value = 0;
+    if ( strcmp( object, "hourly" ) != 0 || index < 0 || index >= TideLevels::HourCount || !numberOf( text, value ) ) {
+        return;
+    }
+    if ( strcmp( key, "time" ) == 0 ) {
+        const int64_t time = static_cast<int64_t>( value );
+        if ( index == 0 ) {
+            m_firstHour = time;
+        }
+        m_uneven = m_uneven || time != m_firstHour + index * 3600LL;
+        m_count = index + 1;
+    } else if ( strcmp( key, s_seaLevel ) == 0 ) {
+        // No tide is higher than 17 m.
+        m_hours[index] = static_cast<int16_t>( std::lround( std::fmin( std::fmax( value, -20 ), 20 ) * 100 ) );
+    }
+}
+
+bool OpenMeteoTide::complete()
+{
+    if ( !ended() || m_firstHour <= 0 || m_count != TideLevels::HourCount || m_uneven ) {
+        return false;
+    }
+    m_tide.fill( m_hours, TideLevels::HourCount, m_firstHour );
+    return true;
 }

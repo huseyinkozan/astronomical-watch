@@ -211,7 +211,8 @@ is now. A watch with saved pages keeps them; the portal loads the defaults on re
 (`main/FaceTap.*`, host-tested; not after a swipe or a long press): the Sun or the Moon on the arcs, a corner
 icon, else the corner's gauge (an L along both edges), a text slot, the ring between the arcs (the planets'
 sky), the clock (the world clock); each item opens its own part (the time icon the running countdown or
-stopwatch, else the alarms), a hidden part the page's first one. The always-on face (`AlwaysOn`) draws the
+stopwatch, else the alarms), also a hidden one: it stays until a swipe, and what it shows of the internet is asked for
+because of its icon (the owner, 2026-12-31). The always-on face (`AlwaysOn`) draws the
 page shown when active mode ended, from 1-bit bitmaps made on the host (`tools/make_aod_glyphs.py` →
 `main/AodGlyphs.c`: both digit sets at each clock size and the watch font's characters at 26 px); the first
 minute wake of a new local day computes the slots' events of today and tomorrow again and moves the Hijri date
@@ -225,7 +226,7 @@ portal, the same on every page (`FaceConfig::GaugeItem`, kept after the pages: t
 the Moon's pass or phase, the next prayer time, sunrise, sunset, moonrise or moonset from the previous one,
 the week, the month, the Hijri month, the year, a day counter (since it was saved, yearly, the last 30 or 100
 days), the Sun's altitude, the hour, the minute or the second, which stays empty on the always-on face, the
-tide (`Tide`: cyan rising, blue falling, empty without the interval), the internal RAM in use, both cores' load or the
+tide (`Tide`: cyan rising, blue falling, empty without the interval or the internet's tide), the internal RAM in use, both cores' load or the
 chip's temperature from 0 to 80 °C (`SystemLoad`: violet, red from 90 % or 65 °C, read only while shown; empty on the always-on
 face, where the chip sleeps; the battery's current is not measurable on this board), or the display timeout's time left,
 which the always-on face turns into the time left until the power-off without motion, `Motion::offShareLeft`).

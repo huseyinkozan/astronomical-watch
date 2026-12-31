@@ -5,6 +5,7 @@
 #include "Air.h"
 #include "JsonReader.h"
 #include "Sea.h"
+#include "TideLevels.h"
 #include "Weather.h"
 
 // Open-Meteo (docs/internet.md): its questions, and the readers of its answers. All that depends on the
@@ -79,4 +80,27 @@ private:
     Air &m_air;
     bool m_uneven = false;
     bool m_hasIndex = false;
+};
+
+// The height of the sea with its tide, likewise.
+class OpenMeteoTide : public JsonReader
+{
+public:
+    static int url( int latitude, int longitude, char *url, int size );
+
+    explicit OpenMeteoTide( TideLevels &tide );
+
+    // The whole answer arrived with evenly spaced times; fills in the waters. On land, and on some coasts, all its values
+    // are null: then there are none.
+    bool complete();
+
+private:
+    void onValue( const char *object, const char *key, int index, const char *text ) override;
+    void onObjectEnd( const char *object ) override;
+
+    TideLevels &m_tide;
+    int64_t m_firstHour = 0;
+    int m_count = 0;
+    bool m_uneven = false;
+    int16_t m_hours[TideLevels::HourCount];
 };

@@ -217,6 +217,21 @@ static void readAnswer( int service, const std::string &text )
         }
         break;
     }
+    case 15: {
+        TideLevels tide = {};
+        OpenMeteoTide reader( tide );
+        feed( reader, text );
+        if ( reader.complete() ) {
+            int lowest = 0;
+            int highest = 0;
+            tide.range( lowest, highest );
+            const int64_t time = s_now + below( 12 * 86400 ) - 2 * 86400;
+            if ( tide.at( time ).valid ) {
+                tide.centimetresAt( time );
+            }
+        }
+        break;
+    }
     default: {
         RainViewer reader;
         feed( reader, text );
@@ -368,7 +383,7 @@ int main( int argc, char **argv )
     s_random.seed( static_cast<unsigned>( seed ) );
     static const char *s_files[] = { "open_meteo", "open_meteo_sea", "seven_timer", "celestrak", "swpc_kp", "swpc_scales",
                                      "swpc_flares", "swpc_wind", "swpc_regions", "emsc", "jpl_cad", "cobs", "launch_library",
-                                     "rainviewer", "open_meteo_air" };
+                                     "rainviewer", "open_meteo_air", "open_meteo_tide" };
     const int fileCount = sizeof( s_files ) / sizeof( s_files[0] );
     std::string answers[fileCount];
     for ( int i = 0; i < fileCount; ++i ) {

@@ -30,7 +30,7 @@ regatta_test tests/RegattaTest.cpp main/Regatta.cpp
 corners_test tests/CornersTest.cpp main/Corners.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp
 zones_test tests/ZonesTest.cpp main/Zones.cpp
 sync_rules_test tests/SyncRulesTest.cpp main/SyncRules.cpp main/WifiNetworks.cpp main/Zones.cpp
-weather_test tests/WeatherTest.cpp main/Weather.cpp main/Sea.cpp main/Air.cpp main/JsonReader.cpp main/Dates.cpp main/OpenMeteo.cpp main/WeatherSymbol.cpp
+weather_test tests/WeatherTest.cpp main/Weather.cpp main/Sea.cpp main/Air.cpp main/JsonReader.cpp main/Dates.cpp main/OpenMeteo.cpp main/TideLevels.cpp main/WeatherSymbol.cpp
 tonight_test tests/TonightTest.cpp main/Tonight.cpp main/Seeing.cpp main/JsonReader.cpp main/SevenTimer.cpp main/StarSymbol.cpp main/Weather.cpp main/Observing.cpp main/Messier.cpp main/Dates.cpp main/Astronomy.cpp
 space_weather_test tests/SpaceWeatherTest.cpp main/SpaceWeather.cpp main/NoaaSwpc.cpp main/KpSymbol.cpp main/JsonReader.cpp main/Dates.cpp
 tray_test tests/TrayTest.cpp main/Tray.cpp main/TableText.cpp main/Quakes.cpp main/SpaceWeather.cpp main/Weather.cpp
@@ -51,10 +51,10 @@ face_config_test tests/FaceConfigTest.cpp main/FaceConfig.cpp main/FaceFit.cpp m
 face_fit_test tests/FaceFitTest.cpp main/FaceFit.cpp main/FaceConfig.cpp main/SevenSegment.cpp
 landscape_test -DCONFIG_WATCH_LANDSCAPE=1 tests/LandscapeTest.cpp main/FaceFit.cpp main/FaceConfig.cpp main/SevenSegment.cpp
 face_tap_test tests/FaceTapTest.cpp main/FaceTap.cpp main/FaceConfig.cpp main/FaceFit.cpp main/SevenSegment.cpp
-face_text_test tests/FaceTextTest.cpp main/FaceName.cpp main/FaceText.cpp main/Corners.cpp main/FaceTable.cpp main/Tide.cpp main/Almanac.cpp main/Planets.cpp main/FaceConfig.cpp main/FaceFit.cpp main/SevenSegment.cpp main/Language.cpp main/Zones.cpp main/Sky.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp
-aod_small_test tests/AodSmallTest.cpp main/FaceText.cpp main/Corners.cpp main/FaceTable.cpp main/Tide.cpp main/Almanac.cpp main/Planets.cpp main/FaceConfig.cpp main/FaceFit.cpp main/SevenSegment.cpp main/Language.cpp main/Zones.cpp main/Sky.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp
+face_text_test tests/FaceTextTest.cpp main/FaceName.cpp main/FaceText.cpp main/Corners.cpp main/FaceTable.cpp main/Tide.cpp main/TideLevels.cpp main/Almanac.cpp main/Planets.cpp main/FaceConfig.cpp main/FaceFit.cpp main/SevenSegment.cpp main/Language.cpp main/Zones.cpp main/Sky.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp
+aod_small_test tests/AodSmallTest.cpp main/FaceText.cpp main/Corners.cpp main/FaceTable.cpp main/Tide.cpp main/TideLevels.cpp main/Almanac.cpp main/Planets.cpp main/FaceConfig.cpp main/FaceFit.cpp main/SevenSegment.cpp main/Language.cpp main/Zones.cpp main/Sky.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp
 analog_clock_test tests/AnalogClockTest.cpp main/AnalogClock.cpp -x c++ main/Constellations.c main/AodGlyphs.c main/FaceConfig.cpp main/FaceFit.cpp main/SevenSegment.cpp
-time_faces_test tests/TimeFacesTest.cpp main/TimeFaces.cpp main/KpSymbol.cpp main/Satellite.cpp main/FaceTable.cpp main/Tide.cpp main/Zones.cpp main/Earth.cpp -x c++ main/EarthMap.c -x none main/Astrolabe.cpp main/Corners.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp main/Language.cpp main/FaceConfig.cpp main/FaceFit.cpp main/SevenSegment.cpp
+time_faces_test tests/TimeFacesTest.cpp main/TimeFaces.cpp main/KpSymbol.cpp main/Satellite.cpp main/FaceTable.cpp main/Tide.cpp main/TideLevels.cpp main/Zones.cpp main/Earth.cpp -x c++ main/EarthMap.c -x none main/Astrolabe.cpp main/Corners.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp main/Language.cpp main/FaceConfig.cpp main/FaceFit.cpp main/SevenSegment.cpp
 milky_way_test tests/MilkyWayTest.cpp main/MilkyWay.cpp main/Astronomy.cpp
 seven_segment_test tests/SevenSegmentTest.cpp main/SevenSegment.cpp
 table_text_test tests/TableTextTest.cpp main/TableText.cpp
@@ -66,7 +66,7 @@ navigation_test tests/NavigationTest.cpp main/Almanac.cpp main/Aiming.cpp main/M
 cycle_log_test tests/CycleLogTest.cpp main/CycleLog.cpp
 cycle_test tests/CycleTest.cpp main/Cycle.cpp main/CycleLog.cpp
 hayiz_test tests/HayizTest.cpp main/Hayiz.cpp main/CycleLog.cpp
-tide_test tests/TideTest.cpp main/Tide.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp
+tide_test tests/TideTest.cpp main/Tide.cpp main/TideLevels.cpp main/OpenMeteo.cpp main/JsonReader.cpp main/Weather.cpp main/Sea.cpp main/Air.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp
 planets_test tests/PlanetsTest.cpp main/Planets.cpp main/Astronomy.cpp
 radio_test tests/RadioTest.cpp main/Radio.cpp main/FMbassy.cpp main/EiBi.cpp main/CsvReader.cpp main/TableText.cpp main/Astronomy.cpp main/Dates.cpp
 meteor_showers_test tests/MeteorShowersTest.cpp main/MeteorShowers.cpp main/Astronomy.cpp main/Dates.cpp
@@ -84,7 +84,7 @@ $out/holy_days_test
 $out/calendars_test
 $out/regatta_test
 $out/melody_test
-$out/tide_test
+$out/tide_test tests/open_meteo_tide_answer.json tests/open_meteo_no_tide_answer.json
 $out/astronomy_test tests/astronomy_reference.csv
 $out/hijri_test
 $out/corners_test
@@ -138,7 +138,7 @@ fi
 if [ -n "$SANITIZE" ]; then
     g++ -std=c++17 $flags -Wall -Wextra -I main -o $out/fuzz_test tests/FuzzTest.cpp main/FMbassy.cpp main/EiBi.cpp main/Radio.cpp main/CsvReader.cpp main/JsonReader.cpp main/OpenMeteo.cpp \
         main/SevenTimer.cpp main/CelesTrak.cpp main/NoaaSwpc.cpp main/Emsc.cpp main/JplCad.cpp main/Cobs.cpp main/LaunchLibrary.cpp \
-        main/RainViewer.cpp main/RadarPicture.cpp main/Radar.cpp main/Dates.cpp main/Weather.cpp main/Sea.cpp main/Air.cpp main/Seeing.cpp \
+        main/RainViewer.cpp main/RadarPicture.cpp main/Radar.cpp main/Dates.cpp main/Weather.cpp main/Sea.cpp main/Air.cpp main/TideLevels.cpp main/Seeing.cpp \
         main/Satellite.cpp main/SpaceWeather.cpp main/Quakes.cpp main/Asteroids.cpp main/Comet.cpp main/Launches.cpp \
         main/Astronomy.cpp main/FaceConfig.cpp main/FaceFit.cpp main/SevenSegment.cpp main/Alarms.cpp main/AlarmIcons.cpp \
         main/Zones.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Hijri.cpp \

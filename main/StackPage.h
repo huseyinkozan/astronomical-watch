@@ -41,8 +41,8 @@ public:
     // past its end).
     void step( int steps );
 
-    // Shows `part` again after the page was built anew, or the first part shown when `part` has
-    // been hidden meanwhile.
+    // Shows `part` after the page was built, also one that is hidden (an icon of the face opens it); the first part shown
+    // when there is no such part.
     void restore( int part );
 
     // The parts were deleted with the tile's contents (a page freed far from the shown one): the
@@ -82,6 +82,7 @@ private:
     int m_order[MaxParts] = {};
     int m_shown = 0;
     int m_current = 0;
+    int m_restored = -1;  // the part restore() opened: it stays though it is hidden
     bool m_swipeLocked = false;
     lv_obj_t *m_headerLine = nullptr;
     lv_obj_t *m_headerName = nullptr;

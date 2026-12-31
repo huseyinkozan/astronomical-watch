@@ -409,7 +409,7 @@ void FacePage::update( const FaceText::Inputs &inputs )
             m_cycleKey = key;
             lv_obj_invalidate( m_cycleIcon );
         }
-        const Tide::State tide = inputs.table->tide( inputs.now );
+        const Tide::State tide = inputs.table->tide( inputs.now, inputs.tide );
         const int tideKey = tide.valid ? tide.level / 10 : -1;
         if ( tideKey != m_tideKey ) {
             m_tideKey = tideKey;

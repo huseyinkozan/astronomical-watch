@@ -183,6 +183,7 @@ RTC_DATA_ATTR static Sea s_sea;                // likewise, also that there is n
 // one is almost full.
 RTC_FAST_ATTR static Passes::Station s_stations[Passes::StationCount];
 RTC_FAST_ATTR static Air s_air;
+RTC_FAST_ATTR static TideLevels s_tide;
 RTC_FAST_ATTR static SyncRules::Channels s_channels;
 RTC_FAST_ATTR static SpaceWeather::Sun s_sun;
 RTC_FAST_ATTR static SpaceWeather::Magnetic s_magnetic;
@@ -200,6 +201,7 @@ static Radar *s_radar = nullptr;  // the pictures shown, in the PSRAM; the fixed
 static Weather s_sceneWeather;
 static Sea s_sceneSea;
 static Air s_sceneAir;
+static TideLevels s_sceneTide;
 static Passes::Station s_sceneStations[Passes::StationCount];
 static Tonight::Data s_sceneTonight;
 static SpaceWeather::Sun s_sceneSun;
@@ -475,9 +477,10 @@ static bool pollHostCommands()
              settingItem < Settings::ItemCount ) {
             // A setting by its number (Settings::Item), as the portal would set it; saved at once,
             // as a settings row's tap (USB can keep active mode from ever ending).
+            const int before = s_settings.value( static_cast<Settings::Item>( settingItem ) );
             const bool set = s_settings.setValue( static_cast<Settings::Item>( settingItem ), settingValue );
             s_settings.save();
-            ESP_LOGI( TAG, "Setting %d = %d: %s", settingItem, settingValue, set ? "set" : "refused" );
+            ESP_LOGI( TAG, "Setting %d = %d: %s, was %d", settingItem, settingValue, set ? "set" : "refused", before );
             s_display.refreshSettings();
             continue;
         }
@@ -1005,6 +1008,7 @@ static const Weather *lookWeather();
 static Tonight::Data *lookTonight();
 static const Satellite::Elements *lookStation();
 static const SpaceWeather::Magnetic *lookMagnetic();
+static const TideLevels *lookTide();
 static const Comet *lookComet();
 static Tray::Input lookTray();
 #endif
@@ -1032,6 +1036,7 @@ static void fillLook( int page )
     s_look.station = lookStation();
     s_look.comet = lookComet();
     s_look.magnetic = lookMagnetic();
+    s_look.tide = lookTide();
     s_look.tray = lookTray();
 #endif
     if ( s_skyValid ) {
@@ -1228,7 +1233,7 @@ static void updateDisplay()
         context.hijriDay = hijri.day;
     }
     context.timeoutLeft = s_timeoutLeft;
-    context.tide = s_faceTable.tide( context.now );
+    context.tide = s_faceTable.tide( context.now, lookTide() );
     if ( s_faceTable.cycleStart > 0 ) {
         context.cycleDay = s_skyDay.day - s_faceTable.cycleStart + 1;
         context.cycleLength = s_faceTable.cycleLength;
@@ -1302,7 +1307,7 @@ static void updateText( char *text, int size, bool on, bool updating )
     if ( updating ) {
         static const Language::Text s_steps[] = {
             Language::UpdateNetwork, Language::UpdateTime, Language::WeatherPageName, Language::PartSky, Language::SeaName,
-            Language::AirName, Language::IssName, Language::MagneticName, Language::Sun, Language::QuakesName, Language::AsteroidsName,
+            Language::AirName, Language::PartTide, Language::IssName, Language::MagneticName, Language::Sun, Language::QuakesName, Language::AsteroidsName,
             Language::LaunchesName, Language::UpdateComet, Language::PartRadio, Language::RadioShortWave, Language::RadarName, Language::IssListName };
         static_assert( sizeof( s_steps ) / sizeof( s_steps[0] ) == Internet::StepCount, "a name per step" );
         const Internet::Progress progress = s_internet.progress();
@@ -1484,6 +1489,46 @@ static bool airWanted()
     return located() && ( s_settings.value( Settings::WeatherHidden ) & 1 << WeatherPages::AirPart ) == 0;
 }
 
+// Whether a corner of a face shows the icon.
+static bool iconShown( FaceConfig::CornerItem icon )
+{
+    for ( int i = 0; i < s_facePages.count; ++i ) {
+        for ( int corner = 0; corner < 4; ++corner ) {
+            if ( s_facePages.pages[i].items[FaceConfig::TopLeft + corner] == icon ) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+static bool gaugeShown( FaceConfig::GaugeItem gauge )
+{
+    bool shown = false;
+    for ( int corner = 0; corner < 4; ++corner ) {
+        shown = shown || s_facePages.gauges[corner] == gauge;
+    }
+    return shown;
+}
+
+static bool tideHere()
+{
+    return s_tide.takenAt != 0 && isHere( s_tide.latitude, s_tide.longitude );
+}
+
+// Whether the tide's part, or a face, shows the internet's tide.
+static bool tideWanted()
+{
+    return located() && s_settings.value( Settings::TideSource ) != 0 &&
+           ( ( s_settings.value( Settings::InfoHidden ) & 1 << Display::InfoTide ) == 0 || iconShown( FaceConfig::TideIcon ) || gaugeShown( FaceConfig::TideGauge ) );
+}
+
+// Whether the sky page's night, which a hidden part has too when its icon opens it, is shown.
+static bool seeingWanted()
+{
+    return located() && ( ( s_settings.value( Settings::SkyNewsHidden ) & 1 << SkyNewsPages::TonightPart ) == 0 || iconShown( FaceConfig::ObservingIcon ) );
+}
+
 // Whether the station's passes were searched for this place.
 static bool stationHere( int station )
 {
@@ -1576,13 +1621,7 @@ static bool launchesWanted()
 // Whether the magnetic field's part or a face's Kp icon is shown.
 static bool magneticWanted()
 {
-    bool shown = ( s_settings.value( Settings::SkyNewsHidden ) & 1 << SkyNewsPages::MagneticPart ) == 0;
-    for ( int i = 0; i < s_facePages.count; ++i ) {
-        for ( int corner = 0; corner < 4; ++corner ) {
-            shown = shown || s_facePages.pages[i].items[FaceConfig::TopLeft + corner] == FaceConfig::KpIcon;
-        }
-    }
-    return shown;
+    return ( s_settings.value( Settings::SkyNewsHidden ) & 1 << SkyNewsPages::MagneticPart ) == 0 || iconShown( FaceConfig::KpIcon );
 }
 
 #if CONFIG_WATCH_DEV_LOGGING
@@ -1640,6 +1679,17 @@ static void makeSceneWeather()
         const double sunHeight = cos( ( i % 24 - 13 ) * M_PI / 14 );
         air.hours[i] = { static_cast<uint8_t>( lround( 42 + 28 * sin( ( i - 5 ) * M_PI / 12 ) ) ), static_cast<uint8_t>( sunHeight > 0 ? lround( 78 * sunHeight ) : 0 ),
                          static_cast<uint8_t>( 20 + i % 24 ), Air::Grass, static_cast<uint16_t>( 9 + i % 7 ), static_cast<uint16_t>( 14 + i % 11 ) };
+    }
+    // Tides as on an ocean's coast, higher every second time.
+    s_sceneTide = {};
+    s_sceneTide.takenAt = w.takenAt;
+    s_sceneTide.latitude = Weather::tenths( s_sceneInputs[0] / 1e6 );
+    s_sceneTide.longitude = Weather::tenths( s_sceneInputs[1] / 1e6 );
+    s_sceneTide.count = TideLevels::MaxWaters;
+    for ( int i = 0; i < TideLevels::MaxWaters; ++i ) {
+        const bool high = i % 2 != 0;
+        const int height = 150 + ( i / 2 % 2 ) * 30 - i;
+        s_sceneTide.waters[i] = { static_cast<int32_t>( sea.firstStep / 60 - 1030 + i * 373 ), static_cast<int16_t>( high ? height : -height ), high };
     }
     Seeing &seeing = s_sceneTonight.seeing;
     seeing.clear();
@@ -1750,6 +1800,18 @@ static const SpaceWeather::Magnetic *lookMagnetic()
     return s_settings.value( Settings::InternetOn ) != 0 && s_magnetic.takenAt != 0 ? &s_magnetic : nullptr;
 }
 
+// Null: none, or the watch's own rule is chosen.
+static const TideLevels *lookTide()
+{
+    const bool chosen = s_settings.value( Settings::TideSource ) != 0;
+#if CONFIG_WATCH_DEV_LOGGING
+    if ( s_scene ) {
+        return chosen ? &s_sceneTide : nullptr;
+    }
+#endif
+    return chosen && s_settings.value( Settings::InternetOn ) != 0 && tideHere() && s_tide.tidal() ? &s_tide : nullptr;
+}
+
 static const Comet *lookComet()
 {
 #if CONFIG_WATCH_DEV_LOGGING
@@ -1816,7 +1878,7 @@ static void showWeather()
 {
 #if CONFIG_WATCH_DEV_LOGGING
     if ( s_scene ) {
-        s_display.setForecast( { &s_sceneWeather, &s_sceneSea, &s_sceneAir, &s_sceneTonight, { &s_sceneStations[Passes::Iss], &s_sceneStations[Passes::Tiangong] }, &s_sceneSun, &s_sceneMagnetic, &s_sceneQuakes, &s_sceneAsteroids, &s_sceneLaunches, lookComet(), true, &s_sceneFm, s_sceneShort, lookTray() }, true,
+        s_display.setForecast( { &s_sceneWeather, &s_sceneSea, &s_sceneAir, lookTide(), &s_sceneTonight, { &s_sceneStations[Passes::Iss], &s_sceneStations[Passes::Tiangong] }, &s_sceneSun, &s_sceneMagnetic, &s_sceneQuakes, &s_sceneAsteroids, &s_sceneLaunches, lookComet(), true, &s_sceneFm, s_sceneShort, lookTray() }, true,
                                Language::current() == 1 ? "İstanbul" : "Istanbul" );
         return;
     }
@@ -1828,6 +1890,7 @@ static void showWeather()
     data.weather = weatherHere();
     data.sea = seaKnown() && s_sea.exists ? &s_sea : nullptr;
     data.air = airHere() ? &s_air : nullptr;
+    data.tide = lookTide();
     data.tonight = &s_tonight;
     data.stations[Passes::Iss] = stationHere( Passes::Iss ) ? &s_stations[Passes::Iss] : nullptr;
     data.stations[Passes::Tiangong] = s_settings.value( Settings::TiangongOn ) != 0 && stationHere( Passes::Tiangong ) ? &s_stations[Passes::Tiangong] : nullptr;
@@ -1866,7 +1929,7 @@ static void refreshSync()
         s_sync.okAt = s_settings.value( Settings::SyncMinute ) * 60LL;
         s_sync.triedAt = s_settings.value( Settings::SyncTriedMinute ) * 60LL;
         s_sync.failures = s_sync.triedAt > s_sync.okAt ? 1 : 0;
-        WeatherStore::load( s_weather, s_tonight.seeing, s_sea, s_air, s_stations, s_sun, s_magnetic, s_quakes, s_asteroids, s_launches, s_comet );
+        WeatherStore::load( s_weather, s_tonight.seeing, s_sea, s_air, s_stations, s_sun, s_magnetic, s_quakes, s_asteroids, s_launches, s_comet, s_tide );
         WeatherStore::load( s_channels );
         WeatherStore::load( s_seen );
         s_savedSeen = s_seen;
@@ -1879,7 +1942,7 @@ static void refreshSync()
 static bool syncWanted()
 {
     return s_sync.on && ( s_settings.value( Settings::SyncResult ) > Internet::Ok || ( located() && weatherHere() == nullptr ) ||
-                          ( seaWanted() && !seaKnown() ) || ( airWanted() && !airHere() ) || stationMissing() ||
+                          ( seaWanted() && !seaKnown() ) || ( airWanted() && !airHere() ) || ( tideWanted() && !tideHere() ) || stationMissing() ||
                           ( sunWanted() && s_sun.takenAt == 0 ) || ( magneticWanted() && s_magnetic.takenAt == 0 ) || ( quakesWanted() && ( !quakesHere() || !( s_quakes.limits == quakeLimits() ) ) ) ||
                           ( asteroidsWanted() && s_asteroids.takenAt == 0 ) || ( launchesWanted() && s_launches.takenAt == 0 ) || ( cometWanted() && !cometHere() ) || ( fmWanted() && !fmHere() ) || ( radioWanted() && !shortHere() ) ||
                           SyncRules::due( s_sync, rtcUnixTime() ) );
@@ -1893,7 +1956,7 @@ static void startSync( bool byHand, bool thorough )
         Internet::Question question = {};
         question.zoneName = s_worldClock.homeZoneName();
         question.weather = located();
-        question.seeing = located() && ( s_settings.value( Settings::SkyNewsHidden ) & ( 1 << SkyNewsPages::TonightPart ) ) == 0;
+        question.seeing = seeingWanted();
         // A place without a sea is asked about once, by itself; an update by hand asks again.
         question.sea = seaWanted() && ( byHand || !seaKnown() || s_sea.exists );
         question.air = airWanted();
@@ -1905,6 +1968,8 @@ static void startSync( bool byHand, bool thorough )
         question.longitude = Weather::tenths( s_settings.value( Settings::Longitude ) / 1e6 );
         // CelesTrak makes new elements a few times a day and refuses the same question within two hours.
         question.now = rtcUnixTime();
+        // Known days ahead; a place without a tide is asked about once, as the sea.
+        question.tide = tideWanted() && ( byHand || !tideHere() || ( s_tide.tidal() && question.now - s_tide.takenAt > 22 * 3600 ) );
         // These change slowly: once a day is enough.
         question.comet = cometWanted() && ( byHand || !cometHere() || question.now - s_comet.takenAt > 22 * 3600 );
         question.asteroids = asteroidsWanted() && ( byHand || question.now - s_asteroids.takenAt > 22 * 3600 );
@@ -2049,7 +2114,7 @@ static bool applySync( const Internet::Outcome &outcome )
         s_settings.setValue( Settings::UtcOffset, outcome.offsetMinutes );
         changed = true;
     }
-    if ( now != 0 && ( outcome.weatherValid || outcome.seaValid || outcome.airValid || outcome.stationValid[Passes::Iss] || outcome.stationValid[Passes::Tiangong] || outcome.sunValid || outcome.magneticValid ||
+    if ( now != 0 && ( outcome.weatherValid || outcome.seaValid || outcome.airValid || outcome.tideValid || outcome.stationValid[Passes::Iss] || outcome.stationValid[Passes::Tiangong] || outcome.sunValid || outcome.magneticValid ||
                        outcome.quakesValid || outcome.asteroidsValid || outcome.launchesValid || outcome.cometValid ) ) {
         // The pages draw from it in the LVGL task.
         const bool locked = s_displayOn && bsp_display_lock( 1000 );
@@ -2069,6 +2134,10 @@ static bool applySync( const Internet::Outcome &outcome )
             if ( outcome.airValid ) {
                 s_air = outcome.air;
                 s_air.takenAt = now;
+            }
+            if ( outcome.tideValid ) {
+                s_tide = outcome.tide;
+                s_tide.takenAt = now;
             }
             for ( int i = 0; i < Passes::StationCount; ++i ) {
                 if ( outcome.stationValid[i] ) {
@@ -2108,6 +2177,9 @@ static bool applySync( const Internet::Outcome &outcome )
         }
         if ( outcome.airValid ) {
             WeatherStore::save( s_air );
+        }
+        if ( outcome.tideValid ) {
+            WeatherStore::save( s_tide );
         }
         for ( int i = 0; i < Passes::StationCount; ++i ) {
             if ( outcome.stationValid[i] ) {

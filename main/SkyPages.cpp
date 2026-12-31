@@ -3,12 +3,14 @@
 #include "Styles.h"
 #include "Fonts.h"
 #include "Language.h"
+#include "PageDraw.h"
 #include "Dates.h"
 #include "Tide.h"
 
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
 
 static const int s_compassCentreX = 205;
@@ -22,6 +24,11 @@ static const int s_arrowLength = 110;
 static const TablePart::Layout s_tableLayout = { nullptr, 0, {}, -1, TablePart::Pitch, TablePart::Pitch, 20, 160, 180, 105, 0,
                                                  TablePart::MaxHeight };
 static const uint32_t s_amberRgb = 0xFFB040;
+// The tide's curve, as its gauge.
+static const uint32_t s_tideRising = 0x40D0E0;
+static const uint32_t s_tideFalling = 0x4080E0;
+// Where the waters' times end, before their heights.
+static const int s_tideTimeX = 256;
 // The prayer table's rows after the six times.
 static const int s_kerahatRow = Sky::PrayerCount;
 static const int s_nextPrayerRow = Sky::PrayerCount + 1;
@@ -142,9 +149,8 @@ void SkyPages::build( lv_obj_t *sunPage, lv_obj_t *twilightPage, lv_obj_t *praye
         lv_obj_set_style_text_font( m_tideMessage, &jetbrains_mono_26, 0 );
         lv_obj_set_style_text_color( m_tideMessage, lv_color_hex( 0xA0A0A0 ), 0 );
         lv_obj_set_style_text_align( m_tideMessage, LV_TEXT_ALIGN_CENTER, 0 );
-        lv_label_set_text_fmt( m_tideMessage, "%s\n%s", Language::text( Language::TideNotSet ),
-                               Language::text( Language::TideSetInPortal ) );
         lv_obj_center( m_tideMessage );
+        m_tideWaters = PageDraw::drawing( tidePage, 0, onDrawTideWaters, this );
         m_tideKey = 0;
         m_tideBucket = -2;
     }
@@ -430,51 +436,107 @@ void SkyPages::forget()
     m_time.forget();
     m_tide.forget();
     m_tideCurve = nullptr;
+    m_tideWaters = nullptr;
     m_tideMessage = nullptr;
     m_compassArrow = nullptr;
     m_compassNorth = nullptr;
     m_compassText = nullptr;
 }
 
-void SkyPages::showTide( const Sky::Day &day, int intervalMinutes, int64_t now, int utcOffsetMinutes )
+void SkyPages::showTide( const Sky::Day &day, int intervalMinutes, const TideLevels *levels, bool internet, int64_t now, int utcOffsetMinutes )
 {
     if ( !m_built || m_tideCurve == nullptr ) {
         return;
     }
-    const Tide::State state = Tide::at( day.moonTransits, intervalMinutes, now );
+    // Too old, it leaves the page to the watch's own rule.
+    m_levels = levels != nullptr && levels->at( now ).valid ? levels : nullptr;
     // The message only without the interval; a moment out of the transits' reach (rare: an
     // old table) leaves the curve and the rows of the day.
-    const bool on = intervalMinutes != Tide::Off;
+    const bool on = m_levels != nullptr || intervalMinutes != Tide::Off;
+    if ( internet ) {
+        lv_label_set_text( m_tideMessage, Language::text( Language::TideNone ) );
+    } else {
+        lv_label_set_text_fmt( m_tideMessage, "%s\n%s", Language::text( Language::TideNotSet ), Language::text( Language::TideSetInPortal ) );
+    }
     lv_obj_set_hidden( m_tideMessage, on );
     lv_obj_set_hidden( m_tideCurve, !on );
-    // The rows' names and the note with the curve; without the interval the title and the
-    // message alone.
-    static const Language::Text s_names[5] = { Language::TideHighRow, Language::TideLowRow, Language::TideNowRow,
-                                               Language::Moon, Language::TideIntervalRow };
-    for ( int row = 0; row < 5; ++row ) {
-        m_tide.text().set( row, 0, on ? Language::text( s_names[row] ) : "" );
-        if ( !on ) {
-            m_tide.text().set( row, 1, "" );
-            m_tide.text().set( row, 2, "" );
-        }
-    }
-    m_tide.text().setLine( 5, on ? Language::text( Language::TideApprox ) : "" );
+    lv_obj_set_hidden( m_tideWaters, m_levels == nullptr );
     if ( !on ) {
         m_tideKey = 0;
-        m_tide.refresh();
+        clearTideRows();
         return;
     }
-    // The day's samples, again for a new day or interval.
-    // A new day, interval or UTC offset (daylight saving time): the samples and times again.
-    const int64_t key = ( static_cast<int64_t>( day.day ) * 1000 + intervalMinutes + 1 ) * 2000 + utcOffsetMinutes + 1000;
-    if ( key != m_tideKey ) {
+    // A new day, interval, UTC offset (daylight saving time) or answer: the samples and times again.
+    const int64_t key = m_levels != nullptr ? -( ( m_levels->takenAt * 64 + day.day % 64 ) * 4096 + utcOffsetMinutes + 2048 )
+                                            : ( static_cast<int64_t>( day.day ) * 1000 + intervalMinutes + 1 ) * 2000 + utcOffsetMinutes + 1000;
+    const bool changed = key != m_tideKey;
+    if ( changed ) {
         m_tideKey = key;
+        sampleTide( day, intervalMinutes );
         lv_obj_invalidate( m_tideCurve );
-        for ( int i = 0; i < TideSamples; ++i ) {
-            const Tide::State sample = Tide::at( day.moonTransits, intervalMinutes, day.localMidnight + i * 900 );
-            m_tideLevels[i] = static_cast<int16_t>( sample.valid ? sample.level : -1 );
-            m_tideRising[i] = sample.rising;
+    }
+    if ( m_levels == nullptr ) {
+        showOwnTide( day, intervalMinutes, now, utcOffsetMinutes, changed );
+    } else {
+        if ( changed ) {
+            clearTideRows();
         }
+        if ( changed || now / 60 != m_tideTime / 60 ) {
+            m_tideMidnight = day.localMidnight;
+            m_tideTime = now;
+            m_tideOffsetMinutes = utcOffsetMinutes;
+            lv_obj_invalidate( m_tideWaters );
+        }
+    }
+    const int nowShare = now >= day.localMidnight && now < day.localMidnight + 86400
+                             ? static_cast<int>( ( now - day.localMidnight ) * 1000 / 86400 )
+                             : -1;
+    m_tideNow = nowShare;
+    const int bucket = nowShare < 0 ? -1 : nowShare / 5;
+    if ( bucket != m_tideBucket ) {
+        m_tideBucket = bucket;
+        lv_obj_invalidate( m_tideCurve );
+    }
+}
+
+// The title alone is left.
+void SkyPages::clearTideRows()
+{
+    for ( int row = 0; row < 5; ++row ) {
+        for ( int column = 0; column < 3; ++column ) {
+            m_tide.text().set( row, column, "" );
+        }
+    }
+    m_tide.text().setLine( 5, "" );
+    m_tide.refresh();
+}
+
+void SkyPages::sampleTide( const Sky::Day &day, int intervalMinutes )
+{
+    int lowest = 0;
+    int highest = 0;
+    if ( m_levels != nullptr ) {
+        // Over all days: neap tides stay lower than spring tides.
+        m_levels->range( lowest, highest );
+    }
+    for ( int i = 0; i < TideSamples; ++i ) {
+        const int64_t time = day.localMidnight + i * 900;
+        const Tide::State sample = m_levels != nullptr ? m_levels->at( time ) : Tide::at( day.moonTransits, intervalMinutes, time );
+        const int level = m_levels != nullptr && sample.valid ? ( m_levels->centimetresAt( time ) - lowest ) * 1000 / ( highest - lowest ) : sample.level;
+        m_tideLevels[i] = static_cast<int16_t>( sample.valid ? level : -1 );
+        m_tideRising[i] = sample.rising;
+    }
+}
+
+void SkyPages::showOwnTide( const Sky::Day &day, int intervalMinutes, int64_t now, int utcOffsetMinutes, bool newDay )
+{
+    if ( newDay ) {
+        static const Language::Text s_names[5] = { Language::TideHighRow, Language::TideLowRow, Language::TideNowRow,
+                                                   Language::Moon, Language::TideIntervalRow };
+        for ( int row = 0; row < 5; ++row ) {
+            m_tide.text().set( row, 0, Language::text( s_names[row] ) );
+        }
+        m_tide.text().setLine( 5, Language::text( Language::TideApprox ) );
         // Today's high and low waters, local HH:MM, two of each at most.
         Tide::Water waters[6];
         const int count = Tide::waters( day.moonTransits, intervalMinutes, day.localMidnight, day.localMidnight + 86400,
@@ -506,20 +568,67 @@ void SkyPages::showTide( const Sky::Day &day, int intervalMinutes, int64_t now, 
                   intervalMinutes % 60 );
         m_tide.text().set( 4, 1, interval );
     }
+    const Tide::State state = Tide::at( day.moonTransits, intervalMinutes, now );
     char text[32];
     snprintf( text, sizeof( text ), Language::text( state.rising ? Language::TideRisingFmt : Language::TideFallingFmt ),
               state.level / 10 );
     m_tide.text().set( 2, 1, text );
     m_tide.refresh();
-    const int nowShare = now >= day.localMidnight && now < day.localMidnight + 86400
-                             ? static_cast<int>( ( now - day.localMidnight ) * 1000 / 86400 )
-                             : -1;
-    m_tideNow = nowShare;
-    const int bucket = nowShare < 0 ? -1 : nowShare / 5;
-    if ( bucket != m_tideBucket ) {
-        m_tideBucket = bucket;
-        lv_obj_invalidate( m_tideCurve );
+}
+
+// "+1.4 m", in a sea of small tides "+12 cm".
+static void heightText( char *text, int size, int centimetres, bool small )
+{
+    if ( small ) {
+        snprintf( text, size, "%+d cm", centimetres );
+        return;
     }
+    const int tenths = static_cast<int>( lround( centimetres / 10.0 ) );
+    snprintf( text, size, Language::text( Language::TideMetresFmt ), tenths < 0 ? '-' : '+', abs( tenths ) / 10, abs( tenths ) % 10 );
+}
+
+// The internet's tide under the curve: the height now, today's waters (the next one amber), the source.
+void SkyPages::onDrawTideWaters( lv_event_t *event )
+{
+    const SkyPages *self = static_cast<SkyPages *>( lv_event_get_user_data( event ) );
+    if ( self->m_levels == nullptr ) {
+        return;
+    }
+    const TideLevels &levels = *self->m_levels;
+    lv_layer_t *layer = lv_event_get_layer( event );
+    const lv_point_t origin = PageDraw::origin( event );
+    const lv_font_t *font = &jetbrains_mono_26;
+    int lowest = 0;
+    int highest = 0;
+    levels.range( lowest, highest );
+    const bool small = highest - lowest < 100;
+    char height[16];
+    char text[40];
+    int y = Screen::fit( 262, 190 );
+    const int pitch = Screen::fit( 31, 29 );
+    const Tide::State state = levels.at( self->m_tideTime );
+    PageDraw::text( layer, origin, font, PageDraw::LeftX, y, PageDraw::Left, PageDraw::Grey, Language::text( Language::TideNowRow ) );
+    if ( state.valid ) {
+        heightText( height, sizeof( height ), levels.centimetresAt( self->m_tideTime ), small );
+        snprintf( text, sizeof( text ), "%s %s", height, Language::text( state.rising ? Language::TideRises : Language::TideFalls ) );
+        PageDraw::text( layer, origin, font, PageDraw::RightX, y, PageDraw::Right, state.rising ? s_tideRising : s_tideFalling, text );
+    }
+    y += Screen::fit( 7, 3 );
+    const int next = levels.waterFrom( self->m_tideTime );
+    for ( int i = levels.waterFrom( self->m_tideMidnight ); i < levels.count && levels.waters[i].minute * 60LL < self->m_tideMidnight + 86400; ++i ) {
+        const TideLevels::Water &water = levels.waters[i];
+        const uint32_t colour = i < next ? PageDraw::Grey : ( i == next ? PageDraw::Amber : PageDraw::White );
+        const int minuteOfDay = static_cast<int>( ( water.minute + self->m_tideOffsetMinutes ) % 1440 );
+        y += pitch;
+        PageDraw::text( layer, origin, font, PageDraw::LeftX, y, PageDraw::Left, PageDraw::Grey,
+                        Language::text( water.high ? Language::TideHighRow : Language::TideLowRow ) );
+        snprintf( text, sizeof( text ), "%02d:%02d", minuteOfDay / 60, minuteOfDay % 60 );
+        PageDraw::text( layer, origin, font, s_tideTimeX, y, PageDraw::Right, colour, text );
+        heightText( height, sizeof( height ), water.centimetres, small );
+        PageDraw::text( layer, origin, font, PageDraw::RightX, y, PageDraw::Right, colour, height );
+    }
+    PageDraw::source( layer, origin, self->m_place, levels.latitude, levels.longitude, levels.takenAt, self->m_tideTime, self->m_tideOffsetMinutes,
+                      "Open-Meteo" );
 }
 
 // The curve: the day's samples as lines, cyan rising and blue falling (the gauge's colours), the
@@ -568,7 +677,7 @@ void SkyPages::onDrawTideCurve( lv_event_t *event )
         if ( self->m_tideLevels[i - 1] < 0 || self->m_tideLevels[i] < 0 ) {
             continue;
         }
-        line.color = lv_color_hex( self->m_tideRising[i] ? 0x40D0E0 : 0x4080E0 );
+        line.color = lv_color_hex( self->m_tideRising[i] ? s_tideRising : s_tideFalling );
         line.p1.x = left + width * ( i - 1 ) / ( TideSamples - 1 );
         line.p1.y = bottom - 4 - ( bottom - 4 - top ) * self->m_tideLevels[i - 1] / 1000;
         line.p2.x = left + width * i / ( TideSamples - 1 );

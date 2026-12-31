@@ -165,9 +165,10 @@ bool FaceTable::next( int64_t now, bool prayer, Event &event ) const
     return false;
 }
 
-Tide::State FaceTable::tide( int64_t now ) const
+Tide::State FaceTable::tide( int64_t now, const TideLevels *levels ) const
 {
-    return Tide::at( moonTransits, tideInterval, now );
+    const Tide::State state = levels != nullptr ? levels->at( now ) : Tide::State {};
+    return state.valid ? state : Tide::at( moonTransits, tideInterval, now );
 }
 
 void FaceTable::setTide( const Sky::Day &day, int intervalMinutes, bool located )

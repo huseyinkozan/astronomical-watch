@@ -102,6 +102,7 @@ public:
         QuakeFarMagnitude,
         TiangongOn,      // 1: the station parts show Tiangong's passes too
         FmArea,          // whose FM stations the radio part shows (FMbassy::area), 0: none
+        TideSource,      // 1: the tide from the internet (TideLevels) where there is one, 0: the watch's own rule (Tide)
         ItemCount
     };
 

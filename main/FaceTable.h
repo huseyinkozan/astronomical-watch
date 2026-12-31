@@ -6,6 +6,7 @@
 #include "Hijri.h"
 #include "Sky.h"
 #include "Tide.h"
+#include "TideLevels.h"
 #include "Zones.h"
 
 // What the face slots need beyond the clock, taken when the sky day is computed: today's and
@@ -66,8 +67,8 @@ public:
     // The tide's inputs from the day: off without a location (at longitude 0 the times would be
     // hours off) or without the interval (Tide::Off).
     void setTide( const Sky::Day &day, int intervalMinutes, bool located );
-    // The tide at `now`; not valid without the interval or the transits around it.
-    Tide::State tide( int64_t now ) const;
+    // The tide at `now` by `levels` (null: none), else by the own rule; not valid without the interval or the transits around it.
+    Tide::State tide( int64_t now, const TideLevels *levels ) const;
 
     // Tomorrow's sun and prayer times are computed here (Astronomy::sunDay, Sky::prayerTimes),
     // not with a whole Sky::computeDay.

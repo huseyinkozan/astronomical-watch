@@ -12,6 +12,7 @@ static const char *s_forecastKey = "forecast";
 static const char *s_seeingKey = "seeing";
 static const char *s_seaKey = "sea";
 static const char *s_airKey = "air";
+static const char *s_tideKey = "tide";
 static const char *s_stationKeys[Passes::StationCount] = { "station", "tiangong" };
 // The network log's newest entry since the power-on, tries 0: none.
 RTC_FAST_ATTR static NetworkLog::Entry s_last;
@@ -62,7 +63,7 @@ static void saveBlob( const char *key, const void *data, size_t size )
 
 void WeatherStore::load( Weather &weather, Seeing &seeing, Sea &sea, Air &air, Passes::Station *stations, SpaceWeather::Sun &sun,
                          SpaceWeather::Magnetic &magnetic, Quakes &quakes, Asteroids &asteroids, Launches &launches,
-                         Comet &comet )
+                         Comet &comet, TideLevels &tide )
 {
     nvs_handle_t handle = 0;
     // Fails until the first save: the namespace is not there yet.
@@ -105,6 +106,9 @@ void WeatherStore::load( Weather &weather, Seeing &seeing, Sea &sea, Air &air, P
     if ( !open || !loadBlob( handle, s_cometKey, &comet, sizeof( comet ) ) ) {
         comet = {};
     }
+    if ( !open || !loadBlob( handle, s_tideKey, &tide, sizeof( tide ) ) || tide.count > TideLevels::MaxWaters ) {
+        tide = {};
+    }
     if ( open ) {
         closeStore( handle );
     }
@@ -128,6 +132,11 @@ void WeatherStore::save( const Sea &sea )
 void WeatherStore::save( const Air &air )
 {
     saveBlob( s_airKey, &air, sizeof( air ) );
+}
+
+void WeatherStore::save( const TideLevels &tide )
+{
+    saveBlob( s_tideKey, &tide, sizeof( tide ) );
 }
 
 void WeatherStore::save( const Passes::Station &station, int id )

@@ -56,6 +56,8 @@ public:
         const Comet *comet;
         // The magnetic field, likewise.
         const SpaceWeather::Magnetic *magnetic;
+        // The tide's waters, likewise.
+        const TideLevels *tide;
         Tray::Input tray;
     };
 

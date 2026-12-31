@@ -590,6 +590,10 @@ public:
         TideApprox,
         TideNotSet,
         TideSetInPortal,
+        TideRises,       // after the height
+        TideFalls,
+        TideMetresFmt,   // the sign, metres and tenths
+        TideNone,
         Cancel,          // the list picker's button
         RaiseRow,        // settings: raise to wake
         RaiseLow,

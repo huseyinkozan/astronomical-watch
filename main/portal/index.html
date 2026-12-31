@@ -118,6 +118,12 @@
   (on the watch, the Observing page's nautical almanac shows it for the Moon, as Mer. pass). Left empty, the tide is not shown. The gauge tells when the
   water is high or low, not how high; in nearly closed seas such as the Mediterranean, the Black
   Sea or the Baltic the tide is a few centimetres.</small>
+  <label for="tideSource" data-tr="Gelgitin kaynağı">The tide comes from</label>
+  <select id="tideSource"></select>
+  <small data-tr="İnternetten: günün yüksek ve alçak suları, yükseklikleriyle, Open-Meteo'nun deniz modelinden, gecikme girilmeden (internet güncellemeleri açık olmalı). Verisi olmayan yerde saat kendi hesabını kullanır. Model kıyıyı kabaca bilir: limanlarda ve haliçlerde saatler bir saati bulan farklar gösterebilir. Denizde yol bulmak için kullanmayın.">From
+  the internet: the day's high and low waters with their heights, from Open-Meteo's sea model, without an interval
+  (the internet updates must be on). Where it has no data the watch uses its own rule. The model knows the coast roughly:
+  in harbours and estuaries the times can be off by up to an hour. Not for navigation.</small>
 </fieldset>
 
 <fieldset>
@@ -457,6 +463,7 @@ function fillLists() {
   fill($('quakeFarMag'), [4, 5, 6, 7].map(from), keep('quakeFarMag'));
   fill($('tiangong'), [[1, on], [0, off]], keep('tiangong'));
   fill($('fmArea'), [[0, off]].concat(fmAreas()), keep('fmArea'));
+  fill($('tideSource'), [[0, t("The watch's own calculation", 'Saatin kendi hesabı')], [1, t('The internet', 'İnternet')]], keep('tideSource'));
   fill($('raiseWake'), [[0, off], [1, t('Low', 'Düşük')], [2, t('Medium', 'Orta')], [3, t('High', 'Yüksek')]], keep('raiseWake'));
   fill($('isha'), [[17, t('17° (Turkey)', '17° (Türkiye)')], [16, '16°']], keep('isha'));
   // Optics::Sensors and Optics::shutterSeconds.
@@ -826,7 +833,7 @@ const faceCorners = [['Nothing', 'Boş'], ['Moon phase', 'Ay evresi'], ['Weekday
   ['Time icon', 'Zaman simgesi'], null, ['Time (HH:MM)', 'Saat (SS:DD)', '19:19', '19:19'],
   ['Wi-Fi icon (setup and internet)', 'Wi-Fi simgesi (kurulum ve internet)'],
   ['Cycle icon (colours only while the cycle page is unlocked)', 'Döngü simgesi (renkler yalnız döngü sayfası açıkken)'],
-  ['Tide wave icon (needs the tide interval)', 'Gelgit dalga simgesi (gelgit gecikmesi gerekir)'],
+  ['Tide wave icon (needs the tide interval or the internet)', 'Gelgit dalga simgesi (gelgit gecikmesi ya da internet gerekir)'],
   ['Weather icon with the temperature (needs the internet)', 'Hava simgesi ve sıcaklık (internet gerekir)'],
   ['Observing star: how good tonight is (needs the internet)', 'Gözlem yıldızı: bu gece ne kadar uygun (internet gerekir)'],
   ['Kp icon: the Earth\'s magnetic field (needs the internet)', 'Kp simgesi: Dünya\'nın manyetik alanı (internet gerekir)']];
@@ -1004,7 +1011,7 @@ const gaugeItems = [['Nothing', 'Boş'], ['Day or night', 'Gündüz ya da gece']
   ['Display timeout, time left (always-on: until it switches off without motion)',
    'Ekran zaman aşımı, kalan süre (beklemede: hareketsiz kapanmaya kalan)'],
   ['Menstrual cycle (colours only while the cycle page is unlocked)', 'Adet döngüsü (renkler yalnız döngü sayfası açıkken)'],
-  ['Tide (cyan rising, blue falling; needs the tide interval)', 'Gelgit (yükselirken camgöbeği, alçalırken mavi; gelgit gecikmesi gerekir)'],
+  ['Tide (cyan rising, blue falling; needs the tide interval or the internet)', 'Gelgit (yükselirken camgöbeği, alçalırken mavi; gelgit gecikmesi ya da internet gerekir)'],
   ['Memory in use (not on the always-on face)', 'Kullanılan bellek (beklemede yok)'],
   ['Processor load (not on the always-on face)', 'İşlemci yükü (beklemede yok)'],
   ['Chip temperature, 0 to 80 °C (not on the always-on face)', 'Çip sıcaklığı, 0–80 °C (beklemede yok)']];
@@ -1785,7 +1792,7 @@ setInterval(() => { $('now').textContent = t('This device: ', 'Bu cihaz: ') + ne
 fetch('/api/state').then((r) => r.json()).then((s) => {
   if (s.language !== undefined) setLanguage(s.language);
   $('version').textContent = s.version || '?';
-  for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset', 'internet', 'syncHours', 'quakeNearKm', 'quakeNearMag', 'quakeFarKm', 'quakeFarMag', 'tiangong', 'fmArea']) if (s[id] !== undefined) $(id).value = String(s[id]);
+  for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset', 'internet', 'syncHours', 'quakeNearKm', 'quakeNearMag', 'quakeFarKm', 'quakeFarMag', 'tiangong', 'fmArea', 'tideSource']) if (s[id] !== undefined) $(id).value = String(s[id]);
   setEquipment(s);
   setOrders(s);
   if (s.defaults) defaultOrders = s.defaults;
@@ -1894,7 +1901,7 @@ $('save').addEventListener('click', async () => {
     await saveCard();
     await saveNetworks();
     const fields = new URLSearchParams();
-    for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'offset', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'language', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset', 'internet', 'syncHours', 'quakeNearKm', 'quakeNearMag', 'quakeFarKm', 'quakeFarMag', 'tiangong', 'fmArea']) fields.set(id, $(id).value);
+    for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'offset', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'language', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset', 'internet', 'syncHours', 'quakeNearKm', 'quakeNearMag', 'quakeFarKm', 'quakeFarMag', 'tiangong', 'fmArea', 'tideSource']) fields.set(id, $(id).value);
     equipmentFields(fields);
     // The own zone's clock changes, unless the offset was set by hand.
     const home = zoneValid(homeZone) ? zoneInfo(homeZone) : null;

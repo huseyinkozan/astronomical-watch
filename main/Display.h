@@ -382,6 +382,7 @@ private:
     void openSign( int sign );  // Tray::Sign
     // The calendar page's texts from the last sky day, for its build and every second.
     void showCalendars();
+    void showTide();
     CycleLog *m_cycleLog = nullptr;
     // The sky's inputs as last shown (showPlanets), for a page built later.
     int64_t m_skyNow = 0;

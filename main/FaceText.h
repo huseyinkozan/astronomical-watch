@@ -6,6 +6,7 @@
 #include "Corners.h"
 #include "FaceConfig.h"
 #include "Satellite.h"
+#include "TideLevels.h"
 #include "Tray.h"
 
 class FaceTable;
@@ -55,6 +56,7 @@ public:
         const char *dialText;  // FaceConfig::DialTime (TimeFaces::dialTime), null: none
         const Corners::Input *corners;  // the Sun's rises and sets for PlanetOfHour, null: none
         const Weather *weather;  // FaceConfig::WeatherIcon, null: none
+        const TideLevels *tide;  // FaceConfig::TideIcon, null: by the table's own rule
         const Satellite::Elements *station;  // the space station over the Earth, null: none
         const Comet *comet;      // on the Sun's orbit around the Earth, null: none
         uint8_t tonight;         // FaceConfig::ObservingIcon: Tonight::Verdict

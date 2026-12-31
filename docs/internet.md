@@ -1,7 +1,7 @@
 # Internet Updates
 
 `main/Internet.*` (joining and asking), `main/SyncRules.*` (when, and what is believed; host tests), `main/WifiNetworks.*`
-(the list), `main.cpp` (`syncIfDue`, `startSync`, `applySync`, `weatherHere`), `main/Weather.*` (the forecast), `main/Sea.*` (the sea), `main/Air.*` (the air quality), `main/OpenMeteo.*` (its
+(the list), `main.cpp` (`syncIfDue`, `startSync`, `applySync`, `weatherHere`), `main/Weather.*` (the forecast), `main/Sea.*` (the sea), `main/Air.*` (the air quality), `main/TideLevels.*` (the tide), `main/OpenMeteo.*` (its
 source), `main/WeatherStore.*`, `main/WeatherPages.*`, `main/WeatherSymbol.*`; `main/Seeing.*`, `main/SevenTimer.*` (its source),
 `main/Tonight.*` (the verdict), `main/CelesTrak.*`, `main/Satellite.*`, `main/Passes.*` (the space station), `main/SpaceWeather.*`, `main/NoaaSwpc.*` (its source), `main/KpSymbol.*`, `main/Quakes.*`, `main/Emsc.*` (its source), `main/Asteroids.*`, `main/JplCad.*` (its source), `main/Launches.*`, `main/LaunchLibrary.*` (its source), `main/Comet.*`, `main/Cobs.*` (its source), `main/SkyNewsPages.*`, `main/StarSymbol.*`, `main/InternetData.h` (what the pages and the face are given); `main/JsonReader.*` (reads both sources' answers in
 pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the later steps (the rest of the sky): `docs/superpowers/specs/2026-12-29-internet-design.md`.
@@ -64,16 +64,17 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
    clock's other cities still need the portal. Without a zone name (an offset set by hand) nothing is asked.
 
 4. The weather, in the same question as the offset, once a location is set (rounded to 0.1 degrees).
-5. The seeing, from 7Timer, only while the Tonight part is shown. Without it the update still counts as done.
+5. The seeing, from 7Timer, only while the Tonight part is ticked or a face has the observing icon. Without it the update still counts as done.
 6. The sea, from Open-Meteo's marine service, only while one of its two parts is ticked, and not again by itself where there is none.
 7. The air quality, from Open-Meteo's service for it, while its part is ticked.
-8. The orbits of the space stations, from CelesTrak, a question each, while one of the two parts is ticked and the last one is older than 12 hours: the ISS also for a face with the Earth, Tiangong only while its setting is on. The passes are then computed with the radio off.
-9. The magnetic field, from NOAA, while its part is ticked or a face has the Kp icon; the Sun, likewise, while its part is ticked. Over HTTPS, below.
-10. The earthquakes, from EMSC, while their part is ticked. Likewise.
-11. The asteroids, from NASA JPL, and the launches, from The Space Devs, each while its part is ticked. Likewise.
-12. The bright comet, from COBS, while the asteroids' part is ticked. Likewise.
-13. The FM stations, from FMbassy, once a country is chosen in the portal and while the radio part is ticked. Likewise, seldom.
-14. The short wave broadcasts, from EiBi, while the radio part is ticked: once a season, over plain HTTP.
+8. The tide, from Open-Meteo's marine service, once a day, while the portal's setting asks for it and its part is ticked or a face has its icon or gauge.
+9. The orbits of the space stations, from CelesTrak, a question each, while one of the two parts is ticked and the last one is older than 12 hours: the ISS also for a face with the Earth, Tiangong only while its setting is on. The passes are then computed with the radio off.
+10. The magnetic field, from NOAA, while its part is ticked or a face has the Kp icon; the Sun, likewise, while its part is ticked. Over HTTPS, below.
+11. The earthquakes, from EMSC, while their part is ticked. Likewise.
+12. The asteroids, from NASA JPL, and the launches, from The Space Devs, each while its part is ticked. Likewise.
+13. The bright comet, from COBS, while the asteroids' part is ticked. Likewise.
+14. The FM stations, from FMbassy, once a country is chosen in the portal and while the radio part is ticked. Likewise, seldom.
+15. The short wave broadcasts, from EiBi, while the radio part is ticked: once a season, over plain HTTP.
 
 ## The weather
 
@@ -115,6 +116,19 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - Pollen comes only for Europe (Ankara and Istanbul are in, Sydney is not) and in its season: "--" where unknown, "None" at 0.
 - The same European index everywhere, whatever a country uses itself.
 - A real answer: `tests/open_meteo_air_answer.json`.
+
+## The tide
+
+- A setting of the portal's location box, the watch's own rule by default (the owner, 2026-12-31): the rule needs an interval from a tide table and
+  knows no heights, the sea model needs nothing and has them. Where the model has nothing the own rule stays, if its interval is set.
+- Open-Meteo's `sea_level_height_msl` by the hour (`OpenMeteoTide`), yesterday and eight days, 3.7 KB over plain HTTP. Kept are only the high and low
+  waters (`TideLevels`, 340 bytes): the tops of parabolas through the hours, a cosine between them. Once a day is enough: a week without a network still has a tide.
+- Heights are from the mean of the nine days: the model's zero is 0.2 to 1 m off the coast's. In centimetres where the tide is under a metre. A turn of less than
+  5 cm is no water; with less than one water a day the sea counts as one without a tide (as land, all null), and is not asked about again by itself.
+- Compared with NOAA's tables for ten coasts of the USA (2026-12-31): the times off by 2 to 68 min (median of each place), mostly under 30 on open coasts and the most in
+  harbours, the range right within 0.1 to 0.4 m, one place (Seattle) without data. The own rule with the best interval: 8 to 16 min on regular coasts, 50 to 67 on mixed ones.
+  So the help says up to an hour, and not for navigation.
+- Real answers for the host test: `tests/open_meteo_tide_answer.json` (Brest), `tests/open_meteo_no_tide_answer.json` (Ankara).
 
 ## The rain radar
 

@@ -165,7 +165,7 @@ void StackPage::setOrder( const int *parts, int count )
         m_marks.setCount( m_shown );
     }
     const int at = PartOrder::position( m_order, m_shown, m_current );
-    show( at < 0 ? m_order[0] : m_current, 0 );
+    show( at < 0 && m_current != m_restored ? m_order[0] : m_current, 0 );
 }
 
 int StackPage::current() const
@@ -292,9 +292,11 @@ void StackPage::forget()
     }
     m_screenMarks.forget();
     m_marks.forget();
+    m_restored = -1;
 }
 
 void StackPage::restore( int part )
 {
-    show( PartOrder::keep( m_order, m_shown, part ), 0 );
+    m_restored = part >= 0 && part < m_count ? part : -1;
+    show( m_restored >= 0 ? m_restored : m_order[0], 0 );
 }

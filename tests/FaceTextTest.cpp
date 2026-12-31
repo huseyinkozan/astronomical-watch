@@ -360,11 +360,18 @@ int main()
     // The tide on the faces only with a location: at longitude 0 the times would be hours off.
     FaceTable tide = table;
     tide.setTide( sky, 320, false );
-    check( "tide without a location: none", !tide.tide( sky.localMidnight + 43200 ).valid );
+    check( "tide without a location: none", !tide.tide( sky.localMidnight + 43200, nullptr ).valid );
     tide.setTide( sky, Tide::Off, true );
-    check( "tide without the interval: none", !tide.tide( sky.localMidnight + 43200 ).valid );
+    check( "tide without the interval: none", !tide.tide( sky.localMidnight + 43200, nullptr ).valid );
     tide.setTide( sky, 320, true );
-    check( "tide with both", tide.tide( sky.localMidnight + 43200 ).valid );
+    TideLevels levels = {};
+    levels.count = 2;
+    levels.waters[0] = { static_cast<int32_t>( sky.localMidnight / 60 ), -90, false };
+    levels.waters[1] = { static_cast<int32_t>( sky.localMidnight / 60 + 720 ), 90, true };
+    check( "tide of the internet: its level", tide.tide( sky.localMidnight + 21600, &levels ).level == 500 );
+    const Tide::State own = tide.tide( sky.localMidnight + 50000, nullptr );
+    check( "tide past the internet's waters: the own rule", tide.tide( sky.localMidnight + 50000, &levels ).level == own.level );
+    check( "tide with both", tide.tide( sky.localMidnight + 43200, nullptr ).valid );
     // An always-on face kept for days: following a new day computes that day's transits again.
     FaceTable aged = tide;
     aged.follow( day + 3, offset, istanbul, 17 );
@@ -374,7 +381,7 @@ int main()
         same = same && aged.moonTransits[i] == skyLater.moonTransits[i];
     }
     check( "tide followed: the new day's transits", same );
-    check( "tide followed: valid days later", aged.tide( skyLater.localMidnight + 43200 ).valid );
+    check( "tide followed: valid days later", aged.tide( skyLater.localMidnight + 43200, nullptr ).valid );
 
     // Every default page has a name that tells it from the one with the same clock beside it.
     FaceConfig::Pages named = {};

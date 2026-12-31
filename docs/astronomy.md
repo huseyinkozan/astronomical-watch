@@ -53,6 +53,9 @@ day's curve, today's high and low waters, the state, the Moon's strength and the
 for users anywhere: the gauge tells when the water is high or low, not how high; nearly closed seas have a
 tide of centimetres.
 
+The tide from the internet can take its place (`Settings::TideSource`; `docs/internet.md`, The tide): `FaceTable::tide()`
+gets both and falls back to the rule above where the other has nothing for the moment.
+
 ## Searches
 
 Rises, sets and twilights lie on a grid of 10 minutes, then to the second. `Astronomy::stepsOnSide` tells how many steps a body cannot reach

@@ -6,8 +6,10 @@
 #include <cstdlib>
 
 #include "Dates.h"
+#include "OpenMeteo.h"
 #include "Sky.h"
 #include "Tide.h"
+#include "TideLevels.h"
 
 static int failures = 0;
 static int checks = 0;
@@ -30,7 +32,98 @@ static void near( const char *name, long long value, long long expected, long lo
     }
 }
 
-int main()
+static int readFile( const char *path, char *text, int size )
+{
+    FILE *file = fopen( path, "rb" );
+    if ( file == nullptr ) {
+        return 0;
+    }
+    const int length = static_cast<int>( fread( text, 1, size, file ) );
+    fclose( file );
+    return length;
+}
+
+static bool parse( const char *text, int length, int piece, TideLevels &tide )
+{
+    OpenMeteoTide parser( tide );
+    for ( int i = 0; i < length; i += piece ) {
+        parser.feed( text + i, i + piece < length ? piece : length - i );
+    }
+    return parser.complete();
+}
+
+// The internet's tide: a real answer for Brest and one for a place on land (2026-12-31).
+static void testLevels( const char *path, const char *landPath )
+{
+    static char text[8192];
+    int length = readFile( path, text, sizeof( text ) );
+    static TideLevels tide;
+    const int pieces[3] = { 1, 7, 512 };
+    for ( int i = 0; i < 3; ++i ) {
+        check( "levels: complete", parse( text, length, pieces[i], tide ), 1 );
+    }
+    check( "levels: a tide", tide.tidal(), 1 );
+    near( "levels: four waters a day", tide.count, 34, 1 );
+    // The first turns in the answer: 02:00 -2.41 m, 09:00 1.80 m, 15:00 -2.27 m, the mean -0.38 m.
+    const int64_t first = 1798588800;
+    near( "levels: first low", tide.waters[0].minute, first / 60 + 2 * 60, 30 );
+    near( "levels: its height", tide.waters[0].centimetres, -203, 5 );
+    check( "levels: a low", tide.waters[0].high, 0 );
+    near( "levels: first high", tide.waters[1].minute, first / 60 + 9 * 60, 30 );
+    near( "levels: its height", tide.waters[1].centimetres, 218, 5 );
+    int ordered = 1;
+    for ( int i = 1; i < tide.count; ++i ) {
+        const int gap = tide.waters[i].minute - tide.waters[i - 1].minute;
+        ordered = ordered && tide.waters[i].high != tide.waters[i - 1].high && gap > 300 && gap < 450;
+    }
+    check( "levels: high and low by turns, about 6 h 12 min apart", ordered, 1 );
+    const int64_t low = tide.waters[2].minute * 60LL;
+    const int64_t high = tide.waters[3].minute * 60LL;
+    check( "levels: low water", tide.at( low ).level, 0 );
+    check( "levels: then rising", tide.at( low + 60 ).rising, 1 );
+    near( "levels: before high water", tide.at( high - 60 ).level, 1000, 1 );
+    check( "levels: then falling", tide.at( high + 60 ).rising, 0 );
+    near( "levels: half way", tide.at( ( low + high ) / 2 ).level, 500, 2 );
+    near( "levels: half way's height", tide.centimetresAt( ( low + high ) / 2 ), ( tide.waters[2].centimetres + tide.waters[3].centimetres ) / 2, 1 );
+    check( "levels: none before the first water", tide.at( first ).valid, 0 );
+    check( "levels: none after the last", tide.at( first + 9 * 86400 ).valid, 0 );
+    check( "levels: no height then", tide.centimetresAt( first ), TideLevels::Unknown );
+    check( "levels: the water at its minute", tide.waterFrom( high ), 3 );
+    check( "levels: the next", tide.waterFrom( high + 1 ), 4 );
+    check( "levels: cut answer refused", parse( text, length - 30, 256, tide ), 0 );
+    check( "levels: error answer refused", parse( "{\"error\":true}", 14, 256, tide ), 0 );
+
+    length = readFile( landPath, text, sizeof( text ) );
+    check( "land: complete", parse( text, length, 256, tide ), 1 );
+    check( "land: no waters", tide.count, 0 );
+    check( "land: no tide", tide.tidal(), 0 );
+
+    // A sea that only the weather moves, with ripples of 2 cm; then a small tide of 12 cm once a day.
+    int16_t hours[TideLevels::HourCount];
+    for ( int i = 0; i < TideLevels::HourCount; ++i ) {
+        hours[i] = static_cast<int16_t>( i / 8 + ( i % 5 == 0 ? 2 : 0 ) );
+    }
+    tide.fill( hours, TideLevels::HourCount, first );
+    check( "still sea: no tide", tide.tidal(), 0 );
+    for ( int i = 0; i < TideLevels::HourCount; ++i ) {
+        hours[i] = static_cast<int16_t>( std::lround( 6 * std::sin( 2 * M_PI * i / 24.8 ) ) );
+    }
+    tide.fill( hours, TideLevels::HourCount, first );
+    check( "one tide a day", tide.tidal(), 1 );
+    near( "one tide a day: waters", tide.count, 17, 1 );
+    // The wildest levels stay in the list.
+    for ( int i = 0; i < TideLevels::HourCount; ++i ) {
+        hours[i] = static_cast<int16_t>( i % 2 == 0 ? 2000 : -2000 );
+    }
+    tide.fill( hours, TideLevels::HourCount, first );
+    check( "wild levels: the list's end", tide.count, TideLevels::MaxWaters );
+
+    char url[320];
+    check( "url fits", OpenMeteoTide::url( -339, -1512, url, sizeof( url ) ) > 0, 1 );
+    check( "url does not fit", OpenMeteoTide::url( -339, -1512, url, 60 ), 0 );
+}
+
+int main( int argc, char **argv )
 {
     // The Moon's upper transits a lunar day (24 h 50 min) apart; an interval of 5 h 20 min puts
     // high water 19200 s after each transit and half a lunar day (44700 s) later.
@@ -106,6 +199,11 @@ int main()
     }
     check( "a year: no blank moment", blank, 0 );
     check( "a year: three or four waters every day", fewWaters, 0 );
+
+    check( "two answers given", argc, 3 );
+    if ( argc == 3 ) {
+        testLevels( argv[1], argv[2] );
+    }
 
     printf( "Tide: %d checks, %d failures\n", checks, failures );
     return failures == 0 ? 0 : 1;

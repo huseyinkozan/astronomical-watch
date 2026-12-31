@@ -40,7 +40,7 @@ static const char *s_settingNames[] = { "timeout", "alwaysOn", "devMode",    "au
                                                          "weatherPlace", "weatherOrder", "weatherHidden",
                                                          "skyNewsPlace", "skyNewsOrder", "skyNewsHidden",
                                                          "quakeNearKm", "quakeNearMag", "quakeFarKm", "quakeFarMag",
-                                                         "tiangong", "fmArea" };
+                                                         "tiangong", "fmArea", "tideSource" };
 // One name per setting: a missing one would be read as a null name.
 static_assert( sizeof( s_settingNames ) / sizeof( s_settingNames[0] ) == Settings::ItemCount, "a field name per setting" );
 // The emergency card's fields (EmergencyCard::Field), in /api/card.

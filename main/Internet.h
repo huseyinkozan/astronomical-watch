@@ -14,6 +14,7 @@
 #include "Quakes.h"
 #include "Radar.h"
 #include "Air.h"
+#include "TideLevels.h"
 #include "Sea.h"
 #include "Seeing.h"
 #include "SpaceWeather.h"
@@ -56,6 +57,7 @@ public:
         SeeingStep,
         SeaStep,
         AirStep,
+        TideStep,
         OrbitStep,
         MagneticStep,
         SunStep,
@@ -98,6 +100,8 @@ public:
         Sea sea;           // likewise
         bool airValid;
         Air air;           // likewise
+        bool tideValid;    // also that there is none
+        TideLevels tide;   // likewise
         bool stationValid[Passes::StationCount];  // the station's passes were searched
         Passes::Station stations[Passes::StationCount];
         bool sunValid;     // asked for and answered
@@ -131,6 +135,7 @@ public:
         bool seeing;
         bool sea;
         bool air;
+        bool tide;
         int latitude;          // tenths of a degree (Weather::tenths)
         int longitude;
         bool orbit[Passes::StationCount];   // the station's new elements
@@ -204,6 +209,7 @@ private:
     void askSeeing( Outcome &outcome );
     void askSea( Outcome &outcome );
     void askAir( Outcome &outcome );
+    void askTide( Outcome &outcome );
     void askOrbit( Outcome &outcome );
     void askSun( Outcome &outcome );
     void askMagnetic( Outcome &outcome );

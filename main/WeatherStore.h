@@ -11,23 +11,25 @@
 #include "Quakes.h"
 #include "Sea.h"
 #include "Seeing.h"
+#include "TideLevels.h"
 #include "SpaceWeather.h"
 #include "SyncRules.h"
 #include "Tray.h"
 #include "Weather.h"
 
-// The last forecast (about 570 bytes), seeing (80), sea (310), air (600), space stations (900 each), Sun (80), magnetic field (64), earthquakes (140), asteroids (400), launches (520) and comet (50) in an NVS
+// The last forecast (about 570 bytes), seeing (80), sea (310), air (600), tide (340), space stations (900 each), Sun (80), magnetic field (64), earthquakes (140), asteroids (400), launches (520) and comet (50) in an NVS
 // partition of their own (a blob each), written after an update that brought one (at most eight times a day): a watch that powers off between looks starts with it.
 class WeatherStore
 {
 public:
     // No data when nothing (or a blob of another size) is saved.
     static void load( Weather &weather, Seeing &seeing, Sea &sea, Air &air, Passes::Station *stations, SpaceWeather::Sun &sun,
-                      SpaceWeather::Magnetic &magnetic, Quakes &quakes, Asteroids &asteroids, Launches &launches, Comet &comet );
+                      SpaceWeather::Magnetic &magnetic, Quakes &quakes, Asteroids &asteroids, Launches &launches, Comet &comet, TideLevels &tide );
     static void save( const Weather &weather );
     static void save( const Seeing &seeing );
     static void save( const Sea &sea );
     static void save( const Air &air );
+    static void save( const TideLevels &tide );
     static void save( const Passes::Station &station, int id );  // Passes::StationId
     static void save( const SpaceWeather::Sun &sun );
     static void save( const SpaceWeather::Magnetic &magnetic );

@@ -49,8 +49,6 @@ int main()
     check( "step back wraps", PartOrder::step( shown, 3, 2, -1 ), 3 );
     check( "step from a hidden part", PartOrder::step( shown, 3, 1, 1 ), 2 );
     // A page built again comes back on its part only while that part is still shown.
-    check( "keep a shown part", PartOrder::keep( shown, 3, 3 ), 3 );
-    check( "a hidden part gives the first shown", PartOrder::keep( shown, 3, 1 ), 2 );
     // An order saved before a part was added (six fields, the seventh zero) keeps its places,
     // the new part at the end.
     const int six[6] = { 5, 3, 1, 0, 2, 4 };

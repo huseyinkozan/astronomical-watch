@@ -982,7 +982,7 @@ const AlwaysOn::Face &AlwaysOn::layout( const Look &look, const Rtc::DateTime &t
         } else if ( item == FaceConfig::WifiIcon ) {
             // Nothing: an update of a few seconds is over before a look at the face.
         } else if ( item == FaceConfig::TideIcon ) {
-            addTideIcon( face, look.table.tide( in.now ), x, y );
+            addTideIcon( face, look.table.tide( in.now, look.tide ), x, y );
         } else if ( item == FaceConfig::WeatherIcon ) {
             addWeatherIcon( face, look.weather, in.now, x, y );
         } else if ( item == FaceConfig::ObservingIcon ) {
@@ -1480,7 +1480,7 @@ static void computeGauges( const AlwaysOn::Look &look, int64_t utcNow, int offse
     const int64_t local = utcNow + static_cast<int64_t>( offsetMinutes ) * 60;
     const int today = Dates::dayOf( local );
     context.timeoutLeft = offLeft;
-    context.tide = look.table.tide( utcNow );
+    context.tide = look.table.tide( utcNow, look.tide );
     if ( look.table.cycleStart > 0 ) {
         context.cycleDay = today - look.table.cycleStart + 1;
         context.cycleLength = look.table.cycleLength;
