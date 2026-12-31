@@ -23,9 +23,9 @@ password, a refused join or no answer, not when no known network is in reach, wh
 box at low water, the crest at the top at high water, blue under a lighter line, cut to a grey ring; the
 always-on face the ring and the line in white; one per page as the other drawn icons; a tap opens the tide
 part), and the weather: this hour's symbol with the temperature under it (`main/WeatherSymbol.*` for both faces; nothing without a
-forecast; a tap opens the weather page), top right on the first default page (the owner, 2026-12-29: in place of the time icon), top left on those with the large digits and the sundial, and the observing star (`main/StarSymbol.*`: full, half or an outline, how good
+forecast; a tap opens the weather page), top right on the first default page (the owner, 2026-12-29: in place of the time icon), top left on those with the large digits, the sundial and the tower, and the observing star (`main/StarSymbol.*`: full, half or an outline, how good
 tonight is, `docs/internet.md`; nothing without a forecast; a tap opens the sky page), top right on the large digits, and the magnetic field's Kp between its lines (`main/KpSymbol.*`; a tap opens its part), top left on the Sun's day with the Earth. Three icons of a small symbol and a text
-(`main/CornerNews.*`, the same for both faces; mock-up approved by the owner, 2026-12-31), on no default page: the air quality index in its band's colour over two waves of wind, the start
+(`main/CornerNews.*`, the same for both faces; mock-up approved by the owner, 2026-12-31), on one default page each (see Default pages): the air quality index in its band's colour over two waves of wind, the start
 of a space station's next visible pass within a day (optional here and not in the tray: not everybody follows it), and the next large meteor shower, the days left in the week before and its best hour from the
 midnight of its day to the next noon (`FaceTable::showerNoon`, computed with the sky day only while a page has the icon). Their notes are 18 px on both faces (`aodTexts[AOD_TEXT_NOTE]`). No icons for the radar and the lightning, whose
 data comes only while their part is open, nor for the radio. A text longer than its slot (`FaceConfig::textWidth`) is cut to whole characters, a name before its
@@ -205,6 +205,10 @@ on top and the date at the bottom. Hourglass and tower stay apart, as both have 
 other full and half arcs (digital, with the tide, with the cycle), seven segments in one line, every other dial (Arabic and Roman
 numerals, the diver's and the rest: the owner sees them as settings of the analog clock), the year to the second, the Italian, Japanese and plain
 24-hour dials, the Sun's day without the Earth, the Hijri rings and the sunflower's digits in one row, the binary clock's whole numbers. The setup page still makes each of them.
+Each corner icon but the cycle's (private) is on at least one of them (the owner, 2026-12-31), in corners that were free and cost the
+clock no size: the station's pass and the tide on the Sun's day with the Earth, the meteor shower on the sundial and star clock, the
+air beside the weather on the tower, the time icon on the division of time (upright picture only: the turned one has no corners there).
+The large digits keep their lower corners free, as an icon there would cut the text of the next sunset.
 The pictures `face-0` to `face-7` are the first eight defaults of v0.0.14; `FACE_STYLES` in `tools/screenshot.py` says which page each
 is now. A watch with saved pages keeps them; the portal loads the defaults on request. The same list stands in
 `tools/portal_preview.py`, which a host test compares.

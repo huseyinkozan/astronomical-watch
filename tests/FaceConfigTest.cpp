@@ -70,6 +70,19 @@ int main( int argc, char **argv )
                                                   pages.gauges[2] == FaceConfig::MoonPassGauge &&
                                                   pages.gauges[3] == FaceConfig::TimeoutGauge );
 
+    // The small icons stand on one default page each, in corners that cost the clock nothing (2026-12-31).
+    static const uint8_t onceIcons[] = { FaceConfig::AirIcon, FaceConfig::StationIcon, FaceConfig::ShowerIcon,
+                                         FaceConfig::TideIcon, FaceConfig::TimeIcon };
+    for ( int i = 0; i < static_cast<int>( sizeof( onceIcons ) ); ++i ) {
+        int shown = 0;
+        for ( int p = 0; p < pages.count; ++p ) {
+            for ( int slot = FaceConfig::TopLeft; slot <= FaceConfig::BottomRight; ++slot ) {
+                shown += pages.pages[p].items[slot] == onceIcons[i] && FaceConfig::alwaysOnSlot( pages.pages[p], slot );
+            }
+        }
+        check( "defaults: the icon on one page, always-on too", shown == 1 );
+    }
+
     // The clock's place and size by template: with an inner text, today's places.
     FaceConfig::Page normal = {};
     normal.items[FaceConfig::TopInner] = FaceConfig::ShortDate;
