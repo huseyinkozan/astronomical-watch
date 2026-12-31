@@ -3,6 +3,7 @@
 #include "Air.h"
 #include "Asteroids.h"
 #include "Comet.h"
+#include "FmList.h"
 #include "Launches.h"
 #include "NetworkLog.h"
 #include "Passes.h"
@@ -33,6 +34,9 @@ public:
     static void save( const Asteroids &asteroids );
     static void save( const Launches &launches );
     static void save( const Comet &comet );
+    // The FM stations (3.1 KB); false: none.
+    static bool load( FmList &fm );
+    static void save( const FmList &fm );
     // The networks' channels, saved when one changed.
     static void load( SyncRules::Channels &channels );
     static void save( const SyncRules::Channels &channels );

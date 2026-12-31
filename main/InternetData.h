@@ -3,6 +3,7 @@
 #include "Air.h"
 #include "Asteroids.h"
 #include "Comet.h"
+#include "FmList.h"
 #include "Launches.h"
 #include "Passes.h"
 #include "Quakes.h"
@@ -27,5 +28,7 @@ struct InternetData
     const Asteroids *asteroids;
     const Launches *launches;
     const Comet *comet;  // one that is shown now
+    bool fmOn;         // a country is chosen for the FM stations
+    const FmList *fm;
     Tray::Input tray;
 };

@@ -14,6 +14,7 @@
 static const int s_titleY = Screen::fit( 88, 64 );
 static const int s_placeY = Screen::fit( 427, 358 );
 static const int s_sourceY = Screen::fit( 445, 376 );
+const int PageDraw::SidewaysY = Screen::fit( 403, 336 );
 
 lv_point_t PageDraw::origin( lv_event_t *event )
 {
@@ -88,6 +89,13 @@ void PageDraw::place( lv_layer_t *layer, const lv_point_t &origin, const char *p
         snprintf( line, sizeof( line ), "%.1f, %.1f", latitude / 10.0, longitude / 10.0 );
     }
     text( layer, origin, &jetbrains_mono_16, StackPage::PartWidth / 2, s_placeY + lower, Middle, Grey, line );
+}
+
+void PageDraw::sideways( lv_layer_t *layer, const lv_point_t &origin )
+{
+    const int middle = StackPage::PartWidth / 2;
+    text( layer, origin, &jetbrains_mono_26, middle - 100, SidewaysY, Middle, Grey, "<" );
+    text( layer, origin, &jetbrains_mono_26, middle + 100, SidewaysY, Middle, Grey, ">" );
 }
 
 void PageDraw::note( lv_layer_t *layer, const lv_point_t &origin, const char *line, int lower )

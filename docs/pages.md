@@ -77,6 +77,12 @@ the horizon dim as on the sky part. The horizon through the Earth cuts the map i
 altitudes); on the logarithmic scale that line is curved, so it is not drawn, and a filled area would shimmer on the panel. By day it
 tells what is up, not what the eye sees. Without a place all orbits stay dim.
 
+The radio part, the information page's eighth and last (mock-up approved by the owner, 2026-12-31; `main/RadioPart.*`, `main/Radio.*`): the FM stations around
+the place (`docs/internet.md`), then the long and the short wave, a screen each. A sideways swipe goes through them as through the calendar's months. The two
+waves need no internet: long wave from a table of the stations still on air in 2026, by day those the ground wave carries (1000 km), by night up
+to 3500 km; the short wave bands that are open by day or by night, which starts and ends with the Sun 6 degrees down. These limits are rules of
+thumb, not a forecast. With a new year check the table: long wave stations close one after another.
+
 The meteor showers part (mock-up approved by the owner, 2026-12-31): the next of nine large yearly showers with its night, meteors an hour (ZHR),
 best time with the radiant's direction and altitude, the Moon's lit part; below it the four after it, by the date of the night's morning.
 `main/MeteorShowers.*`, computed on the watch, no internet: the Sun reaches the same longitude at each peak. Host-tested against the hours of the

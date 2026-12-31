@@ -874,6 +874,26 @@ public:
         MeteorLeonids,
         MeteorGeminids,
         MeteorUrsids,
+        PartRadio,
+        RadioLongWave,
+        RadioShortWave,
+        RadioLongNight,
+        RadioLongDay,
+        RadioShortNight,
+        RadioShortDay,
+        RadioUntilFmt,
+        RadioBand,
+        RadioNoneNear,
+        RadioFmWaiting,
+        RadioFmNone,
+        RadioStations,
+        RadioComputed,
+        // By Radio::Country.
+        RadioRomania,
+        RadioPoland,
+        RadioAlgeria,
+        RadioMorocco,
+        RadioMongolia,
         TextCount
     };
 

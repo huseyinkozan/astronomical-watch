@@ -72,6 +72,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 10. The earthquakes, from EMSC, while their part is ticked. Likewise.
 11. The asteroids, from NASA JPL, and the launches, from The Space Devs, each while its part is ticked. Likewise.
 12. The bright comet, from COBS, while the asteroids' part is ticked. Likewise.
+13. The FM stations, from FMbassy, once a country is chosen in the portal and while the radio part is ticked. Likewise, seldom.
 
 ## The weather
 
@@ -166,6 +167,9 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - The search runs in the update's task with the radio off, in slices, so that PWR can end it. The passes and the orbit (884 bytes a station) are in the
   **fast** RTC memory (`RTC_FAST_ATTR`): the slow one had only about 100 bytes left with them. Deep sleep keeps the fast one on anyway, as it is part of the heap.
 
+- The next pass part shows one station; a sideways swipe changes to the other (the owner, 2026-12-31: with the earliest pass alone Tiangong was
+  never seen there, as it often has one visible pass in a week). It starts with the one that comes first.
+
 ## The Sun and the magnetic field
 
 - Two parts of the sky page, ticked by default (the owner, 2026-12-30): the Sun with its spots, the day's strongest flare, the
@@ -228,6 +232,22 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
   with everything by hand 19.3 s, least internal heap 68.4 KB, the task's stack 4.0 KB free.
 - There is seldom one: the development command "y 32" shows a made-up one, also in the fixed scene. Host test: `tests/AsteroidsTest.cpp` with the
   service's answer of 2024-10-16 (C/2023 A3), `tests/cobs_answer.json`.
+
+## The FM stations
+
+- The first screens of the radio part (`docs/pages.md`): the stations within 35 km, by frequency, at most 120. Off by default; a country (a state in the
+  United States and Brazil) is chosen in the portal, as its file is what is asked for. The place is not sent: the watch picks the stations itself.
+- From the files of [FMbassy](https://github.com/cariacou/FMbassy) (`main/FMbassy.*`, read by `main/CsvReader.*`): the transmitters, then the stations'
+  names. No key. Many countries are CC BY 4.0, the whole only non-commercial, Turkey's rows without a stated licence; the owner decided to use it with the source
+  shown under the list (2026-12-31). The list does not ship with the firmware. FMLIST needs a written permission.
+- **Seldom, as it hardly changes** (the owner, 2026-12-31): at once for a new place or country, else after 180 days, by hand after 30; only in active mode or on USB,
+  as it is the longest answer of all. The server answers "not changed" (ETag), but each row has the date it was last seen, so each
+  version of the list is another file: not used.
+- The list (3.1 KB) is in the PSRAM and in NVS. The pages point at it, so a new one goes into the same memory with the display locked. An
+  answer that did not come whole is dropped, the old list stays. This step may take 60 s beyond the update's 30.
+- Measured on 2026-12-31, development build: Turkey 267 KB in 6.5 s, the whole update by hand 16.2 s, least internal heap 58.6 KB, the task's stack
+  7.8 KB free. The longest file, Italy's 888 KB, would take about 25 s (an estimate).
+- Host test: `tests/RadioTest.cpp` with cuts of the real files.
 
 ## HTTPS
 

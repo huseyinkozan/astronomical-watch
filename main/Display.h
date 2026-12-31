@@ -19,6 +19,7 @@
 #include "PartOrder.h"
 #include "StackPage.h"
 #include "PlanetPages.h"
+#include "RadioPart.h"
 #include "SkyPages.h"
 #include "ToolPages.h"
 #include "CycleLog.h"
@@ -59,6 +60,7 @@ public:
         InfoCompass,
         InfoTime,
         InfoTide,
+        InfoRadio,
         InfoCount
     };
 
@@ -371,6 +373,7 @@ private:
     CalendarPages m_calendars;
     WeatherPages m_weatherPages;
     SkyNewsPages m_skyNews;
+    RadioPart m_radio;
     InternetData m_data = {};
     bool m_weatherShown = false;
     void lookAtSigns( int64_t now );

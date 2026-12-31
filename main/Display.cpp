@@ -130,7 +130,7 @@ static const Language::Text s_clockParts[] = {
     Language::WorldClock, Language::Stopwatch, Language::Timer, Language::Days, Language::AlarmsPartName };
 static const Language::Text s_infoParts[] = {
     Language::Sun, Language::Twilight, Language::PrayerTimes, Language::Moon, Language::SunCompass, Language::Time,
-    Language::PartTide };
+    Language::PartTide, Language::PartRadio };
 static const Language::Text s_planetsParts[] = {
     Language::PartSolarSystem, Language::PartSky, Language::RiseAndSet, Language::Distance, Language::MeteorShowersName };
 static const Language::Text s_toolsParts[] = {
@@ -272,6 +272,7 @@ struct Shot
     { "quakes", SkyNewsPage, SkyNewsPages::QuakesPart }, { "asteroids", SkyNewsPage, SkyNewsPages::AsteroidsPart },
     { "launches", SkyNewsPage, SkyNewsPages::LaunchesPart }, { "radar", WeatherPage, WeatherPages::RadarPart },
     { "air", WeatherPage, WeatherPages::AirPart }, { "meteors", PlanetsPage, PlanetPages::MeteorPart },
+    { "radio", InfoPage, Display::InfoRadio },
 };
 [[maybe_unused]] static const int s_shotCount = sizeof( s_shots ) / sizeof( s_shots[0] );
 
@@ -562,6 +563,7 @@ void Display::buildInfoPage()
     m_info.build( tile, InfoCount, Language::text( Language::InfoPageName ) );
     m_sky.build( m_info.part( InfoSun ), m_info.part( InfoTwilight ), m_info.part( InfoPrayer ),
                  m_info.part( InfoMoon ), m_info.part( InfoCompass ), m_info.part( InfoTime ), m_info.part( InfoTide ) );
+    m_radio.build( m_info, InfoRadio );
     m_sky.setPlace( m_setupTexts[0] );
     if ( m_haveSky ) {
         m_sky.show( m_day, m_now, m_hijri, m_offsetMinutes );
@@ -955,6 +957,7 @@ void Display::freeApp()
     } else if ( page == SkyNewsPage ) {
         m_skyNews.forget();
     } else if ( page == InfoPage ) {
+        m_radio.forget();
         m_info.forget();
         m_sky.forget();
     } else {
@@ -2078,6 +2081,8 @@ void Display::updatePageSwipe()
 {
     const bool app = m_appReady && activeTile() == AppTile;
     const bool sideways = ( m_appPage == CalendarPage && m_calendars.swipesSideways() ) ||
+                          ( m_appPage == InfoPage && m_radio.swipesSideways() ) ||
+                          ( m_appPage == SkyNewsPage && m_skyNews.swipesSideways() ) ||
                           ( m_appPage == ObservingPage && m_observing.swipesSideways() ) ||
                           ( m_appPage == CyclePage && m_cycle.swipesSideways() );
     lv_obj_set_scrollable( m_pages, !( app && sideways ) && !m_picker.isOpen() );
@@ -2789,6 +2794,7 @@ void Display::setForecast( const InternetData &data, bool pagesShown, const char
     m_weatherPages.setPlace( place );
     m_skyNews.setPlace( place );
     m_planets.setPlace( place );
+    m_radio.setPlace( place );
     const bool seaChanged = ( data.sea != nullptr ) != ( m_data.sea != nullptr );
     m_data = data;
     if ( pagesShown != m_weatherShown || seaChanged ) {
@@ -2796,6 +2802,8 @@ void Display::setForecast( const InternetData &data, bool pagesShown, const char
         fillLauncher();
         applyOrders();
     }
+    // New data may bring or take the sideways swipe of a part.
+    updatePageSwipe();
     bsp_display_unlock();
 }
 
@@ -2821,6 +2829,7 @@ void Display::showPlanets( int64_t now, const Astronomy::Observer &observer, int
         }
     }
     m_skyNews.show( now, utcOffsetMinutes, m_data, located ? &observer : nullptr );
+    m_radio.show( now, utcOffsetMinutes, m_data.fmOn, m_data.fm, located ? &observer : nullptr );
     bsp_display_unlock();
 }
 

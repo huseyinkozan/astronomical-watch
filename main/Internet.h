@@ -7,6 +7,7 @@
 #include "AnswerReader.h"
 #include "Launches.h"
 #include "NetworkLog.h"
+#include "FmList.h"
 #include "Passes.h"
 #include "Quakes.h"
 #include "Radar.h"
@@ -58,6 +59,7 @@ public:
         AsteroidsStep,
         LaunchesStep,
         CometStep,
+        FmStep,
         RadarStep,
         PassesStep,
         StepCount
@@ -105,6 +107,8 @@ public:
         Launches launches;
         bool cometValid;  // asked for and answered, also that there is none
         Comet comet;
+        // The FM stations around the place; its new owner frees it (heap_caps_free). Null: none came.
+        FmList *fm;
         // Of a question for the radar alone; its new owner frees it (heap_caps_free). Null: none came.
         bool radarAsked;
         Radar *radar;
@@ -130,6 +134,7 @@ public:
         bool asteroids;
         bool launches;
         bool comet;
+        int fmArea;            // the FM stations of FMbassy::area, 0: not asked for
         // Pictures of the rain radar, 0: none. Else nothing but them is asked for: the wearer waits.
         int radarFrames;
         bool passes[Passes::StationCount];  // its passes, with the elements below when no new ones come
@@ -194,6 +199,7 @@ private:
     void askAsteroids( Outcome &outcome );
     void askLaunches( Outcome &outcome );
     void askComet( Outcome &outcome );
+    void askFm( Outcome &outcome );
     void findPasses( Outcome &outcome, int station );
     // Asks over HTTP or HTTPS and hands the answer to `reader` piece by piece; the bytes read, 0 without an answer. `keep`
     // leaves the connection open for the next question to the same server: a new HTTPS one costs most of its time.
@@ -210,6 +216,7 @@ private:
     int m_disconnectReason = 0;
     esp_http_client_handle_t m_client = nullptr;  // a connection kept open
     int m_status = 0;                             // of the last answer
+    bool m_whole = false;                         // it came to its end
     volatile Step m_step = JoinStep;
     volatile int m_radarDone = 0;  // quarters of a second, as measured
     volatile bool m_running = false;

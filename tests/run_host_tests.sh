@@ -68,6 +68,7 @@ cycle_test tests/CycleTest.cpp main/Cycle.cpp main/CycleLog.cpp
 hayiz_test tests/HayizTest.cpp main/Hayiz.cpp main/CycleLog.cpp
 tide_test tests/TideTest.cpp main/Tide.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp
 planets_test tests/PlanetsTest.cpp main/Planets.cpp main/Astronomy.cpp
+radio_test tests/RadioTest.cpp main/Radio.cpp main/FMbassy.cpp main/CsvReader.cpp main/TableText.cpp main/Astronomy.cpp main/Dates.cpp
 meteor_showers_test tests/MeteorShowersTest.cpp main/MeteorShowers.cpp main/Astronomy.cpp main/Dates.cpp
 sky_names_test tests/SkyNamesTest.cpp main/SkyNames.cpp main/Planets.cpp main/Astronomy.cpp main/Dates.cpp
 list_picker_test tests/ListPickerTest.cpp main/ListPickerRules.cpp
@@ -93,6 +94,7 @@ $out/weather_test tests/open_meteo_answer.json tests/open_meteo_sea_answer.json 
 $out/tonight_test tests/seven_timer_answer.json
 $out/space_weather_test tests/swpc_kp_answer.json tests/swpc_scales_answer.json tests/swpc_flares_answer.json tests/swpc_wind_answer.json tests/swpc_regions_answer.json
 $out/tray_test
+$out/radio_test tests/fmbassy_fm.csv tests/fmbassy_stations.csv
 $out/quakes_test tests/emsc_answer.json
 $out/asteroids_test tests/jpl_cad_answer.json tests/launch_library_answer.json tests/cobs_answer.json tests/cobs_none_answer.json
 $out/radar_test tests/rainviewer_answer.json
@@ -134,7 +136,7 @@ else
     exit 1
 fi
 if [ -n "$SANITIZE" ]; then
-    g++ -std=c++17 $flags -Wall -Wextra -I main -o $out/fuzz_test tests/FuzzTest.cpp main/JsonReader.cpp main/OpenMeteo.cpp \
+    g++ -std=c++17 $flags -Wall -Wextra -I main -o $out/fuzz_test tests/FuzzTest.cpp main/FMbassy.cpp main/CsvReader.cpp main/JsonReader.cpp main/OpenMeteo.cpp \
         main/SevenTimer.cpp main/CelesTrak.cpp main/NoaaSwpc.cpp main/Emsc.cpp main/JplCad.cpp main/Cobs.cpp main/LaunchLibrary.cpp \
         main/RainViewer.cpp main/RadarPicture.cpp main/Radar.cpp main/Dates.cpp main/Weather.cpp main/Sea.cpp main/Air.cpp main/Seeing.cpp \
         main/Satellite.cpp main/SpaceWeather.cpp main/Quakes.cpp main/Asteroids.cpp main/Comet.cpp main/Launches.cpp \

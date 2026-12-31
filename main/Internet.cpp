@@ -7,6 +7,7 @@
 #include "CrashNote.h"
 #include "Cobs.h"
 #include "Emsc.h"
+#include "FMbassy.h"
 #include "JplCad.h"
 #include "LaunchLibrary.h"
 #include "NoaaSwpc.h"
@@ -49,8 +50,10 @@ static const int s_radarSearch = 1;
 static const int s_radarJoin = 8;
 static const int s_radarList = 1;
 static const int s_radarPicture = 2;  // each, and that of where radars see
-// More than any service sends (the longest is 65 KB): the rest of such an answer is not waited for.
-static const int s_longestAnswer = 512 * 1024;
+// More than any service sends (the longest are the FM lists, up to 890 KB): the rest of such an answer is not waited for.
+static const int s_longestAnswer = 1024 * 1024;
+// The FM lists get this long after the rest of the update: twice a year, with the display on or on USB.
+static const int64_t s_fmUs = 60 * 1000000LL;
 static const int s_noContent = 204;  // HTTP: answered, with nothing to tell
 
 // Public time servers open to every device; pool.ntp.org asks makers for a zone of their own.
@@ -87,6 +90,7 @@ esp_err_t Internet::start( const Question &question )
     xEventGroupClearBits( m_events, s_scanDone | s_haveAddress | s_disconnected | s_cancel );
     if ( m_hasOutcome ) {
         heap_caps_free( m_outcome.radar );  // never taken
+        heap_caps_free( m_outcome.fm );
     }
     snprintf( m_zoneName, sizeof( m_zoneName ), "%s", question.zoneName != nullptr ? question.zoneName : "" );
     m_question = question;
@@ -134,6 +138,8 @@ bool Internet::wanted( Step step ) const
         return m_question.launches;
     case CometStep:
         return m_question.comet;
+    case FmStep:
+        return m_question.fmArea != 0;
     case RadarStep:
         return m_question.radarFrames > 0;
     case PassesStep:
@@ -146,7 +152,7 @@ bool Internet::wanted( Step step ) const
 void Internet::begin( Step step )
 {
     static const char *s_names[StepCount] = { "join", "time", "forecast", "seeing", "sea", "air", "orbit", "magnetic",
-                                              "sun", "quakes", "asteroids", "launches", "comet", "radar", "passes" };
+                                              "sun", "quakes", "asteroids", "launches", "comet", "fm", "radar", "passes" };
     m_step = step;
     CrashNote::work( CrashNote::Internet, s_names[step] );
 }
@@ -246,6 +252,7 @@ void Internet::task( void *user )
         internet->m_hasOutcome = true;
     } else {
         heap_caps_free( outcome.radar );
+        heap_caps_free( outcome.fm );
     }
     internet->m_running = false;
     vTaskDelete( nullptr );
@@ -356,6 +363,10 @@ Internet::Result Internet::askAll( Outcome &outcome )
     if ( wanted( CometStep ) ) {
         begin( CometStep );
         askComet( outcome );
+    }
+    if ( wanted( FmStep ) ) {
+        begin( FmStep );
+        askFm( outcome );
     }
     closeConnection();
     const int secureMs = static_cast<int>( ( esp_timer_get_time() - secureUs ) / 1000 );
@@ -590,6 +601,7 @@ bool Internet::askTime( Outcome &outcome )
 
 int Internet::fetch( const char *url, AnswerReader &reader, bool keep )
 {
+    m_whole = false;
     if ( cancelled() || esp_timer_get_time() >= m_deadlineUs ) {
         closeConnection();
         return 0;
@@ -639,6 +651,7 @@ int Internet::fetch( const char *url, AnswerReader &reader, bool keep )
     if ( !good ) {
         ESP_LOGW( TAG, "HTTP status %d", status );
     }
+    m_whole = good && received < s_longestAnswer && ( status == 416 || esp_http_client_is_complete_data_received( m_client ) );
     // Only after a whole answer is the next one on this connection its own.
     if ( !keep || !good || status == 416 || received >= s_longestAnswer || !esp_http_client_is_complete_data_received( m_client ) ) {
         closeConnection();
@@ -773,6 +786,45 @@ void Internet::askQuakes( Outcome &outcome )
     quakes.longitude = static_cast<int16_t>( m_question.longitude );
     quakes.limits = limits;
     ESP_LOGI( TAG, "Earthquakes: %d bytes, %s, %d kept", received, good ? "complete" : "not complete", quakes.count );
+}
+
+// Two files of the chosen country, read as they come: the frequencies around the place are kept on the watch, the place is not
+// sent. Not part of the update's result.
+void Internet::askFm( Outcome &outcome )
+{
+    char url[128];
+    const int64_t startUs = esp_timer_get_time();
+    FmList *list = static_cast<FmList *>( heap_caps_calloc( 1, sizeof( FmList ), MALLOC_CAP_SPIRAM ) );
+    FMbassy::Found *found = static_cast<FMbassy::Found *>( heap_caps_calloc( 1, sizeof( FMbassy::Found ), MALLOC_CAP_SPIRAM ) );
+    bool good = list != nullptr && found != nullptr && FMbassy::transmittersUrl( m_question.fmArea, url, sizeof( url ) );
+    int received = 0;
+    if ( good ) {
+        m_deadlineUs = startUs + s_fmUs;
+        FMbassy::Transmitters transmitters( *list, *found, m_question.observer );
+        received = fetch( url, transmitters, true );
+        transmitters.finish();
+        good = m_whole && transmitters.any() && FMbassy::stationsUrl( m_question.fmArea, url, sizeof( url ) );
+    }
+    if ( good ) {
+        FMbassy::Stations stations( *list, *found );
+        received += fetch( url, stations );
+        stations.finish();
+        good = m_whole && stations.any();
+    }
+    heap_caps_free( found );
+    if ( good ) {
+        FMbassy::sort( *list );
+        list->takenAt = outcome.timeValid ? outcome.unixMs / 1000 : m_question.now;
+        list->area = m_question.fmArea;
+        list->latitude = static_cast<int16_t>( m_question.latitude );
+        list->longitude = static_cast<int16_t>( m_question.longitude );
+        outcome.fm = list;
+    }
+    ESP_LOGI( TAG, "FM: %d bytes in %d ms, %s, %d stations", received, static_cast<int>( ( esp_timer_get_time() - startUs ) / 1000 ),
+              good ? "complete" : "not complete", good ? static_cast<int>( list->count ) : 0 );
+    if ( !good ) {
+        heap_caps_free( list );
+    }
 }
 
 // The same for every place. Not part of the update's result, as the launches.

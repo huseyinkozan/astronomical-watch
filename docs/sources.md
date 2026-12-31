@@ -20,6 +20,7 @@ on it. Links checked on 2026-12-26. Add a row in the change that adds the featur
 | Base 16 clock | the hours and minutes in base 16 | [wmhexaclock](https://www.dockapps.net/category/time) | summary |
 | Planet of the hour, of the weekday | the order Saturn to Moon; 24 hours leave 3 over, which gives the weekdays their planets; hours from sunrise | [Wikipedia, Planetary hours](https://en.wikipedia.org/wiki/Planetary_hours) | read in part |
 | Meteor showers: the Sun's longitude at the peak, radiant, meteors an hour | table 5; its hour for the Eta Aquariids (09 h) does not fit its own longitude, which is used | [IMO, Meteor Shower Calendar 2027](https://www.imo.net/files/meteor-shower/cal2027.pdf) | read in part |
+| Long wave stations on air, short wave bands open by day and by night | stations of 2026; Morocco from one source, Algeria not always on air | [Wikipedia, Longwave](https://en.wikipedia.org/wiki/Longwave), [Shortwave bands](https://en.wikipedia.org/wiki/Shortwave_bands) | read in part |
 | The rain radar's map | coasts and borders 1:50m, simplified to 2 km | [Natural Earth](https://www.naturalearthdata.com/) | data |
 | The Earth's picture | land 1:110m | [Natural Earth](https://www.naturalearthdata.com/) | data |
 

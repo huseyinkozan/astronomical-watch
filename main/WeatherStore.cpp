@@ -25,6 +25,7 @@ static const char *s_asteroidsKey = "asteroids";
 static const char *s_launchesKey = "launches";
 static const char *s_cometKey = "comet";
 static const char *s_seenKey = "seen";
+static const char *s_fmKey = "fm";
 
 static esp_err_t openStore( nvs_open_mode_t mode, nvs_handle_t &handle )
 {
@@ -161,6 +162,25 @@ void WeatherStore::save( const Launches &launches )
 void WeatherStore::save( const Comet &comet )
 {
     saveBlob( s_cometKey, &comet, sizeof( comet ) );
+}
+
+bool WeatherStore::load( FmList &fm )
+{
+    nvs_handle_t handle = 0;
+    bool good = false;
+    if ( openStore( NVS_READONLY, handle ) == ESP_OK ) {
+        good = loadBlob( handle, s_fmKey, &fm, sizeof( fm ) ) && fm.count >= 0 && fm.count <= FmList::MaxCount;
+        closeStore( handle );
+    }
+    for ( int i = 0; i < FmList::MaxCount; ++i ) {
+        fm.stations[i].name[FmList::NameSize - 1] = '\0';
+    }
+    return good;
+}
+
+void WeatherStore::save( const FmList &fm )
+{
+    saveBlob( s_fmKey, &fm, sizeof( fm ) );
 }
 
 void WeatherStore::load( Tray::Seen &seen )

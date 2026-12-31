@@ -15,7 +15,7 @@ the parts added after it (the tools page: 26 torch, 27 counter, 28 random, 29 ca
 34 Milky Way window, 35 deep-sky finder, 36 eyepieces, 37 night photo, 38 nautical almanac,
 39 aiming; 40 metronome, 41 emergency card; the settings page's 42 factory reset; 43 to 49 the cycle page, 50 tide; the calendar page: 51 calendars,
 52 animals, 53 planetary hours, 54 old hours, 55 folk calendar; the weather page: 56 now, 57 hours, 58 days;
-the sky page: 59 tonight; the weather page's 60 sea, 61 sea days; the sky page's 62 next pass of the space station, 63 its passes, 64 the Sun, 65 the magnetic field, 66 the earthquakes, 67 the asteroids, 68 the launches; the weather page's 69 radar, 70 the air quality; the planets page's 71 meteor showers).
+the sky page: 59 tonight; the weather page's 60 sea, 61 sea days; the sky page's 62 next pass of the space station, 63 its passes, 64 the Sun, 65 the magnetic field, 66 the earthquakes, 67 the asteroids, 68 the launches; the weather page's 69 radar, 70 the air quality; the planets page's 71 meteor showers; the information page's 72 radio).
 
 Run inside the ESP-IDF environment, which provides pyserial:
     python tools/screenshot.py [--port /dev/ttyACM0] [--out docs/screenshots] [pages...]
@@ -55,6 +55,8 @@ FACE_STYLES = [0, 1, 12, 5, 15, 13, 19, 18]
 # Parts that ask the main task for their values once they show (the Milky Way window): the first
 # picture only opens them, the second one, after the answer, is kept.
 ASK_ON_SHOW = {34}
+# A drag ("v", Display::simulateDrag) instead of a button.
+SWIPE_LEFT = 'v 320 250 90 250 400 0'
 # The other views of a part, for the site's preview (--views): the presses ("B <button>" on the
 # opened page; several joined by ";") before each further picture, saved as <page>-<name>-2.png and so on, then the
 # presses that bring the part back to its first view. They are captured as shown ("S <page> keep"),
@@ -80,6 +82,9 @@ VIEWS = {
     38: (['body', 'body', 'body', 'body', 'body'], ['body']),
     39: (['aim'], ['aim']),
     43: (['legend', 'close;open-entry'], ['close']),
+    # Sideways swipes: Tiangong's pass; the long and the short wave after the scene's two screens of stations.
+    62: ([SWIPE_LEFT], [SWIPE_LEFT]),
+    72: ([SWIPE_LEFT + ';' + SWIPE_LEFT, SWIPE_LEFT], [SWIPE_LEFT]),
 }
 
 
@@ -172,6 +177,15 @@ def capture(port, reader, page, timeout=30, verbose=False, keep=False):
                 rows[y][x * 3:x * 3 + len(pixels)] = pixels
                 received.add(y)
     return None
+
+
+def press(port, button):
+    if button.startswith('v '):
+        port.write(f'{button}\n'.encode())
+        time.sleep(1)
+    else:
+        port.write(f'B {button}\n'.encode())
+        time.sleep(0.3)
 
 
 def main():
@@ -267,8 +281,7 @@ def main():
                 break
             for k, buttons in enumerate(presses):
                 for button in buttons.split(';'):
-                    port.write(f'B {button}\n'.encode())
-                    time.sleep(0.3)
+                    press(port, button)
                 time.sleep(1.5)
                 result = capture(port, reader, target, verbose=args.verbose, keep=True)
                 if result is None:
@@ -280,8 +293,7 @@ def main():
                 print(f'{name} view {k + 2}: {path}')
                 failures += 1 if missing else 0
             for button in restore:
-                port.write(f'B {button}\n'.encode())
-                time.sleep(0.3)
+                press(port, button)
             time.sleep(1)
         args.pages = [] if failures else args.pages
     if args.faces:

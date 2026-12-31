@@ -16,6 +16,7 @@
 #include "CelesTrak.h"
 #include "Cobs.h"
 #include "Emsc.h"
+#include "FMbassy.h"
 #include "FaceConfig.h"
 #include "JplCad.h"
 #include "LaunchLibrary.h"
@@ -329,6 +330,21 @@ static void readForms( const std::string &save )
     PortalForm::readNetworks( damaged( "n0=Home&p0=&n1=Phone&p1=12345678&n2=%C5%9E&p2=", false ).c_str(), stored, networks );
 }
 
+static void readFm( const std::string &transmitters, const std::string &stations )
+{
+    static FmList s_list;
+    static FMbassy::Found s_found;
+    s_list = {};
+    s_found = {};
+    FMbassy::Transmitters first( s_list, s_found, { 41.0, 29.0 } );
+    first.feed( transmitters.data(), static_cast<int>( transmitters.size() ) );
+    first.finish();
+    FMbassy::Stations second( s_list, s_found );
+    second.feed( stations.data(), static_cast<int>( stations.size() ) );
+    second.finish();
+    FMbassy::sort( s_list );
+}
+
 int main( int argc, char **argv )
 {
     const int seed = argc > 1 ? atoi( argv[1] ) : 1;
@@ -357,6 +373,8 @@ int main( int argc, char **argv )
     char alarmText[32] = {};
     Alarms::encode( alarm, alarmText, sizeof( alarmText ) );
 
+    const std::string transmitters = load( "tests/fmbassy_fm.csv" );
+    const std::string stations = load( "tests/fmbassy_stations.csv" );
     const std::string save = load( "tests/portal_save_form.txt" );
 
     long count = 0;
@@ -364,6 +382,11 @@ int main( int argc, char **argv )
     while ( time( nullptr ) < end ) {
         for ( int i = 0; i < fileCount; ++i ) {
             readAnswer( i, damaged( answers[i], true ) );
+        }
+        // Slow by its length: seldom.
+        if ( below( 8 ) == 0 ) {
+            readFm( damaged( transmitters, false ), damaged( stations, false ) );
+            ++count;
         }
         if ( FaceConfig::decode( damaged( pages, false ).c_str(), s_pages ) ) {
             FaceConfig::encode( s_pages, s_text, sizeof( s_text ) );

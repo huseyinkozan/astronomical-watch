@@ -101,6 +101,7 @@ public:
         QuakeFarKm,      // 0: none beyond the near ones
         QuakeFarMagnitude,
         TiangongOn,      // 1: the station parts show Tiangong's passes too
+        FmArea,          // whose FM stations the radio part shows (FMbassy::area), 0: none
         ItemCount
     };
 

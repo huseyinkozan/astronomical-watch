@@ -37,6 +37,7 @@
 #include "Peripherals.h"
 #include "RaiseWake.h"
 #if CONFIG_WATCH_SETUP_PORTAL
+#include "FMbassy.h"
 #include "Internet.h"
 #include "Portal.h"
 #include "SyncRules.h"
@@ -190,6 +191,7 @@ RTC_FAST_ATTR static Launches s_launches;
 RTC_FAST_ATTR static Comet s_comet;
 RTC_FAST_ATTR static Tray::Seen s_seen;       // changed by the display's task
 RTC_FAST_ATTR static Tray::Seen s_savedSeen;
+static FmList *s_fm = nullptr;    // in the PSRAM, from NVS when a page may show it
 static Radar *s_radar = nullptr;  // the pictures shown, in the PSRAM; the fixed scene's too
 #if CONFIG_WATCH_DEV_LOGGING
 static Weather s_sceneWeather;
@@ -202,6 +204,7 @@ static SpaceWeather::Magnetic s_sceneMagnetic;
 static Quakes s_sceneQuakes;
 static Asteroids s_sceneAsteroids;
 static Launches s_sceneLaunches;
+static FmList s_sceneFm;
 static void makeSceneWeather();
 static void showWeather();
 static void replaceRadar( Radar *radar, const char *note );
@@ -1296,7 +1299,7 @@ static void updateText( char *text, int size, bool on, bool updating )
         static const Language::Text s_steps[] = {
             Language::UpdateNetwork, Language::UpdateTime, Language::WeatherPageName, Language::PartSky, Language::SeaName,
             Language::AirName, Language::IssName, Language::MagneticName, Language::Sun, Language::QuakesName, Language::AsteroidsName,
-            Language::LaunchesName, Language::UpdateComet, Language::RadarName, Language::IssListName };
+            Language::LaunchesName, Language::UpdateComet, Language::PartRadio, Language::RadarName, Language::IssListName };
         static_assert( sizeof( s_steps ) / sizeof( s_steps[0] ) == Internet::StepCount, "a name per step" );
         const Internet::Progress progress = s_internet.progress();
         snprintf( text, size, Language::text( Language::Updating ), progress.number, progress.count,
@@ -1498,6 +1501,17 @@ static bool stationWanted( int station )
     return located() && shown;
 }
 
+static bool fmWanted()
+{
+    return located() && FMbassy::isArea( s_settings.value( Settings::FmArea ) ) &&
+           ( s_settings.value( Settings::InfoHidden ) & 1 << Display::InfoRadio ) == 0;
+}
+
+static bool fmHere()
+{
+    return s_fm != nullptr && s_fm->area == s_settings.value( Settings::FmArea ) && isHere( s_fm->latitude, s_fm->longitude );
+}
+
 static bool stationMissing()
 {
     return ( stationWanted( Passes::Iss ) && !stationHere( Passes::Iss ) ) || ( stationWanted( Passes::Tiangong ) && !stationHere( Passes::Tiangong ) );
@@ -1666,6 +1680,10 @@ static void makeSceneWeather()
                                         { hour + 119 * 3600 + 1200, "Ariane 64", "MTG-I2", "Guiana", true },
                                         { hour + 160 * 3600, "Long March 12", "SatNet LEO Group", "Wenchang", false },
                                         { hour + 236 * 3600 + 2100, "Electron", "StriX", "Rocket Lab", true } } };
+    s_sceneFm = { w.takenAt, FMbassy::area( "tr" ), static_cast<int16_t>( latitude / 10 ), static_cast<int16_t>( longitude / 10 ), 14,
+                  { { 8820, "TRT Radyo 3" }, { 8960, "Kafa Radyo" }, { 9140, "TRT FM" }, { 9180, "İstanbul'un Sesi" }, { 9500, "Açık Radyo" }, { 9560, "TRT Radyo 1" },
+                    { 9620, "Radyo Eksen" }, { 9720, "Metro FM" }, { 9840, "Best FM" }, { 9960, "TRT Radyo 4" }, { 10160, "TRT Nağme" }, { 10300, "Meteorolojinin Sesi" },
+                    { 10340, "TRT Türkü" }, { 10740, "Radyo Voyage" } } };
 }
 #endif
 
@@ -1761,7 +1779,7 @@ static void showWeather()
 {
 #if CONFIG_WATCH_DEV_LOGGING
     if ( s_scene ) {
-        s_display.setForecast( { &s_sceneWeather, &s_sceneSea, &s_sceneAir, &s_sceneTonight, { &s_sceneStations[Passes::Iss], &s_sceneStations[Passes::Tiangong] }, &s_sceneSun, &s_sceneMagnetic, &s_sceneQuakes, &s_sceneAsteroids, &s_sceneLaunches, lookComet(), lookTray() }, true,
+        s_display.setForecast( { &s_sceneWeather, &s_sceneSea, &s_sceneAir, &s_sceneTonight, { &s_sceneStations[Passes::Iss], &s_sceneStations[Passes::Tiangong] }, &s_sceneSun, &s_sceneMagnetic, &s_sceneQuakes, &s_sceneAsteroids, &s_sceneLaunches, lookComet(), true, &s_sceneFm, lookTray() }, true,
                                Language::current() == 1 ? "İstanbul" : "Istanbul" );
         return;
     }
@@ -1783,6 +1801,18 @@ static void showWeather()
     data.comet = lookComet();
     data.launches = s_launches.takenAt != 0 ? &s_launches : nullptr;
     data.tray = lookTray();
+    data.fmOn = s_settings.value( Settings::InternetOn ) != 0 && fmWanted();
+    static bool s_fmLoaded = false;
+    if ( data.fmOn && !s_fmLoaded ) {
+        s_fmLoaded = true;
+        FmList *saved = static_cast<FmList *>( heap_caps_calloc( 1, sizeof( FmList ), MALLOC_CAP_SPIRAM ) );
+        if ( saved != nullptr && s_fm == nullptr && WeatherStore::load( *saved ) ) {
+            s_fm = saved;
+        } else {
+            heap_caps_free( saved );
+        }
+    }
+    data.fm = data.fmOn && fmHere() ? s_fm : nullptr;
     s_display.setForecast( data, s_settings.value( Settings::InternetOn ) != 0, s_worldClock.homePlace() );
 }
 
@@ -1814,7 +1844,7 @@ static bool syncWanted()
     return s_sync.on && ( s_settings.value( Settings::SyncResult ) > Internet::Ok || ( located() && weatherHere() == nullptr ) ||
                           ( seaWanted() && !seaKnown() ) || ( airWanted() && !airHere() ) || stationMissing() ||
                           ( sunWanted() && s_sun.takenAt == 0 ) || ( magneticWanted() && s_magnetic.takenAt == 0 ) || ( quakesWanted() && ( !quakesHere() || !( s_quakes.limits == quakeLimits() ) ) ) ||
-                          ( asteroidsWanted() && s_asteroids.takenAt == 0 ) || ( launchesWanted() && s_launches.takenAt == 0 ) || ( cometWanted() && !cometHere() ) ||
+                          ( asteroidsWanted() && s_asteroids.takenAt == 0 ) || ( launchesWanted() && s_launches.takenAt == 0 ) || ( cometWanted() && !cometHere() ) || ( fmWanted() && !fmHere() ) ||
                           SyncRules::due( s_sync, rtcUnixTime() ) );
 }
 
@@ -1843,6 +1873,9 @@ static void startSync( bool byHand, bool thorough )
         question.asteroids = asteroidsWanted() && ( byHand || question.now - s_asteroids.takenAt > 22 * 3600 );
         // Twice a day: seldom changed within hours, and the longest answer.
         question.launches = launchesWanted() && ( byHand || question.now - s_launches.takenAt > 11 * 3600 );
+        // Some hundred KB of what hardly changes: twice a year, by hand after a month, and not on a wake for an update alone.
+        const int fmDays = byHand ? 30 : 180;
+        question.fmArea = thorough && fmWanted() && ( !fmHere() || question.now - s_fm->takenAt > fmDays * 86400LL ) ? s_settings.value( Settings::FmArea ) : 0;
         question.channels = s_channels;
         question.allChannels = thorough;
         question.weakestSignal = thorough ? -127 : SyncRules::weakestSignal( s_sync, question.now );
@@ -1916,6 +1949,29 @@ static void applyRadar( const Internet::Outcome &outcome )
     logEvent( entry, s_pmuReady );
 }
 
+// The pages point at the list: a new one goes into the same memory, with the display locked.
+static void takeFm( FmList *list )
+{
+    if ( list == nullptr ) {
+        return;
+    }
+    const bool locked = s_displayOn && bsp_display_lock( 1000 );
+    if ( locked || !s_displayOn ) {
+        WeatherStore::save( *list );
+        if ( s_fm == nullptr ) {
+            s_fm = list;
+            list = nullptr;
+        } else {
+            *s_fm = *list;
+        }
+    }
+    if ( locked ) {
+        bsp_display_unlock();
+    }
+    heap_caps_free( list );
+    showWeather();
+}
+
 // Applies an update's outcome and writes it to the event log; true when the time or the UTC offset
 // changed. Needs the settings loaded.
 static bool applySync( const Internet::Outcome &outcome )
@@ -1924,6 +1980,7 @@ static bool applySync( const Internet::Outcome &outcome )
     if ( outcome.timeValid ) {
         changed = setClock( outcome.unixMs, outcome.atTimerUs, true );
     }
+    takeFm( outcome.fm );
     const int64_t now = rtcUnixTime();
     if ( outcome.offsetValid && now != 0 && SyncRules::changesOffset( homeZone(), now, outcome.offsetMinutes ) ) {
         ESP_LOGI( TAG, "UTC offset from the internet: %d min", outcome.offsetMinutes );

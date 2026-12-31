@@ -150,6 +150,7 @@ static const ItemInfo s_items[Settings::ItemCount] = {
     { "quake_far_km", 600, 5, { 0, 600, 800, 1000, 2000 }, 0, 0 },
     { "quake_far_mag", 5, 4, { 4, 5, 6, 7 }, 0, 0 },
     { "tiangong", 1, 2, { 1, 0 }, 0, 0 },
+    { "fm_area", 0, 0, {}, 0, 531440 },
 };
 
 static int indexOf( const ItemInfo &info, int value )

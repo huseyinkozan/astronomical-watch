@@ -35,6 +35,9 @@ public:
 
     StackPage &stack();
 
+    // The next pass with more than one station, whose sideways swipe shows the other one's: Display stops the page swipe.
+    bool swipesSideways() const;
+
     // Every second: draws again when a minute passed or the data changed. `observer` null: no location is set.
     void show( int64_t now, int utcOffsetMinutes, const InternetData &data, const Astronomy::Observer *observer );
 
@@ -49,6 +52,8 @@ public:
 
 private:
     static void onDraw( lv_event_t *event );
+    static void onGesture( lv_event_t *event );
+    int stationShown() const;
     void drawTonight( lv_layer_t *layer, const lv_point_t &origin, const Tonight::Forecast &forecast ) const;
     void drawStation( lv_layer_t *layer, const lv_point_t &origin, int part ) const;
     void drawPass( lv_layer_t *layer, const lv_point_t &origin, const Passes::List &list, const Passes::Pass &pass ) const;
@@ -65,6 +70,8 @@ private:
     int daysAhead( int64_t time, int &minute ) const;
 
     StackPage m_stack;
+    lv_obj_t *m_tile = nullptr;
+    int m_station = -1;  // chosen by a swipe (Passes::StationId), -1: the one that comes first
     lv_obj_t *m_drawings[PartCount] = {};
     char m_place[WorldClock::NameLength] = {};
     InternetData m_data = {};

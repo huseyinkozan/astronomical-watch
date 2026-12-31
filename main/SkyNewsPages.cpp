@@ -26,7 +26,10 @@ static const int64_t s_noPassAge = 36 * 3600;
 
 void SkyNewsPages::build( lv_obj_t *tile )
 {
+    m_tile = tile;
     m_stack.build( tile, PartCount, Language::text( Language::SkyNewsPageName ) );
+    // After StackPage's handler, which takes the vertical swipes.
+    lv_obj_add_event_cb( tile, onGesture, LV_EVENT_GESTURE, this );
     for ( int i = 0; i < PartCount; ++i ) {
         m_drawings[i] = PageDraw::drawing( m_stack.part( i ), i, onDraw, this );
     }
@@ -34,6 +37,11 @@ void SkyNewsPages::build( lv_obj_t *tile )
 
 void SkyNewsPages::forget()
 {
+    if ( m_tile != nullptr ) {
+        lv_obj_remove_event_cb_with_user_data( m_tile, onGesture, this );
+        m_tile = nullptr;
+    }
+    m_station = -1;
     m_stack.forget();
     for ( int i = 0; i < PartCount; ++i ) {
         m_drawings[i] = nullptr;
@@ -43,6 +51,30 @@ void SkyNewsPages::forget()
 StackPage &SkyNewsPages::stack()
 {
     return m_stack;
+}
+
+bool SkyNewsPages::swipesSideways() const
+{
+    return m_stack.current() == IssPart && m_data.stations[Passes::Iss] != nullptr && m_data.stations[Passes::Tiangong] != nullptr;
+}
+
+int SkyNewsPages::stationShown() const
+{
+    Passes::Coming first = {};
+    if ( m_station >= 0 || Passes::coming( m_data.stations, m_now, &first, 1 ) == 0 ) {
+        return m_station >= 0 ? m_station : Passes::Iss;
+    }
+    return first.station;
+}
+
+void SkyNewsPages::onGesture( lv_event_t *event )
+{
+    SkyNewsPages *self = static_cast<SkyNewsPages *>( lv_event_get_user_data( event ) );
+    const lv_dir_t direction = lv_indev_get_gesture_dir( lv_indev_active() );
+    if ( self->swipesSideways() && ( direction == LV_DIR_LEFT || direction == LV_DIR_RIGHT ) ) {
+        self->m_station = self->stationShown() == Passes::Iss ? Passes::Tiangong : Passes::Iss;
+        lv_obj_invalidate( self->m_drawings[IssPart] );
+    }
 }
 
 void SkyNewsPages::show( int64_t now, int utcOffsetMinutes, const InternetData &data, const Astronomy::Observer *observer )
@@ -235,16 +267,28 @@ int SkyNewsPages::daysAhead( int64_t time, int &minute ) const
 void SkyNewsPages::drawStation( lv_layer_t *layer, const lv_point_t &origin, int part ) const
 {
     const int middle = StackPage::PartWidth / 2;
+    const bool sideways = part == IssPart && swipesSideways();
+    const Passes::Station *stations[Passes::StationCount] = {};
+    for ( int i = 0; i < Passes::StationCount; ++i ) {
+        stations[i] = !sideways || i == stationShown() ? m_data.stations[i] : nullptr;
+    }
     Passes::Coming coming[s_listRows];
-    const int count = Passes::coming( m_data.stations, m_now, coming, s_listRows );
+    const int count = Passes::coming( stations, m_now, coming, s_listRows );
+    if ( sideways ) {
+        PageDraw::sideways( layer, origin );
+        for ( int i = 0; i < Passes::StationCount; ++i ) {
+            PageDraw::text( layer, origin, &jetbrains_mono_18, i == Passes::Iss ? 155 : 235, PageDraw::SidewaysY, PageDraw::Middle,
+                            i == stationShown() ? PageDraw::White : PageDraw::Dim, s_stationNames[i] );
+        }
+    }
     // The one of the next pass, or without one a station searched lately: an old search has nothing to say about the next seven days.
     const Passes::Station *station = count > 0 ? m_data.stations[coming[0].station] : nullptr;
     for ( int i = 0; i < Passes::StationCount && station == nullptr; ++i ) {
-        const Passes::Station *searched = m_data.stations[i];
+        const Passes::Station *searched = stations[i];
         station = searched != nullptr && m_now - searched->list.from <= s_noPassAge ? searched : nullptr;
     }
     // One pass goes by its station's name.
-    PageDraw::title( layer, origin, part == IssPart && count > 0 ? s_stationNames[coming[0].station]
+    PageDraw::title( layer, origin, part == IssPart && ( sideways || count > 0 ) ? s_stationNames[sideways ? stationShown() : coming[0].station]
                                                                  : Language::text( part == IssPart ? Language::IssName : Language::IssListName ) );
     if ( station == nullptr ) {
         PageDraw::text( layer, origin, &jetbrains_mono_26, middle, Screen::Height / 2, PageDraw::Middle, PageDraw::White, Language::text( Language::WeatherNone ) );
@@ -265,8 +309,8 @@ void SkyNewsPages::drawPass( lv_layer_t *layer, const lv_point_t &origin, const 
 {
     // The sky from below: north on top, east on the left.
     const float x = 122;
-    const float y = Screen::fit( 202, 160 );
-    const float r = Screen::fit( 74, 58 );
+    const float y = Screen::fit( 199, 158 );
+    const float r = Screen::fit( 72, 56 );
     for ( int ring = 1; ring <= 3; ++ring ) {
         PageDraw::ring( layer, origin, x, y, r * ring / 3, ring == 3 ? s_horizon : s_ring );
     }
@@ -310,7 +354,7 @@ void SkyNewsPages::drawPass( lv_layer_t *layer, const lv_point_t &origin, const 
                     Language::text( height > 60 ? Language::IssOverhead : ( height > s_highPass ? Language::IssHigh : Language::IssLow ) ) );
 
     for ( int i = 0; i < Passes::MomentCount; ++i ) {
-        const int row = Screen::fit( 314, 258 ) + i * Screen::fit( 34, 30 );
+        const int row = Screen::fit( 309, 252 ) + i * Screen::fit( 31, 28 );
         daysAhead( list.from + pass.times[i], minute );
         PageDraw::text( layer, origin, &jetbrains_mono_26, PageDraw::LeftX, row, PageDraw::Left, PageDraw::Grey,
                         Language::text( static_cast<Language::Text>( Language::IssAppears + i ) ) );

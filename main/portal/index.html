@@ -248,6 +248,10 @@
   </div>
   <label for="tiangong" data-tr="Çin uzay istasyonu Tiangong'un geçişleri">Passes of the Chinese space station Tiangong</label>
   <select id="tiangong"></select>
+  <label for="fmArea" data-tr="Çevredeki FM radyo istasyonları">FM radio stations around you</label>
+  <select id="fmArea"></select>
+  <small data-tr="Bilgi sayfasının radyo bölümü için ülkenizi seçin. Saat ülkenin listesini yılda iki kez, ekran açıkken ya da USB'deyken indirir (çoğu ülkede 300 KB'tan az, en çok 1 MB) ve çevrenizdekileri saklar; konumunuz gönderilmez. Liste: FMbassy.">Choose your country for the radio part of the information page. The watch downloads the country's list twice a year, with the display on or on USB
+  (under 300 KB for most countries, at most 1 MB), and keeps the stations around you; your location is not sent. List: FMbassy.</small>
   <label data-tr="Wi-Fi ağları (en çok 5)">Wi-Fi networks (up to 5)</label>
   <p><button type="button" id="scan" data-tr="Ağları tara">Search for networks</button> <span id="scanStatus"></span></p>
   <div id="found"></div>
@@ -410,6 +414,24 @@ function offsetText(minutes) {
   return 'UTC' + sign + String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 }
 
+// The files of FMbassy: countries, and the states of the two that have a file for each. The number is FMbassy::area's.
+const fmCountries = 'ae af ag ai al am ao ar at au aw az ba bb bd be bf bg bh bj bm bn bo bq bs bw by bz ca cd ch ci cl cm cn co cr cu cv cw cy cz de dk dm do ec ee eg es et fi fm fr gb gd ge gh gl gm gp gr gt gy hk hn hr ht hu id ie il in is it jm jo jp ke kh kn kr kw ky kz la lb lc lk lr lt lu lv ma md me mg mk mm mn mt mu mv mx my mz na ng ni nl no np nz om pa pe pg ph pk pl pt pw py qa re ro rs ru rw sa se sg si sk sl sm sn sr ss sv tg th tn tr tt tw tz ua ug uy vc ve vn vu xk ye za zm zw';
+const fmStates = {
+  br: 'ac al ap ba ce df es go ma mg ms mt pa pb pe pi pr rj rn ro rr rs sc se sp to am',
+  us: 'ak al ar as az ca co ct dc de fl ga gu hi ia id il in ks ky la ma md me mi mn mo mp ms mt nc nd ne nh nj nm nv ny oh ok or pa pr ri sc sd tn tx ut va vi vt wa wi wv wy',
+};
+function fmAreas() {
+  let names = null;
+  try { names = new Intl.DisplayNames([t('en', 'tr')], { type: 'region' }); } catch (e) { /* an old browser: the codes */ }
+  const name = (code) => (names ? names.of(code.toUpperCase()) : code.toUpperCase());
+  const number = (code) => [...code].reduce((sum, letter) => sum * 27 + letter.charCodeAt(0) - 96, 0);
+  const areas = fmCountries.split(' ').map((code) => [number(code), name(code)]);
+  for (const country in fmStates) {
+    for (const state of fmStates[country].split(' ')) areas.push([number(country + state), name(country) + ', ' + state.toUpperCase()]);
+  }
+  return areas.sort((a, b) => a[1].localeCompare(b[1], t('en', 'tr')));
+}
+
 // The same value lists as the watch (main/Settings.cpp), in the page's language; values kept.
 function fillLists() {
   const keep = (id) => $(id).value || undefined;
@@ -433,6 +455,7 @@ function fillLists() {
   fill($('quakeFarKm'), [[0, off]].concat([600, 800, 1000, 2000].map(within)), keep('quakeFarKm'));
   fill($('quakeFarMag'), [4, 5, 6, 7].map(from), keep('quakeFarMag'));
   fill($('tiangong'), [[1, on], [0, off]], keep('tiangong'));
+  fill($('fmArea'), [[0, off]].concat(fmAreas()), keep('fmArea'));
   fill($('raiseWake'), [[0, off], [1, t('Low', 'Düşük')], [2, t('Medium', 'Orta')], [3, t('High', 'Yüksek')]], keep('raiseWake'));
   fill($('isha'), [[17, t('17° (Turkey)', '17° (Türkiye)')], [16, '16°']], keep('isha'));
   // Optics::Sensors and Optics::shutterSeconds.
@@ -672,7 +695,7 @@ const orderLists = [
             ['Asteroids', 'Asteroitler'], ['Rocket launches', 'Roket fırlatmaları']] },
   { title: ['Information page', 'Bilgi sayfası'], order: 'infoOrder', hidden: 'infoHidden',
     names: [['Sun', 'Güneş'], ['Twilight', 'Alacakaranlık'], ['Prayer times', 'Namaz vakitleri'], ['Moon', 'Ay'],
-            ['Sun compass', 'Güneş pusulası'], ['Time', 'Zaman'], ['Tide', 'Gelgit']] },
+            ['Sun compass', 'Güneş pusulası'], ['Time', 'Zaman'], ['Tide', 'Gelgit'], ['Radio', 'Radyo']] },
   { title: ['Planets page', 'Gezegen sayfası'], order: 'planetsOrder', hidden: 'planetsHidden',
     names: [['Solar system', 'Güneş sistemi'], ['Sky', 'Gökyüzü'], ['Rise and set', 'Doğuş ve batış'], ['Distance', 'Uzaklık'], ['Meteor showers', 'Meteor yağmurları']] },
   { title: ['Settings page', 'Ayar sayfası'], order: 'settingsOrder', hidden: 'settingsHidden', fixed: 3,
@@ -1761,7 +1784,7 @@ setInterval(() => { $('now').textContent = t('This device: ', 'Bu cihaz: ') + ne
 fetch('/api/state').then((r) => r.json()).then((s) => {
   if (s.language !== undefined) setLanguage(s.language);
   $('version').textContent = s.version || '?';
-  for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset', 'internet', 'syncHours', 'quakeNearKm', 'quakeNearMag', 'quakeFarKm', 'quakeFarMag', 'tiangong']) if (s[id] !== undefined) $(id).value = String(s[id]);
+  for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset', 'internet', 'syncHours', 'quakeNearKm', 'quakeNearMag', 'quakeFarKm', 'quakeFarMag', 'tiangong', 'fmArea']) if (s[id] !== undefined) $(id).value = String(s[id]);
   setEquipment(s);
   setOrders(s);
   if (s.defaults) defaultOrders = s.defaults;
@@ -1870,7 +1893,7 @@ $('save').addEventListener('click', async () => {
     await saveCard();
     await saveNetworks();
     const fields = new URLSearchParams();
-    for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'offset', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'language', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset', 'internet', 'syncHours', 'quakeNearKm', 'quakeNearMag', 'quakeFarKm', 'quakeFarMag', 'tiangong']) fields.set(id, $(id).value);
+    for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'offset', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'language', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset', 'internet', 'syncHours', 'quakeNearKm', 'quakeNearMag', 'quakeFarKm', 'quakeFarMag', 'tiangong', 'fmArea']) fields.set(id, $(id).value);
     equipmentFields(fields);
     // The own zone's clock changes, unless the offset was set by hand.
     const home = zoneValid(homeZone) ? zoneInfo(homeZone) : null;
