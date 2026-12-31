@@ -26,6 +26,35 @@ int Passes::List::next( int64_t now ) const
     return -1;
 }
 
+int Passes::coming( const Station *const *stations, int64_t now, Coming *found, int most )
+{
+    int next[StationCount];
+    for ( int i = 0; i < StationCount; ++i ) {
+        next[i] = stations[i] != nullptr ? stations[i]->list.next( now ) : -1;
+    }
+    int count = 0;
+    while ( count < most ) {
+        int first = -1;
+        int64_t firstTime = 0;
+        for ( int i = 0; i < StationCount; ++i ) {
+            if ( next[i] >= 0 ) {
+                const List &list = stations[i]->list;
+                const int64_t time = list.from + list.passes[next[i]].times[Appears];
+                if ( first < 0 || time < firstTime ) {
+                    first = i;
+                    firstTime = time;
+                }
+            }
+        }
+        if ( first < 0 ) {
+            break;
+        }
+        found[count++] = { first, next[first] };
+        next[first] = next[first] + 1 < stations[first]->list.count ? next[first] + 1 : -1;
+    }
+    return count;
+}
+
 bool Passes::start( const Satellite::Elements &elements, const Astronomy::Observer &observer, int64_t now )
 {
     m_list = {};

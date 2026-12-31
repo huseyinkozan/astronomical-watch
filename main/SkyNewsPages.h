@@ -52,7 +52,7 @@ private:
     void drawTonight( lv_layer_t *layer, const lv_point_t &origin, const Tonight::Forecast &forecast ) const;
     void drawStation( lv_layer_t *layer, const lv_point_t &origin, int part ) const;
     void drawPass( lv_layer_t *layer, const lv_point_t &origin, const Passes::List &list, const Passes::Pass &pass ) const;
-    void drawPasses( lv_layer_t *layer, const lv_point_t &origin, const Passes::List &list, int first ) const;
+    void drawPasses( lv_layer_t *layer, const lv_point_t &origin, const Passes::Coming *coming, int count ) const;
     void drawSun( lv_layer_t *layer, const lv_point_t &origin, const SpaceWeather::Sun &sun ) const;
     void drawMagnetic( lv_layer_t *layer, const lv_point_t &origin, const SpaceWeather::Magnetic &magnetic ) const;
     void drawQuakes( lv_layer_t *layer, const lv_point_t &origin, const Quakes &quakes ) const;

@@ -100,6 +100,7 @@ public:
         QuakeNearMagnitude,
         QuakeFarKm,      // 0: none beyond the near ones
         QuakeFarMagnitude,
+        TiangongOn,      // 1: the station parts show Tiangong's passes too
         ItemCount
     };
 

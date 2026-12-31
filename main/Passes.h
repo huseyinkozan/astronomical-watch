@@ -5,7 +5,7 @@
 #include "Astronomy.h"
 #include "Satellite.h"
 
-// The coming passes of the space station that the eye can see: higher than 10 degrees, the sky dark, the station in the Sun
+// The coming passes of a space station that the eye can see: higher than 10 degrees, the sky dark, the station in the Sun
 // (docs/internet.md). Searched in slices, as a week takes a while on the watch. Plain C++ for the host tests.
 class Passes
 {
@@ -13,6 +13,14 @@ public:
     static const int Days = 7;
     static const int MaxAgeDays = 7;  // of the elements: older ones miss by too much
     static const int MaxCount = 14;
+
+    // The stations in orbit with a crew.
+    enum StationId
+    {
+        Iss,
+        Tiangong,
+        StationCount
+    };
     static const int TrackCount = 9;
 
     // On the sky as seen from below, a circle of radius 100: north on top, east on the left.
@@ -57,6 +65,16 @@ public:
         int16_t longitude;
         List list;
     };
+
+    // A pass of one of the stations.
+    struct Coming
+    {
+        int station;
+        int pass;
+    };
+
+    // The next passes of all stations by their time, up to `most`; `stations` holds StationCount of them, null: not known.
+    static int coming( const Station *const *stations, int64_t now, Coming *found, int most );
 
     // Starts a search from `now`; false without usable elements.
     bool start( const Satellite::Elements &elements, const Astronomy::Observer &observer, int64_t now );

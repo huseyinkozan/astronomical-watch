@@ -121,7 +121,7 @@ bool Internet::wanted( Step step ) const
     case AirStep:
         return m_question.air;
     case OrbitStep:
-        return m_question.orbit;
+        return m_question.orbit[Passes::Iss] || m_question.orbit[Passes::Tiangong];
     case MagneticStep:
         return m_question.magnetic;
     case SunStep:
@@ -137,7 +137,7 @@ bool Internet::wanted( Step step ) const
     case RadarStep:
         return m_question.radarFrames > 0;
     case PassesStep:
-        return m_question.passes;
+        return m_question.passes[Passes::Iss] || m_question.passes[Passes::Tiangong];
     default:
         return true;
     }
@@ -173,14 +173,13 @@ Internet::Progress Internet::progress() const
     return progress;
 }
 
-bool Internet::take( Outcome &outcome )
+const Internet::Outcome *Internet::take()
 {
     if ( !m_hasOutcome ) {
-        return false;
+        return nullptr;
     }
-    outcome = m_outcome;
     m_hasOutcome = false;
-    return true;
+    return &m_outcome;
 }
 
 void Internet::cancel()
@@ -227,7 +226,9 @@ void Internet::onEvent( void *user, esp_event_base_t base, int32_t id, void *dat
 void Internet::task( void *user )
 {
     Internet *internet = static_cast<Internet *>( user );
-    Outcome outcome = {};
+    // In place, nobody reads it before m_hasOutcome: it is too long for the stacks, so not `= {}` through a copy either.
+    Outcome &outcome = internet->m_outcome;
+    memset( static_cast<void *>( &outcome ), 0, sizeof( outcome ) );
     outcome.result = Failed;
     outcome.channels = internet->m_question.channels;
     outcome.log.flags = internet->m_question.allChannels                             ? NetworkLog::Thorough
@@ -242,7 +243,6 @@ void Internet::task( void *user )
               static_cast<unsigned>( outcome.joinedMs ), static_cast<unsigned>( outcome.totalMs ),
               static_cast<unsigned>( uxTaskGetStackHighWaterMark( nullptr ) ) );
     if ( !internet->cancelled() ) {
-        internet->m_outcome = outcome;
         internet->m_hasOutcome = true;
     } else {
         heap_caps_free( outcome.radar );
@@ -296,7 +296,11 @@ void Internet::run( Outcome &outcome )
     // With the radio off: it takes a while.
     if ( wanted( PassesStep ) && outcome.joinedMs != 0 ) {
         begin( PassesStep );
-        findPasses( outcome );
+        for ( int i = 0; i < Passes::StationCount; ++i ) {
+            if ( m_question.passes[i] ) {
+                findPasses( outcome, i );
+            }
+        }
     }
 }
 
@@ -321,7 +325,9 @@ Internet::Result Internet::askAll( Outcome &outcome )
         begin( AirStep );
         askAir( outcome );
     }
-    outcome.station.elements = m_question.elements;
+    for ( int i = 0; i < Passes::StationCount; ++i ) {
+        outcome.stations[i].elements = m_question.elements[i];
+    }
     if ( wanted( OrbitStep ) ) {
         begin( OrbitStep );
         askOrbit( outcome );
@@ -694,17 +700,22 @@ void Internet::askAir( Outcome &outcome )
     ESP_LOGI( TAG, "Air: %d bytes, %s", received, outcome.airValid ? "complete" : "not complete" );
 }
 
-// The space station's orbit. Not part of the update's result: the passes are then searched with the last one.
+// The space stations' orbits. Not part of the update's result: the passes are then searched with the last ones.
 void Internet::askOrbit( Outcome &outcome )
 {
-    Satellite::Elements elements = {};
-    CelesTrak answer( elements );
-    const int received = fetch( CelesTrak::Url, answer );
-    if ( answer.complete() ) {
-        elements.takenAt = outcome.timeValid ? outcome.unixMs / 1000 : m_question.now;
-        outcome.station.elements = elements;
+    for ( int i = 0; i < Passes::StationCount; ++i ) {
+        if ( !m_question.orbit[i] ) {
+            continue;
+        }
+        Satellite::Elements elements = {};
+        CelesTrak answer( elements );
+        const int received = fetch( CelesTrak::Urls[i], answer );
+        if ( answer.complete() ) {
+            elements.takenAt = outcome.timeValid ? outcome.unixMs / 1000 : m_question.now;
+            outcome.stations[i].elements = elements;
+        }
+        ESP_LOGI( TAG, "Orbit %d: %d bytes, %s", i, received, answer.complete() ? "complete" : "not complete" );
     }
-    ESP_LOGI( TAG, "Orbit: %d bytes, %s", received, answer.complete() ? "complete" : "not complete" );
 }
 
 // The Sun and the Earth's magnetic field, from the same server. Not part of the update's result.
@@ -903,11 +914,12 @@ Internet::Result Internet::askRadar( Outcome &outcome )
     return newest ? Ok : NoAnswer;
 }
 
-void Internet::findPasses( Outcome &outcome )
+void Internet::findPasses( Outcome &outcome, int station )
 {
+    Passes::Station &found = outcome.stations[station];
     const int64_t startUs = esp_timer_get_time();
     Passes passes;
-    if ( !passes.start( outcome.station.elements, m_question.observer, outcome.timeValid ? outcome.unixMs / 1000 : m_question.now ) ) {
+    if ( !passes.start( found.elements, m_question.observer, outcome.timeValid ? outcome.unixMs / 1000 : m_question.now ) ) {
         ESP_LOGW( TAG, "No usable orbit" );
         return;
     }
@@ -918,11 +930,11 @@ void Internet::findPasses( Outcome &outcome )
         // The idle task's turn (its watchdog).
         vTaskDelay( 1 );
     }
-    outcome.station.latitude = static_cast<int16_t>( m_question.latitude );
-    outcome.station.longitude = static_cast<int16_t>( m_question.longitude );
-    outcome.station.list = passes.list();
-    outcome.stationValid = true;
-    ESP_LOGI( TAG, "Passes: %d in %d ms", passes.list().count, static_cast<int>( ( esp_timer_get_time() - startUs ) / 1000 ) );
+    found.latitude = static_cast<int16_t>( m_question.latitude );
+    found.longitude = static_cast<int16_t>( m_question.longitude );
+    found.list = passes.list();
+    outcome.stationValid[station] = true;
+    ESP_LOGI( TAG, "Passes of station %d: %d in %d ms", station, passes.list().count, static_cast<int>( ( esp_timer_get_time() - startUs ) / 1000 ) );
 }
 
 // The weather and the UTC offset of the zone now, daylight saving included, in one question; without a place

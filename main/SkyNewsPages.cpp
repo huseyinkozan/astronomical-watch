@@ -21,6 +21,7 @@ static const uint32_t s_horizon = 0x464646;
 static const uint32_t s_ring = 0x2D2D2D;
 static const int s_highPass = 35;  // degrees
 static const int s_listRows = 7;
+static const char *const s_stationNames[Passes::StationCount] = { "ISS", "Tiangong" };
 static const int64_t s_noPassAge = 36 * 3600;
 
 void SkyNewsPages::build( lv_obj_t *tile )
@@ -46,7 +47,9 @@ StackPage &SkyNewsPages::stack()
 
 void SkyNewsPages::show( int64_t now, int utcOffsetMinutes, const InternetData &data, const Astronomy::Observer *observer )
 {
-    const int64_t key = ( data.weather != nullptr ? data.weather->takenAt : 0 ) + ( data.station != nullptr ? data.station->list.from : 0 ) +
+    const int64_t key = ( data.weather != nullptr ? data.weather->takenAt : 0 ) +
+                        ( data.stations[Passes::Iss] != nullptr ? data.stations[Passes::Iss]->list.from : 0 ) +
+                        ( data.stations[Passes::Tiangong] != nullptr ? data.stations[Passes::Tiangong]->list.from : 0 ) +
                         ( data.sun != nullptr ? data.sun->takenAt : 0 ) + ( data.magnetic != nullptr ? data.magnetic->takenAt : 0 ) +
                         ( data.quakes != nullptr ? data.quakes->takenAt : 0 ) + ( data.asteroids != nullptr ? data.asteroids->takenAt : 0 ) +
                         ( data.launches != nullptr ? data.launches->takenAt : 0 ) + ( data.comet != nullptr ? data.comet->takenAt : 0 );
@@ -102,11 +105,11 @@ void SkyNewsPages::onDraw( lv_event_t *event )
     const int part = static_cast<int>( reinterpret_cast<intptr_t>( lv_obj_get_user_data( lv_event_get_target_obj( event ) ) ) );
     static const Language::Text s_titles[PartCount] = { Language::SkyTonight, Language::IssName, Language::IssListName, Language::Sun, Language::MagneticName,
                                                           Language::QuakesName, Language::AsteroidsName, Language::LaunchesName };
-    PageDraw::title( layer, origin, Language::text( s_titles[part] ) );
     if ( part == IssPart || part == IssListPart ) {
         page->drawStation( layer, origin, part );
         return;
     }
+    PageDraw::title( layer, origin, Language::text( s_titles[part] ) );
     const InternetData &data = page->m_data;
     Tonight::Forecast forecast = {};
     if ( part == TonightPart && data.tonight != nullptr ) {
@@ -231,21 +234,29 @@ int SkyNewsPages::daysAhead( int64_t time, int &minute ) const
 
 void SkyNewsPages::drawStation( lv_layer_t *layer, const lv_point_t &origin, int part ) const
 {
-    const Passes::Station *station = m_data.station;
     const int middle = StackPage::PartWidth / 2;
-    const int next = station != nullptr ? station->list.next( m_now ) : -1;
-    // An old search has nothing to say about the next seven days.
-    if ( station == nullptr || ( next < 0 && m_now - station->list.from > s_noPassAge ) ) {
+    Passes::Coming coming[s_listRows];
+    const int count = Passes::coming( m_data.stations, m_now, coming, s_listRows );
+    // The one of the next pass, or without one a station searched lately: an old search has nothing to say about the next seven days.
+    const Passes::Station *station = count > 0 ? m_data.stations[coming[0].station] : nullptr;
+    for ( int i = 0; i < Passes::StationCount && station == nullptr; ++i ) {
+        const Passes::Station *searched = m_data.stations[i];
+        station = searched != nullptr && m_now - searched->list.from <= s_noPassAge ? searched : nullptr;
+    }
+    // One pass goes by its station's name.
+    PageDraw::title( layer, origin, part == IssPart && count > 0 ? s_stationNames[coming[0].station]
+                                                                 : Language::text( part == IssPart ? Language::IssName : Language::IssListName ) );
+    if ( station == nullptr ) {
         PageDraw::text( layer, origin, &jetbrains_mono_26, middle, Screen::Height / 2, PageDraw::Middle, PageDraw::White, Language::text( Language::WeatherNone ) );
         return;
     }
-    if ( next < 0 ) {
+    if ( count == 0 ) {
         PageDraw::text( layer, origin, &jetbrains_mono_26, middle, Screen::Height / 2 - 17, PageDraw::Middle, PageDraw::White, Language::text( Language::IssNoneDays ) );
         PageDraw::text( layer, origin, &jetbrains_mono_26, middle, Screen::Height / 2 + 17, PageDraw::Middle, PageDraw::White, Language::text( Language::IssNone ) );
     } else if ( part == IssPart ) {
-        drawPass( layer, origin, station->list, station->list.passes[next] );
+        drawPass( layer, origin, station->list, station->list.passes[coming[0].pass] );
     } else {
-        drawPasses( layer, origin, station->list, next );
+        drawPasses( layer, origin, coming, count );
     }
     PageDraw::source( layer, origin, m_place, station->latitude, station->longitude, station->elements.takenAt, m_now, m_offsetMinutes, "CelesTrak" );
 }
@@ -287,7 +298,7 @@ void SkyNewsPages::drawPass( lv_layer_t *layer, const lv_point_t &origin, const 
     const int localDay = static_cast<int>( ( m_now + m_offsetMinutes * 60 ) / 86400 );
     char text[40];
     PageDraw::text( layer, origin, &jetbrains_mono_26, column, Screen::fit( 134, 104 ), PageDraw::Middle, PageDraw::Grey,
-                    ahead <= 0 ? Language::text( Language::WeatherToday )
+                    ahead <= 0 ? Language::text( Language::PartToday )
                                : ( ahead == 1 ? Language::text( Language::IssTomorrow ) : Language::dayName( Dates::weekday( localDay + ahead ) ) ) );
     snprintf( text, sizeof( text ), "%02d:%02d", minute / 60, minute % 60 );
     PageDraw::text( layer, origin, &jetbrains_mono_48, column, Screen::fit( 178, 142 ), PageDraw::Middle, PageDraw::White, text );
@@ -312,7 +323,7 @@ void SkyNewsPages::drawPass( lv_layer_t *layer, const lv_point_t &origin, const 
     }
 }
 
-void SkyNewsPages::drawPasses( lv_layer_t *layer, const lv_point_t &origin, const Passes::List &list, int first ) const
+void SkyNewsPages::drawPasses( lv_layer_t *layer, const lv_point_t &origin, const Passes::Coming *coming, int count ) const
 {
     static const int s_columns[4] = { PageDraw::LeftX, 176, 250, PageDraw::RightX };
     for ( int i = 0; i < 4; ++i ) {
@@ -320,9 +331,17 @@ void SkyNewsPages::drawPasses( lv_layer_t *layer, const lv_point_t &origin, cons
                         Language::text( static_cast<Language::Text>( Language::IssHeadDay + i ) ) );
     }
     const int localDay = static_cast<int>( ( m_now + m_offsetMinutes * 60 ) / 86400 );
-    for ( int i = 0; i < s_listRows && first + i < list.count; ++i ) {
-        const Passes::Pass &pass = list.passes[first + i];
-        const int y = Screen::fit( 150, 122 ) + i * Screen::fit( 38, 31 );
+    // The colour of the time tells the station.
+    static const uint32_t s_colours[Passes::StationCount] = { PageDraw::White, PageDraw::Cyan };
+    if ( m_data.stations[Passes::Tiangong] != nullptr ) {
+        const int y = Screen::fit( 401, 334 );
+        PageDraw::text( layer, origin, &jetbrains_mono_18, 150, y, PageDraw::Middle, s_colours[Passes::Iss], s_stationNames[Passes::Iss] );
+        PageDraw::text( layer, origin, &jetbrains_mono_18, 235, y, PageDraw::Middle, s_colours[Passes::Tiangong], s_stationNames[Passes::Tiangong] );
+    }
+    for ( int i = 0; i < count; ++i ) {
+        const Passes::List &list = m_data.stations[coming[i].station]->list;
+        const Passes::Pass &pass = list.passes[coming[i].pass];
+        const int y = Screen::fit( 148, 120 ) + i * Screen::fit( 36, 31 );
         int minute = 0;
         const int ahead = daysAhead( list.from + pass.times[Passes::Appears], minute );
         char text[16];
@@ -330,7 +349,7 @@ void SkyNewsPages::drawPasses( lv_layer_t *layer, const lv_point_t &origin, cons
                         ahead <= 0 ? Language::text( Language::IssTodayShort )
                                    : ( ahead == 1 ? Language::text( Language::IssTomorrowShort ) : Language::shortDay( Dates::weekday( localDay + ahead ) ) ) );
         snprintf( text, sizeof( text ), "%02d:%02d", minute / 60, minute % 60 );
-        PageDraw::text( layer, origin, &jetbrains_mono_26, s_columns[1], y, PageDraw::Right, PageDraw::White, text );
+        PageDraw::text( layer, origin, &jetbrains_mono_26, s_columns[1], y, PageDraw::Right, s_colours[coming[i].station], text );
         const int minutes = ( pass.times[Passes::Vanishes] - pass.times[Passes::Appears] + 30 ) / 60;
         snprintf( text, sizeof( text ), Language::text( Language::IssMinutesFmt ), minutes );
         PageDraw::text( layer, origin, &jetbrains_mono_26, s_columns[2], y, PageDraw::Right, PageDraw::Grey, text );

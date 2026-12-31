@@ -67,7 +67,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 5. The seeing, from 7Timer, only while the Tonight part is shown. Without it the update still counts as done.
 6. The sea, from Open-Meteo's marine service, only while one of its two parts is ticked, and not again by itself where there is none.
 7. The air quality, from Open-Meteo's service for it, while its part is ticked.
-8. The space station's orbit, from CelesTrak, while one of its two parts is ticked or a face shows the Earth, and the last one is older than 12 hours. Its passes are then computed with the radio off.
+8. The orbits of the space stations, from CelesTrak, a question each, while one of the two parts is ticked and the last one is older than 12 hours: the ISS also for a face with the Earth, Tiangong only while its setting is on. The passes are then computed with the radio off.
 9. The magnetic field, from NOAA, while its part is ticked or a face has the Kp icon; the Sun, likewise, while its part is ticked. Over HTTPS, below.
 10. The earthquakes, from EMSC, while their part is ticked. Likewise.
 11. The asteroids, from NASA JPL, and the launches, from The Space Devs, each while its part is ticked. Likewise.
@@ -146,10 +146,13 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - The Moon is shown but is not in the verdict: it spoils galaxies, not planets or itself.
 - Without a forecast there is no verdict, and no star on the face; without the seeing the clouds alone decide.
 
-## The space station
+## The space stations
 
 - Two parts of the sky page, ticked by default: the next pass that the eye can see, and up to seven coming ones. Not in the icon tray (the owner,
   2026-12-30).
+- The ISS and Tiangong, the only two in orbit (2026-12-31; a new one is a `Passes::StationId`, its catalogue number and its name), in one order of
+  time (`Passes::coming`); the next pass goes by its station's name, in the list Tiangong's times are cyan (mock-up approved by the owner,
+  2026-12-31). The portal's setting for Tiangong is on by default: it costs about 0.5 s of radio and 0.4 s of computing an update, measured on 2026-12-31.
 - CelesTrak gives only the orbit (423 bytes of JSON over plain HTTP, `main/CelesTrak.*`), the watch finds the passes itself: **the location is never
   sent**. Asked for every 12 hours, by hand after 3: CelesTrak refuses the same question within about two hours. Without an answer the
   last orbit serves for up to 7 days. Not part of the update's result.
@@ -159,8 +162,8 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - The angles are in double, the rest in float, which the chip has in hardware: one place takes 74 us (473 us all in double), the week's search 0.65 s
   (4.4 s at first; also by longer steps while the station is far below the horizon, the Sun's direction computed once a pass, and larger slices: a
   wait of one tick between two costs 10 ms). Measured on the board on 2026-12-30: the question takes about 0.5 s,
-  the task's stack (now 8 KB) keeps 2.9 KB free. An estimate, not measured: under 0.1 mAh a day.
-- The search runs in the update's task with the radio off, in slices, so that PWR can end it. The passes and the orbit (884 bytes) are in the
+  the task's stack (now 12 KB) keeps 7.7 KB free since the outcome is filled in place (2026-12-31). An estimate, not measured: under 0.1 mAh a day.
+- The search runs in the update's task with the radio off, in slices, so that PWR can end it. The passes and the orbit (884 bytes a station) are in the
   **fast** RTC memory (`RTC_FAST_ATTR`): the slow one had only about 100 bytes left with them. Deep sleep keeps the fast one on anyway, as it is part of the heap.
 
 ## The Sun and the magnetic field

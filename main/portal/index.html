@@ -246,6 +246,8 @@
     <div><select id="quakeFarKm" aria-label="km"></select></div>
     <div><select id="quakeFarMag" aria-label="M"></select></div>
   </div>
+  <label for="tiangong" data-tr="Çin uzay istasyonu Tiangong'un geçişleri">Passes of the Chinese space station Tiangong</label>
+  <select id="tiangong"></select>
   <label data-tr="Wi-Fi ağları (en çok 5)">Wi-Fi networks (up to 5)</label>
   <p><button type="button" id="scan" data-tr="Ağları tara">Search for networks</button> <span id="scanStatus"></span></p>
   <div id="found"></div>
@@ -430,6 +432,7 @@ function fillLists() {
   fill($('quakeNearMag'), [2, 3, 4, 5].map(from), keep('quakeNearMag'));
   fill($('quakeFarKm'), [[0, off]].concat([600, 800, 1000, 2000].map(within)), keep('quakeFarKm'));
   fill($('quakeFarMag'), [4, 5, 6, 7].map(from), keep('quakeFarMag'));
+  fill($('tiangong'), [[1, on], [0, off]], keep('tiangong'));
   fill($('raiseWake'), [[0, off], [1, t('Low', 'Düşük')], [2, t('Medium', 'Orta')], [3, t('High', 'Yüksek')]], keep('raiseWake'));
   fill($('isha'), [[17, t('17° (Turkey)', '17° (Türkiye)')], [16, '16°']], keep('isha'));
   // Optics::Sensors and Optics::shutterSeconds.
@@ -1758,7 +1761,7 @@ setInterval(() => { $('now').textContent = t('This device: ', 'Bu cihaz: ') + ne
 fetch('/api/state').then((r) => r.json()).then((s) => {
   if (s.language !== undefined) setLanguage(s.language);
   $('version').textContent = s.version || '?';
-  for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset', 'internet', 'syncHours', 'quakeNearKm', 'quakeNearMag', 'quakeFarKm', 'quakeFarMag']) if (s[id] !== undefined) $(id).value = String(s[id]);
+  for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset', 'internet', 'syncHours', 'quakeNearKm', 'quakeNearMag', 'quakeFarKm', 'quakeFarMag', 'tiangong']) if (s[id] !== undefined) $(id).value = String(s[id]);
   setEquipment(s);
   setOrders(s);
   if (s.defaults) defaultOrders = s.defaults;
@@ -1867,7 +1870,7 @@ $('save').addEventListener('click', async () => {
     await saveCard();
     await saveNetworks();
     const fields = new URLSearchParams();
-    for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'offset', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'language', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset', 'internet', 'syncHours', 'quakeNearKm', 'quakeNearMag', 'quakeFarKm', 'quakeFarMag']) fields.set(id, $(id).value);
+    for (const id of ['timeout', 'alwaysOn', 'brightness', 'autoOff', 'offset', 'hijri', 'aodDay', 'aodNight', 'devMode', 'usbStayOn', 'nightMode', 'isha', 'language', 'mirror', 'bootCounter', 'raiseWake', 'powerSound', 'hijriSunset', 'internet', 'syncHours', 'quakeNearKm', 'quakeNearMag', 'quakeFarKm', 'quakeFarMag', 'tiangong']) fields.set(id, $(id).value);
     equipmentFields(fields);
     // The own zone's clock changes, unless the offset was set by hand.
     const home = zoneValid(homeZone) ? zoneInfo(homeZone) : null;

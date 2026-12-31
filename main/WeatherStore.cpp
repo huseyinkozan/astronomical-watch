@@ -12,7 +12,7 @@ static const char *s_forecastKey = "forecast";
 static const char *s_seeingKey = "seeing";
 static const char *s_seaKey = "sea";
 static const char *s_airKey = "air";
-static const char *s_stationKey = "station";
+static const char *s_stationKeys[Passes::StationCount] = { "station", "tiangong" };
 // The network log's newest entry since the power-on, tries 0: none.
 RTC_FAST_ATTR static NetworkLog::Entry s_last;
 
@@ -58,7 +58,7 @@ static void saveBlob( const char *key, const void *data, size_t size )
     }
 }
 
-void WeatherStore::load( Weather &weather, Seeing &seeing, Sea &sea, Air &air, Passes::Station &station, SpaceWeather::Sun &sun,
+void WeatherStore::load( Weather &weather, Seeing &seeing, Sea &sea, Air &air, Passes::Station *stations, SpaceWeather::Sun &sun,
                          SpaceWeather::Magnetic &magnetic, Quakes &quakes, Asteroids &asteroids, Launches &launches,
                          Comet &comet )
 {
@@ -78,9 +78,12 @@ void WeatherStore::load( Weather &weather, Seeing &seeing, Sea &sea, Air &air, P
     if ( !open || !loadBlob( handle, s_airKey, &air, sizeof( air ) ) || air.count > Air::HourCount ) {
         air = {};
     }
-    if ( !open || !loadBlob( handle, s_stationKey, &station, sizeof( station ) ) || station.list.count < 0 ||
-         station.list.count > Passes::MaxCount ) {
-        station = {};
+    for ( int i = 0; i < Passes::StationCount; ++i ) {
+        Passes::Station &station = stations[i];
+        if ( !open || !loadBlob( handle, s_stationKeys[i], &station, sizeof( station ) ) || station.list.count < 0 ||
+             station.list.count > Passes::MaxCount ) {
+            station = {};
+        }
     }
     if ( !open || !loadBlob( handle, s_sunKey, &sun, sizeof( sun ) ) || sun.spotCount > SpaceWeather::Sun::MaxSpots ) {
         sun = {};
@@ -125,9 +128,9 @@ void WeatherStore::save( const Air &air )
     saveBlob( s_airKey, &air, sizeof( air ) );
 }
 
-void WeatherStore::save( const Passes::Station &station )
+void WeatherStore::save( const Passes::Station &station, int id )
 {
-    saveBlob( s_stationKey, &station, sizeof( station ) );
+    saveBlob( s_stationKeys[id], &station, sizeof( station ) );
 }
 
 void WeatherStore::save( const SpaceWeather::Sun &sun )

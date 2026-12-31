@@ -139,6 +139,37 @@ int main( int argc, char **argv )
     const Passes::List &list = passes.list();
     check( "next", list.next( start ) == 0 && list.next( start + list.passes[0].times[Passes::Vanishes] ) == 1, 0 );
 
+    // Both stations in one list: by time, every pass once, over ones left out, one unknown or both.
+    static Passes::Station both[Passes::StationCount];
+    both[Passes::Iss].list = list;
+    Satellite::Elements other = elements;
+    other.inclination = 41.47;
+    other.node += 60;
+    Passes otherPasses;
+    otherPasses.start( other, { 41, 29 }, start + 1800 );
+    search( otherPasses );
+    both[Passes::Tiangong].list = otherPasses.list();
+    const Passes::Station *stations[] = { &both[Passes::Iss], &both[Passes::Tiangong] };
+    Passes::Coming inOrder[2 * Passes::MaxCount];
+    const int all = Passes::coming( stations, start, inOrder, 2 * Passes::MaxCount );
+    check( "all of both", both[1].list.count > 0 && all == both[0].list.count + both[1].list.count, all );
+    int64_t last = 0;
+    for ( int i = 0; i < all; ++i ) {
+        const Passes::List &l = stations[inOrder[i].station]->list;
+        const int64_t time = l.from + l.passes[inOrder[i].pass].times[Passes::Appears];
+        check( "by time", time >= last, i );
+        last = time;
+        // From this pass's middle on it is still the first, after its end it is gone.
+        Passes::Coming one = {};
+        const bool any = Passes::coming( stations, l.from + l.passes[inOrder[i].pass].times[Passes::Vanishes], &one, 1 ) == 1;
+        check( "over", !any || one.station != inOrder[i].station || one.pass != inOrder[i].pass, i );
+    }
+    check( "up to", Passes::coming( stations, start, inOrder, 3 ) == 3, 3 );
+    stations[Passes::Tiangong] = nullptr;
+    check( "one alone", Passes::coming( stations, start, inOrder, 2 * Passes::MaxCount ) == list.count && inOrder[0].station == Passes::Iss, 0 );
+    stations[Passes::Iss] = nullptr;
+    check( "none", Passes::coming( stations, start, inOrder, 7 ) == 0, 0 );
+
     printf( "Passes: %d checks, %d failures (worst place %.3f km, moment %.0f s, a week in %.1f ms)\n", s_checks, s_failures, worstPlace, worstMoment, ms );
     return s_failures == 0 ? 0 : 1;
 }

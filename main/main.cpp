@@ -179,7 +179,7 @@ RTC_DATA_ATTR static Tonight::Data s_tonight;  // likewise
 RTC_DATA_ATTR static Sea s_sea;                // likewise, also that there is none
 // Likewise, the space station's passes; in the fast RTC memory, which deep sleep keeps as well (a part of the heap): the slow
 // one is almost full.
-RTC_FAST_ATTR static Passes::Station s_station;
+RTC_FAST_ATTR static Passes::Station s_stations[Passes::StationCount];
 RTC_FAST_ATTR static Air s_air;
 RTC_FAST_ATTR static SyncRules::Channels s_channels;
 RTC_FAST_ATTR static SpaceWeather::Sun s_sun;
@@ -195,7 +195,7 @@ static Radar *s_radar = nullptr;  // the pictures shown, in the PSRAM; the fixed
 static Weather s_sceneWeather;
 static Sea s_sceneSea;
 static Air s_sceneAir;
-static Passes::Station s_sceneStation;
+static Passes::Station s_sceneStations[Passes::StationCount];
 static Tonight::Data s_sceneTonight;
 static SpaceWeather::Sun s_sceneSun;
 static SpaceWeather::Magnetic s_sceneMagnetic;
@@ -1293,10 +1293,11 @@ static void updateText( char *text, int size, bool on, bool updating )
         return;
     }
     if ( updating ) {
-        static const Language::Text s_steps[Internet::StepCount] = {
+        static const Language::Text s_steps[] = {
             Language::UpdateNetwork, Language::UpdateTime, Language::WeatherPageName, Language::PartSky, Language::SeaName,
-            Language::IssName, Language::MagneticName, Language::Sun, Language::QuakesName, Language::AsteroidsName,
+            Language::AirName, Language::IssName, Language::MagneticName, Language::Sun, Language::QuakesName, Language::AsteroidsName,
             Language::LaunchesName, Language::UpdateComet, Language::RadarName, Language::IssListName };
+        static_assert( sizeof( s_steps ) / sizeof( s_steps[0] ) == Internet::StepCount, "a name per step" );
         const Internet::Progress progress = s_internet.progress();
         snprintf( text, size, Language::text( Language::Updating ), progress.number, progress.count,
                   Language::text( s_steps[progress.step] ) );
@@ -1476,21 +1477,30 @@ static bool airWanted()
     return located() && ( s_settings.value( Settings::WeatherHidden ) & 1 << WeatherPages::AirPart ) == 0;
 }
 
-// Whether the space station's passes were searched for this place.
-static bool stationHere()
+// Whether the station's passes were searched for this place.
+static bool stationHere( int station )
 {
-    return s_station.list.from != 0 && isHere( s_station.latitude, s_station.longitude );
+    const Passes::Station &s = s_stations[station];
+    return s.list.from != 0 && isHere( s.latitude, s.longitude );
 }
 
-// Whether a part of the sky page or a face's Earth shows the station.
-static bool stationWanted()
+// Whether a part of the sky page or, the ISS, a face's Earth shows the station.
+static bool stationWanted( int station )
 {
     const int parts = 1 << SkyNewsPages::IssPart | 1 << SkyNewsPages::IssListPart;
     bool shown = ( s_settings.value( Settings::SkyNewsHidden ) & parts ) != parts;
+    if ( station == Passes::Tiangong ) {
+        return located() && shown && s_settings.value( Settings::TiangongOn ) != 0;
+    }
     for ( int i = 0; i < s_facePages.count; ++i ) {
         shown = shown || FaceConfig::earth( s_facePages.pages[i] );
     }
     return located() && shown;
+}
+
+static bool stationMissing()
+{
+    return ( stationWanted( Passes::Iss ) && !stationHere( Passes::Iss ) ) || ( stationWanted( Passes::Tiangong ) && !stationHere( Passes::Tiangong ) );
 }
 
 static bool sunWanted()
@@ -1612,16 +1622,20 @@ static void makeSceneWeather()
     for ( int i = 0; i < Seeing::StepCount; ++i ) {
         seeing.steps[i] = { Seeing::Fair, Seeing::Good };
     }
-    // A made-up orbit, with passes in the scene's week.
-    s_sceneStation.elements = { w.takenAt, now * 1000, 51.63, 180, 0.0007, 50, 90, 15.5, 0.0002 };
-    s_sceneStation.latitude = Weather::tenths( s_sceneInputs[0] / 1e6 );
-    s_sceneStation.longitude = Weather::tenths( s_sceneInputs[1] / 1e6 );
+    // Made-up orbits, with passes in the scene's week.
+    s_sceneStations[Passes::Iss].elements = { w.takenAt, now * 1000, 51.63, 180, 0.0007, 50, 90, 15.5, 0.0002 };
+    s_sceneStations[Passes::Tiangong].elements = { w.takenAt, now * 1000, 41.47, 200, 0.0006, 50, 150, 15.6, 0.0002 };
     static Passes s_passes;
-    s_passes.start( s_sceneStation.elements, { s_sceneInputs[0] / 1e6, s_sceneInputs[1] / 1e6 }, now );
-    while ( !s_passes.step() ) {
-        vTaskDelay( 1 );
+    for ( int i = 0; i < Passes::StationCount; ++i ) {
+        Passes::Station &station = s_sceneStations[i];
+        station.latitude = Weather::tenths( s_sceneInputs[0] / 1e6 );
+        station.longitude = Weather::tenths( s_sceneInputs[1] / 1e6 );
+        s_passes.start( station.elements, { s_sceneInputs[0] / 1e6, s_sceneInputs[1] / 1e6 }, now );
+        while ( !s_passes.step() ) {
+            vTaskDelay( 1 );
+        }
+        station.list = s_passes.list();
     }
-    s_sceneStation.list = s_passes.list();
     s_sceneSun = { w.takenAt, now - 6 * 3600, 'M', true, 14, 480, 93, 6,
                    { { 14, -38, 22 }, { -9, -12, 9 }, { 8, 21, 31 }, { -17, 44, 12 }, { 21, 60, 5 }, { -12, -64, 14 } } };
     s_sceneMagnetic = {};
@@ -1679,10 +1693,10 @@ static const Satellite::Elements *lookStation()
 {
 #if CONFIG_WATCH_DEV_LOGGING
     if ( s_scene ) {
-        return &s_sceneStation.elements;
+        return &s_sceneStations[Passes::Iss].elements;
     }
 #endif
-    return stationHere() ? &s_station.elements : nullptr;
+    return stationHere( Passes::Iss ) ? &s_stations[Passes::Iss].elements : nullptr;
 }
 
 static const SpaceWeather::Magnetic *lookMagnetic()
@@ -1747,7 +1761,7 @@ static void showWeather()
 {
 #if CONFIG_WATCH_DEV_LOGGING
     if ( s_scene ) {
-        s_display.setForecast( { &s_sceneWeather, &s_sceneSea, &s_sceneAir, &s_sceneTonight, &s_sceneStation, &s_sceneSun, &s_sceneMagnetic, &s_sceneQuakes, &s_sceneAsteroids, &s_sceneLaunches, lookComet(), lookTray() }, true,
+        s_display.setForecast( { &s_sceneWeather, &s_sceneSea, &s_sceneAir, &s_sceneTonight, { &s_sceneStations[Passes::Iss], &s_sceneStations[Passes::Tiangong] }, &s_sceneSun, &s_sceneMagnetic, &s_sceneQuakes, &s_sceneAsteroids, &s_sceneLaunches, lookComet(), lookTray() }, true,
                                Language::current() == 1 ? "İstanbul" : "Istanbul" );
         return;
     }
@@ -1760,7 +1774,8 @@ static void showWeather()
     data.sea = seaKnown() && s_sea.exists ? &s_sea : nullptr;
     data.air = airHere() ? &s_air : nullptr;
     data.tonight = &s_tonight;
-    data.station = stationHere() ? &s_station : nullptr;
+    data.stations[Passes::Iss] = stationHere( Passes::Iss ) ? &s_stations[Passes::Iss] : nullptr;
+    data.stations[Passes::Tiangong] = s_settings.value( Settings::TiangongOn ) != 0 && stationHere( Passes::Tiangong ) ? &s_stations[Passes::Tiangong] : nullptr;
     data.sun = s_sun.takenAt != 0 ? &s_sun : nullptr;
     data.magnetic = lookMagnetic();
     data.quakes = lookQuakes();
@@ -1784,7 +1799,7 @@ static void refreshSync()
         s_sync.okAt = s_settings.value( Settings::SyncMinute ) * 60LL;
         s_sync.triedAt = s_settings.value( Settings::SyncTriedMinute ) * 60LL;
         s_sync.failures = s_sync.triedAt > s_sync.okAt ? 1 : 0;
-        WeatherStore::load( s_weather, s_tonight.seeing, s_sea, s_air, s_station, s_sun, s_magnetic, s_quakes, s_asteroids, s_launches, s_comet );
+        WeatherStore::load( s_weather, s_tonight.seeing, s_sea, s_air, s_stations, s_sun, s_magnetic, s_quakes, s_asteroids, s_launches, s_comet );
         WeatherStore::load( s_channels );
         WeatherStore::load( s_seen );
         s_savedSeen = s_seen;
@@ -1797,7 +1812,7 @@ static void refreshSync()
 static bool syncWanted()
 {
     return s_sync.on && ( s_settings.value( Settings::SyncResult ) > Internet::Ok || ( located() && weatherHere() == nullptr ) ||
-                          ( seaWanted() && !seaKnown() ) || ( airWanted() && !airHere() ) || ( stationWanted() && !stationHere() ) ||
+                          ( seaWanted() && !seaKnown() ) || ( airWanted() && !airHere() ) || stationMissing() ||
                           ( sunWanted() && s_sun.takenAt == 0 ) || ( magneticWanted() && s_magnetic.takenAt == 0 ) || ( quakesWanted() && ( !quakesHere() || !( s_quakes.limits == quakeLimits() ) ) ) ||
                           ( asteroidsWanted() && s_asteroids.takenAt == 0 ) || ( launchesWanted() && s_launches.takenAt == 0 ) || ( cometWanted() && !cometHere() ) ||
                           SyncRules::due( s_sync, rtcUnixTime() ) );
@@ -1831,9 +1846,11 @@ static void startSync( bool byHand, bool thorough )
         question.channels = s_channels;
         question.allChannels = thorough;
         question.weakestSignal = thorough ? -127 : SyncRules::weakestSignal( s_sync, question.now );
-        question.elements = s_station.elements;
-        question.orbit = stationWanted() && question.now - s_station.elements.takenAt > ( byHand ? 3 : 12 ) * 3600;
-        question.passes = question.orbit || ( stationWanted() && !stationHere() );
+        for ( int i = 0; i < Passes::StationCount; ++i ) {
+            question.elements[i] = s_stations[i].elements;
+            question.orbit[i] = stationWanted( i ) && question.now - s_stations[i].elements.takenAt > ( byHand ? 3 : 12 ) * 3600;
+            question.passes[i] = question.orbit[i] || ( stationWanted( i ) && !stationHere( i ) );
+        }
         question.observer = { s_settings.value( Settings::Latitude ) / 1e6, s_settings.value( Settings::Longitude ) / 1e6 };
         const esp_err_t err = s_internet.start( question );
         ESP_LOGI( TAG, "Internet update %s: %s", byHand ? "by hand" : "due", esp_err_to_name( err ) );
@@ -1913,7 +1930,7 @@ static bool applySync( const Internet::Outcome &outcome )
         s_settings.setValue( Settings::UtcOffset, outcome.offsetMinutes );
         changed = true;
     }
-    if ( now != 0 && ( outcome.weatherValid || outcome.seaValid || outcome.airValid || outcome.stationValid || outcome.sunValid || outcome.magneticValid ||
+    if ( now != 0 && ( outcome.weatherValid || outcome.seaValid || outcome.airValid || outcome.stationValid[Passes::Iss] || outcome.stationValid[Passes::Tiangong] || outcome.sunValid || outcome.magneticValid ||
                        outcome.quakesValid || outcome.asteroidsValid || outcome.launchesValid || outcome.cometValid ) ) {
         // The pages draw from it in the LVGL task.
         const bool locked = s_displayOn && bsp_display_lock( 1000 );
@@ -1934,8 +1951,10 @@ static bool applySync( const Internet::Outcome &outcome )
                 s_air = outcome.air;
                 s_air.takenAt = now;
             }
-            if ( outcome.stationValid ) {
-                s_station = outcome.station;
+            for ( int i = 0; i < Passes::StationCount; ++i ) {
+                if ( outcome.stationValid[i] ) {
+                    s_stations[i] = outcome.stations[i];
+                }
             }
             if ( outcome.sunValid ) {
                 s_sun = outcome.sun;
@@ -1971,8 +1990,10 @@ static bool applySync( const Internet::Outcome &outcome )
         if ( outcome.airValid ) {
             WeatherStore::save( s_air );
         }
-        if ( outcome.stationValid ) {
-            WeatherStore::save( s_station );
+        for ( int i = 0; i < Passes::StationCount; ++i ) {
+            if ( outcome.stationValid[i] ) {
+                WeatherStore::save( s_stations[i], i );
+            }
         }
         if ( outcome.sunValid ) {
             WeatherStore::save( s_sun );
@@ -2066,11 +2087,12 @@ static bool syncIfDue( int percent, bool usb, bool settingsLoaded )
         vTaskDelay( pdMS_TO_TICKS( 20 ) );
     }
     s_internet.abandon();
-    Internet::Outcome outcome = {};
-    if ( !s_internet.take( outcome ) ) {
-        outcome.result = Internet::Failed;
+    if ( const Internet::Outcome *outcome = s_internet.take() ) {
+        return applySync( *outcome );
     }
-    return applySync( outcome );
+    Internet::Outcome failed = {};
+    failed.result = Internet::Failed;
+    return applySync( failed );
 }
 
 // Set by applyPortalData when the page changed the language: the watch restarts once the portal
@@ -2211,11 +2233,10 @@ static bool servicePortal( bool everySecond )
     if ( everySecond && s_usbPower && s_settings.value( Settings::UsbStayOn ) != 0 && SyncRules::due( s_sync, s_rtcNow ) ) {
         startSync( false, true );
     }
-    Internet::Outcome outcome = {};
-    const bool ended = s_internet.take( outcome );
-    if ( ended && outcome.radarAsked ) {
-        applyRadar( outcome );
-    } else if ( ended && applySync( outcome ) ) {
+    const Internet::Outcome *outcome = s_internet.take();
+    if ( outcome != nullptr && outcome->radarAsked ) {
+        applyRadar( *outcome );
+    } else if ( outcome != nullptr && applySync( *outcome ) ) {
         s_faceTableStale = true;
         s_alarmsChanged = true;  // planned again
         showSetupInfo();

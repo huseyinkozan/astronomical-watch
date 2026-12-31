@@ -126,36 +126,47 @@ enum SettingsPart
 };
 
 // The launcher's rows: each page's name, then its parts' names (in part number order).
-static const Language::Text s_clockParts[ClockPages::PartCount] = {
+static const Language::Text s_clockParts[] = {
     Language::WorldClock, Language::Stopwatch, Language::Timer, Language::Days, Language::AlarmsPartName };
-static const Language::Text s_infoParts[Display::InfoCount] = {
+static const Language::Text s_infoParts[] = {
     Language::Sun, Language::Twilight, Language::PrayerTimes, Language::Moon, Language::SunCompass, Language::Time,
     Language::PartTide };
-static const Language::Text s_planetsParts[PlanetPages::PartCount] = {
+static const Language::Text s_planetsParts[] = {
     Language::PartSolarSystem, Language::PartSky, Language::RiseAndSet, Language::Distance, Language::MeteorShowersName };
-static const Language::Text s_toolsParts[ToolPages::PartCount] = {
+static const Language::Text s_toolsParts[] = {
     Language::PartTorch,     Language::PartCounter, Language::PartRandom,    Language::PartCalculator,
     Language::PartConverter, Language::PartLevel,   Language::PartMetronome, Language::PartCard };
-static const Language::Text s_observingParts[ObservingPages::PartCount] = {
+static const Language::Text s_observingParts[] = {
     Language::PartAstrolabe, Language::PartPolar, Language::PartMilkyWay, Language::PartDeepSky, Language::PartEyepiece,
     Language::PartPhoto, Language::PartAlmanac, Language::PartAiming };
-static const Language::Text s_cycleParts[CyclePages::PartCount] = {
+static const Language::Text s_cycleParts[] = {
     Language::PartCycleSpiral, Language::PartCycleCalendar, Language::PartCycleHistory, Language::PartCycleMoon,
     Language::PartPregnancy,   Language::PartHayiz,         Language::PartCycleSettings };
-static const Language::Text s_calendarParts[CalendarPages::PartCount] = {
+static const Language::Text s_calendarParts[] = {
     Language::PartCalendar, Language::PartHijriCalendar, Language::PartToday, Language::PartAnimals, Language::PartFolk,
     Language::PartPlanetHours, Language::PartOldHours };
-static const Language::Text s_weatherParts[WeatherPages::PartCount] = {
+static const Language::Text s_weatherParts[] = {
     Language::WeatherNow, Language::WeatherHours, Language::WeatherDays, Language::SeaName, Language::SeaDays,
-    Language::RadarName };
-static const Language::Text s_skyNewsParts[SkyNewsPages::PartCount] = { Language::SkyTonight, Language::IssName, Language::IssListName, Language::Sun, Language::MagneticName, Language::QuakesName, Language::AsteroidsName, Language::LaunchesName };
-static const Language::Text s_settingsParts[SettingsPartCount] = {
+    Language::RadarName, Language::AirName };
+static const Language::Text s_skyNewsParts[] = { Language::SkyTonight, Language::IssName, Language::IssListName, Language::Sun, Language::MagneticName, Language::QuakesName, Language::AsteroidsName, Language::LaunchesName };
+static const Language::Text s_settingsParts[] = {
     Language::PartSettings, Language::PartMoreSettings, Language::PartSetupInfo,
 #if CONFIG_WATCH_SETUP_PORTAL
     Language::PartSetup, Language::PartQrCode,
 #endif
     Language::PartReset, Language::Battery, Language::PartAbout
 };
+// A part without its name would show the first text of Language::Text.
+static_assert( sizeof( s_clockParts ) / sizeof( s_clockParts[0] ) == ClockPages::PartCount, "a name per part" );
+static_assert( sizeof( s_infoParts ) / sizeof( s_infoParts[0] ) == Display::InfoCount, "a name per part" );
+static_assert( sizeof( s_planetsParts ) / sizeof( s_planetsParts[0] ) == PlanetPages::PartCount, "a name per part" );
+static_assert( sizeof( s_toolsParts ) / sizeof( s_toolsParts[0] ) == ToolPages::PartCount, "a name per part" );
+static_assert( sizeof( s_observingParts ) / sizeof( s_observingParts[0] ) == ObservingPages::PartCount, "a name per part" );
+static_assert( sizeof( s_cycleParts ) / sizeof( s_cycleParts[0] ) == CyclePages::PartCount, "a name per part" );
+static_assert( sizeof( s_calendarParts ) / sizeof( s_calendarParts[0] ) == CalendarPages::PartCount, "a name per part" );
+static_assert( sizeof( s_weatherParts ) / sizeof( s_weatherParts[0] ) == WeatherPages::PartCount, "a name per part" );
+static_assert( sizeof( s_skyNewsParts ) / sizeof( s_skyNewsParts[0] ) == SkyNewsPages::PartCount, "a name per part" );
+static_assert( sizeof( s_settingsParts ) / sizeof( s_settingsParts[0] ) == SettingsPartCount, "a name per part" );
 struct PageEntry
 {
     Language::Text name;
@@ -1552,7 +1563,7 @@ void Display::showSky( const Sky::Day &day, const Sky::Now &now, const Astronomy
     inputs.tray = m_data.tray;
     inputs.tray.timerRunning = m_alarmIcons.timerRunning;
     inputs.weather = m_data.weather;
-    inputs.station = m_data.station != nullptr ? &m_data.station->elements : nullptr;
+    inputs.station = m_data.stations[Passes::Iss] != nullptr ? &m_data.stations[Passes::Iss]->elements : nullptr;
     inputs.comet = m_data.comet;
     inputs.tonight = m_data.tonight != nullptr ? Tonight::judge( *m_data.tonight, m_data.weather, now.time ).verdict : Tonight::NoVerdict;
     inputs.kp = static_cast<uint8_t>( m_data.magnetic != nullptr ? m_data.magnetic->kpAt( now.time ) : SpaceWeather::Unknown );

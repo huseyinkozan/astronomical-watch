@@ -729,7 +729,7 @@ static const char *s_texts[][2] = {
     { "fair", "orta" },
     { "poor", "kötü" },
     { "Space station", "Uzay istasyonu" },
-    { "Station passes", "ISS geçişleri" },
+    { "Station passes", "İstasyon geçişleri" },
     { "Appears", "Belirir" },
     { "Highest", "En yüksek" },
     { "Vanishes", "Kaybolur" },

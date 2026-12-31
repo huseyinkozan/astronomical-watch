@@ -20,7 +20,7 @@ struct InternetData
     const Sea *sea;
     const Air *air;
     Tonight::Data *tonight;
-    const Passes::Station *station;
+    const Passes::Station *stations[Passes::StationCount];
     const SpaceWeather::Sun *sun;
     const SpaceWeather::Magnetic *magnetic;
     const Quakes *quakes;

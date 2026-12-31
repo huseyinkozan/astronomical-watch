@@ -1,14 +1,15 @@
 #pragma once
 
 #include "JsonReader.h"
+#include "Passes.h"
 #include "Satellite.h"
 
-// CelesTrak's orbital elements of the space station (docs/internet.md): the address and the reader of the answer. All that
+// CelesTrak's orbital elements of the space stations (docs/internet.md): the address and the reader of the answer. All that
 // depends on the service is here and in CelesTrak.cpp.
 class CelesTrak : public JsonReader
 {
 public:
-    static const char *const Url;
+    static const char *const Urls[Passes::StationCount];
 
     explicit CelesTrak( Satellite::Elements &elements );
 

@@ -91,8 +91,8 @@ public:
         Sea sea;           // likewise
         bool airValid;
         Air air;           // likewise
-        bool stationValid; // the space station's passes were searched
-        Passes::Station station;
+        bool stationValid[Passes::StationCount];  // the station's passes were searched
+        Passes::Station stations[Passes::StationCount];
         bool sunValid;     // asked for and answered
         SpaceWeather::Sun sun;
         bool magneticValid;
@@ -122,7 +122,7 @@ public:
         bool air;
         int latitude;          // tenths of a degree (Weather::tenths)
         int longitude;
-        bool orbit;            // the space station's new elements
+        bool orbit[Passes::StationCount];   // the station's new elements
         bool sun;              // spots and flares
         bool magnetic;         // Kp
         bool quakes;
@@ -132,8 +132,8 @@ public:
         bool comet;
         // Pictures of the rain radar, 0: none. Else nothing but them is asked for: the wearer waits.
         int radarFrames;
-        bool passes;           // its passes, with the elements below when no new ones come
-        Satellite::Elements elements;
+        bool passes[Passes::StationCount];  // its passes, with the elements below when no new ones come
+        Satellite::Elements elements[Passes::StationCount];
         Astronomy::Observer observer;  // stays on the watch
         SyncRules::Channels channels;  // where to look for the networks first
         bool allChannels;      // scan all of them at once
@@ -147,8 +147,8 @@ public:
     int radarPercent() const;
     bool asksRadar() const;
 
-    // True once after an update ended (not for a cancelled one).
-    bool take( Outcome &outcome );
+    // Once after an update ended (not for a cancelled one), valid until the next start(); else null.
+    const Outcome *take();
 
     // Asks a running update to end; isRunning() tells when it has.
     void cancel();
@@ -194,7 +194,7 @@ private:
     void askAsteroids( Outcome &outcome );
     void askLaunches( Outcome &outcome );
     void askComet( Outcome &outcome );
-    void findPasses( Outcome &outcome );
+    void findPasses( Outcome &outcome, int station );
     // Asks over HTTP or HTTPS and hands the answer to `reader` piece by piece; the bytes read, 0 without an answer. `keep`
     // leaves the connection open for the next question to the same server: a new HTTPS one costs most of its time.
     int fetch( const char *url, AnswerReader &reader, bool keep = false );

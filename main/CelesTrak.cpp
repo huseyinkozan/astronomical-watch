@@ -7,8 +7,9 @@
 
 #include "Dates.h"
 
-// 25544: the space station's catalogue number. No place goes out.
-const char *const CelesTrak::Url = "http://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=JSON";
+// By the catalogue number (Tiangong's: its first module, Tianhe). No place goes out.
+const char *const CelesTrak::Urls[Passes::StationCount] = { "http://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=JSON",
+                                                            "http://celestrak.org/NORAD/elements/gp.php?CATNR=48274&FORMAT=JSON" };
 
 static const struct
 {
