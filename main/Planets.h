@@ -73,6 +73,14 @@ public:
     };
     static ArcPlace arcPlace( Body body, int64_t time, const Astronomy::Observer &observer, bool orbit );
 
+    // The half of the sky above the horizon on a map of the ecliptic. The horizon cuts the ecliptic in
+    // two halves: a direction is up when less than 90 degrees from the ecliptic longitude of the point
+    // overhead (degrees, of date: 0.4 degrees from J2000's, not seen on the map).
+    static double overheadLongitude( int64_t time, const Astronomy::Observer &observer );
+    // Half the arc of a circle around the Sun that lies in that half, its middle at `overhead`:
+    // 0 none of it, 180 all. The Earth is `earthRadius` from the Sun, in the unit of `radius`.
+    static double halfArcAbove( double radius, double earthRadius, double earthLongitude, double overhead );
+
     // Which local day's rise and set the planets page needs: asked again until answered (an
     // answer may be lost while the display is busy), and again for a new local day or place.
     class DayRequest

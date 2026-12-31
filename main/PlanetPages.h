@@ -71,6 +71,8 @@ private:
 
     // The orbit radii and the bodies' places on the two drawings.
     Dot m_orbitDots[Planets::BodyCount] = {};
+    double m_overhead = 0;  // the ecliptic longitude overhead
+    double m_halfArcs[Planets::BodyCount] = {};  // of each orbit, above the horizon
     static const int SkyBodies = Planets::BodyCount + 1;  // the seven planets, the Sun, the Moon
     Dot m_skyDots[SkyBodies] = {};
     bool m_skyUp[SkyBodies] = {};

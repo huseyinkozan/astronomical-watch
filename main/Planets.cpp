@@ -281,6 +281,29 @@ Planets::Day Planets::day( int64_t localMidnight, const Astronomy::Observer &obs
     return result;
 }
 
+double Planets::overheadLongitude( int64_t time, const Astronomy::Observer &observer )
+{
+    const double degree = M_PI / 180;
+    // The point overhead: its right ascension is the local sidereal time, its declination the latitude.
+    const double rightAscension = ( Astronomy::greenwichSiderealTime( time ) + observer.longitude ) * degree;
+    const double declination = observer.latitude * degree;
+    const double obliquity = Astronomy::obliquityOfDate( time ) * degree;
+    const double x = std::cos( declination ) * std::cos( rightAscension );
+    const double y = std::cos( declination ) * std::sin( rightAscension );
+    return std::atan2( y * std::cos( obliquity ) + std::sin( declination ) * std::sin( obliquity ), x ) / degree;
+}
+
+double Planets::halfArcAbove( double radius, double earthRadius, double earthLongitude, double overhead )
+{
+    const double degree = M_PI / 180;
+    // How far the Earth is from the Sun towards `overhead`: the horizon's line crosses the circle there.
+    const double cosine = earthRadius * std::cos( ( earthLongitude - overhead ) * degree ) / radius;
+    if ( cosine >= 1 ) {
+        return 0;
+    }
+    return cosine <= -1 ? 180 : std::acos( cosine ) / degree;
+}
+
 bool Planets::DayRequest::needed( int64_t now, int utcOffsetMinutes, const Astronomy::Observer &observer,
                                   int64_t &localMidnight ) const
 {

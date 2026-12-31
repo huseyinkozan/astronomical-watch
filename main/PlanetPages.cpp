@@ -19,6 +19,7 @@ const uint32_t s_sunColour = 0xFFD040;
 const uint32_t s_moonColour = 0xDCE1EB;
 const uint32_t s_lineColour = 0x5A5A5A;
 const uint32_t s_dimLineColour = 0x373737;
+const uint32_t s_orbitUpColour = 0x828282;  // an orbit's part above the horizon
 const uint32_t s_grey = 0xA0A0A0;
 const uint32_t s_nameLineColour = 0x787878;
 const uint32_t s_dimNameLineColour = 0x4B4B4B;
@@ -210,6 +211,11 @@ void PlanetPages::place()
         dot.colour = s_colours[i];
         dot.ring = i == Planets::Saturn;
     }
+    const double earthLongitude = Planets::heliocentric( Planets::Earth, m_now ).longitude;
+    m_overhead = Planets::overheadLongitude( m_now, m_observer );
+    for ( int i = 0; i < Planets::BodyCount; ++i ) {
+        m_halfArcs[i] = Planets::halfArcAbove( s_meanDistance[i], s_meanDistance[Planets::Earth], earthLongitude, m_overhead );
+    }
 
     // The sky: the Sun and the Moon first, so that the small planets stay on top.
     Astronomy::Position positions[SkyBodies] = {};
@@ -253,6 +259,10 @@ void PlanetPages::place()
         m_skyUp[i] = positions[i].altitude > 0;
         dot.colour = m_skyUp[i] ? colours[i] : dimmed( colours[i], s_dimBody );
         dot.ring = false;
+        // As in the sky, so that both parts tell the same.
+        if ( m_located && i >= FirstPlanet && !m_skyUp[i] ) {
+            m_orbitDots[s_planets[i - FirstPlanet]].colour = dot.colour;
+        }
     }
     if ( m_located ) {
         placeNames();
@@ -344,7 +354,16 @@ void PlanetPages::onDrawOrbits( lv_event_t *event )
     const int cy = area.y1 + s_centreY;
     for ( int i = 0; i < Planets::BodyCount; ++i ) {
         const int r = static_cast<int>( lround( orbitRadius( i ) ) );
-        drawCircle( layer, cx, cy, r, 0, 360, s_dimLineColour, 1 );
+        const int half = self->m_located && self->m_placedMinute >= 0 ? static_cast<int>( lround( self->m_halfArcs[i] ) ) : 0;
+        if ( half < 180 ) {
+            drawCircle( layer, cx, cy, r, 0, 360, s_dimLineColour, 1 );
+        }
+        if ( half > 0 ) {
+            // LVGL's angles go clockwise, the longitudes anticlockwise.
+            const int middle = 720 - static_cast<int>( lround( self->m_overhead ) );
+            const int from = half < 180 ? ( middle - half ) % 360 : 0;
+            drawCircle( layer, cx, cy, r, from, from + 2 * half, s_orbitUpColour, 1 );
+        }
     }
     drawDot( layer, cx, cy, 7, s_sunColour );
     if ( self->m_placedMinute < 0 ) {

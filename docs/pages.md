@@ -72,6 +72,11 @@ NVS store but the event log, the portal's password and the RTC's rate correction
 `factoryReset` in `main.cpp`, `Settings::factoryReset`),
 tools, observing and the cycle page (their own files), and the calendar page (below).
 
+The solar system part shows which half of it is above the horizon (the owner, 2026-12-31): there the orbits are brighter, the planets below
+the horizon dim as on the sky part. The horizon through the Earth cuts the map in two (`Planets::halfArcAbove`, host-tested against the
+altitudes); on the logarithmic scale that line is curved, so it is not drawn, and a filled area would shimmer on the panel. By day it
+tells what is up, not what the eye sees. Without a place all orbits stay dim.
+
 The names on the sky part (the owner, 2026-12-30): inside the circle, 16 px, in the planets' colours, each joined to its planet by a line;
 dim below the horizon; none for the Sun and the Moon. `main/SkyNames.*` chooses the places each minute (host-tested): at least 20 px
 between two names where the sky allows, no name over another, lines crossing only at close conjunctions (about 1 % of the time at 41 N).

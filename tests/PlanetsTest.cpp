@@ -210,6 +210,43 @@ int main( int argc, char **argv )
         failures += ok ? 0 : 1;
     }
 
+    // The orbits' parts above the horizon against the planets' altitudes. They may differ only near the
+    // horizon, by the planet's own distance from the ecliptic (Venus up to 9 degrees).
+    {
+        const double latitudes[] = { 0, 41, 66, 78, -34 };
+        int rows = 0;
+        int differ = 0;
+        double worst = 0;
+        for ( int k = 0; k < 5; ++k ) {
+            const Astronomy::Observer observer = { latitudes[k], 29 };
+            for ( int step = 0; step < 1500; ++step ) {
+                const int64_t time = 1798761600 + step * static_cast<int64_t>( 97 * 3600 + 1234 );
+                const Planets::Heliocentric earth = Planets::heliocentric( Planets::Earth, time );
+                const double overhead = Planets::overheadLongitude( time, observer );
+                for ( int i = 0; i < Planets::BodyCount; ++i ) {
+                    if ( i == Planets::Earth ) {
+                        continue;
+                    }
+                    const Planets::Body body = static_cast<Planets::Body>( i );
+                    const Planets::Heliocentric planet = Planets::heliocentric( body, time );
+                    const double half = Planets::halfArcAbove( planet.distance, earth.distance, earth.longitude, overhead );
+                    const bool above = std::fabs( angleDifference( planet.longitude, overhead ) ) < half;
+                    const double altitude = Planets::position( body, time, observer ).altitude;
+                    ++rows;
+                    if ( above != ( altitude > 0 ) ) {
+                        ++differ;
+                        worst = std::fmax( worst, std::fabs( altitude ) );
+                    }
+                }
+            }
+        }
+        const bool ok = worst < 9 && differ < rows / 20;
+        printf( "%s orbits above the horizon: %d places, %d differ from the altitude, the highest %.1f deg (limit 9)\n",
+                ok ? "    " : "FAIL", rows, differ, worst );
+        failures += ok ? 0 : 1;
+        ++checks;
+    }
+
     // The page's request for a day's rise and set: asked until answered (an answer can be lost
     // when the display is busy), asked again for a new local day or place.
     {
