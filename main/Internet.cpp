@@ -52,11 +52,14 @@ static const int s_radarSearch = 1;
 static const int s_radarJoin = 8;
 static const int s_radarList = 1;
 static const int s_radarPicture = 2;  // each, and that of where radars see
-static const int s_radarFlashes = 14;  // the lightning: another server, over HTTPS
+static const int s_radarSecure = 3;    // the lightning's server, over HTTPS
+static const int s_radarFlashes = 3;   // each of its pictures
 // More than any service sends (the longest are the FM lists, up to 890 KB): the rest of such an answer is not waited for.
 static const int s_longestAnswer = 1024 * 1024;
 // The radio lists get this long each after the rest of the update: twice a year, with the display on or on USB.
 static const int64_t s_listUs = 60 * 1000000LL;
+// The lightning comes to a radar picture that shows already.
+static const int64_t s_lightningUs = 12 * 1000000LL;
 static const int s_noContent = 204;  // HTTP: answered, with nothing to tell
 
 // Public time servers open to every device; pool.ntp.org asks makers for a zone of their own.
@@ -92,10 +95,11 @@ esp_err_t Internet::start( const Question &question )
     }
     xEventGroupClearBits( m_events, s_scanDone | s_haveAddress | s_disconnected | s_cancel );
     if ( m_hasOutcome ) {
-        heap_caps_free( m_outcome.radar );  // never taken
+        heap_caps_free( m_outcome.flashes );  // never taken
         heap_caps_free( m_outcome.fm );
         heap_caps_free( m_outcome.shortWave );
     }
+    heap_caps_free( takeRadar() );
     snprintf( m_zoneName, sizeof( m_zoneName ), "%s", question.zoneName != nullptr ? question.zoneName : "" );
     m_question = question;
     m_question.zoneName = m_zoneName;
@@ -168,9 +172,15 @@ bool Internet::asksRadar() const
     return m_question.radarFrames > 0;
 }
 
+Radar *Internet::takeRadar()
+{
+    return m_radar.exchange( nullptr );
+}
+
 int Internet::radarPercent() const
 {
-    return m_radarDone * 100 / ( s_radarSearch + s_radarJoin + s_radarList + s_radarPicture * ( 1 + m_question.radarFrames ) + s_radarFlashes );
+    return m_radarDone * 100 / ( s_radarSearch + s_radarJoin + s_radarList + s_radarPicture * ( 1 + m_question.radarFrames ) + s_radarSecure +
+                                 s_radarFlashes * EumetView::PictureCount );
 }
 
 Internet::Progress Internet::progress() const
@@ -257,7 +267,8 @@ void Internet::task( void *user )
     if ( !internet->cancelled() ) {
         internet->m_hasOutcome = true;
     } else {
-        heap_caps_free( outcome.radar );
+        heap_caps_free( internet->takeRadar() );
+        heap_caps_free( outcome.flashes );
         heap_caps_free( outcome.fm );
         heap_caps_free( outcome.shortWave );
     }
@@ -907,21 +918,21 @@ void Internet::askComet( Outcome &outcome )
               outcome.comet.exists ? outcome.comet.name : "none" );
 }
 
+// Too large for the task's stack; one for all pictures of a question.
+struct PictureWork
+{
+    tinfl_decompressor inflater;
+    uint8_t window[TINFL_LZ_DICT_SIZE];
+    RadarPicture::Rows rows;
+};
+
 namespace {
 
 // A radar picture unpacked with the ROM's inflater.
 class UnpackedPicture final : public RadarPicture
 {
 public:
-    // Too large for the task's stack; one for all pictures of a question.
-    struct Work
-    {
-        tinfl_decompressor inflater;
-        uint8_t window[TINFL_LZ_DICT_SIZE];
-        Rows rows;
-    };
-
-    UnpackedPicture( Kind kind, int latitude, uint8_t *cells, Work &work ) : RadarPicture( kind, latitude, cells, work.rows ), m_work( work )
+    UnpackedPicture( Kind kind, int latitude, uint8_t *cells, PictureWork &work ) : RadarPicture( kind, latitude, cells, work.rows ), m_work( work )
     {
         tinfl_init( &m_work.inflater );
     }
@@ -945,12 +956,41 @@ private:
         }
     }
 
-    Work &m_work;
+    PictureWork &m_work;
     size_t m_at = 0;
     bool m_ended = false;  // also by an error: then the picture is not complete
 };
 
 }  // namespace
+
+// Only with a radar picture, which it is drawn on.
+void Internet::askLightning( Outcome &outcome, PictureWork &work )
+{
+    uint8_t *flashes = static_cast<uint8_t *>( heap_caps_calloc( 1, Radar::Size * Radar::Size, MALLOC_CAP_SPIRAM ) );
+    if ( flashes == nullptr ) {
+        return;
+    }
+    const int64_t startUs = esp_timer_get_time();
+    m_deadlineUs = startUs + s_lightningUs < m_deadlineUs ? startUs + s_lightningUs : m_deadlineUs;
+    int pictures = 0;
+    for ( int back = 0; back < EumetView::PictureCount; ++back ) {
+        char url[320];
+        if ( EumetView::url( back, m_question.now, m_question.latitude, m_question.longitude, url, sizeof( url ) ) == 0 ) {
+            break;
+        }
+        UnpackedPicture picture( RadarPicture::Lightning, m_question.latitude, flashes, work );
+        fetch( url, picture, back < EumetView::PictureCount - 1 );
+        pictures += picture.complete();
+        m_radarDone = m_radarDone + ( back == 0 ? s_radarSecure : 0 ) + s_radarFlashes;
+    }
+    closeConnection();
+    if ( pictures > 0 ) {
+        outcome.flashes = flashes;
+    } else {
+        heap_caps_free( flashes );
+    }
+    ESP_LOGI( TAG, "Lightning: %d pictures in %d ms", pictures, static_cast<int>( ( esp_timer_get_time() - startUs ) / 1000 ) );
+}
 
 // The newest picture, or those of the last hour. The place goes out rounded to 0.1 degrees, as everywhere.
 Internet::Result Internet::askRadar( Outcome &outcome )
@@ -962,7 +1002,7 @@ Internet::Result Internet::askRadar( Outcome &outcome )
     int received = fetch( RainViewer::Url, list );
     m_radarDone = m_radarDone + s_radarList;
     Radar *radar = list.complete() ? static_cast<Radar *>( heap_caps_calloc( 1, sizeof( Radar ), MALLOC_CAP_SPIRAM ) ) : nullptr;
-    UnpackedPicture::Work *work = static_cast<UnpackedPicture::Work *>( heap_caps_malloc( sizeof( UnpackedPicture::Work ), MALLOC_CAP_SPIRAM ) );
+    PictureWork *work = static_cast<PictureWork *>( heap_caps_malloc( sizeof( PictureWork ), MALLOC_CAP_SPIRAM ) );
     if ( radar == nullptr || work == nullptr ) {
         heap_caps_free( radar );
         heap_caps_free( work );
@@ -972,7 +1012,7 @@ Internet::Result Internet::askRadar( Outcome &outcome )
     radar->latitude = static_cast<int16_t>( m_question.latitude );
     radar->longitude = static_cast<int16_t>( m_question.longitude );
     radar->askedAt = m_question.now;
-    char url[320];
+    char url[160];
     bool good = list.coverUrl( radar->latitude, radar->longitude, url, sizeof( url ) ) > 0;
     if ( good ) {
         UnpackedPicture cover( RadarPicture::Cover, radar->latitude, radar->cover, *work );
@@ -996,33 +1036,24 @@ Internet::Result Internet::askRadar( Outcome &outcome )
         }
     }
     closeConnection();
-    const int64_t flashesUs = esp_timer_get_time();
-    int flashPictures = 0;
-    if ( newest && EumetView::sees( radar->latitude, radar->longitude ) ) {
-        for ( int back = 0; back < EumetView::PictureCount; ++back ) {
-            if ( EumetView::url( back, m_question.now, radar->latitude, radar->longitude, url, sizeof( url ) ) == 0 ) {
-                break;
-            }
-            UnpackedPicture picture( RadarPicture::Lightning, radar->latitude, radar->flashes, *work );
-            received += fetch( url, picture, back < EumetView::PictureCount - 1 );
-            flashPictures += picture.complete();
-        }
-        closeConnection();
-        radar->flashesKnown = flashPictures > 0;
-        ESP_LOGI( TAG, "Lightning: %d pictures in %d ms", flashPictures, static_cast<int>( ( esp_timer_get_time() - flashesUs ) / 1000 ) );
-    }
-    heap_caps_free( work );
     const int askedMs = static_cast<int>( ( esp_timer_get_time() - startUs ) / 1000 );
     if ( newest ) {
         radar->drawLines();
-        outcome.radar = radar;
-    } else {
-        heap_caps_free( radar );
     }
     ESP_LOGI( TAG, "Radar: %d bytes, %s, %d of %d pictures, asked %d ms, map %d ms, least internal heap so far %u", received,
               newest ? "complete" : "not complete", newest ? radar->count : 0, frames, askedMs,
               static_cast<int>( ( esp_timer_get_time() - startUs ) / 1000 ) - askedMs,
               static_cast<unsigned>( heap_caps_get_minimum_free_size( MALLOC_CAP_INTERNAL ) ) );
+    if ( newest ) {
+        // Shown at once: the lightning's server may take its time. From here on the radar is the main task's.
+        m_radar = radar;
+        if ( EumetView::sees( m_question.latitude, m_question.longitude ) ) {
+            askLightning( outcome, *work );
+        }
+    } else {
+        heap_caps_free( radar );
+    }
+    heap_caps_free( work );
     return newest ? Ok : NoAnswer;
 }
 

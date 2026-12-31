@@ -2843,6 +2843,17 @@ bool Display::setRadar( const Radar *radar, const char *note )
     return true;
 }
 
+void Display::addFlashes( Radar &radar, const uint8_t *flashes )
+{
+    if ( !m_started || !bsp_display_lock( 1000 ) ) {
+        return;
+    }
+    memcpy( radar.flashes, flashes, sizeof( radar.flashes ) );
+    radar.flashesKnown = true;
+    m_weatherPages.refreshRadar();
+    bsp_display_unlock();
+}
+
 int Display::takeRadarWish()
 {
     if ( !m_started || !bsp_display_lock( s_lockTimeoutMs ) ) {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <cstdint>
 
 #include "Asteroids.h"
@@ -26,6 +27,8 @@
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
+
+struct PictureWork;  // for the radar's pictures (Internet.cpp)
 
 // One internet update (docs/internet.md): joins the strongest known network, asks for the time
 // and for the weather with the zone's UTC offset, and leaves again. It runs in a task of its own and changes nothing
@@ -115,7 +118,7 @@ public:
         ShortList *shortWave;
         // Of a question for the radar alone; its new owner frees it (heap_caps_free). Null: none came.
         bool radarAsked;
-        Radar *radar;
+        uint8_t *flashes;  // for Radar::flashes
     };
 
     // The network stack, once after each boot; shared with the portal.
@@ -157,6 +160,8 @@ public:
     // Of a question for the radar, by the time its parts take.
     int radarPercent() const;
     bool asksRadar() const;
+    // Its pictures, once, already while the lightning is asked for; the caller frees them (heap_caps_free). Null: none yet.
+    Radar *takeRadar();
 
     // Once after an update ended (not for a cancelled one), valid until the next start(); else null.
     const Outcome *take();
@@ -174,6 +179,7 @@ private:
     // The questions once joined.
     Result askAll( Outcome &outcome );
     Result askRadar( Outcome &outcome );
+    void askLightning( Outcome &outcome, PictureWork &work );
     bool wanted( Step step ) const;
     // Notes the step for progress() and for a crash.
     void begin( Step step );
@@ -225,6 +231,7 @@ private:
     int m_status = 0;                             // of the last answer
     bool m_whole = false;                         // it came to its end
     volatile Step m_step = JoinStep;
+    std::atomic<Radar *> m_radar = nullptr;
     volatile int m_radarDone = 0;  // quarters of a second, as measured
     volatile bool m_running = false;
     volatile bool m_hasOutcome = false;  // set last by the task, cleared by take()

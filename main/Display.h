@@ -154,6 +154,8 @@ public:
     // The weather page's radar (WeatherPages::setRadar, takeRadarWish). False: the display was busy or off, the pictures
     // before these are still in use.
     bool setRadar( const Radar *radar, const char *note );
+    // The lightning (Radar::flashes) that comes after the pictures shown.
+    void addFlashes( Radar &radar, const uint8_t *flashes );
     int takeRadarWish();
     void showPlanetsDay( const Planets::Day &day, int64_t localMidnight, const Astronomy::Observer &observer );
     bool takeMilkyWayRequest( int64_t &noon, Astronomy::Observer &observer );

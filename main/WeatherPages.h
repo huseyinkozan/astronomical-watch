@@ -44,6 +44,9 @@ public:
     // ones are asked for, or why none came), null: none. More than one new picture plays at once.
     void setRadar( const Radar *radar, const char *note );
 
+    // The pictures set got their lightning.
+    void refreshRadar();
+
     // How many of its pictures the radar part wants now, 0: none. Once for each opening and tap.
     int takeRadarWish();
     void tapRadar();

@@ -675,6 +675,7 @@ public:
         RadarDry,
         RadarUnseen,
         RadarFlashAtFmt,  // as RadarAtFmt
+        RadarLightning,   // as RadarJoining
         SeaWaveFrom,
         SeaPeriod,
         SeaWater,

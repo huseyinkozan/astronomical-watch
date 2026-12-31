@@ -662,6 +662,11 @@ void WeatherPages::setRadar( const Radar *radar, const char *note )
     }
 }
 
+void WeatherPages::refreshRadar()
+{
+    showRadarFrame( m_radarFrame );
+}
+
 int WeatherPages::takeRadarWish()
 {
     const int wish = m_radarWish;

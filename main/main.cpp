@@ -194,6 +194,7 @@ RTC_FAST_ATTR static Tray::Seen s_seen;       // changed by the display's task
 RTC_FAST_ATTR static Tray::Seen s_savedSeen;
 static FmList *s_fm = nullptr;    // in the PSRAM, from NVS when a page may show it
 static ShortList *s_short = nullptr;  // likewise
+static const Radar *s_flashesFor = nullptr;  // the pictures whose lightning is still asked for
 static Radar *s_radar = nullptr;  // the pictures shown, in the PSRAM; the fixed scene's too
 #if CONFIG_WATCH_DEV_LOGGING
 static Weather s_sceneWeather;
@@ -1931,18 +1932,32 @@ static void startSync( bool byHand, bool thorough )
     }
 }
 
+static void takeRadar()
+{
+    Radar *radar = s_internet.takeRadar();
+    if ( radar != nullptr ) {
+        s_flashesFor = radar;
+        replaceRadar( radar, nullptr );
+    }
+}
+
 // The radar's pictures, asked for by its part (WeatherPages) alone and not with the updates: they are old within minutes.
 static void updateRadar()
 {
     static int s_shownPercent = -1;
+    if ( s_internet.isRunning() ) {
+        takeRadar();
+    }
     if ( s_internet.isRunning() && s_internet.asksRadar() && s_internet.radarPercent() != s_shownPercent ) {
         s_shownPercent = s_internet.radarPercent();
         ESP_LOGI( TAG, "Radar: %d %%", s_shownPercent );
         char percent[16];
         snprintf( percent, sizeof( percent ), Language::text( Language::PercentFmt ), s_shownPercent );
         char note[40];
-        snprintf( note, sizeof( note ), "%s %s",
-                  Language::text( s_internet.progress().step == Internet::JoinStep ? Language::RadarJoining : Language::RadarAsking ), percent );
+        const Language::Text doing = s_internet.progress().step == Internet::JoinStep ? Language::RadarJoining
+                                     : s_radar != nullptr && s_radar == s_flashesFor   ? Language::RadarLightning
+                                                                                       : Language::RadarAsking;
+        snprintf( note, sizeof( note ), "%s %s", Language::text( doing ), percent );
         s_display.setRadar( s_radar, note );
     }
     // The wish waits for a running update's end.
@@ -1970,16 +1985,19 @@ static void updateRadar()
     const esp_err_t err = s_internet.start( question );
     ESP_LOGI( TAG, "Radar, %d pictures: %s", frames, esp_err_to_name( err ) );
     s_shownPercent = -1;
+    s_flashesFor = nullptr;
 }
 
 static void applyRadar( const Internet::Outcome &outcome )
 {
     const char *note = outcome.result >= Internet::NoNetwork ? failureText( outcome.result ) : nullptr;
-    if ( outcome.radar != nullptr ) {
-        replaceRadar( outcome.radar, nullptr );
-    } else {
-        s_display.setRadar( s_radar, note );
+    takeRadar();
+    // Not when the pictures have been replaced or dropped since, as after a move.
+    if ( outcome.flashes != nullptr && s_radar != nullptr && s_radar == s_flashesFor ) {
+        s_display.addFlashes( *s_radar, outcome.flashes );
     }
+    heap_caps_free( outcome.flashes );
+    s_display.setRadar( s_radar, note );
     s_channels = outcome.channels;
     EventLog::Entry entry = {};
     entry.type = EventLog::Internet;

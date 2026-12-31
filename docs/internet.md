@@ -142,7 +142,10 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - Not asked for beyond 65 degrees from (0, 0): near the edge of the satellite's view it reports flashes that are none (December had many over northern Russia, more in June).
 - Compared with 90 reports of thunder at Turkish and Greek airports in June and December 2026: a flash within 25 km in the 20 minutes before for 82, within 50 km for 86. Of 2416 reports
   without thunder at the same moments 75 had one within 10 km. A real storm read by the watch's code gave the same places as the plain pictures.
-- Measured on 2026-12-31, development build: 3.5 s for the three pictures (4.7 KB each without lightning), 7.4 s in all after the wish, least internal heap 55.5 KB, the task's stack 7.3 KB free.
+- **The rain shows first**, the lightning is added when it comes (the owner, 2026-12-31: the percentage stood still while the other server was asked): the main task takes the radar while the
+  update still runs (`Internet::takeRadar`), the flashes come with the outcome. At most 12 s are given to them.
+- Measured on 2026-12-31, development build: the rain 3.8 s after the tap, the three pictures (4.7 KB each without lightning) 2.9 to 8.1 s more, of it 0.9 s for the secure connection; least internal heap
+  55.4 KB, the task's stack 7.3 KB free.
 
 ## The sky tonight
 
