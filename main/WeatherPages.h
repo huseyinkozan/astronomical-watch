@@ -91,6 +91,9 @@ private:
     int m_radarWish = 0;
     int m_radarFrame = 0;    // shown
     Radar::Nearest m_radarNearest = {};  // on it
+    Radar::Nearest m_flashNearest = {};
+    Radar::Strike m_strikes[Radar::MostStrikes] = {};
+    int m_strikeCount = 0;
     lv_timer_t *m_radarTimer = nullptr;  // while the pictures play
     uint16_t *m_radarPixels = nullptr;   // the shown one, in the PSRAM while the page is built
     lv_image_dsc_t m_radarImage = {};

@@ -48,7 +48,8 @@ Try it in the browser and install it from there: **https://huseyinkozan.gitlab.i
 - Weather, while the internet is on: this hour, the next 24 hours, six days, on the coast the waves and
   the water, a corner icon with the temperature; data by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
 - Rain radar around the watch, hidden at first: the newest picture when its part is opened, the last hour in motion at a tap
-  ([Weather data by RainViewer](https://www.rainviewer.com/))
+  ([Weather data by RainViewer](https://www.rainviewer.com/)), with the lightning of the last half hour in Europe, Africa and the
+  Middle East (contains modified [EUMETSAT](https://www.eumetsat.int/) Meteosat data 2026)
 - Air quality of the next 24 hours, the day's highest UV, desert dust and pollen (Open-Meteo with the models of the
   [Copernicus Atmosphere Monitoring Service](https://atmosphere.copernicus.eu/))
 - Tonight's sky, while the internet is on: how good the night is for observing, from the clouds, the seeing

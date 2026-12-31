@@ -5,7 +5,7 @@
 #include "AnswerReader.h"
 #include "Radar.h"
 
-// Reads a radar picture (RainViewer: PNG, 512 x 512, 8 bits each of red, green, blue and opacity) piece by piece into the
+// Reads a radar picture (RainViewer, and EUMETSAT's lightning: PNG, 512 x 512, 8 bits each of red, green, blue and opacity) piece by piece into the
 // cells of a Radar, row by row, so that the megabyte it unpacks to is never in memory. The unpacking itself is the
 // derived class's: the ESP32's ROM has it, the host tests do without.
 class RadarPicture : public AnswerReader
@@ -16,7 +16,8 @@ public:
     enum Kind
     {
         Rain,
-        Cover  // opaque where no radar sees
+        Cover,     // opaque where no radar sees
+        Lightning  // opaque where it flashed; adds to the cells, which begin as 0
     };
 
     // The service's map ends there (tenths of a degree); nearer to the pole a kilometre has no end of pixels.

@@ -619,6 +619,7 @@ static const char *s_texts[][2] = {
     { "Rain %d km %s", "%d km %s: yağış" },
     { "No rain", "Yağış yok" },
     { "No radar here", "Burada radar yok" },
+    { "Lightning %d km %s", "%d km %s: yıldırım" },
     { "Waves from", "Dalga yönü" },
     { "Period", "Periyot" },
     { "Water", "Su" },

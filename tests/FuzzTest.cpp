@@ -306,12 +306,16 @@ static bool readPicture( const std::string &png, int latitude )
 {
     static Radar s_radar;
     static RadarPicture::Rows s_rows;
-    Picture picture( below( 2 ) != 0 ? RadarPicture::Rain : RadarPicture::Cover, latitude, s_radar.rain[0], s_rows );
+    const RadarPicture::Kind kind = static_cast<RadarPicture::Kind>( below( 3 ) );
+    Picture picture( kind, latitude, kind == RadarPicture::Lightning ? s_radar.flashes : s_radar.rain[0], s_rows );
     feed( picture, png );
     s_radar.latitude = static_cast<int16_t>( latitude );
     s_radar.longitude = static_cast<int16_t>( below( 3601 ) - 1800 );
     s_radar.drawLines();
     s_radar.nearest( 0, latitude / 10.0, s_radar.longitude / 10.0 );
+    s_radar.nearestFlash( latitude / 10.0, s_radar.longitude / 10.0 );
+    Radar::Strike strikes[Radar::MostStrikes];
+    s_radar.strikes( strikes );
     return picture.complete();
 }
 

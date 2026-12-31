@@ -36,6 +36,17 @@ void drawLine( uint8_t *cells, int x0, int y0, int x1, int y1, uint8_t cell )
     }
 }
 
+// Takes what is (dx, dy) km east and south of the place, if it is the nearest so far.
+void approach( Radar::Nearest &found, float &best, float dx, float dy )
+{
+    const float distance = dx * dx + dy * dy;
+    if ( !found.any || distance < best ) {
+        best = distance;
+        found.any = true;
+        found.direction = static_cast<int>( lroundf( atan2f( dx, -dy ) * 4 / static_cast<float>( M_PI ) ) + 8 ) % 8;
+    }
+}
+
 }  // namespace
 
 void Radar::positionOf( double placeLatitude, double placeLongitude, float &x, float &y ) const
@@ -121,22 +132,58 @@ Radar::Nearest Radar::nearest( int frame, double placeLatitude, double placeLong
             if ( cells[i] < Light || cells[i + 1] < Light || cells[i + Size] < Light || cells[i + Size + 1] < Light || !isInside( x, y ) ) {
                 continue;
             }
-            const float dx = x + 0.5f - placeX;
-            const float dy = y + 0.5f - placeY;
-            const float distance = dx * dx + dy * dy;
-            if ( !found.any || distance < best ) {
-                best = distance;
-                found.any = true;
-                found.direction = static_cast<int>( lroundf( atan2f( dx, -dy ) * 4 / static_cast<float>( M_PI ) ) + 8 ) % 8;
-            }
+            approach( found, best, x + 0.5f - placeX, y + 0.5f - placeY );
         }
     }
     found.km = static_cast<int>( lroundf( sqrtf( best ) ) );
     return found;
 }
 
+Radar::Nearest Radar::nearestFlash( double placeLatitude, double placeLongitude ) const
+{
+    float placeX = 0;
+    float placeY = 0;
+    positionOf( placeLatitude, placeLongitude, placeX, placeY );
+    Nearest found = {};
+    found.covered = flashesKnown;
+    float best = 0;
+    for ( int i = 0; i < Size * Size; ++i ) {
+        if ( flashes[i] != 0 ) {
+            approach( found, best, i % Size - placeX, i / Size - placeY );
+        }
+    }
+    found.km = static_cast<int>( lroundf( sqrtf( best ) ) );
+    return found;
+}
+
+int Radar::strikes( Strike *strikes ) const
+{
+    int count = 0;
+    for ( int top = 0; top < Size; top += FlashSquare ) {
+        for ( int left = 0; left < Size; left += FlashSquare ) {
+            int sumX = 0;
+            int sumY = 0;
+            int cells = 0;
+            for ( int y = top; y < top + FlashSquare && y < Size; ++y ) {
+                for ( int x = left; x < left + FlashSquare && x < Size; ++x ) {
+                    if ( flashes[y * Size + x] != 0 ) {
+                        sumX += x;
+                        sumY += y;
+                        ++cells;
+                    }
+                }
+            }
+            if ( cells > 0 ) {
+                strikes[count++] = { static_cast<int16_t>( sumX / cells ), static_cast<int16_t>( sumY / cells ) };
+            }
+        }
+    }
+    return count;
+}
+
 void Radar::makeScene( int64_t now )
 {
+    flashesKnown = true;
     askedAt = now;
     count = FrameCount;
     memset( cover, Dry, sizeof( cover ) );
@@ -149,6 +196,7 @@ void Radar::makeScene( int64_t now )
             const float strength = 34 - fabsf( across + uneven ) + 5 * sinf( y * 0.23f + x * 0.19f );
             const Cell cell = strength > 34 ? Heavy : ( strength > 27 ? Moderate : ( strength > 8 ? Light : ( strength > 0 ? Weak : Dry ) ) );
             last[y * Size + x] = isInside( x, y ) ? cell : Dry;
+            flashes[y * Size + x] = strength > 37 && isInside( x, y );
         }
     }
     // It came from the west, 7 km in each ten minutes.

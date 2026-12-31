@@ -36,7 +36,7 @@ space_weather_test tests/SpaceWeatherTest.cpp main/SpaceWeather.cpp main/NoaaSwp
 tray_test tests/TrayTest.cpp main/Tray.cpp main/TableText.cpp main/Quakes.cpp main/SpaceWeather.cpp main/Weather.cpp
 quakes_test tests/QuakesTest.cpp main/Quakes.cpp main/Emsc.cpp main/JsonReader.cpp main/Dates.cpp
 asteroids_test tests/AsteroidsTest.cpp main/Asteroids.cpp main/JplCad.cpp main/Launches.cpp main/LaunchLibrary.cpp main/Comet.cpp main/Cobs.cpp main/Astronomy.cpp main/JsonReader.cpp main/Dates.cpp
-radar_test tests/RadarTest.cpp main/Radar.cpp main/RadarPicture.cpp main/RainViewer.cpp main/JsonReader.cpp main/Dates.cpp -x c++ main/Coasts.c
+radar_test tests/RadarTest.cpp main/Radar.cpp main/RadarPicture.cpp main/RainViewer.cpp main/EumetView.cpp main/JsonReader.cpp main/Dates.cpp -x c++ main/Coasts.c
 network_log_test tests/NetworkLogTest.cpp main/NetworkLog.cpp
 passes_test tests/PassesTest.cpp main/Passes.cpp main/Satellite.cpp main/CelesTrak.cpp main/JsonReader.cpp main/Dates.cpp main/Astronomy.cpp
 sky_test tests/SkyTest.cpp main/Sky.cpp main/Almanac.cpp main/Planets.cpp main/MilkyWay.cpp main/Dates.cpp main/Hijri.cpp main/Astronomy.cpp

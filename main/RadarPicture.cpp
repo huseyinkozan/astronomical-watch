@@ -57,7 +57,9 @@ RadarPicture::RadarPicture( Kind kind, int latitude, uint8_t *cells, Rows &rows 
     m_kind( kind ), m_pixelsPerKm( static_cast<float>( 1 / pixelKm( latitude, zoomOf( latitude ) ) ) ), m_cells( cells ), m_rows( rows )
 {
     memset( &m_rows, 0, sizeof( m_rows ) );
-    memset( m_cells, Radar::Dry, Radar::Size * Radar::Size );
+    if ( kind != Lightning ) {
+        memset( m_cells, Radar::Dry, Radar::Size * Radar::Size );
+    }
     m_good = latitude >= -LastLatitude && latitude <= LastLatitude;
 }
 
@@ -159,7 +161,12 @@ void RadarPicture::endRow()
             const int dx = x - Radar::Radius;
             if ( dx * dx + dy * dy <= Radar::Radius * Radar::Radius ) {
                 const uint8_t *pixel = m_rows.pixels + sourceOf( x ) * PixelSize;
-                m_cells[m_nextCell * Radar::Size + x] = m_kind == Rain ? cellOf( pixel ) : ( pixel[3] > 0 ? Radar::NoRadar : Radar::Dry );
+                uint8_t &cell = m_cells[m_nextCell * Radar::Size + x];
+                if ( m_kind == Lightning ) {
+                    cell = pixel[3] > 127 ? 1 : cell;
+                } else {
+                    cell = m_kind == Rain ? cellOf( pixel ) : ( pixel[3] > 0 ? Radar::NoRadar : Radar::Dry );
+                }
             }
         }
         ++m_nextCell;

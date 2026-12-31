@@ -674,6 +674,7 @@ public:
         RadarAtFmt,  // km and one of the eight winds
         RadarDry,
         RadarUnseen,
+        RadarFlashAtFmt,  // as RadarAtFmt
         SeaWaveFrom,
         SeaPeriod,
         SeaWater,

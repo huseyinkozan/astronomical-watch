@@ -14,6 +14,7 @@
 #include "NoaaSwpc.h"
 #include "OpenMeteo.h"
 #include "RadarPicture.h"
+#include "EumetView.h"
 #include "RainViewer.h"
 #include "SevenTimer.h"
 #include "SyncRules.h"
@@ -51,6 +52,7 @@ static const int s_radarSearch = 1;
 static const int s_radarJoin = 8;
 static const int s_radarList = 1;
 static const int s_radarPicture = 2;  // each, and that of where radars see
+static const int s_radarFlashes = 14;  // the lightning: another server, over HTTPS
 // More than any service sends (the longest are the FM lists, up to 890 KB): the rest of such an answer is not waited for.
 static const int s_longestAnswer = 1024 * 1024;
 // The radio lists get this long each after the rest of the update: twice a year, with the display on or on USB.
@@ -168,7 +170,7 @@ bool Internet::asksRadar() const
 
 int Internet::radarPercent() const
 {
-    return m_radarDone * 100 / ( s_radarSearch + s_radarJoin + s_radarList + s_radarPicture * ( 1 + m_question.radarFrames ) );
+    return m_radarDone * 100 / ( s_radarSearch + s_radarJoin + s_radarList + s_radarPicture * ( 1 + m_question.radarFrames ) + s_radarFlashes );
 }
 
 Internet::Progress Internet::progress() const
@@ -970,7 +972,7 @@ Internet::Result Internet::askRadar( Outcome &outcome )
     radar->latitude = static_cast<int16_t>( m_question.latitude );
     radar->longitude = static_cast<int16_t>( m_question.longitude );
     radar->askedAt = m_question.now;
-    char url[160];
+    char url[320];
     bool good = list.coverUrl( radar->latitude, radar->longitude, url, sizeof( url ) ) > 0;
     if ( good ) {
         UnpackedPicture cover( RadarPicture::Cover, radar->latitude, radar->cover, *work );
@@ -994,6 +996,21 @@ Internet::Result Internet::askRadar( Outcome &outcome )
         }
     }
     closeConnection();
+    const int64_t flashesUs = esp_timer_get_time();
+    int flashPictures = 0;
+    if ( newest && EumetView::sees( radar->latitude, radar->longitude ) ) {
+        for ( int back = 0; back < EumetView::PictureCount; ++back ) {
+            if ( EumetView::url( back, m_question.now, radar->latitude, radar->longitude, url, sizeof( url ) ) == 0 ) {
+                break;
+            }
+            UnpackedPicture picture( RadarPicture::Lightning, radar->latitude, radar->flashes, *work );
+            received += fetch( url, picture, back < EumetView::PictureCount - 1 );
+            flashPictures += picture.complete();
+        }
+        closeConnection();
+        radar->flashesKnown = flashPictures > 0;
+        ESP_LOGI( TAG, "Lightning: %d pictures in %d ms", flashPictures, static_cast<int>( ( esp_timer_get_time() - flashesUs ) / 1000 ) );
+    }
     heap_caps_free( work );
     const int askedMs = static_cast<int>( ( esp_timer_get_time() - startUs ) / 1000 );
     if ( newest ) {

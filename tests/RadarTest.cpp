@@ -7,6 +7,7 @@
 #include <cstring>
 #include <vector>
 
+#include "EumetView.h"
 #include "Radar.h"
 #include "RadarPicture.h"
 #include "RainViewer.h"
@@ -199,6 +200,43 @@ int main( int argc, char **argv )
         PlainPicture picture( RadarPicture::Rain, 900, radar->rain[1] );
         feed( picture, file, file.size(), 256 );
         check( "none at the pole", picture.complete(), 0 );
+    }
+
+    {
+        // Lightning: two pictures add up; the address holds the same square.
+        const int count = s_pixels * s_pixels * 4;
+        std::vector<uint8_t> first( count );
+        std::vector<uint8_t> second( count );
+        setPixel( first, 256 + 100, 256, 0xFEF9BDFF );
+        setPixel( first, 256 + 101, 256, 0xFEF9BDFF );
+        setPixel( second, 256, 256 - 50, 0xFEF9BDFF );
+        setPixel( second, 256, 256 - 51, 0xFEF9BDFF );
+        setPixel( second, 256, 256 - 120, 0xFEF9BD40 );
+        const std::vector<uint8_t> *const images[2] = { &first, &second };
+        for ( int i = 0; i < 2; ++i ) {
+            PlainPicture picture( RadarPicture::Lightning, 410, radar->flashes );
+            const std::vector<uint8_t> flashes = makeFile( *images[i] );
+            feed( picture, flashes, flashes.size(), 500 );
+            check( "lightning complete", picture.complete(), 1 );
+        }
+        Radar::Strike strikes[Radar::MostStrikes];
+        check( "two strikes", radar->strikes( strikes ), 2 );
+        check( "the northern one", strikes[0].x == Radar::Radius && abs( strikes[0].y - ( Radar::Radius - 46 ) ) <= 1, 1 );
+        const Radar::Nearest nearest = radar->nearestFlash( 41.0, 29.0 );
+        check( "lightning near", nearest.any && nearest.km >= 45 && nearest.km <= 48 && nearest.direction == 0, 1 );
+        memset( radar->flashes, 1, sizeof( radar->flashes ) );
+        check( "everywhere", radar->strikes( strikes ), Radar::MostStrikes );
+        check( "here", radar->nearestFlash( 41.0, 29.0 ).km, 0 );
+        memset( radar->flashes, 0, sizeof( radar->flashes ) );
+        check( "none", radar->nearestFlash( 41.0, 29.0 ).any || radar->strikes( strikes ) != 0, 0 );
+
+        check( "seen from Istanbul, Helsinki and Cape Town", EumetView::sees( 410, 290 ) && EumetView::sees( 602, 249 ) && EumetView::sees( -339, 184 ), 1 );
+        check( "not from New York, Tokyo and Reykjavik", EumetView::sees( 407, -740 ) || EumetView::sees( 357, 1397 ) || EumetView::sees( 641, -219 ), 0 );
+        char url[320];
+        check( "an address", EumetView::url( 1, 1798728207, 410, 290, url, sizeof( url ) ) > 0, 1 );  // 2026-12-31 14:43:27 UTC
+        check( "its time", strstr( url, "time=2026-12-31T14:20:00Z" ) != nullptr, 1 );
+        check( "its square", strstr( url, "bbox=2915179,4699256,3541351,5325428" ) != nullptr, 1 );
+        check( "no room", EumetView::url( 0, 1798728207, 410, 290, url, 100 ), 0 );
     }
 
     // Places and the map.

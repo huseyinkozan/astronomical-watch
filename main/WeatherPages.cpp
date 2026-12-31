@@ -24,6 +24,7 @@ const int s_radarY = Screen::fit( 255, 206 );
 // By Radar::Cell.
 const uint32_t s_radarColours[] = { 0x000000, 0x3C5A7D, 0x008CD7, 0xFFCD3C, 0xFF5037, 0x4B4B4B, 0x969696, 0x6E5A3C };
 const int s_radarStepMs = 400;
+const int s_nearFlash = 50;  // km: told even when rain is nearer
 
 // By WeatherSymbol::Colour.
 const uint32_t s_symbolColours[] = { 0xFFCD3C, 0xE1E1EB, 0xBEC8D7, 0x96A0AF, 0x40C8E1, 0xE6F0FF, 0xFFCD3C, 0x000000 };
@@ -571,6 +572,18 @@ void WeatherPages::drawSeaDays( lv_layer_t *layer, const lv_point_t &origin ) co
     }
 }
 
+// White on a black edge, so that it stands out on any rain.
+static void drawBolt( lv_layer_t *layer, const lv_point_t &origin, int x, int y )
+{
+    static const int8_t s_points[4][2] = { { 3, -8 }, { -3, 1 }, { 3, -1 }, { -3, 8 } };
+    for ( int pass = 0; pass < 2; ++pass ) {
+        for ( int i = 0; i < 3; ++i ) {
+            PageDraw::line( layer, origin, x + s_points[i][0], y + s_points[i][1], x + s_points[i + 1][0], y + s_points[i + 1][1],
+                            pass == 0 ? 0x000000 : PageDraw::White, pass == 0 ? 6 : 2 );
+        }
+    }
+}
+
 void WeatherPages::drawRadar( lv_layer_t *layer, const lv_point_t &origin ) const
 {
     const int middle = StackPage::PartWidth / 2;
@@ -599,8 +612,13 @@ void WeatherPages::drawRadar( lv_layer_t *layer, const lv_point_t &origin ) cons
         snprintf( text, sizeof( text ), "%s", m_radarNote[0] != '\0' ? m_radarNote : Language::text( Language::RadarJoining ) );
     } else {
         const Radar::Nearest &rain = m_radarNearest;
+        const Radar::Nearest &flash = m_flashNearest;
         colour = rain.any ? s_cyan : PageDraw::Grey;
-        if ( rain.any && rain.km < 3 ) {
+        if ( flash.any && ( flash.km <= s_nearFlash || !rain.any || flash.km <= rain.km ) ) {
+            colour = PageDraw::White;
+            snprintf( text, sizeof( text ), Language::text( Language::RadarFlashAtFmt ), flash.km,
+                      Language::text( static_cast<Language::Text>( Language::WindN + flash.direction ) ) );
+        } else if ( rain.any && rain.km < 3 ) {
             snprintf( text, sizeof( text ), "%s", Language::text( Language::RadarHere ) );
         } else if ( rain.any ) {
             snprintf( text, sizeof( text ), Language::text( Language::RadarAtFmt ), rain.km,
@@ -616,9 +634,16 @@ void WeatherPages::drawRadar( lv_layer_t *layer, const lv_point_t &origin ) cons
         m_radar->positionOf( m_observer.latitude, m_observer.longitude, x, y );
         x += middle - Radar::Radius;
         y += s_radarY - Radar::Radius;
+        for ( int i = 0; i < m_strikeCount; ++i ) {
+            const int dx = m_strikes[i].x - Radar::Radius;
+            const int dy = m_strikes[i].y - Radar::Radius;
+            if ( dx * dx + dy * dy <= s_radarRadius * s_radarRadius ) {
+                drawBolt( layer, origin, middle + dx, s_radarY + dy );
+            }
+        }
         PageDraw::box( layer, origin, x - 5, y - 5, x + 5, y + 5, PageDraw::Amber, LV_RADIUS_CIRCLE );
         PageDraw::source( layer, origin, m_place, m_radar->latitude, m_radar->longitude, m_radar->times[m_radarFrame], m_now, m_offsetMinutes,
-                          "RainViewer", Screen::fit( 17, 11 ) );
+                          m_radar->flashesKnown ? "RainViewer, EUMETSAT" : "RainViewer", Screen::fit( 17, 11 ) );
     }
 }
 
@@ -685,6 +710,10 @@ void WeatherPages::showRadarFrame( int frame )
         return;
     }
     m_radarNearest = m_radar->nearest( frame, m_observer.latitude, m_observer.longitude );
+    // The lightning goes with the newest picture only.
+    const bool flashes = frame == m_radar->count - 1 && m_radar->flashesKnown;
+    m_flashNearest = flashes ? m_radar->nearestFlash( m_observer.latitude, m_observer.longitude ) : Radar::Nearest{};
+    m_strikeCount = flashes ? m_radar->strikes( m_strikes ) : 0;
     uint16_t colours[Radar::Border + 1];
     for ( int i = 0; i <= Radar::Border; ++i ) {
         colours[i] = lv_color_to_u16( lv_color_hex( s_radarColours[i] ) );

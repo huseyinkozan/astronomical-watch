@@ -132,6 +132,17 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
   5.6 KB free, least internal heap 67 KB, the map 60 ms, the image 108 KB larger. The picture's rows on the stack overflowed it: they are in the PSRAM too.
 - Trial of 2026-12-30, one evening: against the reports of airports in and near Turkey the radar showed all 4 wet ones inside its cover (3 more lie in Armenia, Georgia
   and Iraq) and 2 of 25 dry ones as wet.
+- **Lightning** (mock-up approved by the owner, 2026-12-31): bolts on the newest picture, one for each square of 20 km with flashes of the last half hour, and the nearest
+  in the text when it is within 50 km or nearer than the rain. From the Lightning Imager of Europe's MTG-I satellite, layer `mtg_fd:li_afa` of EUMETSAT's EUMETView
+  (`main/EumetView.*`): no account, no key, HTTPS only. The watch asks for the same square as RainViewer's, so the same reader serves. It is no radar: the satellite sees all of Europe, Africa and
+  the Middle East, also where no radar stands.
+- Licence: EUMETSAT's [Data Policy](https://www-cdn.eumetsat.int/files/2025-02/45173%20-%20Data_Policy(1442019%20V1).pdf) puts its core data and all pictures of its map service under CC BY 4.0
+  and asks for "Contains modified EUMETSAT Meteosat data [year]" (in the help; the name on the page).
+- A picture holds five minutes and is there after 12 to 17 minutes; a span of time in one question gives a single picture, so three are asked for, 15 to 25 minutes back.
+- Not asked for beyond 65 degrees from (0, 0): near the edge of the satellite's view it reports flashes that are none (December had many over northern Russia, more in June).
+- Compared with 90 reports of thunder at Turkish and Greek airports in June and December 2026: a flash within 25 km in the 20 minutes before for 82, within 50 km for 86. Of 2416 reports
+  without thunder at the same moments 75 had one within 10 km. A real storm read by the watch's code gave the same places as the plain pictures.
+- Measured on 2026-12-31, development build: 3.5 s for the three pictures (4.7 KB each without lightning), 7.4 s in all after the wish, least internal heap 55.5 KB, the task's stack 7.3 KB free.
 
 ## The sky tonight
 
