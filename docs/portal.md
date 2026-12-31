@@ -2,14 +2,14 @@
 
 ## Network and lifetime
 
-Setup portal (M9, `main/Portal.*`, `main/portal/`): a row on the watch's Setup page starts it (not every
+Setup portal (M9, `main/Portal.*`, `main/portal/`): a row on the watch's Wi-Fi part starts it (not every
 charge); the same row stops it, and it stops by itself 2 min after the last browser request (the pages ping it
 every 10 s while they are visible; a page switched away has 2 min to come back) or when the page saves (not
 after a face page's "show on the watch", which saves the faces, shows that page and keeps the portal on for
 the next change). The watch opens a WPA2 soft AP with a captive portal (DNS answers every name with the
 watch's address, so phones and computers open the page by themselves; otherwise the IP address shown on the
 watch is typed in). The password is four random digits, each written twice (e.g. 33556688, easy to type), made
-on the watch, kept in NVS and shown on the Setup page; a "New password" button replaces it. The part below it
+on the watch, kept in NVS and shown there; a "New password" button replaces it. The part below it
 shows the network as a Wi-Fi QR code (`WIFI:T:WPA;...`) while the portal runs, for a phone's camera: 297 px on
 a mid-grey ground with the panel at 40 % while it shows (a white ground at the face's brightness glared, and a
 phone's Wi-Fi QR reader failed), drawn by one object from qrcodegen's module table (LVGL's qrcode widget kept

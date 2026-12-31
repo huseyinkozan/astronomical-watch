@@ -65,7 +65,7 @@ UTC row names its date when it is not the local one), planets (the seven planets
 system on a logarithmic scale, the sky seen from the south with the planets' names (below), the day's rise and set, distances, meteor showers;
 `main/PlanetPages.*`, the day's rise and set computed in the main task on the page's request, 0.4 s; design:
 `docs/superpowers/specs/2026-11-19-planets-design.md`) and settings (settings, raise test, what the portal
-set, setup portal, its QR code, factory reset, battery, about, the last two shown before the reset; the setup
+set, Wi-Fi (the setup portal), its QR code, factory reset, battery, about, the last two shown before the reset; the setup
 part always shown, with the internet updates' switch, last outcome and "Update now" in place of the network and password
 while the portal is off and a Wi-Fi network is stored, "New password" while they are switched off; the reset, tapped twice within 3 s or confirmed on the portal's update tab, erases every
 NVS store but the event log, the portal's password and the RTC's rate correction, then restarts:
@@ -121,7 +121,9 @@ gauges, a 40 x 120 px tap zone that takes taps only (swipes from it still scroll
 the calendars, swipe the tiles). A vertical swipe steps the face page on the watch face and the part on the
 stacked pages (`main/StackPage.*`); the pages keep `LV_EVENT_GESTURE` and do not scroll, and the new page or
 part slides in. The stacked pages show their name at the top between the upper corner gauges, over a line
-bending up to them; their parts start `StackPage::HeaderPad` lower.
+bending up to them; their parts start `StackPage::HeaderPad` lower. Under it a part has its own name in grey, the same as in the
+launcher and the portal's lists (the owner, 2026-12-31), where there is room: not over a control at the top (the tools, the astrolabe),
+a full drawing (the cycle page) or a title that says more (the month, the values of the eyepieces).
 
 ## Calendars
 

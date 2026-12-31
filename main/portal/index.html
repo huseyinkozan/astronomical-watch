@@ -707,8 +707,8 @@ const orderLists = [
   { title: ['Planets page', 'Gezegen sayfası'], order: 'planetsOrder', hidden: 'planetsHidden',
     names: [['Solar system', 'Güneş sistemi'], ['Sky', 'Gökyüzü'], ['Rise and set', 'Doğuş ve batış'], ['Distance', 'Uzaklık'], ['Meteor showers', 'Meteor yağmurları']] },
   { title: ['Settings page', 'Ayar sayfası'], order: 'settingsOrder', hidden: 'settingsHidden', fixed: 3,
-    names: [['Settings', 'Ayarlar'], ['More settings', 'Diğer ayarlar'], ['What this page set', 'Bu sayfanın girdikleri'],
-            ['Wi-Fi setup', 'Wi-Fi kurulum'], ['Wi-Fi QR code', 'Wi-Fi QR kodu'], ['Factory reset', 'Fabrika ayarları'],
+    names: [['Settings', 'Ayarlar'], ['Raise test', 'Bakınca deneme'], ['Portal values', 'Kurulum bilgisi'],
+            ['Wi-Fi', 'Wi-Fi'], ['Wi-Fi QR code', 'Wi-Fi QR kodu'], ['Factory reset', 'Fabrika ayarları'],
             ['Battery', 'Pil'], ['About', 'Hakkında']] },
   { title: ['Tools page', 'Araçlar sayfası'], order: 'toolsOrder', hidden: 'toolsHidden',
     names: [['Torch', 'Fener'], ['Counter', 'Sayaç'], ['Random', 'Rastgele'], ['Calculator', 'Hesap makinesi'],
@@ -745,7 +745,7 @@ function drawOrder(list) {
       const check = document.createElement('input');
       check.type = 'checkbox';
       check.checked = !list.off.has(part);
-      // The Wi-Fi setup part always shows: without it the portal could not be started again.
+      // The Wi-Fi part always shows: without it the portal could not be started again.
       check.disabled = part === list.fixed;
       check.addEventListener('change', () => {
         // At least one part stays shown, but the cycle and sky pages may be hidden wholly.

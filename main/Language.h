@@ -123,7 +123,6 @@ public:
         UpdateNoAnswer,
         UpdateFailed,
         // What the portal set.
-        SetupTitle,
         Place,
         LatLon,
         Zone,

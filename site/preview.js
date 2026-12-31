@@ -70,8 +70,8 @@ const guide = [
   ['BOOT or the "‹" at the left edge: one step back', 'BOOT ya da sol kenardaki "‹": bir adım geri'],
   ['A tap on the face opens what it shows: the Sun, the Moon, a corner, a line, the clock', 'Ön yüze dokunma gösterdiği şeyi açar: Güneş, Ay, köşe, satır, saat'],
   ['A long press on the face, then a drag: the brightness', 'Ön yüze uzun basıp sürükleme: parlaklık'],
-  ['Settings, Wi-Fi setup: the setup page for the time, the place, faces, alarms and updates',
-   'Ayarlar, Wi-Fi kurulum: zaman, yer, yüzler, alarmlar ve güncellemeler için kurulum sayfası'],
+  ['Settings, Wi-Fi: the setup page for the time, the place, faces, alarms and updates',
+   'Ayarlar, Wi-Fi: zaman, yer, yüzler, alarmlar ve güncellemeler için kurulum sayfası'],
 ];
 
 // The stacked pages and their parts in the launcher's default order, with the watch's own names
@@ -94,7 +94,7 @@ const pages = [
   { name: ['Planets', 'Gezegen'], parts: [['20-orbits', 'Solar system', 'Güneş sistemi'], ['21-sky', 'Sky', 'Gökyüzü'],
     ['22-rise-set', 'Rise and set', 'Doğuş ve batış'], ['23-distance', 'Distance', 'Uzaklık']] },
   { name: ['Settings', 'Ayarlar'], parts: [['14-settings', 'Settings', 'Ayarlar'], ['15-settings-2', 'Raise test', 'Bakınca deneme', 'v0.0.11'],
-    ['16-setup-info', 'Portal values', 'Kurulum bilgisi'], ['17-setup', 'Wi-Fi setup', 'Wi-Fi kurulum'],
+    ['16-setup-info', 'Portal values', 'Kurulum bilgisi'], ['17-setup', 'Wi-Fi', 'Wi-Fi'],
     ['19-setup-code', 'Wi-Fi QR code', 'Wi-Fi QR kodu'], ['13-battery', 'Battery', 'Pil'], ['18-about', 'About', 'Hakkında'],
     ['42-reset', 'Factory reset', 'Fabrika ayarları']] },
   { name: ['Cycle', 'Döngü'], parts: [['43-cycle', 'Cycle', 'Döngü'], ['44-cycle-calendar', 'Calendar', 'Takvim'],

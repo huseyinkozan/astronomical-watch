@@ -307,6 +307,15 @@ static lv_obj_t *createLabel( lv_obj_t *parent, const lv_font_t *font, lv_align_
     return label;
 }
 
+// The part's name under the page's, as on the clock page.
+static void createTitle( lv_obj_t *part, Language::Text name )
+{
+    lv_obj_t *label = createLabel( part, &jetbrains_mono_26, LV_ALIGN_TOP_MID, Screen::fit( 34, 28 ) );
+    lv_obj_set_ignore_layout( label, true );
+    lv_obj_set_style_text_color( label, lv_color_hex( 0xA0A0A0 ), 0 );
+    lv_label_set_text( label, Language::text( name ) );
+}
+
 static lv_obj_t *createLabel( lv_obj_t *parent, const lv_font_t *font, int yOffset )
 {
     return createLabel( parent, font, LV_ALIGN_CENTER, yOffset );
@@ -581,12 +590,18 @@ void Display::buildSettingsPage()
 #if CONFIG_WATCH_SETUP_PORTAL
     buildSetupPage( m_settingsPage.part( SetupPart ) );
     buildSetupCodePage( m_settingsPage.part( SetupCodePart ) );
+    // The turned picture has no room over the rows and the code.
+    if ( !Screen::Landscape ) {
+        createTitle( m_settingsPage.part( SetupPart ), Language::PartSetup );
+        createTitle( m_settingsPage.part( SetupCodePart ), Language::PartQrCode );
+    }
 #endif
     buildResetPart( m_settingsPage.part( ResetPart ) );
+    createTitle( m_settingsPage.part( ResetPart ), Language::PartReset );
     buildAboutPage( m_settingsPage.part( SettingsAbout ) );
+    createTitle( m_settingsPage.part( SettingsAbout ), Language::PartAbout );
     lv_obj_t *batteryPage = m_settingsPage.part( SettingsBattery );
-    lv_obj_t *title = createLabel( batteryPage, &jetbrains_mono_26, -120 );
-    lv_label_set_text( title, Language::text( Language::Battery ) );
+    createTitle( batteryPage, Language::Battery );
     m_percentLabel = createLabel( batteryPage, &jetbrains_mono_48, -50 );
     m_voltageLabel = createLabel( batteryPage, &jetbrains_mono_26, 20 );
     m_chargeLabel = createLabel( batteryPage, &jetbrains_mono_26, 70 );
@@ -621,7 +636,7 @@ void Display::buildSettingsPage()
                                                                Language::ClockSet };
     // Names from x 30, values right-aligned in 220 px ending 30 px from the edge; a long value
     // ends in dots (13 letters of 16 px).
-    TablePart::Layout layout = { Language::text( Language::SetupTitle ), SetupInfoRows, {}, Screen::fit( 76, 40 ), 40, 36, 30, 350, 160, 110, 13, 0 };
+    TablePart::Layout layout = { Language::text( Language::PartSetupInfo ), SetupInfoRows, {}, Screen::fit( 76, 40 ), 40, 36, 30, 350, 160, 110, 13, 0 };
     for ( int i = 0; i < SetupInfoRows; ++i ) {
         layout.kinds[i] = TablePart::OneValue;
         m_setupTable.text().set( i, 0, Language::text( s_setupNames[i] ) );

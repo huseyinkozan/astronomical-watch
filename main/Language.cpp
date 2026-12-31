@@ -48,7 +48,7 @@ static const char *s_texts[][2] = {
     { "%d s", "%d sn" },
     { "%d min", "%d dk" },
     // Setup page.
-    { "Wi-Fi setup", "Kurulum" },
+    { "Setup", "Kurulum" },
     { "Network", "Ağ" },
     { "Password", "Şifre" },
     { "New password", "Yeni şifre" },
@@ -68,7 +68,6 @@ static const char *s_texts[][2] = {
     { "No answer", "Yanıt gelmedi" },
     { "Wi-Fi did not start", "Wi-Fi açılmadı" },
     // What the portal set.
-    { "Setup portal set", "Kurulumda girilen" },
     { "Place", "Yer" },
     { "Lat/lon", "Konum" },
     { "Zone", "Bölge" },
@@ -197,7 +196,7 @@ static const char *s_texts[][2] = {
     { "Unplugged %s", "Şarjsız %s" },
     { "%d d %d h", "%d g %d sa" },
     { "%d h %d min", "%d sa %d dk" },
-    { "Start Wi-Fi setup\nabove; its QR code\nshows here", "Kurulumu yukarıda\nbaşlatın; QR kodu\nburada görünür" },
+    { "Start the setup\nabove; its QR code\nshows here", "Kurulumu yukarıda\nbaşlatın; QR kodu\nburada görünür" },
     // Planets page.
     { "Planets", "Gezegen" },
     { "Mercury", "Merkür" },
@@ -234,7 +233,7 @@ static const char *s_texts[][2] = {
     { "Settings", "Ayarlar" },
     { "Raise test", "Bakınca deneme" },
     { "Portal values", "Kurulum bilgisi" },
-    { "Wi-Fi setup", "Wi-Fi kurulum" },
+    { "Wi-Fi", "Wi-Fi" },
     { "Wi-Fi QR code", "Wi-Fi QR kodu" },
     // Tools page; page names at most 16 characters, colours short enough for "SOS + ses  %100  2:00".
     { "Tools", "Araçlar" },

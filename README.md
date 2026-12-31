@@ -98,7 +98,7 @@ GitHub), each with two files:
   ```
 
 - `astronomical_watch-<version>.bin`: later updates from a phone, no computer needed: start the
-  setup portal on the watch (Settings, Wi-Fi setup) and follow its "Software update" page.
+  setup portal on the watch (Settings, Wi-Fi) and follow its "Software update" page.
 
 Releases after v0.0.13 also carry `astronomical_watch_landscape-…`, the same two files with the picture turned by
 90°, for a watch worn lengthwise along the arm in a case of its own. If in doubt, take the ones above.

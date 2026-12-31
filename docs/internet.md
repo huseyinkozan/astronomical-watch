@@ -11,8 +11,8 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - Off by default. The watch joins a known network itself; no phone application and no Bluetooth (the ESP32-S3 has no
   Bluetooth Classic, which calls and messages need, and a phone gives a watch no internet without an application).
 - Up to five networks, entered in the setup portal, passwords kept on the watch. An update every 3, 6 (default), 12 or
-  24 hours; the switch and "Update now" are also on the watch (the setup part), the interval only in the portal.
-- While an update runs, the setup part shows its step in words, "5/9" and the name (the owner, 2026-12-30). No bar: the steps
+  24 hours; the switch and "Update now" are also on the watch (the Wi-Fi part), the interval only in the portal.
+- While an update runs, the Wi-Fi part shows its step in words, "5/9" and the name (the owner, 2026-12-30). No bar: the steps
   differ in length, and the words also tell where it waits. The total counts only what this update asks for.
 - Never at the same time as the portal: a tap on the portal's row ends an update first.
 - Only services without an account, a key or a permission; one that would be of great use is told to the owner first, not added. The place never leaves the watch more exactly than 0.1
@@ -304,7 +304,7 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - Measured on the board on 2026-12-30: both questions 1.3 to 1.4 s (35 KB), the whole update 6.6 to 6.8 s, least internal heap 11.9 KB, the task's
   stack (then 10 KB) 3.2 KB free; with the PSRAM 74 KB least internal heap. The image grew by 85 KB, mostly the certificates.
 
-The setup part shows the last outcome; the event log keeps each one (`EventLog::Internet`: the result, by itself or by
+The Wi-Fi part shows the last outcome; the event log keeps each one (`EventLog::Internet`: the result, by itself or by
 hand, the time until joined and in all). Host command (development build): `u` starts one.
 
 ## Measured

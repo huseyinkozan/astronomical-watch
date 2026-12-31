@@ -377,12 +377,22 @@ void PlanetPages::showDay( const Planets::Day &day, int64_t localMidnight, const
     fillRiseSet();
 }
 
+// Over the circles, higher than the tables' titles; the turned picture has no room for it.
+static void drawName( lv_event_t *event, Language::Text name )
+{
+    if ( !Screen::Landscape ) {
+        PageDraw::text( lv_event_get_layer( event ), PageDraw::origin( event ), &jetbrains_mono_26, StackPage::PartWidth / 2, 62,
+                        PageDraw::Middle, PageDraw::Grey, Language::text( name ) );
+    }
+}
+
 void PlanetPages::onDrawOrbits( lv_event_t *event )
 {
     const PlanetPages *self = static_cast<PlanetPages *>( lv_event_get_user_data( event ) );
     lv_layer_t *layer = lv_event_get_layer( event );
     lv_area_t area;
     lv_obj_get_coords( self->m_orbits, &area );
+    drawName( event, Language::PartSolarSystem );
     const int cx = area.x1 + 205;
     const int cy = area.y1 + s_centreY;
     for ( int i = 0; i < Planets::BodyCount; ++i ) {
@@ -428,6 +438,7 @@ void PlanetPages::onDrawSky( lv_event_t *event )
     lv_layer_t *layer = lv_event_get_layer( event );
     lv_area_t area;
     lv_obj_get_coords( self->m_sky, &area );
+    drawName( event, Language::PartSky );
     const int cx = area.x1 + 205;
     const int cy = area.y1 + s_centreY;
     const int radius = static_cast<int>( s_skyRadius );
