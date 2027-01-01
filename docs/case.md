@@ -10,7 +10,24 @@ nothing is printed or tried yet**. Sizes are in mm and come from the measurement
 | Round the wrist | 50.8 | 40.8 (44.8 at the speaker) |
 | Along the arm | 42.0 | 62.3 |
 
-## Decisions
+## The upright case (since 2027-01-01)
+
+The turned case below is put aside, not dropped. The owner now wants an upright one, his own design, whose printable model
+is published on the site for anyone; the strap is described there as a do-it-yourself. Nothing is drawn or printed yet.
+
+- Rounded outline instead of the stock case's upright sides. The stock screws and strap are not needed: what replaces the
+  screws is open, the speaker may move and a larger cell may go in. Measured when the owner next opens the watch.
+- **Strap:** 24 wide leather without a buckle; each end is folded round a rod and slides from the side into a channel.
+  For a wrist of 190: 155 to 170 from rod to rod and 26 for each fold, 21 to 22 cm in all (calculated).
+- **One channel, exchangeable rods,** as users find neither leather nor rods in fixed sizes: fold 6.0, channel 6.8, mouth 3.4,
+  for leather of 1.2 to 1.5. The rod is 6.0 less twice the leather: 3.6 for 1.2, 3.4 for 1.3, 3.0 for 1.5. Users print
+  theirs; a thin metal pin can go inside as a core.
+- **Rod shape, to be tried:** round against a hexagon with rounded corners. The hexagon prints lying on a flat without
+  supports and should roll less in the fold, but the fold is thinner across its flats and sharp corners would wear the leather.
+- First print: only the channel and some rods, pulled with a strip of the owner's leather (1.3).
+- Tool: FreeCAD, sizes in a spreadsheet of the model, so that measured values can replace the provisional ones.
+
+## Decisions of the turned case
 
 - **Turned by 90 degrees.** The long side lies along the arm, with the 12 o'clock end (the antenna) towards the hand, and
   the case grows towards the elbow. On a small wrist the stock size round the wrist looks and feels bulky. The text
