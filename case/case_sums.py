@@ -48,6 +48,10 @@ for name, a, b, n in wrists:
 
 # Gasket: how far the long sides bend between the screws. PETG E = 2000 N/mm2; cover rim 4 x 5.7, shell wall 3 x 8.6.
 for q, what in ((0.05, "soft foam"), (0.3, "silicone")):
-    for span in (52, 35):
+    for span in (52, 39):
         d = sum(5 * q * span ** 4 / (384 * 2000 * w * h ** 3 / 12) for w, h in ((4, 5.7), (3, 8.6)))
         print("%-9s %.2f N/mm, screws %d apart: opens %.2f mm" % (what, q, span, d))
+
+# Key tongue of PETG: force and strain for a key's travel of 0.25, pressed `length` from where it is held.
+for t_, length in ((0.8, 6.5), (1.0, 6.5)):
+    print("tongue %.1f thick: %.1f N more, strain %.1f %%" % (t_, 2000 * 4.2 * t_ ** 3 * 0.25 / (4 * length ** 3), 150 * t_ * 0.25 / length ** 2))

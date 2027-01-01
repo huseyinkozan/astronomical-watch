@@ -14,18 +14,20 @@ nothing is printed or tried yet**. Sizes are in mm and come from the measurement
 
 The turned case below is put aside, not dropped. The owner now wants an upright one, his own design, whose printable model
 is published on the site for anyone; the strap is described there as a do-it-yourself. State on 2027-01-01: a model with
-provisional sizes (62.9 x 47.0, 14.8 high in the middle, the ends 5.0 lower), not committed; nothing is printed.
+provisional sizes (62.9 x 47.0, 14.8 high in the middle, the ends 5.0 lower); nothing is printed. `case/make_case.py` builds it:
+run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apart, `upright-case-open.FCStd` (both ignored).
+`case/case_sums.py` holds the calculations.
 
 - The stock screws and strap are not used; the channels take the screws' places. The speaker may move and a larger cell may
   go in. Glass, keys and USB-C are measured when the owner next opens the watch.
 - **One surface** runs from the glass over the strap holders to the strap; the holders are partly under the board's ends, which
   keeps the case short. The long sides bulge a little: room for screws, and softer to the eye.
 - **Screen from inside:** the shell has a frame 1.0 over the glass edge (0.8 plastic, 0.4 pressed gasket); the back is a cover with
-  a gasket. The joint (5.4 above the back) leaves through the strap's mouths, so the 46.8 glass passes between the outer hooks.
+  a gasket. The joint (5.0 above the back) leaves through the strap's mouths, so the 46.8 glass passes between the outer hooks.
   A screen glued in from outside would be about 1 thinner, but each opening would mean loosening the glue.
-- **Eight M1.6 screws from the back,** all outside the gasket: four hidden in the strap channels, two on each long side. Without
-  the side ones a silicone gasket opens about 0.3 in the middle of the long sides, with them 0.07 (estimated; soft foam would do
-  without). The test print decides whether some can go.
+- **Four M1.6 screws from the back,** one in each corner, outside the gasket; the corners run on a slant to the strap holders to
+  make room for them. Between them a silicone gasket opens about 0.10, soft foam 0.02 (estimated). Eight screws, four of
+  them hidden in the strap channels, were tried in the model and are not needed by this estimate; the test print decides.
 - **Hollow back of radius 60, for most wrists and not for the owner's alone.** Calculated on cross-sections with the published
   width, depth and circumference: the gap at the ends is 1.8 on a mean woman's wrist, 0.7 on a mean man's, 0.2 on a large
   man's (radius 83: 3.0, 1.8, 1.1); on a small woman's 3.3. A wrist narrower than about 60 is narrower than the case. A hollow
@@ -34,8 +36,13 @@ provisional sizes (62.9 x 47.0, 14.8 high in the middle, the ends 5.0 lower), no
   curvature of the wrist's back was found, and the bones are not in the model.
 - **The bone on the little finger's side** (head of the ulna) lies near the 12 o'clock end, towards the hand: no sharp edge there.
   The case is the same for both arms, so all corners are rounded alike.
-- **Water and shocks:** rain and hand washing. Keys under thin TPU boots clamped from inside, a TPU plug for USB-C, soft pads behind
-  the board. Not drawn yet; nor are the cell and the speaker.
+- **Keys:** the side wall itself bends. A tongue of 0.8, cut free on three sides, presses the key through a TPU sheet behind it,
+  which keeps the water out: nothing slides and no part can be lost. Estimated for PETG: 1.0 N more force at a travel of 0.25,
+  strain 0.7 % (guides for printed clips allow 1.5 to 2.5 %). Places of the keys are to be measured.
+- **USB-C:** a TPU plug in a seat that also takes the cable's body (12.35 x 6.5 at most). A cover sliding over the keys and the
+  socket was considered: its gasket would rub at each use, and the keys, the only way to wake the watch, would need a
+  lever through it anyway.
+- **Water and shocks:** rain and hand washing; soft pads behind the board. Gaskets, pads, cell and speaker are not drawn yet.
 - **Strap:** 24 wide leather without a buckle; each end is folded round a rod and slides from the side into a channel.
   For a wrist of 190: 155 to 170 from rod to rod and 26 for each fold, 21 to 22 cm in all (calculated).
 - **One channel, exchangeable rods,** as users find neither leather nor rods in fixed sizes: fold 6.0, channel 6.8, mouth 3.4,

@@ -13,8 +13,8 @@ SIZES = [
     ("height", 13.6, "Back to glass, in the middle"),
     ("lip", 1.2, "Frame over the glass edge: 0.8 plastic and 0.4 pressed gasket"),
     ("width", 47.0, "Case, across, at its widest"),
-    ("corner", 13.5, "Corner radius seen from above"),
-    ("flare", 5.0, "Inner curve from the corner to the strap holder"),
+    ("corner", 12.5, "Corner radius seen from above"),
+    ("flare", 18.0, "Curve from the corner to the strap holder: larger = straighter"),
     ("backR", 8.0, "Rounding of the long sides at the back"),
     ("sideR", 13.0, "Bulge of the long sides above that"),
     ("edge", 1.0, "Rounding of all outer edges"),
@@ -315,15 +315,13 @@ def part(name, x, y, lx, ly, z, lz, color):
     return o
 
 
-end, card, red, orange = S + "glassL/2", "-" + S + "glassW/2", (0.8, 0.2, 0.2), (0.75, 0.45, 0.2)
+end, card, red = S + "glassL/2", "-" + S + "glassW/2", (0.8, 0.2, 0.2)
 parts = [part("BatterySocket", card + " + 14", end + " - 12.5", 7, 8.5, S + "height - " + S + "socketDepth",
               S + "socketDepth - " + S + "boardDepth", red),
          part("MicrophoneAt12", card + " + 33", end + " - 8", 4, 4, S + "height - " + S + "micDepth",
               S + "micDepth - " + S + "boardDepth", red),
          part("MicrophoneAt6", card + " + 33", end + " - 42.5", 4, 3.5, S + "height - " + S + "micDepth",
               S + "micDepth - " + S + "boardDepth", red)]
-for name, y in (("KeyUp", "6.5"), ("KeyDown", "-14.5")):
-    part(name, S + "width/2 - 2.2", y, 3, 8, S + "height - 6.6", "3", orange)
 strap = doc.addObject("PartDesign::Body", "Strap")
 p = feature(strap, "Pad", "StrapEnd", mouthSketch(strap, "StrapSides", 2.6, S + "mouth - 0.8", 22), S + "strapW", mid=True)
 if App.GuiUp:
@@ -346,9 +344,10 @@ for o in doc.Objects:
 
 
 # 8. The case cut into shell and back cover. Plain shapes: they do not follow the spreadsheet, run the script again.
-SEAM, OVER, FLOOR = 5.4, 1.0, 1.6      # height of the joint, frame over the glass edge, thickness of the cover
-SCREW_X, SCREW_Y = 10.0, 25.95         # M1.6, heads 3.0 inside the strap channels
-SIDE_X, SIDE_Y = 20.6, 17.0            # the same screws at the long sides
+SEAM, OVER, FLOOR = 5.0, 1.0, 1.6      # height of the joint, frame over the glass edge, thickness of the cover
+GASKET = 1.65                          # left for the gasket between the glass opening and a screw's hole
+SCREW_ANGLE = 31                       # where on the corner the screw sits; more brings its head into the strap channel
+TONGUE, KEY_Y, KEY_Z = 0.8, 10.5, 8.5  # thickness of the keys' tongues, middle of the keys: TO BE MEASURED
 
 
 def block(w, l, r, z0, z1):
@@ -372,24 +371,42 @@ shell = solid.cut(coverBlock).cut(cavity).cut(window)
 inner = yc - val["channel"] / 2 - FLOOR
 room = Part.makeBox(33.6, 2 * inner, 30, V(-16.8, -inner, -5)).cut(Part.makeCylinder(Rb + FLOOR, 80, V(-40, 0, -Rb), V(1, 0, 0)))
 cover = solid.common(coverBlock).cut(room)
+
+# one M1.6 screw in each corner, from below, outside the gasket
+reach = gr + gg + GASKET + 0.65
+screwX = gw / 2 - gr + reach * cos(radians(SCREW_ANGLE))
+screwY = gl / 2 - gr + reach * sin(radians(SCREW_ANGLE))
 for sx in (-1, 1):
     for sy in (-1, 1):
-        at = V(sx * SCREW_X, sy * (SCREW_Y + yc - 24.9), 0)
+        at = V(sx * screwX, sy * screwY, 0)
         cover = cover.cut(Part.makeCylinder(0.9, 30, at - V(0, 0, 15)))
-        cover = cover.cut(Part.makeCone(1.6, 0.9, 0.8, at + V(0, 0, 3.4)))      # countersunk head, flush with the channel
-        cover = cover.cut(Part.makeCylinder(1.7, 15, at - V(0, 0, 15)))         # way of head and driver through the lip
-        shell = shell.cut(Part.makeCylinder(0.65, 4.0, at + V(0, 0, SEAM)))
-keyHoles = [Part.makeBox(6, 8.4, 3.4, V(val["width"] / 2 - 5, y, val["height"] - 6.8)) for y in (6.3, -14.7)]
-usb = Part.makeBox(6, 9.6, 3.6, V(val["width"] / 2 - 5, gl / 2 - 28.3, val["height"] - 7.0))
-# two more screws on each long side, from below, outside the gasket
-for sx in (-1, 1):
-    for sy in (-1, 1):
-        at = V(sx * SIDE_X, sy * SIDE_Y, 0)
-        cover = cover.cut(Part.makeCylinder(0.9, 30, at - V(0, 0, 15)))
-        cover = cover.cut(Part.makeCone(1.6, 0.9, 0.8, at + V(0, 0, 3.4))).cut(Part.makeCylinder(1.6, 18.4, at - V(0, 0, 15)))
+        cover = cover.cut(Part.makeCone(1.6, 0.9, 0.8, at + V(0, 0, 3.0))).cut(Part.makeCylinder(1.6, 18, at - V(0, 0, 15)))
         shell = shell.cut(Part.makeCylinder(0.65, 4.5, at + V(0, 0, SEAM)))
-for hole in keyHoles + [usb]:
-    shell = shell.cut(hole)
+
+
+def span(x0, x1, y0, y1, z0, z1):
+    return Part.makeBox(x1 - x0, y1 - y0, z1 - z0, V(x0, min(y0, y1), z0))
+
+
+# Keys: a thin tongue of the side wall, held at its outer end, presses the key through a TPU sheet that keeps water out.
+wallX = gw / 2 + gg
+inwards = solid.copy(); inwards.translate(V(-TONGUE, 0, 0))
+seals = []
+for m in (1, -1):
+    def keyBox(x0, x1, y0, y1, half_):
+        b = span(x0, x1, y0, y1, KEY_Z - half_, KEY_Z + half_)
+        return b if m == 1 else b.mirror(V(), V(0, 1, 0))
+    shell = shell.cut(keyBox(wallX - 2, wallX + 0.8, 6.2, 17.8, 3.0))                        # seat of the sheet
+    shell = shell.cut(keyBox(wallX, 40, 7.1, 17.0, 2.6).common(inwards))                     # room behind the tongue
+    shell = shell.cut(keyBox(wallX, 40, 7.1, 17.0, 2.6).cut(keyBox(wallX, 40, 7.6, 17.0, 2.1)))  # slot round it
+    pip = Part.makeCylinder(1.5, 6, V(wallX + 1.0, m * KEY_Y, KEY_Z), V(1, 0, 0)).common(inwards)
+    pip.translate(V(0.1, 0, 0))
+    shell = shell.fuse(pip)
+    seals.append(keyBox(wallX, wallX + 0.8, 6.3, 17.7, 2.9))
+# USB-C: the socket's opening, and a seat for the cable's body, closed by a TPU plug
+usbY = gl / 2 - 23.5
+shell = shell.cut(span(wallX - 2, 40, usbY - 4.8, usbY + 4.8, 6.6, 10.2)).cut(span(wallX + 1.2, 40, usbY - 6.3, usbY + 6.3, 5.1, 11.7))
+plug = span(wallX + 1.3, 40, usbY - 6.15, usbY + 6.15, 5.25, 11.55).common(solid).fuse(span(wallX - 4, wallX + 1.3, usbY - 4.2, usbY + 4.2, 7.1, 9.7))
 
 
 def show(name, shape, color, transparency=0):
@@ -403,6 +420,8 @@ def show(name, shape, color, transparency=0):
 
 shellO = show("Shell", shell, (0.45, 0.50, 0.56))
 coverO = show("BackCover", cover, (0.80, 0.72, 0.40))
+sealO = show("KeySeals", Part.makeCompound(seals), (0.85, 0.35, 0.25))
+plugO = show("UsbPlug", plug, (0.85, 0.35, 0.25))
 
 # 9. Wrists (sources and exponent: case_sums.py), pushed up until they touch the back.
 def wristOutline(wide, deep, n, count=90):
@@ -434,6 +453,8 @@ for o in (shellO, coverO):
     b = o.Shape.BoundBox
     print(o.Name, o.Shape.isValid(), "solids", len(o.Shape.Solids), "%.1f x %.1f x %.1f  cm3 %.1f" % (b.XLength, b.YLength, b.ZLength, o.Shape.Volume / 1000))
 swept = block(gw, gl, gr, -20, val["height"])
+print("screws at %.1f, %.1f" % (screwX, screwY), "hole to outside %.2f" % min(
+    f.distToShape(Part.makeCylinder(0.65, 3, V(screwX, screwY, SEAM + 0.5)))[0] for f in solid.Faces))
 print("screen's way in from below is blocked by", round(swept.common(shell).Volume, 2), "mm3")
 print("cover hits parts", [(o.Name, round(o.Shape.common(cover).Volume, 2)) for o in parts + [screen]])
 bb = case.Shape.BoundBox
@@ -456,10 +477,12 @@ if "CaseOpen" in App.listDocuments():
     App.closeDocument("CaseOpen")
 opened = App.newDocument("CaseOpen")
 for source, up, color in ((shellO, 26, (0.45, 0.50, 0.56)), (screen, 8, (0.03, 0.04, 0.08)),
-                          (parts[0], 8, (0.8, 0.2, 0.2)), (coverO, -8, (0.80, 0.72, 0.40))):
+                          (parts[0], 8, (0.8, 0.2, 0.2)), (sealO, 26, (0.85, 0.35, 0.25)), (plugO, 26, (0.85, 0.35, 0.25)), (coverO, -8, (0.80, 0.72, 0.40))):
     o = opened.addObject("Part::Feature", source.Name)
     o.Shape = source.Shape
     o.Placement.Base.z += up
+    if source in (sealO, plugO):
+        o.Placement.Base.x += 14
     if App.GuiUp:
         o.ViewObject.ShapeColor = color
 opened.recompute()

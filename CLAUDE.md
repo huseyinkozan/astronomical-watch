@@ -71,6 +71,7 @@ the owner's decisions, constraints and reasons that the code does not say.
 | `tools/screenshot.py`, `read_events.py`, `portal_preview.py` | Pictures of the pages, the watch's event log, the portal's pages with a fake watch on localhost |
 | `tools/setup_reference.sh`, `tools/make_*.py` | Python environment (`tools/.venv`, ignored) and generators of reference data, tables and animations |
 | `site/`, `tools/make_site.sh` | The project's site (`docs/development.md`) |
+| `case/` | The 3D-printed case: FreeCAD script and its calculations (`docs/case.md`) |
 | `archive/wom-validator/` | Earlier Wake-on-Motion validator (git tag `wom-validator`), read-only reference; do not build or extend it |
 | `managed_components/`, `build*/` | Generated; never edit |
 
