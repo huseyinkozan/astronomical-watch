@@ -227,11 +227,13 @@ void WeatherPages::onDraw( lv_event_t *event )
     const lv_point_t origin = PageDraw::origin( event );
     static const Language::Text s_titles[PartCount] = { Language::WeatherNow, Language::WeatherHours, Language::WeatherDays,
                                                         Language::SeaName, Language::SeaDays, Language::RadarName, Language::AirName };
-    PageDraw::title( layer, origin, Language::text( s_titles[part] ) );
     if ( part == RadarPart ) {
+        // The title last: in the turned picture the radar's black square reaches over it.
         page->drawRadar( layer, origin );
+        PageDraw::title( layer, origin, Language::text( s_titles[part] ) );
         return;
     }
+    PageDraw::title( layer, origin, Language::text( s_titles[part] ) );
     const bool sea = part == SeaPart || part == SeaDaysPart;
     const int index = sea ? page->m_seaStep : ( part == AirPart ? page->m_airHour : ( part == DaysPart ? page->m_day : page->m_hour ) );
     if ( index < 0 ) {
@@ -496,7 +498,7 @@ void WeatherPages::drawAir( lv_layer_t *layer, const lv_point_t &origin, int fir
     const Air &air = *m_air;
     const Air::Hour &now = air.hours[first];
     char text[32];
-    const int numberY = Screen::fit( 142, 104 );
+    const int numberY = Screen::fit( 142, 113 );
     if ( now.index == Air::Unknown ) {
         PageDraw::text( layer, origin, &jetbrains_mono_48, StackPage::PartWidth / 2, numberY, PageDraw::Middle, PageDraw::White, "--" );
     } else {
@@ -561,7 +563,7 @@ void WeatherPages::drawSeaDays( lv_layer_t *layer, const lv_point_t &origin ) co
         days[i] = m_sea->dayOf( today + i, m_offsetMinutes );
         highest = days[i].wave != Sea::Unknown && days[i].wave > highest ? days[i].wave : highest;
     }
-    const int headY = Screen::fit( 118, 84 );
+    const int headY = Screen::fit( 118, 88 );
     PageDraw::text( layer, origin, &jetbrains_mono_16, 200, headY, PageDraw::Middle, PageDraw::Grey, Language::text( Language::SeaHighestWave ) );
     PageDraw::text( layer, origin, &jetbrains_mono_16, 388, headY, PageDraw::Right, PageDraw::Grey, Language::text( Language::SeaWater ) );
     char text[16];

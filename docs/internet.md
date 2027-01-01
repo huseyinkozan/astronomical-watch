@@ -76,6 +76,12 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 14. The FM stations, from FMbassy, once a country is chosen in the portal and while the radio part is ticked. Likewise, seldom.
 15. The short wave broadcasts, from EiBi, while the radio part is ticked: once a season, over plain HTTP.
 
+What each costs, measured on 2027-01-01 (development build, five updates by hand, -53 dBm): the weather 0.25 s, the seeing 0.2 s, the sea 0.25 s,
+the air 0.3 s, the tide 0.25 s, the magnetic field 0.8 to 1.3 s (with the first secure connection), the Sun 0.5 to 0.7 s, the earthquakes 1.7 s,
+the asteroids 1.8 s, the launches 3.6 s, the comet 5.5 s. An icon counts on any of the saved faces, also on one that is not chosen: with the
+default faces the seeing, the air, the magnetic field and the stations are asked for even when their parts are hidden, 7 to 9 s a day
+at the 6 h interval. The parts hidden by default have no icon that asks (the tide's only with the internet as its source).
+
 ## The weather
 
 - **A service's own form stays in one file** (the owner, 2026-12-29: a change of a source's format should touch as little code as

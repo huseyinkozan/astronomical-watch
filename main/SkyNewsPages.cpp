@@ -645,7 +645,7 @@ void SkyNewsPages::drawAsteroids( lv_layer_t *layer, const lv_point_t &origin, c
         const uint32_t colour = over ? PageDraw::Grey : PageDraw::White;
         const float x = left + pass.distance / 100.0f * unit;
         PageDraw::box( layer, origin, x - 4, scaleY - 4, x + 4, scaleY + 4, over ? PageDraw::Dim : PageDraw::Amber, LV_RADIUS_CIRCLE );
-        const int y = Screen::fit( 204, 162 ) + ( i + Asteroids::Rows - rows ) * Screen::fit( 44, 38 );
+        const int y = Screen::fit( 204, 162 ) + ( i + Asteroids::Rows - rows ) * Screen::fit( 44, 42 );
         PageDraw::text( layer, origin, &jetbrains_mono_26, PageDraw::LeftX, y, PageDraw::Left, colour, pass.name );
         const int tenths = ( pass.distance + 5 ) / 10;
         snprintf( text, sizeof( text ), "%d.%d", tenths / 10, tenths % 10 );

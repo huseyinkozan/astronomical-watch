@@ -180,8 +180,12 @@ def capture(port, reader, page, timeout=30, verbose=False, keep=False):
     return None
 
 
-def press(port, button):
+def press(port, button, turned):
     if button.startswith('v '):
+        if turned:
+            # The drag is in the panel's axes, as the touch controller's: picture (x, y) is panel (y, 501 - x).
+            fromX, fromY, toX, toY, moveMs, holdMs = (int(word) for word in button.split()[1:])
+            button = f'v {fromY} {501 - fromX} {toY} {501 - toX} {moveMs} {holdMs}'
         port.write(f'{button}\n'.encode())
         time.sleep(1)
     else:
@@ -276,13 +280,15 @@ def main():
         for target, (presses, restore) in VIEWS.items():
             if args.pages and target not in args.pages:
                 continue
-            if capture(port, reader, target, verbose=args.verbose) is None:
+            first = capture(port, reader, target, verbose=args.verbose)
+            if first is None:
                 print(f'page {target}: no answer (is the watch in active mode?)')
                 failures += 1
                 break
+            turned = first[1] > first[2]
             for k, buttons in enumerate(presses):
                 for button in buttons.split(';'):
-                    press(port, button)
+                    press(port, button, turned)
                 time.sleep(1.5)
                 result = capture(port, reader, target, verbose=args.verbose, keep=True)
                 if result is None:
@@ -294,7 +300,7 @@ def main():
                 print(f'{name} view {k + 2}: {path}')
                 failures += 1 if missing else 0
             for button in restore:
-                press(port, button)
+                press(port, button, turned)
             time.sleep(1)
         args.pages = [] if failures else args.pages
     if args.faces:
