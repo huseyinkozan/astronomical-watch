@@ -1,3 +1,4 @@
+# DRAFT, not for use: never tried on a watch, sizes provisional (docs/case.md).
 # The upright case: one surface from the glass down to the strap. Sizes come from the spreadsheet "Sizes".
 # Run inside FreeCAD as a macro, or with exec(compile(open(path).read(), path, "exec"), {"__file__": path}).
 # x = across (keys at +x), y = towards 12 o'clock, z = up, 0 = back of the case in its middle.

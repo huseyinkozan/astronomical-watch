@@ -1,5 +1,8 @@
 # The New Case
 
+**Draft: do not print it for use.** Nothing has been tried on a watch yet, sizes are still provisional, and the case is not
+shown to fit, to hold or to keep water out.
+
 A slim 3D-printed case with a leather strap, to replace the stock case. State on 2026-12-20: **designed on paper;
 nothing is printed or tried yet**. Sizes are in mm and come from the measurements in `docs/hardware.md`
 ("Mechanical dimensions"); walls and gaps are proposals.

@@ -180,7 +180,7 @@ footer { color: var(--dim); font-size: 0.9rem; padding-top: 24px; padding-bottom
 @media (max-width: 520px) {
   .watch { padding: 10px; border-radius: 120px; }
 }
-.phone:focus, .phone:focus-visible { outline: none; }
+.phone:focus, .phone:focus-visible, .watch:focus, .watch:focus-visible { outline: none; }
 
 /* How to reach the portal: four steps with arrows, a column on a phone. The marks are purple: the
    watch's own screens use amber, red, blue, green and white, never purple. */

@@ -708,5 +708,7 @@ document.addEventListener('keydown', (e) => {
   else move(keys[e.key]);
 });
 window.addEventListener('resize', fit);
+// The arrow keys work at once, without a click on the page first.
+document.getElementById('watch').focus({ preventScroll: true });
 fit();
 translate();
