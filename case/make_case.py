@@ -347,7 +347,8 @@ for o in doc.Objects:
 # 8. The case cut into shell and back cover. Plain shapes: they do not follow the spreadsheet, run the script again.
 SEAM, OVER, FLOOR = 5.0, 1.0, 1.2      # height of the joint, frame over the glass edge, thickness of the cover
 GASKET = 1.65                          # left for the gasket between the glass opening and a screw's hole
-SCREW_ANGLE = 31                       # where on the corner the screw sits; more brings its head into the strap channel
+SCREW_ANGLE = 28                       # where on the corner the screw sits; more brings its hole too near the strap channel (31: 0.3)
+SEAT = 1.6                             # under the screws' heads; higher leaves only 0.5 beside them
 TONGUE, KEY_Y, KEY_Z = 0.8, 10.5, val["height"] - 4.8   # thickness of the keys' tongues, middle of the keys
 CELL = (25.42, 25.75, 4.85)            # x, y, z: HB532729ECW, from a shop's list: TO BE MEASURED
 SPEAKER = (15.0, 10.5, 4.0)            # the stock one; measured without its tape
@@ -390,7 +391,7 @@ room = room.cut(Part.makeCylinder(Rb + FLOOR, 80, V(-40, 0, -Rb), V(1, 0, 0)))
 # The speaker lies on a flat ledge with its foam ring, which keeps its front apart from the inside of the case.
 LEDGE, FOAM, RING = 1.2, 0.4, 1.5      # foam pressed from 0.7; width of the ring: TO BE MEASURED
 SX, SY = 2.9, 6.6                      # the speaker's corner
-room = room.cut(box3(SX - 0.7, 18.4, SY - 0.7, SY + SPEAKER[1] + 0.7, -10, LEDGE))
+room = room.cut(box3(SX - 0.7, 18.4, SY - 0.7, inner, -10, LEDGE))
 room = room.fuse(box3(SX - 0.3, SX + SPEAKER[0] + 0.3, SY - 0.3, SY + SPEAKER[1] + 0.3, LEDGE, 25))
 cover = solid.common(coverBlock).cut(room)
 cell = Part.makeBox(*CELL, V(-CELL[0] / 2, -19.6, FLOOR + 0.1))
@@ -401,20 +402,6 @@ chamber = box3(SX + RING, SX + SPEAKER[0] - RING, SY + RING, SY + SPEAKER[1] - R
 cover = cover.cut(chamber.cut(Part.makeCylinder(Rb + 1.0, 80, V(-40, 0, -Rb), V(1, 0, 0))))
 
 
-def quad(x, y0, y1, low0, low1, high):
-    return Part.makePolygon([V(x, y0, low0), V(x, y1, low1), V(x, y1, high), V(x, y0, high), V(x, y0, low0)])
-
-
-# From the wedge a mouth that widens through the rounded side, towards the hand; two ribs keep things out.
-throat = [quad(x, 9.0, 16.4, soundFloor(9.0) + up, soundFloor(16.4) + up, LEDGE - 0.5)
-          for x, up in ((SX + SPEAKER[0] - RING - 0.5, 0.0), (18.4, 0.25))]            # a little up, where the side curves in
-mouth = quad(24.5, 7.5, 16.8, 0.6, -1.0, 3.8)
-horn = Part.makeLoft(throat, True, True).fuse(Part.makeLoft([throat[1], mouth], True, True))
-ribs = box3(18.8, 30, 10.5, 11.3, -5, 5).fuse(box3(18.8, 30, 13.3, 14.1, -5, 5))
-cover = cover.cut(horn.cut(ribs))
-print("sound: throat %.1f mm2, mouth %.1f mm2" % (Part.Face(throat[1]).Area, Part.Face(horn.slice(V(1, 0, 0), 21.5)[0]).Area))
-
-
 # one M1.6 screw in each corner, from below, outside the gasket
 reach = gr + gg + GASKET + 0.65
 screwX = gw / 2 - gr + reach * cos(radians(SCREW_ANGLE))
@@ -423,8 +410,26 @@ for sx in (-1, 1):
     for sy in (-1, 1):
         at = V(sx * screwX, sy * screwY, 0)
         cover = cover.cut(Part.makeCylinder(0.9, 30, at - V(0, 0, 15)))
-        cover = cover.cut(Part.makeCone(1.6, 0.9, 0.8, at + V(0, 0, 3.0))).cut(Part.makeCylinder(1.6, 18, at - V(0, 0, 15)))
+        cover = cover.cut(Part.makeCone(1.6, 0.9, 0.8, at + V(0, 0, SEAT))).cut(Part.makeCylinder(1.6, 15 + SEAT, at - V(0, 0, 15)))
         shell = shell.cut(Part.makeCylinder(0.65, 4.5, at + V(0, 0, SEAM)))
+
+# The sound leaves through the screw's hole at the 12 o'clock end on the keys' side, made longer towards the middle: no opening of
+# its own in the case. From the wedge's deep end a short flat passage leads into it. Its roof stays below the screw's head.
+END, ROOF = SY + SPEAKER[1] - RING, LEDGE - 0.8
+SLOT_X, SLOT_Y = 13.5, 18.4            # the slot's inner end
+def section(y, x0, x1, low):
+    return Part.makePolygon([V(x0, y, low), V(x1, y, low), V(x1, y, ROOF), V(x0, y, ROOF), V(x0, y, low)])
+
+
+along = V(screwX - SLOT_X, screwY - SLOT_Y, 0)
+across = V(-along.y, along.x, 0).normalize() * 1.6
+corners = [V(SLOT_X, SLOT_Y, -15) + across, V(SLOT_X, SLOT_Y, -15) - across, V(screwX, screwY, -15) - across, V(screwX, screwY, -15) + across]
+slot = Part.Face(Part.makePolygon(corners + corners[:1])).extrude(V(0, 0, 15 + ROOF))
+slot = slot.fuse([Part.makeCylinder(1.6, 15 + ROOF, V(x, y, -15)) for x, y in ((SLOT_X, SLOT_Y), (screwX, screwY))])
+ways = [section(END - 0.3, 9.4, SX + SPEAKER[0] - RING, soundFloor(END) + 0.1), section(18.0, 11.9, 17.4, soundFloor(END) - 0.1)]
+passage = Part.makeLoft(ways, True, True)
+cover = cover.cut(passage).cut(slot)
+print("sound: passage", ["%.1f mm2" % Part.Face(w).Area for w in ways], "slot %.1f mm2" % (pi * 1.6 ** 2 + 3.2 * along.Length))
 
 
 def span(x0, x1, y0, y1, z0, z1):

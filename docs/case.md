@@ -25,7 +25,8 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
 - **Screen from inside:** the shell has a frame 1.0 over the glass edge (0.8 plastic, 0.4 pressed gasket); the back is a cover with
   a gasket. The joint (5.0 above the back) leaves through the strap's mouths, so the 46.8 glass passes between the outer hooks.
   A screen glued in from outside would be about 1 thinner, but each opening would mean loosening the glue.
-- **Four M1.6 screws from the back,** one in each corner, outside the gasket; the corners run on a slant to the strap holders to
+- **Four M1.6 screws from the back,** one in each corner, outside the gasket; their heads sit 1.6 above the back's middle, as a wall of only
+  0.3 to 0.5 was left beside deeper holes (found by a scan of the print files' walls, 2027-01-01); the corners run on a slant to the strap holders to
   make room for them. Between them a silicone gasket opens about 0.10, soft foam 0.02 (estimated). Eight screws, four of
   them hidden in the strap channels, were tried in the model and are not needed by this estimate; the test print decides.
 - **Printing (filament):** the shell lies on its glass side, the cover on its joint, so both sealing faces are flat and clean;
@@ -65,9 +66,12 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
   and 5 on both sides of the cell; above the speaker only 1.1 is free.
 - **Speaker: the stock one** (15 x 10.5 x 4.0), at the 12 o'clock end between the battery socket and the keys' side, its sounding face to
   the cover. It lies with its foam ring on a flat ledge (1.5 wide, to be measured), which keeps the sound and the water
-  out of the case. Below it the hollow back leaves a wedge that deepens towards 12 o'clock; from there a mouth widens from 7 to 21 mm²
-  through the rounded side, towards the hand, with two ribs. At this size it is no real horn (the alarm's 1 to 1.5 kHz have
-  waves of 23 to 34 cm): it gains by a wide, short, smooth way out. A membrane goes under the foam ring. The antenna is at
+  out of the case. Below it the hollow back leaves a wedge that deepens towards 12 o'clock; from its deep end a flat passage
+  (about 9 mm²) leads into the corner screw's hole beside it, made longer towards the middle as a slot of 3.2 x 9.8 (the owner's
+  idea, 2027-01-01, in place of a mouth with ribs through the side): no opening of its own, easy to clean. The slot faces the wrist
+  for its larger part and opens at the rounded side; a little less sound is accepted, tightness and few holes come first. If it is too
+  quiet: the same to the other 12 o'clock screw, a passage of over 20 under the battery socket. TPU over the way out was
+  calculated and left: 0.4 loses about 15 dB at 1.5 kHz, 0.2 about 9. A membrane goes under the foam ring. The antenna is at
   the other corner of that end. Heights and places of the parts on the board were checked with Waveshare's own model
   (only to measure against; it is not in the repository).
 - **Water and shocks:** rain and hand washing; soft pads behind the board. Gaskets and pads are not drawn yet.
