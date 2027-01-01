@@ -500,13 +500,69 @@ if App.GuiUp:
 opened.saveAs(OUT.replace(".FCStd", "-open.FCStd"))
 
 
-# 11. Files to print, lying as they are printed: the shell on its glass side, the cover on its joint.
+# 11. Test piece: the 12 o'clock end with the whole strap channel, two screws and one key, and rods to fold the strap round.
+testZone = span(-40, 40, 6.2, 60, -30, 40)
+shellPrint = shell.multiFuse(tabs)
+testShell, testCover = shellPrint.common(testZone), cover.common(testZone)
+
+
+def rod(leather, hexagon):
+    """Lying on a flat; the notches at one end tell the leather: 1 = 1.2, 2 = 1.3, 3 = 1.5."""
+    size = 6.0 - 2 * leather
+    if hexagon:                                       # rounded corners, 0.3 thinner across the flats
+        flats = size - 0.2
+        points = [V(0, flats / sqrt(3) * cos(radians(a_ + 30)), flats / sqrt(3) * sin(radians(a_ + 30))) for a_ in range(0, 361, 60)]
+        body = Part.Face(Part.makePolygon(points)).extrude(V(val["strapW"], 0, 0))
+        body.rotate(V(), V(1, 0, 0), 30)
+        body = body.common(Part.makeCylinder(size / 2 + 0.05, val["strapW"], V(), V(1, 0, 0)))
+        low = flats / 2
+    else:
+        body = Part.makeCylinder(size / 2, val["strapW"], V(), V(1, 0, 0))
+        low = size / 2 - 0.25                         # a narrow flat to lie on
+        body = body.cut(span(-1, 40, -5, 5, -5, -low))
+    for k in range([1.2, 1.3, 1.5].index(leather) + 1):
+        body = body.cut(span(1.2 + 1.6 * k, 1.8 + 1.6 * k, -5, 5, size / 2 - 0.5, 5))
+    body.translate(V(0, 0, low))
+    return body
+
+
+rods = []
+for k, leather in enumerate((1.2, 1.3, 1.5)):
+    for j, hexagon in enumerate((False, True)):
+        r_ = rod(leather, hexagon)
+        r_.translate(V(j * (val["strapW"] + 6), k * 8, 0))
+        rods.append(r_)
+
+test = App.newDocument("CaseTest") if "CaseTest" not in App.listDocuments() else App.getDocument("CaseTest")
+for o in list(test.Objects):
+    test.removeObject(o.Name)
+inChannel = rod(1.3, True)
+inChannel.translate(V(-val["strapW"] / 2, yc, zc - 1.6))
+for name, shape, up, color in (("TestShell", testShell, 14, (0.45, 0.50, 0.56)), ("TestCover", testCover, 0, (0.80, 0.72, 0.40)),
+                               ("Rod", inChannel, 0, (0.9, 0.9, 0.9)), ("Rods", Part.makeCompound(rods), -5, (0.9, 0.9, 0.9))):
+    o = test.addObject("Part::Feature", name)
+    o.Shape = shape
+    o.Placement.Base.z += up
+    if name == "Rods":
+        o.Placement.Base.x, o.Placement.Base.y = -27, -25
+    if App.GuiUp:
+        o.ViewObject.ShapeColor = color
+test.recompute()
+if App.GuiUp:
+    view = Gui.getDocument("CaseTest").ActiveView
+    view.viewIsometric(); view.fitAll()
+test.saveAs(OUT.replace(".FCStd", "-test.FCStd"))
+
+# 12. Files to print, lying as they are printed: the shell on its glass side, the cover on its joint.
 import MeshPart
-for name, shape in (("shell", shell.multiFuse(tabs)), ("cover", cover)):
+for name, shape, turn in (("shell", shellPrint, True), ("cover", cover, True), ("test-shell", testShell, True),
+                          ("test-cover", testCover, True), ("test-rods", Part.makeCompound(rods), False)):
     shape = shape.copy()
-    shape.rotate(V(), V(1, 0, 0), 180)
+    if turn:
+        shape.rotate(V(), V(1, 0, 0), 180)
     shape.translate(V(0, 0, -shape.optimalBoundingBox(False).ZMin))
     path = OUT.replace("upright-case.FCStd", "print-" + name + ".stl")
     mesh = MeshPart.meshFromShape(Shape=shape, LinearDeflection=0.03, AngularDeflection=0.15)
     mesh.write(path)
-    print(path, "solid", mesh.isSolid(), "solids", len(shape.Solids), "%.1f x %.1f x %.1f" % (mesh.BoundBox.XLength, mesh.BoundBox.YLength, mesh.BoundBox.ZLength))
+    print(os.path.basename(path), "closed", mesh.isSolid(), "pieces", len(shape.Solids), "%.1f x %.1f x %.1f, %.1f cm3" % (
+        mesh.BoundBox.XLength, mesh.BoundBox.YLength, mesh.BoundBox.ZLength, shape.Volume / 1000))

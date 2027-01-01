@@ -50,6 +50,12 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
 - **USB-C:** a TPU plug in a seat that also takes the cable's body (12.35 x 6.5 at most). A cover sliding over the keys and the
   socket was considered: its gasket would rub at each use, and the keys, the only way to wake the watch, would need a
   lever through it anyway.
+- **Magnetic USB-C tip, preferred to the plug if it fits** (owner's choice, not bought or tried yet): a small tip stays in the
+  socket and the cable holds to it by magnet, so no plug is opened for charging. It must carry USB 2.0 data, or the watch
+  cannot be flashed. Sealed with a glue that can be peeled off (B-7000): the tip goes through the shell into the socket, so
+  the screen cannot be taken out before the tip. Its contacts stay open to sweat. A magnetic charging
+  plug as of other watches would need wires soldered to the board. To change in the model once the tip is measured: the
+  wall now stands 1.4 before the socket, so a tip or a cable would not go fully in; the seat must go through the wall.
 - **Water and shocks:** rain and hand washing; soft pads behind the board. Gaskets, pads, cell and speaker are not drawn yet.
 - **Strap:** 24 wide leather without a buckle; each end is folded round a rod and slides from the side into a channel.
   For a wrist of 190: 155 to 170 from rod to rod and 26 for each fold, 21 to 22 cm in all (calculated).
@@ -58,7 +64,10 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
   theirs; a thin metal pin can go inside as a core.
 - **Rod shape, to be tried:** round against a hexagon with rounded corners. The hexagon prints lying on a flat without
   supports and should roll less in the fold, but the fold is thinner across its flats and sharp corners would wear the leather.
-- First print: only the channel and some rods, pulled with a strip of the owner's leather (1.3).
+- **First print, the test piece** (`upright-case-test.FCStd`, `print-test-*.stl`): the 12 o'clock end with the whole strap
+  channel, two screws and one key tongue, and six rods, round and hexagonal for leather of 1.2, 1.3 and 1.5 (one, two, three
+  notches). It answers: does the folded strap slide in and hold when pulled, which rod is better, does the cover close
+  without a step, do the screws (holes of 1.3) hold, how does the key feel, how clean is the slope above its supports.
 - Tool: FreeCAD, sizes in a spreadsheet of the model, so that measured values can replace the provisional ones.
 
 ## Decisions of the turned case
