@@ -473,7 +473,7 @@ PWR key [HW]:
   value [DS §6.5.4.3, §6.13.2.22]) read `0x00` = 2.6 V on this board; the firmware writes 3.0 V
   (`0x04`) at each active start [HW, 2026-11-21].
 
-Second board without the PWR key pull-up [HW, 2026-11-15/16] (MAC 28:84:85:b4:fd:90, PCB rev
+Second board without the PWR key pull-up [HW, 2026-11-15/16] (PCB rev
 not printed; battery replaced by a Sertec 402030 3.7 V 200 mAh cell with BMS):
 - Symptom: PWR neither ended active mode nor woke the watch from always-on; the AXP2101 still
   saw the key (power-on and the 6 s power-off by the key worked, event log "PMU on by PWR key").

@@ -138,7 +138,7 @@
   - `Display::setPages( const FaceConfig::Pages & )` — keeps a copy; `Settings::FaceStyle` is now the index into it.
   - The vertical swipe on the face steps `FaceConfig::shown` (replacing `FaceOrder`/`FaceHidden`).
 - [ ] **Step 1:** Build (`idf.py build`) — no new warnings; host tests pass.
-- [ ] **Step 2:** Flash the development build to the owner's watch (serial check `3C:DC:75:6E:F4:54`, the only device): the watch starts on the (empty) face tile, swipes sideways through four tiles, the brightness drag changes the active level vertically and the always-on level horizontally (log lines "Brightness setting …"), the minute wakes still draw the always-on corner gauges. Record the result.
+- [ ] **Step 2:** Flash the development build to the owner's watch (the only device): the watch starts on the (empty) face tile, swipes sideways through four tiles, the brightness drag changes the active level vertically and the always-on level horizontally (log lines "Brightness setting …"), the minute wakes still draw the always-on corner gauges. Record the result.
 - [ ] **Step 3: Commit.**
 
 ### Task 5: The Large page on the active face (`FacePage`)

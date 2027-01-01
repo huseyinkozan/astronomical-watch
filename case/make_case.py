@@ -1,5 +1,6 @@
 # The upright case: one surface from the glass down to the strap. Sizes come from the spreadsheet "Sizes".
-# Run inside FreeCAD. x = across (keys at +x), y = towards 12 o'clock, z = up, 0 = back of the case in its middle.
+# Run inside FreeCAD as a macro, or with exec(compile(open(path).read(), path, "exec"), {"__file__": path}).
+# x = across (keys at +x), y = towards 12 o'clock, z = up, 0 = back of the case in its middle.
 import os
 from math import pi, sqrt, atan2, asin, cos, sin, radians
 import FreeCAD as App
@@ -8,7 +9,7 @@ import Sketcher
 from FreeCAD import Vector as V
 
 NAME = "UprightCase"
-OUT = "/home/hk/p/huseyinkozan/astronomical-watch/case/upright-case.FCStd"
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "upright-case.FCStd")
 SIZES = [
     ("height", 14.0, "Back to glass, in the middle; set by the cell's thickness"),
     ("lip", 1.2, "Frame over the glass edge: 0.8 plastic and 0.4 pressed gasket"),
