@@ -28,7 +28,7 @@ import serial
 
 # The settings, then the core dump, the internet data and the logs (partitions.csv, main/ExtraStore.cpp).
 SAVED = [(0x9000, 0x6000), (0x820000, 0x28000)]
-PARTS = 70  # s_shots in Display.cpp
+PARTS = 73  # s_shots in Display.cpp
 # The factory reset's part is shown but not tapped.
 NOT_TAPPED = [42]
 FACES = 24
