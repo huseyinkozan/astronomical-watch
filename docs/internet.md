@@ -39,6 +39,8 @@ pieces), `main/PageDraw.*` (what both pages draw with). The whole plan with the 
 - No answer can fill the memory: it is read in pieces of 256 bytes into places of fixed size, what is too much is passed over, and after 512 KB or 30 s the rest is
   left. On 2026-12-30 every reader got altered, cut and overlong answers under the address and undefined-behaviour checks of g++ (over 2 million): it found the radar picture's
   reader reading past its row for a place within half a degree of a pole (now refused beyond 85 degrees) and numbers too large for an int (now passed over).
+- An `Internet::Outcome` holds every service's data (about 5 KB) and grows with each: never on a stack. On 2027-01-01 the event log showed 188 bytes of
+  the main task's 8 KB left after an update with the screen off; with it on the heap 5196. A stack frame over 2 KB in `main/` is a build error since.
 - No queue of single questions (weighed 2026-12-30): a service that did not answer in an otherwise good update waits for the next one. Its last answer
   stays on the pages for a day or more, and a radio start of its own would cost more than the answer is worth.
 

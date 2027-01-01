@@ -2305,9 +2305,15 @@ static bool syncIfDue( int percent, bool usb, bool settingsLoaded )
     if ( const Internet::Outcome *outcome = s_internet.take() ) {
         return applySync( *outcome );
     }
-    Internet::Outcome failed = {};
-    failed.result = Internet::Failed;
-    return applySync( failed );
+    // Several KB with every service's data: on the stack it took more than half of it at each minute wake's update.
+    Internet::Outcome *failed = static_cast<Internet::Outcome *>( heap_caps_calloc( 1, sizeof( Internet::Outcome ), MALLOC_CAP_SPIRAM ) );
+    if ( failed == nullptr ) {
+        return false;
+    }
+    failed->result = Internet::Failed;
+    const bool changed = applySync( *failed );
+    heap_caps_free( failed );
+    return changed;
 }
 
 // Set by applyPortalData when the page changed the language: the watch restarts once the portal

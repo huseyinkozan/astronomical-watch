@@ -46,3 +46,5 @@ endif()
 # ESP-IDF defaults to the newest C++ standard; this project is written in C++17.
 # (dns_server.c is C.)
 target_compile_options(${COMPONENT_LIB} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-std=gnu++17>)
+# The tasks' stacks are 8 to 12 KB: a large structure on one is a build error, not a crash on the wrist.
+target_compile_options(${COMPONENT_LIB} PRIVATE -Werror=frame-larger-than=2048)
