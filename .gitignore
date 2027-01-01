@@ -80,3 +80,4 @@ tools/.venv/
 case/*.FCStd
 case/*.FCBak
 case/*.stl
+case/share/

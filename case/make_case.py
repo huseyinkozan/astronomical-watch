@@ -10,7 +10,7 @@ from FreeCAD import Vector as V
 NAME = "UprightCase"
 OUT = "/home/hk/p/huseyinkozan/astronomical-watch/case/upright-case.FCStd"
 SIZES = [
-    ("height", 13.6, "Back to glass, in the middle"),
+    ("height", 14.0, "Back to glass, in the middle; set by the cell's thickness"),
     ("lip", 1.2, "Frame over the glass edge: 0.8 plastic and 0.4 pressed gasket"),
     ("width", 47.0, "Case, across, at its widest"),
     ("corner", 12.5, "Corner radius seen from above"),
@@ -20,7 +20,7 @@ SIZES = [
     ("edge", 1.0, "Rounding of all outer edges"),
     ("rim", 0.6, "Flat rim between glass and slope, at 12 and 6 o'clock"),
     ("shoulderR", 12.0, "Slope from the glass to the strap: larger = flatter and steeper"),
-    ("blendR", 4.0, "Soft start of the slope beside the glass"),
+    ("blendR", 3.5, "Soft start of the slope beside the glass"),
     ("lugW", 28.0, "Width of the strap holder"),
     ("channelY", 24.9, "Channel centre from the middle of the case"),
     ("channelZ", 0.25, "Channel centre above the back; sets the hollow: 0.25 = radius 60, 1.0 = 70, 1.6 = 83"),
@@ -344,10 +344,13 @@ for o in doc.Objects:
 
 
 # 8. The case cut into shell and back cover. Plain shapes: they do not follow the spreadsheet, run the script again.
-SEAM, OVER, FLOOR = 5.0, 1.0, 1.6      # height of the joint, frame over the glass edge, thickness of the cover
+SEAM, OVER, FLOOR = 5.0, 1.0, 1.2      # height of the joint, frame over the glass edge, thickness of the cover
 GASKET = 1.65                          # left for the gasket between the glass opening and a screw's hole
 SCREW_ANGLE = 31                       # where on the corner the screw sits; more brings its head into the strap channel
-TONGUE, KEY_Y, KEY_Z = 0.8, 10.5, 8.5  # thickness of the keys' tongues, middle of the keys: TO BE MEASURED
+TONGUE, KEY_Y, KEY_Z = 0.8, 10.5, val["height"] - 4.8   # thickness of the keys' tongues, middle of the keys
+CELL = (25.42, 25.75, 4.85)            # x, y, z: HB532729ECW, from a shop's list: TO BE MEASURED
+SPEAKER = (15.0, 10.5, 4.0)            # the stock one; measured without its tape
+PARTS_DEPTH = 7.3                      # glass to the lowest part of the board above the cell
 
 
 def block(w, l, r, z0, z1):
@@ -373,9 +376,14 @@ for sx in (-1, 1):
 cavity = block(gw + 2 * gg, gl + 2 * gg, gr + gg, -20, val["height"] + 0.4)
 window = block(gw - 2 * OVER, gl - 2 * OVER, gr - OVER, 5, 30)
 shell = solid.cut(coverBlock).cut(cavity).cut(window)
-inner = yc - val["channel"] / 2 - FLOOR
-room = Part.makeBox(33.6, 2 * inner, 30, V(-16.8, -inner, -5)).cut(Part.makeCylinder(Rb + FLOOR, 80, V(-40, 0, -Rb), V(1, 0, 0)))
+room = Part.makeBox(33.6, 2 * (yc - val["channel"] / 2 - 1.6), 30, V(-16.8, -yc + val["channel"] / 2 + 1.6, -5))
+room = room.cut(Part.makeCylinder(Rb + FLOOR, 80, V(-40, 0, -Rb), V(1, 0, 0)))
 cover = solid.common(coverBlock).cut(room)
+cell = Part.makeBox(*CELL, V(-CELL[0] / 2, -19.6, FLOOR + 0.1))
+speaker = Part.makeBox(*SPEAKER, V(2.9, 6.6, 0.6))
+cover = cover.cut(Part.makeBox(SPEAKER[0] + 0.6, SPEAKER[1] + 0.6, 20, V(2.6, 6.3, 0.0)))     # seat, 0.6 of air before the speaker
+for k in range(4):                                                                       # its sound leaves at the side, towards the hand
+    cover = cover.cut(Part.makeBox(12, 1.2, 1.2, V(14, 7.6 + 2.4 * k, 0.2)))
 
 # one M1.6 screw in each corner, from below, outside the gasket
 reach = gr + gg + GASKET + 0.65
@@ -413,8 +421,8 @@ for m in (1, -1):
     seals.append(keyBox(wallX, wallX + 0.8, 6.3, 17.7, 2.5))
 # USB-C: the socket's opening, and a seat for the cable's body, closed by a TPU plug
 usbY = gl / 2 - 23.5
-shell = shell.cut(span(wallX - 2, 40, usbY - 4.8, usbY + 4.8, 6.6, 10.2)).cut(span(wallX + 1.2, 40, usbY - 6.3, usbY + 6.3, SEAM - 1, 11.7))    # down to the cover: no thin edge left
-plug = span(wallX + 1.3, 40, usbY - 6.15, usbY + 6.15, 5.25, 11.55).common(solid).fuse(span(wallX - 4, wallX + 1.3, usbY - 4.2, usbY + 4.2, 7.1, 9.7))
+shell = shell.cut(span(wallX - 2, 40, usbY - 4.8, usbY + 4.8, val["height"] - 7.0, val["height"] - 3.4)).cut(span(wallX + 1.2, 40, usbY - 6.3, usbY + 6.3, SEAM - 1, val["height"] - 1.9))    # down to the cover: no thin edge left
+plug = span(wallX + 1.3, 40, usbY - 6.15, usbY + 6.15, 5.15, val["height"] - 2.05).common(solid).fuse(span(wallX - 4, wallX + 1.3, usbY - 4.2, usbY + 4.2, val["height"] - 6.5, val["height"] - 3.9))
 
 
 def show(name, shape, color, transparency=0):
@@ -429,6 +437,8 @@ def show(name, shape, color, transparency=0):
 shellO = show("Shell", shell, (0.45, 0.50, 0.56))
 coverO = show("BackCover", cover, (0.80, 0.72, 0.40))
 sealO = show("KeySeals", Part.makeCompound(seals), (0.85, 0.35, 0.25))
+cellO = show("Cell", cell, (0.35, 0.60, 0.35))
+speakerO = show("Speaker", speaker, (0.80, 0.55, 0.15))
 plugO = show("UsbPlug", plug, (0.85, 0.35, 0.25))
 
 # 9. Wrists (sources and exponent: case_sums.py), pushed up until they touch the back.
@@ -464,7 +474,9 @@ swept = block(gw, gl, gr, -20, val["height"])
 print("screws at %.1f, %.1f" % (screwX, screwY), "hole to outside %.2f" % min(
     f.distToShape(Part.makeCylinder(0.65, 3, V(screwX, screwY, SEAM + 0.5)))[0] for f in solid.Faces))
 print("screen's way in from below is blocked by", round(swept.common(shell).Volume, 2), "mm3")
-print("cover hits parts", [(o.Name, round(o.Shape.common(cover).Volume, 2)) for o in parts + [screen]])
+print("cover hits parts", [(o.Name, round(o.Shape.common(cover).Volume, 2)) for o in parts + [screen, cellO, speakerO]])
+print("above the cell %.2f free" % (val["height"] - PARTS_DEPTH - cell.BoundBox.ZMax),
+      [(a_.Name, b_.Name, round(a_.Shape.distToShape(b_.Shape)[0], 2)) for a_, b_ in ((cellO, speakerO), (cellO, parts[0]), (speakerO, parts[0]), (speakerO, parts[1]))])
 bb = case.Shape.BoundBox
 print("case valid", case.Shape.isValid(), len(case.Shape.Solids), "%.1f x %.1f, z %.1f..%.1f" % (bb.XLength, bb.YLength, bb.ZMin, bb.ZMax))
 tube = Part.makeCylinder(val["channel"] / 2, 28, V(-14, yc, zc), V(1, 0, 0))
@@ -485,7 +497,8 @@ if "CaseOpen" in App.listDocuments():
     App.closeDocument("CaseOpen")
 opened = App.newDocument("CaseOpen")
 for source, up, color in ((shellO, 26, (0.45, 0.50, 0.56)), (screen, 8, (0.03, 0.04, 0.08)),
-                          (parts[0], 8, (0.8, 0.2, 0.2)), (sealO, 26, (0.85, 0.35, 0.25)), (plugO, 26, (0.85, 0.35, 0.25)), (coverO, -8, (0.80, 0.72, 0.40))):
+                          (parts[0], 8, (0.8, 0.2, 0.2)), (sealO, 26, (0.85, 0.35, 0.25)), (plugO, 26, (0.85, 0.35, 0.25)), (coverO, -8, (0.80, 0.72, 0.40)),
+                          (cellO, 0, (0.35, 0.60, 0.35)), (speakerO, 0, (0.80, 0.55, 0.15))):
     o = opened.addObject("Part::Feature", source.Name)
     o.Shape = source.Shape
     o.Placement.Base.z += up

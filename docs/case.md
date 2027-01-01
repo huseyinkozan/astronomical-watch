@@ -14,7 +14,7 @@ nothing is printed or tried yet**. Sizes are in mm and come from the measurement
 
 The turned case below is put aside, not dropped. The owner now wants an upright one, his own design, whose printable model
 is published on the site for anyone; the strap is described there as a do-it-yourself. State on 2027-01-01: a model with
-provisional sizes (62.9 x 47.0, 14.8 high in the middle, the ends 5.0 lower); nothing is printed. `case/make_case.py` builds it:
+provisional sizes (63.2 x 47.0, 15.2 high in the middle, the ends 5.0 lower); nothing is printed. `case/make_case.py` builds it:
 run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apart, `upright-case-open.FCStd` (both ignored).
 `case/case_sums.py` holds the calculations.
 
@@ -56,7 +56,15 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
   the screen cannot be taken out before the tip. Its contacts stay open to sweat. A magnetic charging
   plug as of other watches would need wires soldered to the board. To change in the model once the tip is measured: the
   wall now stands 1.4 before the socket, so a tip or a cable would not go fully in; the seat must go through the wall.
-- **Water and shocks:** rain and hand washing; soft pads behind the board. Gaskets, pads, cell and speaker are not drawn yet.
+- **Cell: the Huawei one that is in the watch now** (HB532729ECW, 450 mAh on the label at 3.85 V; 25.75 x 25.42 x 4.85 by one shop's
+  list, to be measured). It lies at the 6 o'clock end, flat on the cover, with 0.55 free above it for swelling. It sets the
+  height: with the first, 4.0 thick cell the case would be about 0.9 lower, for well under half the charge. A cell of about
+  3 x 30 x 33 would also fit beside the socket and keep most of the charge in a case about 1.8 lower; not looked for yet.
+- **Speaker: the stock one** (15 x 10.5 x 4.0), at the 12 o'clock end between the battery socket and the keys' side, its face to
+  the cover. Four slots lead the sound out at the side, towards the hand; they need a membrane against water. The antenna
+  is at the other corner of that end. The heights and places of the parts on the board were checked with Waveshare's own
+  model (only to measure against; it is not in the repository).
+- **Water and shocks:** rain and hand washing; soft pads behind the board. Gaskets and pads are not drawn yet.
 - **Strap:** 24 wide leather without a buckle; each end is folded round a rod and slides from the side into a channel.
   For a wrist of 190: 155 to 170 from rod to rod and 26 for each fold, 21 to 22 cm in all (calculated).
 - **One channel, exchangeable rods,** as users find neither leather nor rods in fixed sizes: fold 6.0, channel 6.8, mouth 3.4,
