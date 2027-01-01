@@ -58,12 +58,18 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
   wall now stands 1.4 before the socket, so a tip or a cable would not go fully in; the seat must go through the wall.
 - **Cell: the Huawei one that is in the watch now** (HB532729ECW, 450 mAh on the label at 3.85 V; 25.75 x 25.42 x 4.85 by one shop's
   list, to be measured). It lies at the 6 o'clock end, flat on the cover, with 0.55 free above it for swelling. It sets the
-  height: with the first, 4.0 thick cell the case would be about 0.9 lower, for well under half the charge. A cell of about
-  3 x 30 x 33 would also fit beside the socket and keep most of the charge in a case about 1.8 lower; not looked for yet.
-- **Speaker: the stock one** (15 x 10.5 x 4.0), at the 12 o'clock end between the battery socket and the keys' side, its face to
-  the cover. Four slots lead the sound out at the side, towards the hand; they need a membrane against water. The antenna
-  is at the other corner of that end. The heights and places of the parts on the board were checked with Waveshare's own
-  model (only to measure against; it is not in the repository).
+  height. Cells sold in Turkey (searched 2027-01-01) give nothing better: 502535 (400 mAh) is thicker for about the same charge at
+  our 4.2 V; 303040 (300 mAh) is 40.5 long and meets the battery socket; 402530 (about 250 mAh) would make the case 0.85
+  lower for a third less charge.
+- **Wires:** the cell's flat cable and its MX1.25 lead have the corner beside the battery socket, about 15 x 13 and as high as the room,
+  and 5 on both sides of the cell; above the speaker only 1.1 is free.
+- **Speaker: the stock one** (15 x 10.5 x 4.0), at the 12 o'clock end between the battery socket and the keys' side, its sounding face to
+  the cover. It lies with its foam ring on a flat ledge (1.5 wide, to be measured), which keeps the sound and the water
+  out of the case. Below it the hollow back leaves a wedge that deepens towards 12 o'clock; from there a mouth widens from 7 to 21 mm²
+  through the rounded side, towards the hand, with two ribs. At this size it is no real horn (the alarm's 1 to 1.5 kHz have
+  waves of 23 to 34 cm): it gains by a wide, short, smooth way out. A membrane goes under the foam ring. The antenna is at
+  the other corner of that end. Heights and places of the parts on the board were checked with Waveshare's own model
+  (only to measure against; it is not in the repository).
 - **Water and shocks:** rain and hand washing; soft pads behind the board. Gaskets and pads are not drawn yet.
 - **Strap:** 24 wide leather without a buckle; each end is folded round a rod and slides from the side into a channel.
   For a wrist of 190: 155 to 170 from rod to rod and 26 for each fold, 21 to 22 cm in all (calculated).

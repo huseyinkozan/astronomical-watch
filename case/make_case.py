@@ -376,14 +376,43 @@ for sx in (-1, 1):
 cavity = block(gw + 2 * gg, gl + 2 * gg, gr + gg, -20, val["height"] + 0.4)
 window = block(gw - 2 * OVER, gl - 2 * OVER, gr - OVER, 5, 30)
 shell = solid.cut(coverBlock).cut(cavity).cut(window)
-room = Part.makeBox(33.6, 2 * (yc - val["channel"] / 2 - 1.6), 30, V(-16.8, -yc + val["channel"] / 2 + 1.6, -5))
+
+
+def box3(x0, x1, y0, y1, z0, z1):
+    return Part.makeBox(x1 - x0, y1 - y0, z1 - z0, V(x0, y0, z0))
+
+
+# The room in the cover: wider above, where the rounded side leaves enough wall, and narrower beside the screws.
+inner = yc - val["channel"] / 2 - 1.6
+room = box3(-16.8, 16.8, -inner, inner, -5, 25).fuse(box3(-18.4, 18.4, -16.8, 16.8, 2.5, 25))
 room = room.cut(Part.makeCylinder(Rb + FLOOR, 80, V(-40, 0, -Rb), V(1, 0, 0)))
+# The speaker lies on a flat ledge with its foam ring, which keeps its front apart from the inside of the case.
+LEDGE, FOAM, RING = 1.2, 0.4, 1.5      # foam pressed from 0.7; width of the ring: TO BE MEASURED
+SX, SY = 2.9, 6.6                      # the speaker's corner
+room = room.cut(box3(SX - 0.7, 18.4, SY - 0.7, SY + SPEAKER[1] + 0.7, -10, LEDGE))
+room = room.fuse(box3(SX - 0.3, SX + SPEAKER[0] + 0.3, SY - 0.3, SY + SPEAKER[1] + 0.3, LEDGE, 25))
 cover = solid.common(coverBlock).cut(room)
 cell = Part.makeBox(*CELL, V(-CELL[0] / 2, -19.6, FLOOR + 0.1))
-speaker = Part.makeBox(*SPEAKER, V(2.9, 6.6, 0.6))
-cover = cover.cut(Part.makeBox(SPEAKER[0] + 0.6, SPEAKER[1] + 0.6, 20, V(2.6, 6.3, 0.0)))     # seat, 0.6 of air before the speaker
-for k in range(4):                                                                       # its sound leaves at the side, towards the hand
-    cover = cover.cut(Part.makeBox(12, 1.2, 1.2, V(14, 7.6 + 2.4 * k, 0.2)))
+speaker = Part.makeBox(*SPEAKER, V(SX, SY, LEDGE + FOAM))
+# In front of it a wedge: flat ledge above, the hollow back below, so it deepens towards 12 o'clock.
+def soundFloor(y): return sqrt(Rb ** 2 - y ** 2) - Rb + 1.0
+chamber = box3(SX + RING, SX + SPEAKER[0] - RING, SY + RING, SY + SPEAKER[1] - RING, -5, LEDGE + 0.1)
+cover = cover.cut(chamber.cut(Part.makeCylinder(Rb + 1.0, 80, V(-40, 0, -Rb), V(1, 0, 0))))
+
+
+def quad(x, y0, y1, low0, low1, high):
+    return Part.makePolygon([V(x, y0, low0), V(x, y1, low1), V(x, y1, high), V(x, y0, high), V(x, y0, low0)])
+
+
+# From the wedge a mouth that widens through the rounded side, towards the hand; two ribs keep things out.
+throat = [quad(x, 9.0, 16.4, soundFloor(9.0) + up, soundFloor(16.4) + up, LEDGE - 0.5)
+          for x, up in ((SX + SPEAKER[0] - RING - 0.5, 0.0), (18.4, 0.25))]            # a little up, where the side curves in
+mouth = quad(24.5, 7.5, 16.8, 0.6, -1.0, 3.8)
+horn = Part.makeLoft(throat, True, True).fuse(Part.makeLoft([throat[1], mouth], True, True))
+ribs = box3(18.8, 30, 10.5, 11.3, -5, 5).fuse(box3(18.8, 30, 13.3, 14.1, -5, 5))
+cover = cover.cut(horn.cut(ribs))
+print("sound: throat %.1f mm2, mouth %.1f mm2" % (Part.Face(throat[1]).Area, Part.Face(horn.slice(V(1, 0, 0), 21.5)[0]).Area))
+
 
 # one M1.6 screw in each corner, from below, outside the gasket
 reach = gr + gg + GASKET + 0.65
