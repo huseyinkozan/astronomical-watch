@@ -32,6 +32,9 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
 - **Printing (filament):** the shell lies on its glass side, the cover on its joint, so both sealing faces are flat and clean;
   `print-shell.stl` and `print-cover.stl` lie so. Supports: below the first 2 of the slopes at the strap ends (sand them),
   inside the cover (not seen), and three tabs of 0.4 in each key's slot, part of the model, cut with a knife.
+  Sliced on 2027-01-01 (PrusaSlicer, 0.2 nozzle, 0.10 layers, PETG, supports by themselves) and each layer compared with the model: all of it
+  is printed but the sharp lips of the screws' holes at the skin and of the strap channel. The supports in the speaker's wedge and the sound's
+  slot can be reached from outside. About 2 h and 13 g for the shell, 2 h and 11 g for the cover (estimated, a fast printer).
   Tilted by 5 or 10 degrees the shell needs twice the support and loses its flat start, while the layers turn too little to
   add strength; only about 45 would, at the cost of the clean faces. The strap's hook bends by about 3 N/mm² at a pull
   of 50 N (estimated), far below what PETG layers hold.
