@@ -210,7 +210,7 @@ Each corner icon but the cycle's (private) is on at least one of them (the owner
 clock no size: the station's pass and the tide on the Sun's day with the Earth, the meteor shower on the sundial and star clock, the
 air beside the weather on the tower, the time icon on the division of time (upright picture only: the turned one has no corners there).
 The large digits keep their lower corners free, as an icon there would cut the text of the next sunset.
-The pictures `face-0` to `face-7` are the first eight defaults of v0.0.14; `FACE_STYLES` in `tools/screenshot.py` says which page each
+The pictures `face-0` to `face-7` are the first eight defaults of v0.0.14; `FACES` in `tools/screenshot.py` says which page each
 is now. A watch with saved pages keeps them; the portal loads the defaults on request. The same list stands in
 `tools/portal_preview.py`, which a host test compares.
 

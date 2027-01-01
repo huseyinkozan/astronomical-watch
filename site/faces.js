@@ -2,7 +2,7 @@
 // below the watch and the cards of "The watch face" (anatomy.js) are both made from this list.
 // An item newer than the latest release takes `since: 'v0.0.x'`.
 const faces = {
-  // The first eight default faces (FaceConfig::defaults), in the order they had up to v0.0.14.
+  // The eight default faces up to v0.0.14, still among the defaults (FaceConfig::defaults).
   0: { name: ['Full arcs, analog', 'Tam yay, analog'],
        text: ['The Sun\'s and the Moon\'s orbits and the planets around an analog clock.', 'Analog saatin çevresinde Güneş\'in ve Ay\'ın yörüngeleri ve gezegenler.'] },
   1: { name: ['Plain dial', 'Sade kadran'],
@@ -76,14 +76,24 @@ const faces = {
        text: ['The time in digits of lit seeds, the hours above the minutes.', 'Yanan tohumlardan rakamlar; saat dakikanın üstünde.'] },
   'sunflower-line': { name: ['Sunflower, one row', 'Ayçiçeği, tek satır'], since: 'v0.0.14',
        text: ['The digits of lit seeds in one row.', 'Yanan tohumlardan rakamlar tek satırda.'] },
+  'words': { name: ['In words', 'Yazıyla'], since: 'v0.0.15',
+       text: ['The time in words, to the nearest five minutes, in the watch\'s language.', 'Saatin dilinde, en yakın beş dakikaya göre yazıyla zaman.'] },
+  'letters': { name: ['Table of letters', 'Harf tablosu'], since: 'v0.0.15',
+       text: ['The words of the time light up in a table of letters.', 'Zamanın sözcükleri bir harf tablosunda yanar.'] },
+  'binary': { name: ['Binary', 'İkili (binary)'], since: 'v0.0.15',
+       text: ['Each digit of the time as a column of lamps: add up 8, 4, 2 and 1.', 'Saatin her rakamı bir lamba sütunu: 8, 4, 2 ve 1\'i toplayın.'] },
+  'base-16': { name: ['Base 16', '16\'lık'], since: 'v0.0.15',
+       text: ['The hours and minutes in the numbers of computers, the usual time small below.', 'Saat ve dakika bilgisayarların sayılarıyla; altında küçük yazıyla bildiğimiz saat.'] },
 };
 
+// A face stands in one set only. The first set is the default pages in the watch's order.
 const faceSets = [
-  { name: ['Default pages', 'Varsayılan sayfalar'], shots: ['0', '1', '2', '3', '4', '5', '6', '7'] },
-  { name: ['Digits and arcs', 'Rakamlar ve yaylar'], shots: ['large', 'seven-segment', 'two-lines', 'full-arcs', 'tide', 'cycle'] },
+  { name: ['Default pages', 'Varsayılan sayfalar'],
+    shots: ['0', '1', 'dial-one-hand', 'dial-zodiac', 'dial-constellations', '3', 'large', 'two-lines', 'words', 'letters', 'binary', 'base-16',
+            '2', '5', 'day-dial-ezani', '4', 'sand-star', 'spiral', '7', '6', 'rings', 'flower', 'sunflower', 'sunflower-rows'] },
+  { name: ['Digits and arcs', 'Rakamlar ve yaylar'], shots: ['seven-segment', 'full-arcs', 'tide', 'cycle'] },
   { name: ['Analog dials', 'Analog kadranlar'], shots: ['dial-latin', 'dial-arabic', 'dial-roman', 'dial-quarters', 'dial-diver', 'dial-pilot',
-                                                          'dial-dress', 'dial-one-hand', 'dial-zodiac', 'dial-constellations'] },
-  { name: ['Time faces', 'Zaman yüzleri'], shots: ['division', 'calendar', 'hourglass', 'sand-star', 'spiral', 'tower', 'day-dial', 'day-dial-ezani',
-                                                    'day-dial-italian', 'day-dial-japanese', 'sundial', 'star-clock', 'sun-day', 'sun-day-earth',
-                                                    'flower', 'rings', 'rings-hijri', 'sunflower', 'sunflower-rows', 'sunflower-line'] },
+                                                          'dial-dress'] },
+  { name: ['Time faces', 'Zaman yüzleri'], shots: ['division', 'calendar', 'hourglass', 'tower', 'day-dial', 'day-dial-italian', 'day-dial-japanese',
+                                                    'sundial', 'star-clock', 'sun-day', 'sun-day-earth', 'rings-hijri', 'sunflower-line'] },
 ];

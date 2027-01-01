@@ -490,6 +490,10 @@ static bool pollHostCommands()
                       s_display.pressClockButton( s_hostLine + 2 ) ? "pressed" : "unknown" );
             continue;
         }
+        // Before each picture: whether it shows the fixed scene or the wearer's own data (tools/screenshot.py).
+        if ( s_hostLine[0] == 'S' || s_hostLine[0] == 'A' ) {
+            printf( "SHOT SCENE %d\n", s_scene ? 1 : 0 );
+        }
         int page = 0;
         if ( sscanf( s_hostLine, "S %d", &page ) == 1 ) {
             s_display.capture( page, strstr( s_hostLine, " keep" ) != nullptr, strstr( s_hostLine, " show" ) == nullptr );

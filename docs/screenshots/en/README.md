@@ -200,6 +200,26 @@ Other ways to see the time, each beside its always-on face.
 <td><img src="face-sunflower-line.png" width="130" alt="face-sunflower-line"></td>
 <td><img src="always-on-sunflower-line.png" width="130" alt="always-on-sunflower-line"></td>
 </tr>
+<tr>
+<th colspan="2">In words</th>
+<th colspan="2">Table of letters</th>
+<th colspan="2">Binary</th>
+</tr>
+<tr>
+<td><img src="face-words.png" width="130" alt="face-words"></td>
+<td><img src="always-on-words.png" width="130" alt="always-on-words"></td>
+<td><img src="face-letters.png" width="130" alt="face-letters"></td>
+<td><img src="always-on-letters.png" width="130" alt="always-on-letters"></td>
+<td><img src="face-binary.png" width="130" alt="face-binary"></td>
+<td><img src="always-on-binary.png" width="130" alt="always-on-binary"></td>
+</tr>
+<tr>
+<th colspan="2">Base 16</th>
+</tr>
+<tr>
+<td><img src="face-base-16.png" width="130" alt="face-base-16"></td>
+<td><img src="always-on-base-16.png" width="130" alt="always-on-base-16"></td>
+</tr>
 </table>
 
 ## Pages
@@ -208,6 +228,8 @@ Other ways to see the time, each beside its always-on face.
 <tr>
 <th>Clock</th>
 <th>Calendar</th>
+<th>Weather</th>
+<th>Sky</th>
 <th>Information</th>
 <th>Tools</th>
 <th>Observing</th>
@@ -218,6 +240,8 @@ Other ways to see the time, each beside its always-on face.
 <tr>
 <td><img src="1-world.png" width="120" alt="1-world"></td>
 <td><img src="4-gregorian.png" width="120" alt="4-gregorian"></td>
+<td><img src="56-weather.png" width="120" alt="56-weather"></td>
+<td><img src="59-tonight.png" width="120" alt="59-tonight"></td>
 <td><img src="7-sun.png" width="120" alt="7-sun"></td>
 <td><img src="26-torch.png" width="120" alt="26-torch"></td>
 <td><img src="33-polar.png" width="120" alt="33-polar"></td>
@@ -228,6 +252,8 @@ Other ways to see the time, each beside its always-on face.
 <tr>
 <td><img src="2-stopwatch.png" width="120" alt="2-stopwatch"></td>
 <td><img src="5-hijri.png" width="120" alt="5-hijri"></td>
+<td><img src="57-weather-hours.png" width="120" alt="57-weather-hours"></td>
+<td><img src="62-iss.png" width="120" alt="62-iss"></td>
 <td><img src="8-twilight.png" width="120" alt="8-twilight"></td>
 <td><img src="29-calculator.png" width="120" alt="29-calculator"></td>
 <td><img src="34-milky-way.png" width="120" alt="34-milky-way"></td>
@@ -238,6 +264,8 @@ Other ways to see the time, each beside its always-on face.
 <tr>
 <td><img src="3-timer.png" width="120" alt="3-timer"></td>
 <td><img src="51-calendars.png" width="120" alt="51-calendars"></td>
+<td><img src="58-weather-days.png" width="120" alt="58-weather-days"></td>
+<td><img src="63-iss-passes.png" width="120" alt="63-iss-passes"></td>
 <td><img src="9-prayer.png" width="120" alt="9-prayer"></td>
 <td><img src="30-converter.png" width="120" alt="30-converter"></td>
 <td><img src="35-deep-sky.png" width="120" alt="35-deep-sky"></td>
@@ -248,6 +276,8 @@ Other ways to see the time, each beside its always-on face.
 <tr>
 <td><img src="6-days.png" width="120" alt="6-days"></td>
 <td><img src="52-animals.png" width="120" alt="52-animals"></td>
+<td><img src="60-sea.png" width="120" alt="60-sea"></td>
+<td><img src="64-sun-activity.png" width="120" alt="64-sun-activity"></td>
 <td><img src="10-moon.png" width="120" alt="10-moon"></td>
 <td><img src="31-level.png" width="120" alt="31-level"></td>
 <td><img src="36-eyepiece.png" width="120" alt="36-eyepiece"></td>
@@ -258,16 +288,20 @@ Other ways to see the time, each beside its always-on face.
 <tr>
 <td><img src="24-alarms.png" width="120" alt="24-alarms"></td>
 <td><img src="55-folk.png" width="120" alt="55-folk"></td>
+<td><img src="61-sea-days.png" width="120" alt="61-sea-days"></td>
+<td><img src="65-magnetic-field.png" width="120" alt="65-magnetic-field"></td>
 <td><img src="50-tide.png" width="120" alt="50-tide"></td>
 <td><img src="27-counter.png" width="120" alt="27-counter"></td>
 <td><img src="37-photo.png" width="120" alt="37-photo"></td>
-<td></td>
+<td><img src="71-meteors.png" width="120" alt="71-meteors"></td>
 <td><img src="19-setup-code.png" width="120" alt="19-setup-code"></td>
 <td><img src="47-cycle-pregnancy.png" width="120" alt="47-cycle-pregnancy"></td>
 </tr>
 <tr>
 <td></td>
 <td><img src="53-planet-hours.png" width="120" alt="53-planet-hours"></td>
+<td><img src="69-radar.png" width="120" alt="69-radar"></td>
+<td><img src="66-quakes.png" width="120" alt="66-quakes"></td>
 <td><img src="11-compass.png" width="120" alt="11-compass"></td>
 <td><img src="28-random.png" width="120" alt="28-random"></td>
 <td><img src="38-almanac.png" width="120" alt="38-almanac"></td>
@@ -278,6 +312,8 @@ Other ways to see the time, each beside its always-on face.
 <tr>
 <td></td>
 <td><img src="54-old-hours.png" width="120" alt="54-old-hours"></td>
+<td><img src="70-air.png" width="120" alt="70-air"></td>
+<td><img src="67-asteroids.png" width="120" alt="67-asteroids"></td>
 <td><img src="12-time.png" width="120" alt="12-time"></td>
 <td><img src="40-metronome.png" width="120" alt="40-metronome"></td>
 <td><img src="32-astrolabe.png" width="120" alt="32-astrolabe"></td>
@@ -289,6 +325,8 @@ Other ways to see the time, each beside its always-on face.
 <td></td>
 <td></td>
 <td></td>
+<td><img src="68-launches.png" width="120" alt="68-launches"></td>
+<td><img src="72-radio.png" width="120" alt="72-radio"></td>
 <td><img src="41-card.png" width="120" alt="41-card"></td>
 <td><img src="39-aiming.png" width="120" alt="39-aiming"></td>
 <td></td>

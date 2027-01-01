@@ -8,11 +8,16 @@
 const iconSpots = {
   moon: ['face-3', 66, 432],
   weekday: ['face-3', 66, 70],
-  time: ['face-0', 344, 68],
+  time: ['face-6', 344, 70],
   wifi: ['face-3', 340, 432],
   cycle: ['face-cycle', 64, 432, 62],
   // face-tide: the second face page with the tide's icon top left (the interval set by "Y 62 85").
   tide: ['face-tide', 66, 70],
+  weather: ['face-0', 343, 70, 66],
+  observing: ['face-large', 344, 70],
+  kp: ['face-2', 66, 70, 58],
+  air: ['face-7', 344, 70, 54],
+  station: ['face-2', 344, 72, 60],
 };
 const ICON = 52;
 
@@ -114,8 +119,9 @@ const clockGroups = [
   [['Analog', 'Analog'],
    ['A ready dial, or one from parts of your choice: six kinds of hands, the outer ring, the hours (lines, shapes, Latin, Arabic, Roman, hexadecimal or base-twelve numerals, zodiac signs or constellations), the colours and a background. Some examples:',
     'Hazır bir kadran ya da seçtiğiniz parçalardan biri: altı çeşit akrep ve yelkovan, dış halka, saatler (çizgiler, şekiller, Latin, Arap, Roma, onaltılık ya da on ikilik rakamlar, burç simgeleri ya da takımyıldızlar), renkler ve zemin. Birkaç örnek:'],
-   ['0', '1'].concat(faceSets[2].shots)],
-  [['Time faces', 'Zaman yüzleri'], ['Other ways to see the time.', 'Zamanı görmenin başka yolları.'], faceSets[3].shots],
+   ['0', '1', 'dial-one-hand', 'dial-zodiac', 'dial-constellations'].concat(faceSets[2].shots)],
+  [['Time faces', 'Zaman yüzleri'], ['Other ways to see the time.', 'Zamanı görmenin başka yolları.'], 
+   ['words', 'letters', 'binary', 'base-16', 'day-dial-ezani', 'sand-star', 'spiral', 'rings', 'flower', 'sunflower', 'sunflower-rows'].concat(faceSets[3].shots)],
   [['None', 'Yok'], ['No clock: for a face of the arcs and the texts alone.', 'Saat yok: yalnız yaylar ve yazılarla bir yüz için.'], []],
 ];
 const arcGroups = [

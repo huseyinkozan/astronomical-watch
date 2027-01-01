@@ -154,7 +154,7 @@ pre {
 .anatomy-table table { border-collapse: collapse; width: 100%; margin: 8px 0 16px; }
 .anatomy-table th, .anatomy-table td { text-align: left; vertical-align: middle; padding: 6px 10px; border-bottom: 1px solid var(--line); }
 .anatomy-table th { color: var(--dim); font-weight: normal; }
-.anatomy-table .icon { width: 52px; height: 52px; border-radius: 50%; background-color: #000; background-repeat: no-repeat; }
+.anatomy-table .icon { width: 52px; height: 52px; border-radius: 12px; background-repeat: no-repeat; }
 /* Example faces: large cards in "The watch face", small ones below the preview. The corners are the
    panel's: 120 px of 410 x 502. */
 .card img, .face-strip img { width: 100%; aspect-ratio: 410 / 502; border-radius: 29.3% / 23.9%; background: #000; display: block; }

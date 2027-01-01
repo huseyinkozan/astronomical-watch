@@ -8,7 +8,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Astronomical Watch">
-<meta property="og:description" content="Firmware for the Waveshare ESP32-S3-Touch-AMOLED-2.06: the Sun, the Moon, the planets, prayer times and tools, computed on the watch. No phone, no internet.">
+<meta property="og:description" content="Firmware for the Waveshare ESP32-S3-Touch-AMOLED-2.06: the Sun, the Moon, the planets, prayer times and tools, computed on the watch. No phone application; weather and sky news over Wi-Fi only if you want them.">
 <meta property="og:url" content="@SITE_URL@">
 <meta property="og:image" content="@SITE_URL@social.png">
 <meta property="og:image:width" content="1200">
@@ -37,8 +37,8 @@
   </div>
 </header>
 <div class="intro">
-  <p class="lead" data-en="Firmware for the Waveshare ESP32-S3-Touch-AMOLED-2.06. Everything is computed on the watch from its time and location: no internet, GPS or phone. Battery life comes first."
-     data-tr="Waveshare ESP32-S3-Touch-AMOLED-2.06 için yazılım. Her şey saatin kendi zamanı ve konumundan saatte hesaplanır: internet, GPS ya da telefon gerekmez. Önce pil ömrü gelir."></p>
+  <p class="lead" data-en="Firmware for the Waveshare ESP32-S3-Touch-AMOLED-2.06. The Sun, the Moon, the planets and the rest are computed on the watch from its time and location: no GPS or phone application, and the internet only if you switch it on. Battery life comes first."
+     data-tr="Waveshare ESP32-S3-Touch-AMOLED-2.06 için yazılım. Güneş, Ay, gezegenler ve diğerleri saatin kendi zamanı ve konumundan saatte hesaplanır: GPS ya da telefon uygulaması gerekmez, internet yalnız siz açarsanız kullanılır. Önce pil ömrü gelir."></p>
 </div>
 
 <main>
@@ -127,8 +127,8 @@
     </div>
   </dialog>
   <h3 data-en="Example faces" data-tr="Örnek yüzler"></h3>
-  <p class="hint" data-en="From v0.0.15 on the watch comes with 24 of these faces, before that with the first eight; each can be changed, hidden or put in order in the setup portal. Click one, or step through them all on the watch above."
-     data-tr="Saat v0.0.15'ten itibaren bu yüzlerin 24'üyle, öncesinde ilk sekiziyle gelir; her biri kurulum portalında değiştirilebilir, gizlenebilir ya da sıraya konabilir. Birine tıklayın ya da yukarıdaki saatte hepsini sırayla gezin."></p>
+  <p class="hint" data-en="The watch comes with the first 24 of these faces; each can be changed, hidden or put in order in the setup portal. Click one, or step through them all on the watch above."
+     data-tr="Saat bu yüzlerin ilk 24'üyle gelir; her biri kurulum portalında değiştirilebilir, gizlenebilir ya da sıraya konabilir. Birine tıklayın ya da yukarıdaki saatte hepsini sırayla gezin."></p>
   <div class="anatomy-buttons" id="faceSets"></div>
   <div class="face-strip" id="faceStrip"></div>
 </section>
@@ -318,9 +318,9 @@ esptool --chip esp32s3 -p /dev/ttyACM0 write-flash 0x0 backup.bin</code></pre></
   <details><summary data-en="How long does the battery last?" data-tr="Pil ne kadar dayanır?"></summary>
     <p data-en="It depends on how often the screen is on: that costs the most. The always-on face lasts about a day and a half on its own; the watch switches itself off when it lies still for a while (30 min by default) or at 10 %, and then keeps the time for months. The always-on face can be turned on or off in the settings."
        data-tr="Ekranın ne sıklıkla açık olduğuna bağlıdır; en çok o harcar. Bekleme yüzü tek başına bir buçuk gün kadar dayanır; saat bir süre hareketsiz kalınca (varsayılan 30 dk) ya da %10'da kendini kapatır ve zamanı aylarca tutar. Bekleme yüzü ayarlardan açılıp kapatılabilir."></p></details>
-  <details><summary data-en="Why no Bluetooth, GPS or time from the internet?" data-tr="Neden Bluetooth, GPS ya da internetten saat yok?"></summary>
-    <p data-en="Battery life comes first. The Sun, the Moon, the planets and the prayer times are computed from the time and the place set once in the setup portal. The clock chip keeps the time, and each setting corrects its rate. Open the portal again once a year, or when you travel."
-       data-tr="Önce pil ömrü gelir. Güneş, Ay, gezegenler ve namaz vakitleri kurulum portalında bir kez girilen saat ve yerden hesaplanır. Zamanı saat yongası tutar; her ayar onun hızını düzeltir. Portalı yılda bir ya da yolculuğa çıkınca yeniden açın."></p></details>
+  <details><summary data-en="Does it need the internet, and why no Bluetooth or GPS?" data-tr="İnternet gerekir mi, neden Bluetooth ve GPS yok?"></summary>
+    <p data-en="Battery life comes first. The Sun, the Moon, the planets and the prayer times are computed from the time and the place set once in the setup portal. The clock chip keeps the time, and each setting corrects its rate. So the watch works without the internet: open the portal again once a year, or when you travel. If you switch the internet on (from v0.0.15), the watch joins your Wi-Fi every few hours for some seconds, sets its time by itself and brings the weather and the news of the sky. Each update costs a little battery."
+       data-tr="Önce pil ömrü gelir. Güneş, Ay, gezegenler ve namaz vakitleri kurulum portalında bir kez girilen saat ve yerden hesaplanır. Zamanı saat yongası tutar; her ayar onun hızını düzeltir. Yani saat internetsiz çalışır: portalı yılda bir ya da yolculuğa çıkınca yeniden açın. İnterneti açarsanız (v0.0.15'ten itibaren) saat birkaç saatte bir, birkaç saniyeliğine Wi-Fi ağınıza katılır, zamanını kendisi ayarlar, hava durumunu ve gök haberlerini getirir. Her güncelleme biraz pil harcar."></p></details>
   <details><summary data-en="Which browsers can install it?" data-tr="Hangi tarayıcılar kurabilir?"></summary>
     <p data-en="A browser on a computer that can reach USB (Web Serial), such as Chrome or Edge; the install button is greyed out in one that cannot. Phones cannot do the first install; later versions install from a phone through the watch's setup portal."
        data-tr="Bilgisayarda USB'ye (Web Serial) erişebilen bir tarayıcı, örneğin Chrome ya da Edge; erişemeyen tarayıcıda kurulum düğmesi soluk görünür. Telefonlar ilk kurulumu yapamaz; sonraki sürümler telefondan, saatin kurulum portalıyla kurulur."></p></details>
@@ -336,8 +336,8 @@ esptool --chip esp32s3 -p /dev/ttyACM0 write-flash 0x0 backup.bin</code></pre></
 
 <section id="privacy">
   <h2 data-en="Privacy" data-tr="Gizlilik"></h2>
-  <p data-en="The watch sends nothing anywhere: it has no Bluetooth, no GPS and no internet. Its place, alarms, emergency card and cycle log stay in its own memory. The setup portal is the watch's own Wi-Fi network, on only while you set it up, and it never shows the cycle data."
-     data-tr="Saat hiçbir yere bir şey göndermez: Bluetooth, GPS ve internet yoktur. Yeri, alarmları, acil durum kartı ve döngü kaydı kendi belleğinde kalır. Kurulum portalı saatin kendi Wi-Fi ağıdır, yalnız kurulum sırasında açıktır ve döngü verilerini hiç göstermez."></p>
+  <p data-en="As it comes, the watch sends nothing anywhere: it uses no Bluetooth and no GPS, and the internet is off. Its alarms, emergency card, Wi-Fi passwords and cycle log never leave its memory. If you switch the internet on, the watch asks public services for the time, the weather and the news of the sky, without an account or a name; like any device it shows them its internet address, and those that need a place get yours rounded to 0.1 degrees (about 10 km). The setup portal's help names each service. The setup portal is the watch's own Wi-Fi network, on only while you set it up, and it never shows the cycle data."
+     data-tr="Saat ilk haliyle hiçbir yere bir şey göndermez: Bluetooth ve GPS kullanmaz, internet kapalıdır. Alarmları, acil durum kartı, Wi-Fi şifreleri ve döngü kaydı belleğinden hiç çıkmaz. İnterneti açarsanız saat herkese açık servislerden zamanı, havayı ve gök haberlerini sorar; hesap ya da ad vermez. Her cihaz gibi internet adresi onlara görünür; yer gerektirenlere yeriniz 0,1 dereceye (yaklaşık 10 km) yuvarlanarak gider. Her servisin adı kurulum portalının yardımındadır. Kurulum portalı saatin kendi Wi-Fi ağıdır, yalnız kurulum sırasında açıktır ve döngü verilerini hiç göstermez."></p>
   <p data-en="This site keeps no cookies and counts no visitors. It loads everything from itself; it only asks GitLab or GitHub for the latest version's number."
      data-tr="Bu site çerez tutmaz, ziyaretçi saymaz. Her şeyi kendinden yükler; yalnız son sürümün numarasını GitLab'a ya da GitHub'a sorar."></p>
 </section>

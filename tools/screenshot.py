@@ -48,10 +48,15 @@ import serial
 
 
 FACE_PAGE = 0
-# The default faces (FaceConfig::defaults) of the pictures face-0 to face-7 and always-on-0 to always-on-7, in the
-# pictures' order: "F <page>" shows one, "A <page>" draws its always-on face. The others have pictures by name
-# (site/faces.js).
-FACE_STYLES = [0, 1, 12, 5, 15, 13, 19, 18]
+# The 24 default faces (FaceConfig::defaults): the page's number by the name of its pictures, face-<name> and
+# always-on-<name> (site/faces.js). "F <page>" shows one, "A <page>" draws its always-on face. 0 to 7 are the
+# defaults up to v0.0.14; the README's animations show those (tools/make_gifs.py).
+FACES = {'0': 0, '1': 1, '2': 12, '3': 5, '4': 15, '5': 13, '6': 19, '7': 18,
+         'dial-one-hand': 2, 'dial-zodiac': 3, 'dial-constellations': 4, 'large': 6, 'two-lines': 7, 'words': 8, 'letters': 9,
+         'binary': 10, 'base-16': 11, 'day-dial-ezani': 14, 'sand-star': 16, 'spiral': 17, 'rings': 20, 'flower': 21,
+         'sunflower': 22, 'sunflower-rows': 23}
+FACE_STYLES = list(FACES.values())
+FACE_NAMES = list(FACES)
 # Parts that ask the main task for their values once they show (the Milky Way window): the first
 # picture only opens them, the second one, after the answer, is kept. The space station and the radio
 # first show the values of the page's last opening: the wearer's own, not the scene's.
@@ -134,6 +139,13 @@ class LineReader:
         return line.decode(errors='replace').strip()
 
 
+class NoScene(Exception):
+    """The watch shows the wearer's own data, not the fixed scene: a restart ends the scene."""
+
+
+live = False  # --live: the wearer's own data is wanted
+
+
 def capture(port, reader, page, timeout=30, verbose=False, keep=False):
     """Asks for one page (-1: the always-on face; `keep`: the screen as shown, not the part opened
     again); returns (name, width, height, rows, missing row count) or None."""
@@ -141,6 +153,7 @@ def capture(port, reader, page, timeout=30, verbose=False, keep=False):
     name = ''
     rows = None
     received = set()
+    scene = False
     start = time.time()
     lastSent = 0
     # `timeout` is for the first answer (short when probing past the last page); the transfer
@@ -155,6 +168,13 @@ def capture(port, reader, page, timeout=30, verbose=False, keep=False):
         if len(parts) < 2 or parts[0] != 'SHOT':
             if verbose and line:
                 print(f'    {line}')
+            if 'Boot #' in line and not live:
+                raise NoScene
+            continue
+        if parts[1] == 'SCENE':
+            scene = parts[2:] == ['1']
+            if not scene and not live:
+                raise NoScene
             continue
         if parts[1] == 'BEGIN' and len(parts) == 6:
             width, height, name = int(parts[3]), int(parts[4]), parts[5]
@@ -167,6 +187,8 @@ def capture(port, reader, page, timeout=30, verbose=False, keep=False):
         elif parts[1] == 'END':
             if rows is None:
                 return None
+            if not scene and not live:  # no word of it, e.g. a build before v0.0.15
+                raise NoScene
             return name, width, height, rows, height - len(received)
         elif rows is not None and len(parts) == 4:
             y, x = int(parts[1]), int(parts[2])
@@ -210,9 +232,15 @@ def main():
     parser.add_argument('--views', action='store_true',
                         help="only the other views of the parts that have them (VIEWS), for the site; "
                              "with page numbers, of those pages")
+    parser.add_argument('--language', type=int, choices=(0, 1),
+                        help="0 English, 1 Turkish: sets the watch's language first (the watch restarts and keeps it)")
     parser.add_argument('--live', action='store_true',
                         help="the watch's own time and settings instead of the fixed scene")
     args = parser.parse_args()
+    global live
+    live = args.live
+    if any(command.startswith('L') for command in args.send):
+        parser.error('a change of language restarts the watch, which ends the fixed scene: use --language')
     commands = args.send if args.live else ['D'] + args.send
 
     os.makedirs(args.out, exist_ok=True)
@@ -240,6 +268,17 @@ def main():
         except serial.SerialException:
             time.sleep(0.5)
     reader = LineReader(port)
+    if args.language is not None:
+        # Before the scene, as the watch restarts for it.
+        port.write(f'\nL {args.language}\n'.encode())
+        start = time.time()
+        active = False
+        while not active and time.time() - start < 20:
+            active = 'Active mode' in reader.readline()
+        if not active:
+            print('The watch did not start again in the language; nothing captured.')
+            return 1
+        time.sleep(3)
     if commands:
         # A watch kept on by USB power is already in active mode: try the scene first. Otherwise
         # wait for active mode (a PWR press), then send the commands. Without the scene the
@@ -319,6 +358,8 @@ def main():
         # Past the last page the watch answers nothing: then come the always-on styles (-1 - style).
         lastTry = allPages and target > 0
         result = capture(port, reader, target, timeout=8 if lastTry else 30, verbose=args.verbose)
+        if result is not None and result[4]:  # a row lost on the way: once more
+            result = capture(port, reader, target, verbose=args.verbose) or result
         if result is not None and target in ASK_ON_SHOW:
             time.sleep(1.5)
             result = capture(port, reader, target, verbose=args.verbose)
@@ -332,7 +373,7 @@ def main():
             break
         name, width, height, rows, missing = result
         if target < 0 and -1 - target in FACE_STYLES:
-            name = f'always-on-{FACE_STYLES.index(-1 - target)}'
+            name = f'always-on-{FACE_NAMES[FACE_STYLES.index(-1 - target)]}'
         path = os.path.join(args.out, f'{target}-{name}.png' if target >= 0 else f'{name}.png')
         writePng(path, width, height, rows)
         note = f', {missing} rows missing' if missing else ''
@@ -353,7 +394,7 @@ def main():
             failures += 1
             break
         name, width, height, rows, missing = result
-        path = os.path.join(args.out, f'face-{picture}.png')
+        path = os.path.join(args.out, f'face-{FACE_NAMES[picture]}.png')
         writePng(path, width, height, rows)
         print(f'face style {style}: {path}')
     for command in args.after:
@@ -364,4 +405,8 @@ def main():
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except NoScene:
+        sys.exit("STOPPED: the watch does not show the fixed scene but the wearer's own data. That picture was not saved; "
+                 'look at the ones before it.')
