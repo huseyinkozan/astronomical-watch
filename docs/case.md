@@ -28,6 +28,14 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
 - **Four M1.6 screws from the back,** one in each corner, outside the gasket; the corners run on a slant to the strap holders to
   make room for them. Between them a silicone gasket opens about 0.10, soft foam 0.02 (estimated). Eight screws, four of
   them hidden in the strap channels, were tried in the model and are not needed by this estimate; the test print decides.
+- **Printing (filament):** the shell lies on its glass side, the cover on its joint, so both sealing faces are flat and clean;
+  `print-shell.stl` and `print-cover.stl` lie so. Supports: below the first 2 of the slopes at the strap ends (sand them),
+  inside the cover (not seen), and three tabs of 0.4 in each key's slot, part of the model, cut with a knife.
+  Tilted by 5 or 10 degrees the shell needs twice the support and loses its flat start, while the layers turn too little to
+  add strength; only about 45 would, at the cost of the clean faces. The strap's hook bends by about 3 N/mm² at a pull
+  of 50 N (estimated), far below what PETG layers hold.
+- **Cover held by a tongue at one end and two screws in the channel at the other** (the owner's idea): no screw would be seen, but
+  the long sides have no screw for 52, so it needs a soft foam gasket, and a groove that fits. Kept for after the first print.
 - **Hollow back of radius 60, for most wrists and not for the owner's alone.** Calculated on cross-sections with the published
   width, depth and circumference: the gap at the ends is 1.8 on a mean woman's wrist, 0.7 on a mean man's, 0.2 on a large
   man's (radius 83: 3.0, 1.8, 1.1); on a small woman's 3.3. A wrist narrower than about 60 is narrower than the case. A hollow
@@ -37,7 +45,7 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
 - **The bone on the little finger's side** (head of the ulna) lies near the 12 o'clock end, towards the hand: no sharp edge there.
   The case is the same for both arms, so all corners are rounded alike.
 - **Keys:** the side wall itself bends. A tongue of 0.8, cut free on three sides, presses the key through a TPU sheet behind it,
-  which keeps the water out: nothing slides and no part can be lost. Estimated for PETG: 1.0 N more force at a travel of 0.25,
+  which keeps the water out: nothing slides and no part can be lost. The sheet is glued round its edge in a seat (B-7000). Estimated for PETG: 1.0 N more force at a travel of 0.25,
   strain 0.7 % (guides for printed clips allow 1.5 to 2.5 %). Places of the keys are to be measured.
 - **USB-C:** a TPU plug in a seat that also takes the cable's body (12.35 x 6.5 at most). A cover sliding over the keys and the
   socket was considered: its gasket would rub at each use, and the keys, the only way to wake the watch, would need a

@@ -365,6 +365,11 @@ sa, ca = sin(radians(val["strapAngle"])), cos(radians(val["strapAngle"]))
 q = [(27.6, SEAM), (27.6, zc + 1.2), (yc, zc), (yc + 14 * sa, zc - 14 * ca)]
 coverBlock = side([(y + yc - 24.9 if k < 2 else y, z) for k, (y, z) in enumerate(q)] + [(-y, z) for y, z in reversed(q)], 80)
 solid = case.Shape.copy()
+# FreeCAD's rounding leaves a fold of 0.2 under each corner, which would open the mesh to print; these places
+# belong to the sizes above ("solid False" at the end: look for the fold again)
+for sx in (-1, 1):
+    for sy in (-1, 1):
+        solid = solid.cut(Part.makeSphere(0.3, V(sx * 15.85, sy * 22.95, -4.6)))
 cavity = block(gw + 2 * gg, gl + 2 * gg, gr + gg, -20, val["height"] + 0.4)
 window = block(gw - 2 * OVER, gl - 2 * OVER, gr - OVER, 5, 30)
 shell = solid.cut(coverBlock).cut(cavity).cut(window)
@@ -385,27 +390,30 @@ for sx in (-1, 1):
 
 
 def span(x0, x1, y0, y1, z0, z1):
-    return Part.makeBox(x1 - x0, y1 - y0, z1 - z0, V(x0, min(y0, y1), z0))
+    return Part.makeBox(x1 - x0, abs(y1 - y0), z1 - z0, V(x0, min(y0, y1), z0))
 
 
 # Keys: a thin tongue of the side wall, held at its outer end, presses the key through a TPU sheet that keeps water out.
 wallX = gw / 2 + gg
 inwards = solid.copy(); inwards.translate(V(-TONGUE, 0, 0))
-seals = []
+seals, tabs = [], []
 for m in (1, -1):
     def keyBox(x0, x1, y0, y1, half_):
         b = span(x0, x1, y0, y1, KEY_Z - half_, KEY_Z + half_)
         return b if m == 1 else b.mirror(V(), V(0, 1, 0))
-    shell = shell.cut(keyBox(wallX - 2, wallX + 0.8, 6.2, 17.8, 3.0))                        # seat of the sheet
+    shell = shell.cut(keyBox(wallX - 2, wallX + 0.8, 6.2, 17.8, 2.6))                        # seat of the sheet
     shell = shell.cut(keyBox(wallX, 40, 7.1, 17.0, 2.6).common(inwards))                     # room behind the tongue
     shell = shell.cut(keyBox(wallX, 40, 7.1, 17.0, 2.6).cut(keyBox(wallX, 40, 7.6, 17.0, 2.1)))  # slot round it
     pip = Part.makeCylinder(1.5, 6, V(wallX + 1.0, m * KEY_Y, KEY_Z), V(1, 0, 0)).common(inwards)
     pip.translate(V(0.1, 0, 0))
     shell = shell.fuse(pip)
-    seals.append(keyBox(wallX, wallX + 0.8, 6.3, 17.7, 2.9))
+    # cut away after printing: they carry the tongue's free edge, which would start in the air
+    for y in (8.0, 10.7, 13.4):
+        tabs.append(span(wallX, 40, m * y, m * (y + 0.4), KEY_Z + 2.0, KEY_Z + 2.7).common(solid).cut(inwards))
+    seals.append(keyBox(wallX, wallX + 0.8, 6.3, 17.7, 2.5))
 # USB-C: the socket's opening, and a seat for the cable's body, closed by a TPU plug
 usbY = gl / 2 - 23.5
-shell = shell.cut(span(wallX - 2, 40, usbY - 4.8, usbY + 4.8, 6.6, 10.2)).cut(span(wallX + 1.2, 40, usbY - 6.3, usbY + 6.3, 5.1, 11.7))
+shell = shell.cut(span(wallX - 2, 40, usbY - 4.8, usbY + 4.8, 6.6, 10.2)).cut(span(wallX + 1.2, 40, usbY - 6.3, usbY + 6.3, SEAM - 1, 11.7))    # down to the cover: no thin edge left
 plug = span(wallX + 1.3, 40, usbY - 6.15, usbY + 6.15, 5.25, 11.55).common(solid).fuse(span(wallX - 4, wallX + 1.3, usbY - 4.2, usbY + 4.2, 7.1, 9.7))
 
 
@@ -490,3 +498,15 @@ if App.GuiUp:
     view = Gui.getDocument("CaseOpen").ActiveView
     view.viewIsometric(); view.fitAll()
 opened.saveAs(OUT.replace(".FCStd", "-open.FCStd"))
+
+
+# 11. Files to print, lying as they are printed: the shell on its glass side, the cover on its joint.
+import MeshPart
+for name, shape in (("shell", shell.multiFuse(tabs)), ("cover", cover)):
+    shape = shape.copy()
+    shape.rotate(V(), V(1, 0, 0), 180)
+    shape.translate(V(0, 0, -shape.optimalBoundingBox(False).ZMin))
+    path = OUT.replace("upright-case.FCStd", "print-" + name + ".stl")
+    mesh = MeshPart.meshFromShape(Shape=shape, LinearDeflection=0.03, AngularDeflection=0.15)
+    mesh.write(path)
+    print(path, "solid", mesh.isSolid(), "solids", len(shape.Solids), "%.1f x %.1f x %.1f" % (mesh.BoundBox.XLength, mesh.BoundBox.YLength, mesh.BoundBox.ZLength))

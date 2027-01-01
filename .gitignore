@@ -79,3 +79,4 @@ tools/.venv/
 # The case model is made by case/make_case.py
 case/*.FCStd
 case/*.FCBak
+case/*.stl
