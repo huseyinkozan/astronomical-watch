@@ -553,7 +553,7 @@ static void addDialPart( void *context, const AnalogClock::Part &part )
 {
     const DialTarget &target = *static_cast<const DialTarget *>( context );
     AlwaysOn::Face &face = target.face;
-    AlwaysOn::Colour colour = s_dialColours[target.page.colours[part.colour]];
+    AlwaysOn::Colour colour = s_dialColours[FaceConfig::paletteOf( target.page, part.colour )];
     if ( FaceConfig::isTimeFace( target.page ) ) {
         // The nearly faded parts go; the passed areas and the fading ones on every second pixel, the
         // former to save current. Not the narrow boxes: they would look like outlines.
@@ -671,7 +671,7 @@ static void addTimeFace( AlwaysOn::Face &face, const AlwaysOn::Look &look, const
         TimeFaces::setSky( input, look.corners, look.observer.latitude, look.observer.longitude, look.equationOfTime, utcNow );
         TimeFaces::setHijri( input, look.table, utcNow );
         if ( FaceConfig::earth( look.page ) ) {
-            input.station = TimeFaces::stationAt( look.station, utcNow );
+            TimeFaces::setStations( input.stations, look.news.stations, utcNow );
             input.brightComet = TimeFaces::cometAt( look.comet, utcNow, look.observer.longitude );
         }
     }

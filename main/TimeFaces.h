@@ -7,7 +7,7 @@
 #include "Corners.h"
 #include "FaceConfig.h"
 #include "FaceTable.h"
-#include "Satellite.h"
+#include "Passes.h"
 
 // The time faces (docs/superpowers/specs/2026-12-25-time-faces-design.md): other ways to show the time
 // than digits and hands, made of AnalogClock's parts for the active and the always-on face. What
@@ -15,7 +15,7 @@
 class TimeFaces
 {
 public:
-    // The point below the space station, for the Earth, and the one a minute later; degrees.
+    // The point below a space station, for the Earth, and the one a minute later; degrees.
     struct Station
     {
         bool known;
@@ -64,13 +64,13 @@ public:
         int hijriDay;
         int hijriLength;     // days in the month
         float hijriDayPart;  // how much of the Hijri day has passed, 0 to 1
-        Station station;
+        Station stations[Passes::StationCount];  // by Passes::StationId
         BrightComet brightComet;
         bool fieldLines;  // SpaceWeather::disturbed: the magnetic field's lines around the Suns
     };
 
     // Computed once a minute, not at each drawing. Not known from null or old elements.
-    static Station stationAt( const Satellite::Elements *elements, int64_t now );
+    static void setStations( Station places[Passes::StationCount], const Passes::Station *const stations[Passes::StationCount], int64_t now );
     static BrightComet cometAt( const Comet *comet, int64_t now, double longitude );
 
     // The sky's part of `input`, whose time is already set. `now`: the same moment as Unix time.

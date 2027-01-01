@@ -52,8 +52,6 @@ public:
         const Weather *weather;
         // This night likewise; a minute wake after its end computes the next one.
         Tonight::Data *tonight;
-        // The space station's orbit, likewise.
-        const Satellite::Elements *station;
         const Comet *comet;
         // The air, the magnetic field and the stations' passes, likewise.
         CornerNews::Source news;

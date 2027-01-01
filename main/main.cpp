@@ -859,35 +859,19 @@ static void logEvent( EventLog::Entry entry, bool pmuReady )
 }
 
 
-// Whether a corner of any face shows the icon.
+// Whether a corner of a face that is not hidden shows the icon.
 static bool iconShown( FaceConfig::CornerItem icon )
 {
-    for ( int i = 0; i < s_facePages.count; ++i ) {
+    int list[FaceConfig::MaxPages];
+    const int count = FaceConfig::shown( s_facePages, list );
+    for ( int i = 0; i < count; ++i ) {
         for ( int corner = 0; corner < 4; ++corner ) {
-            if ( s_facePages.pages[i].items[FaceConfig::TopLeft + corner] == icon ) {
+            if ( s_facePages.pages[list[i]].items[FaceConfig::TopLeft + corner] == icon ) {
                 return true;
             }
         }
     }
     return false;
-}
-
-// Null: none.
-static const FaceConfig::Page *chosenFace()
-{
-    const int page = s_settings.value( Settings::FaceStyle );
-    return page >= 0 && page < s_facePages.count ? &s_facePages.pages[page] : nullptr;
-}
-
-// Whether the chosen face shows the icon: the others ask for no data from the internet.
-static bool iconChosen( FaceConfig::CornerItem icon )
-{
-    const FaceConfig::Page *page = chosenFace();
-    bool shown = false;
-    for ( int corner = 0; page != nullptr && corner < 4; ++corner ) {
-        shown = shown || page->items[FaceConfig::TopLeft + corner] == icon;
-    }
-    return shown;
 }
 
 // The gauges are the same on all faces.
@@ -1058,7 +1042,6 @@ static FaceText::AlarmIconState alarmIcons()
 #if CONFIG_WATCH_SETUP_PORTAL
 static const Weather *lookWeather();
 static Tonight::Data *lookTonight();
-static const Satellite::Elements *lookStation();
 static CornerNews::Source lookNews();
 static const TideLevels *lookTide();
 static const Comet *lookComet();
@@ -1085,7 +1068,6 @@ static void fillLook( int page )
 #if CONFIG_WATCH_SETUP_PORTAL
     s_look.weather = lookWeather();
     s_look.tonight = lookTonight();
-    s_look.station = lookStation();
     s_look.comet = lookComet();
     s_look.news = lookNews();
     s_look.tide = lookTide();
@@ -1541,7 +1523,7 @@ static bool airHere()
 
 static bool airWanted()
 {
-    return located() && ( ( s_settings.value( Settings::WeatherHidden ) & 1 << WeatherPages::AirPart ) == 0 || iconChosen( FaceConfig::AirIcon ) ||
+    return located() && ( ( s_settings.value( Settings::WeatherHidden ) & 1 << WeatherPages::AirPart ) == 0 || iconShown( FaceConfig::AirIcon ) ||
                           gaugeShown( FaceConfig::AirGauge ) || gaugeShown( FaceConfig::UvGauge ) );
 }
 
@@ -1550,17 +1532,17 @@ static bool tideHere()
     return s_tide.takenAt != 0 && isHere( s_tide.latitude, s_tide.longitude );
 }
 
-// Whether the tide's part, or the chosen face, shows the internet's tide.
+// Whether the tide's part, or a face, shows the internet's tide.
 static bool tideWanted()
 {
     return located() && s_settings.value( Settings::TideSource ) != 0 &&
-           ( ( s_settings.value( Settings::InfoHidden ) & 1 << Display::InfoTide ) == 0 || iconChosen( FaceConfig::TideIcon ) || gaugeShown( FaceConfig::TideGauge ) );
+           ( ( s_settings.value( Settings::InfoHidden ) & 1 << Display::InfoTide ) == 0 || iconShown( FaceConfig::TideIcon ) || gaugeShown( FaceConfig::TideGauge ) );
 }
 
 // Whether the sky page's night, which a hidden part has too when its icon opens it, is shown.
 static bool seeingWanted()
 {
-    return located() && ( ( s_settings.value( Settings::SkyNewsHidden ) & 1 << SkyNewsPages::TonightPart ) == 0 || iconChosen( FaceConfig::ObservingIcon ) );
+    return located() && ( ( s_settings.value( Settings::SkyNewsHidden ) & 1 << SkyNewsPages::TonightPart ) == 0 || iconShown( FaceConfig::ObservingIcon ) );
 }
 
 // Whether the station's passes were searched for this place.
@@ -1575,16 +1557,17 @@ static const Passes::Station *tiangongShown()
     return s_settings.value( Settings::TiangongOn ) != 0 && stationHere( Passes::Tiangong ) ? &s_stations[Passes::Tiangong] : nullptr;
 }
 
-// Whether a part of the sky page, the chosen face's icon, a gauge or, the ISS, that face's Earth shows the station.
+// Whether a part of the sky page, a face's icon or Earth, or a gauge shows the station.
 static bool stationWanted( int station )
 {
     const int parts = 1 << SkyNewsPages::IssPart | 1 << SkyNewsPages::IssListPart;
-    bool shown = ( s_settings.value( Settings::SkyNewsHidden ) & parts ) != parts || iconChosen( FaceConfig::StationIcon ) || gaugeShown( FaceConfig::PassGauge );
-    if ( station == Passes::Tiangong ) {
-        return located() && shown && s_settings.value( Settings::TiangongOn ) != 0;
+    bool shown = ( s_settings.value( Settings::SkyNewsHidden ) & parts ) != parts || iconShown( FaceConfig::StationIcon ) || gaugeShown( FaceConfig::PassGauge );
+    int list[FaceConfig::MaxPages];
+    const int count = FaceConfig::shown( s_facePages, list );
+    for ( int i = 0; i < count; ++i ) {
+        shown = shown || FaceConfig::earth( s_facePages.pages[list[i]] );
     }
-    const FaceConfig::Page *page = chosenFace();
-    return located() && ( shown || ( page != nullptr && FaceConfig::earth( *page ) ) );
+    return located() && shown && ( station != Passes::Tiangong || s_settings.value( Settings::TiangongOn ) != 0 );
 }
 
 static bool radioWanted()
@@ -1655,10 +1638,10 @@ static bool launchesWanted()
     return ( s_settings.value( Settings::SkyNewsHidden ) & 1 << SkyNewsPages::LaunchesPart ) == 0;
 }
 
-// Whether the magnetic field's part, the chosen face's Kp icon or the gauge is shown.
+// Whether the magnetic field's part, a face's Kp icon or the gauge is shown.
 static bool magneticWanted()
 {
-    return ( s_settings.value( Settings::SkyNewsHidden ) & 1 << SkyNewsPages::MagneticPart ) == 0 || iconChosen( FaceConfig::KpIcon ) || gaugeShown( FaceConfig::KpGauge );
+    return ( s_settings.value( Settings::SkyNewsHidden ) & 1 << SkyNewsPages::MagneticPart ) == 0 || iconShown( FaceConfig::KpIcon ) || gaugeShown( FaceConfig::KpGauge );
 }
 
 #if CONFIG_WATCH_DEV_LOGGING
@@ -1815,16 +1798,6 @@ static Tonight::Data *lookTonight()
     }
 #endif
     return &s_tonight;
-}
-
-static const Satellite::Elements *lookStation()
-{
-#if CONFIG_WATCH_DEV_LOGGING
-    if ( s_scene ) {
-        return &s_sceneStations[Passes::Iss].elements;
-    }
-#endif
-    return stationHere( Passes::Iss ) ? &s_stations[Passes::Iss].elements : nullptr;
 }
 
 static const SpaceWeather::Magnetic *lookMagnetic()

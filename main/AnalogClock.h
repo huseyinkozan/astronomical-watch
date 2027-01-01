@@ -51,7 +51,7 @@ public:
     struct Part
     {
         Kind kind;
-        uint8_t colour;      // FaceConfig::ColourPart
+        uint8_t colour;      // FaceConfig::ColourPart or StationColour
         uint8_t width;       // Line, Circle; Polygon, Box, Sector: of the outline, 0 filled
         uint8_t value;       // Numeral: the hour, 1 to 12; Sign, Figure: 0 Aries to 11 Pisces; Animal: 0 Rabbit; Petal: TimeFaces::PetalInside
         bool round;          // Line: round ends

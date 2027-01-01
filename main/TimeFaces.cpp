@@ -815,10 +815,12 @@ static void drawFieldLines( const Face &face, Point p, float k )
     }
 }
 
-// The space station above the Earth, along its way: a body with two pairs of panels.
-static void drawStation( const Face &face, float radius )
+// A space station above the Earth, along its way: a body with two pairs of panels, Tiangong with one: the red night mode
+// has no colours to tell them apart.
+static void drawStation( const Face &face, float radius, int id )
 {
-    const TimeFaces::Station &station = face.in.station;
+    const TimeFaces::Station &station = face.in.stations[id];
+    const int colour = id == Passes::Iss ? static_cast<int>( Digits ) : FaceConfig::StationColour;
     if ( !station.known ) {
         return;
     }
@@ -832,13 +834,14 @@ static void drawStation( const Face &face, float radius )
     const float y = length > 0 ? ( next.y - p.y ) / length : 0;
     drawDisc( face, p, 11, Digits, 255 );
     // Across its way, the panels along it.
-    drawLine( face, { p.x + 9 * y, p.y - 9 * x }, { p.x - 9 * y, p.y + 9 * x }, 2, Digits );
-    static const float s_panels[4] = { -7.5f, -4, 4, 7.5f };
-    for ( int i = 0; i < 4; ++i ) {
+    drawLine( face, { p.x + 9 * y, p.y - 9 * x }, { p.x - 9 * y, p.y + 9 * x }, 2, colour );
+    // The inner two are the ISS's alone.
+    static const float s_panels[4] = { -7.5f, 7.5f, -4, 4 };
+    for ( int i = 0; i < ( id == Passes::Iss ? 4 : 2 ); ++i ) {
         const Point middle = { p.x - s_panels[i] * y, p.y + s_panels[i] * x };
-        drawLine( face, { middle.x - 4.5f * x, middle.y - 4.5f * y }, { middle.x + 4.5f * x, middle.y + 4.5f * y }, 2, Digits );
+        drawLine( face, { middle.x - 4.5f * x, middle.y - 4.5f * y }, { middle.x + 4.5f * x, middle.y + 4.5f * y }, 2, colour );
     }
-    drawDisc( face, p, 2, Digits );
+    drawDisc( face, p, 2, colour );
 }
 
 // A bright comet on the Sun's orbit: a head with a tail along the orbit, away from the Sun as a real one. Outwards it looked
@@ -874,7 +877,8 @@ static void drawEarth( const Face &face, float sun )
     face.drawPart( face.context, globe );
     drawCircle( face, { 0, 0 }, globe.radius + 1, 1, ToCome );
     // Below the dot: over the wearer's head both are seen.
-    drawStation( face, globe.radius );
+    drawStation( face, globe.radius, Passes::Tiangong );
+    drawStation( face, globe.radius, Passes::Iss );
     const float latitude = std::fmax( face.in.latitude, static_cast<float>( Earth::SouthEdge ) );
     const Point place = at( 0, Earth::distance( globe.radius, latitude ) );
     drawDisc( face, place, 6, Now, 255 );
@@ -1570,15 +1574,16 @@ void TimeFaces::setSky( Input &input, const Corners::Input &corners, double lati
     input.dayPart = static_cast<float>( now - start ) / static_cast<float>( end - start );
 }
 
-TimeFaces::Station TimeFaces::stationAt( const Satellite::Elements *elements, int64_t now )
+void TimeFaces::setStations( Station places[Passes::StationCount], const Passes::Station *const stations[Passes::StationCount], int64_t now )
 {
-    Station station = {};
-    Satellite satellite;
-    // As long as the passes are shown.
-    station.known = elements != nullptr && now * 1000 - elements->epochMs < 7 * 86400000LL && satellite.set( *elements ) &&
-                    satellite.below( now, station.latitude, station.longitude ) &&
-                    satellite.below( now + 60, station.nextLatitude, station.nextLongitude );
-    return station;
+    for ( int i = 0; i < Passes::StationCount; ++i ) {
+        Station &place = places[i];
+        Satellite satellite;
+        // As long as the passes are shown.
+        place.known = stations[i] != nullptr && now * 1000 - stations[i]->elements.epochMs < 7 * 86400000LL &&
+                      satellite.set( stations[i]->elements ) && satellite.below( now, place.latitude, place.longitude ) &&
+                      satellite.below( now + 60, place.nextLatitude, place.nextLongitude );
+    }
 }
 
 TimeFaces::BrightComet TimeFaces::cometAt( const Comet *comet, int64_t now, double longitude )

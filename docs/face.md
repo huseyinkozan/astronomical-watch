@@ -146,8 +146,9 @@ Tower, 24-hour dial, Sun and star clock, the Sun's day. What is past is filled, 
   wearer's dot at solar noon; the lit half faces the Sun. The active page keeps it as an indexed picture of 12 KB, only while
   that page is built, made again once a minute (61 ms in a development build). The always-on face draws the land alone, as single
   green pixels, denser by day (73 ms in all).
-  Over it stands the space station (`TimeFaces::stationAt`, the sign lies along its way), only the sign, not its track, whose dots would mix with the Sun's
-  (the owner, 2026-12-30). It moves once a minute, on both faces; none while the internet is off or when the orbit is older than 7 days.
+  Over it stand the space stations (`TimeFaces::setStations`, a sign lies along its way): the ISS white with two pairs of panels, Tiangong, while its
+  setting is on, cyan with one pair, as the red night mode has no colours to tell them apart (the owner, 2027-01-01). Only the signs, not their tracks, whose dots would mix with the Sun's
+  (the owner, 2026-12-30). They move once a minute, on both faces; none while the internet is off or when the orbit is older than 7 days.
   A bright comet, when there is one, is a sign on the Sun's orbit at its own hour angle, the tail along the orbit and away from
   the Sun: outwards it looked like a fall to the Earth, and with three tails like the Sputnik, so it has one (the owner, 2026-12-30; `docs/internet.md`, "The bright comet").
 - The sand is drawn as grains of 2 x 2 px, four pixels in nine lit, for the battery and against shimmer; its level follows the area.

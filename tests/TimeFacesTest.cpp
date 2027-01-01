@@ -596,7 +596,7 @@ static void earthTests()
     TimeFaces::draw( page, 189, under, collect, &parts );
     const size_t without = parts.size();
     parts.clear();
-    under.station = { true, 0, 119, 0, 123 };
+    under.stations[Passes::Iss] = { true, 0, 119, 0, 123 };
     TimeFaces::draw( page, 189, under, collect, &parts );
     bool drawn = false;
     for ( size_t i = 0; i < parts.size(); ++i ) {
@@ -605,7 +605,17 @@ static void earthTests()
     }
     check( "Earth: the space station in its place", drawn && parts.size() == without + 7 );
     parts.clear();
-    under.station = {};
+    // Tiangong as well, with one pair of panels and its own colour.
+    under.stations[Passes::Tiangong] = { true, 0, -61, 0, -57 };
+    TimeFaces::draw( page, 189, under, collect, &parts );
+    int cyan = 0;
+    for ( size_t i = 0; i < parts.size(); ++i ) {
+        cyan += parts[i].colour == FaceConfig::StationColour ? 1 : 0;
+    }
+    check( "Earth: Tiangong beside it", cyan == 4 && parts.size() == without + 12 );
+    parts.clear();
+    under.stations[Passes::Iss] = {};
+    under.stations[Passes::Tiangong] = {};
     // A comet at the Sun's own place in the sky stands on the Sun, one six hours of right ascension before it a quarter further.
     double sunAscension = 0;
     double sunDeclination = 0;

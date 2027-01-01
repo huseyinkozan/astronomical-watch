@@ -1588,7 +1588,6 @@ void Display::showSky( const Sky::Day &day, const Sky::Now &now, const Astronomy
     inputs.weather = m_data.weather;
     inputs.tide = m_data.tide;
     inputs.news = { m_data.air, m_data.magnetic, { m_data.stations[Passes::Iss], m_data.stations[Passes::Tiangong] } };
-    inputs.station = m_data.stations[Passes::Iss] != nullptr ? &m_data.stations[Passes::Iss]->elements : nullptr;
     inputs.comet = m_data.comet;
     inputs.tonight = m_data.tonight != nullptr ? Tonight::judge( *m_data.tonight, m_data.weather, now.time ).verdict : Tonight::NoVerdict;
     inputs.kp = static_cast<uint8_t>( m_data.magnetic != nullptr ? m_data.magnetic->kpAt( now.time ) : SpaceWeather::Unknown );

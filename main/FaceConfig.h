@@ -156,6 +156,8 @@ public:
         DialBackground,
         ColourPartCount
     };
+    // In place of a ColourPart: Tiangong's sign over the Earth, cyan on every page as in the list of passes.
+    static const int StationColour = ColourPartCount;
 
     // A palette colour as 0xRRGGBB, black when out of range.
     static uint32_t rgb( int palette );
@@ -380,6 +382,9 @@ public:
 
     // The Earth inside it, clear of the Sun.
     static int earthRadius( float radius ) { return static_cast<int>( radius * 108 / 189 ); }
+
+    // The Palette colour of a dial's part.
+    static int paletteOf( const Page &page, int colour );
 
     // Whether the page's clock leaves `slot` free: some time faces take the place of slots.
     static bool slotOffered( const Page &page, int slot );

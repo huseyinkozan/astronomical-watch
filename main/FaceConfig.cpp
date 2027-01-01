@@ -131,6 +131,11 @@ void FaceConfig::defaults( Pages &pages )
     }
 }
 
+int FaceConfig::paletteOf( const Page &page, int colour )
+{
+    return colour == StationColour ? static_cast<int>( Cyan ) : page.colours[colour];
+}
+
 uint32_t FaceConfig::rgb( int palette )
 {
     return palette >= 0 && palette < PaletteCount ? s_palette[palette] : 0;

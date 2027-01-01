@@ -83,8 +83,8 @@ private:
     lv_obj_t *m_timeIcon = nullptr;
     lv_obj_t *m_wifiIcon = nullptr;  // FaceConfig::WifiIcon, from m_inputs
     lv_obj_t *m_tideIcon = nullptr;  // FaceConfig::TideIcon, from the table's tide
-    TimeFaces::Station m_station = {};  // over the Earth, once a minute
-    const Satellite::Elements *m_stationOrbit = nullptr;
+    TimeFaces::Station m_stations[Passes::StationCount] = {};  // over the Earth, once a minute
+    const Passes::Station *m_stationOrbits[Passes::StationCount] = {};
     int64_t m_stationMinute = 0;
     TimeFaces::BrightComet m_brightComet = {};  // likewise
     const Comet *m_cometShown = nullptr;

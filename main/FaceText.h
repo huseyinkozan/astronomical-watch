@@ -58,12 +58,11 @@ public:
         const Corners::Input *corners;  // the Sun's rises and sets for PlanetOfHour, null: none
         const Weather *weather;  // FaceConfig::WeatherIcon, null: none
         const TideLevels *tide;  // FaceConfig::TideIcon, null: by the table's own rule
-        const Satellite::Elements *station;  // the space station over the Earth, null: none
         const Comet *comet;      // on the Sun's orbit around the Earth, null: none
         uint8_t tonight;         // FaceConfig::ObservingIcon: Tonight::Verdict
         Tray::Input tray;        // the active face's signs beside the top line
         uint8_t kp;              // FaceConfig::KpIcon: SpaceWeather::Magnetic::kpAt
-        CornerNews::Source news; // FaceConfig::AirIcon, StationIcon, ShowerIcon
+        CornerNews::Source news; // FaceConfig::AirIcon, StationIcon, ShowerIcon; the stations over the Earth
         bool cycleColour;  // the cycle page is unlocked: its icon in the phase colours
     };
 
