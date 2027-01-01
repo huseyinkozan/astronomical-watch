@@ -859,7 +859,7 @@ static void logEvent( EventLog::Entry entry, bool pmuReady )
 }
 
 
-// Whether a corner of a face shows the icon.
+// Whether a corner of any face shows the icon.
 static bool iconShown( FaceConfig::CornerItem icon )
 {
     for ( int i = 0; i < s_facePages.count; ++i ) {
@@ -872,6 +872,25 @@ static bool iconShown( FaceConfig::CornerItem icon )
     return false;
 }
 
+// Null: none.
+static const FaceConfig::Page *chosenFace()
+{
+    const int page = s_settings.value( Settings::FaceStyle );
+    return page >= 0 && page < s_facePages.count ? &s_facePages.pages[page] : nullptr;
+}
+
+// Whether the chosen face shows the icon: the others ask for no data from the internet.
+static bool iconChosen( FaceConfig::CornerItem icon )
+{
+    const FaceConfig::Page *page = chosenFace();
+    bool shown = false;
+    for ( int corner = 0; page != nullptr && corner < 4; ++corner ) {
+        shown = shown || page->items[FaceConfig::TopLeft + corner] == icon;
+    }
+    return shown;
+}
+
+// The gauges are the same on all faces.
 static bool gaugeShown( FaceConfig::GaugeItem gauge )
 {
     bool shown = false;
@@ -1522,7 +1541,7 @@ static bool airHere()
 
 static bool airWanted()
 {
-    return located() && ( ( s_settings.value( Settings::WeatherHidden ) & 1 << WeatherPages::AirPart ) == 0 || iconShown( FaceConfig::AirIcon ) ||
+    return located() && ( ( s_settings.value( Settings::WeatherHidden ) & 1 << WeatherPages::AirPart ) == 0 || iconChosen( FaceConfig::AirIcon ) ||
                           gaugeShown( FaceConfig::AirGauge ) || gaugeShown( FaceConfig::UvGauge ) );
 }
 
@@ -1531,17 +1550,17 @@ static bool tideHere()
     return s_tide.takenAt != 0 && isHere( s_tide.latitude, s_tide.longitude );
 }
 
-// Whether the tide's part, or a face, shows the internet's tide.
+// Whether the tide's part, or the chosen face, shows the internet's tide.
 static bool tideWanted()
 {
     return located() && s_settings.value( Settings::TideSource ) != 0 &&
-           ( ( s_settings.value( Settings::InfoHidden ) & 1 << Display::InfoTide ) == 0 || iconShown( FaceConfig::TideIcon ) || gaugeShown( FaceConfig::TideGauge ) );
+           ( ( s_settings.value( Settings::InfoHidden ) & 1 << Display::InfoTide ) == 0 || iconChosen( FaceConfig::TideIcon ) || gaugeShown( FaceConfig::TideGauge ) );
 }
 
 // Whether the sky page's night, which a hidden part has too when its icon opens it, is shown.
 static bool seeingWanted()
 {
-    return located() && ( ( s_settings.value( Settings::SkyNewsHidden ) & 1 << SkyNewsPages::TonightPart ) == 0 || iconShown( FaceConfig::ObservingIcon ) );
+    return located() && ( ( s_settings.value( Settings::SkyNewsHidden ) & 1 << SkyNewsPages::TonightPart ) == 0 || iconChosen( FaceConfig::ObservingIcon ) );
 }
 
 // Whether the station's passes were searched for this place.
@@ -1556,18 +1575,16 @@ static const Passes::Station *tiangongShown()
     return s_settings.value( Settings::TiangongOn ) != 0 && stationHere( Passes::Tiangong ) ? &s_stations[Passes::Tiangong] : nullptr;
 }
 
-// Whether a part of the sky page, a face's icon or gauge or, the ISS, a face's Earth shows the station.
+// Whether a part of the sky page, the chosen face's icon, a gauge or, the ISS, that face's Earth shows the station.
 static bool stationWanted( int station )
 {
     const int parts = 1 << SkyNewsPages::IssPart | 1 << SkyNewsPages::IssListPart;
-    bool shown = ( s_settings.value( Settings::SkyNewsHidden ) & parts ) != parts || iconShown( FaceConfig::StationIcon ) || gaugeShown( FaceConfig::PassGauge );
+    bool shown = ( s_settings.value( Settings::SkyNewsHidden ) & parts ) != parts || iconChosen( FaceConfig::StationIcon ) || gaugeShown( FaceConfig::PassGauge );
     if ( station == Passes::Tiangong ) {
         return located() && shown && s_settings.value( Settings::TiangongOn ) != 0;
     }
-    for ( int i = 0; i < s_facePages.count; ++i ) {
-        shown = shown || FaceConfig::earth( s_facePages.pages[i] );
-    }
-    return located() && shown;
+    const FaceConfig::Page *page = chosenFace();
+    return located() && ( shown || ( page != nullptr && FaceConfig::earth( *page ) ) );
 }
 
 static bool radioWanted()
@@ -1638,10 +1655,10 @@ static bool launchesWanted()
     return ( s_settings.value( Settings::SkyNewsHidden ) & 1 << SkyNewsPages::LaunchesPart ) == 0;
 }
 
-// Whether the magnetic field's part or a face's Kp icon is shown.
+// Whether the magnetic field's part, the chosen face's Kp icon or the gauge is shown.
 static bool magneticWanted()
 {
-    return ( s_settings.value( Settings::SkyNewsHidden ) & 1 << SkyNewsPages::MagneticPart ) == 0 || iconShown( FaceConfig::KpIcon ) || gaugeShown( FaceConfig::KpGauge );
+    return ( s_settings.value( Settings::SkyNewsHidden ) & 1 << SkyNewsPages::MagneticPart ) == 0 || iconChosen( FaceConfig::KpIcon ) || gaugeShown( FaceConfig::KpGauge );
 }
 
 #if CONFIG_WATCH_DEV_LOGGING
