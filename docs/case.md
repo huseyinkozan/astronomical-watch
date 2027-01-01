@@ -30,7 +30,10 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
   A screen glued in from outside would be about 1 thinner, but each opening would mean loosening the glue.
 - **Four M1.6 screws from the back,** one in each corner, outside the gasket; their heads sit 1.6 above the back's middle, as a wall of only
   0.3 to 0.5 was left beside deeper holes (found by a scan of the print files' walls, 2027-01-01); the corners run on a slant to the strap holders to
-  make room for them. Between them a silicone gasket opens about 0.10, soft foam 0.02 (estimated). Eight screws, four of
+  make room for them. Between them a silicone gasket opens about 0.10, soft foam 0.02 (estimated). The screws: M1.6 x 6, countersunk,
+  head at most 3.2 wide (the head's top at 1.6, joint at 5.0, hole's end at 9.5: 2.6 of thread in the shell; 8 long would touch the end). No heat-set nuts: one for M1.6 is
+  about 2.5 wide and wants a hole of 2.2 with 1.3 of wall, so 2.4 round the hole's axis; the model has 2.1, and 1.2 on the keys' side. The screw cuts its
+  thread in the plastic; the test piece shows how often it can be opened. Eight screws, four of
   them hidden in the strap channels, were tried in the model and are not needed by this estimate; the test print decides.
 - **Printing (filament):** the shell lies on its glass side, the cover on its joint, so both sealing faces are flat and clean;
   `print-shell.stl` and `print-cover.stl` lie so. Supports: below the first 2 of the slopes at the strap ends (sand them),
