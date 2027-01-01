@@ -75,3 +75,7 @@ build-*/
 # Python environment for the astronomy reference values (tools/setup_reference.sh)
 tools/.venv/
 /public/
+
+# The case model is made by case/make_case.py
+case/*.FCStd
+case/*.FCBak
