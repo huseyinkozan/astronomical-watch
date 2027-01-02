@@ -3,6 +3,7 @@
 # Run inside FreeCAD as a macro, or with exec(compile(open(path).read(), path, "exec"), {"__file__": path}).
 # x = across (keys at +x), y = towards 12 o'clock, z = up, 0 = back of the case in its middle.
 import os
+import runpy
 from math import pi, sqrt, atan2, asin, cos, sin, radians
 import FreeCAD as App
 import Part
@@ -11,6 +12,7 @@ from FreeCAD import Vector as V
 
 NAME = "UprightCase"
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "upright-case.FCStd")
+WATCH = runpy.run_path(os.path.join(os.path.dirname(OUT), "watch_model.py"))     # the watch's own sizes; read again at each run
 SIZES = [
     ("height", 14.0, "Back to glass, in the middle; set by the cell's thickness"),
     ("lip", 1.2, "Frame over the glass edge: 0.8 plastic and 0.4 pressed gasket"),
@@ -31,13 +33,10 @@ SIZES = [
     ("lugWall", 1.8, "Wall round the channel"),
     ("strapAngle", 24.0, "Strap leaves so far outwards of straight down, degrees"),
     ("strapW", 24.0, "Strap width"),
-    ("glassL", 46.8, "Glass, 12 to 6 o'clock: TO BE MEASURED"),
-    ("glassW", 38.1, "Glass, across: TO BE MEASURED"),
-    ("glassR", 10.5, "Glass corner radius: TO BE MEASURED"),
+    ("glassL", WATCH["GLASS_L"], "Glass, 12 to 6 o'clock: change it in watch_model.py"),
+    ("glassW", WATCH["GLASS_W"], "Glass, across: change it in watch_model.py"),
+    ("glassR", WATCH["GLASS_R"], "Glass corner radius: change it in watch_model.py"),
     ("glassGap", 0.2, "Gap round the glass"),
-    ("boardDepth", 6.2, "Glass to the back of the bare board (measured)"),
-    ("socketDepth", 9.8, "Glass to the top of the battery socket (measured)"),
-    ("micDepth", 7.3, "Glass to the top of the microphones (measured)"),
 ]
 val = dict((n, v) for n, v, t in SIZES)
 S = "<<Sizes>>."
@@ -106,24 +105,6 @@ def mirror(b, name, originals, role):
     b.Tip = m
     doc.recompute()
     return m
-
-
-def rounded(s, w, l, r, ew, el, er):
-    x, y = w / 2, l / 2
-    line(s, V(-x + r, y), V(x - r, y)); line(s, V(x, y - r), V(x, -y + r))
-    line(s, V(x - r, -y), V(-x + r, -y)); line(s, V(-x, -y + r), V(-x, y - r))
-    for sx, sy, a in ((1, 1, 0), (1, -1, -pi / 2), (-1, -1, pi), (-1, 1, pi / 2)):
-        arc(s, V(sx * (x - r), sy * (y - r)), r, a, a + pi / 2)
-    for a in range(4):
-        s.addConstraint(C("Tangent", a, 2, 4 + a, 2))
-        s.addConstraint(C("Tangent", 4 + a, 1, (a + 1) % 4, 1))
-        s.addConstraint(C("Vertical" if a % 2 else "Horizontal", a))
-    for a in (5, 6, 7):
-        s.addConstraint(C("Equal", 4, a))
-    s.addConstraint(C("Symmetric", 4, 3, 6, 3, -1, 1))
-    dim(s, "Radius", 4, r, expr=er)
-    dim(s, "DistanceX", -1, 1, 4, 3, x - r, expr="(%s)/2 - %s" % (ew, er))
-    dim(s, "DistanceY", -1, 1, 4, 3, y - r, expr="(%s)/2 - %s" % (el, er))
 
 
 yc, zc, ro, h = val["channelY"], val["channelZ"], val["channel"] / 2 + val["lugWall"], val["height"] + val["lip"]
@@ -298,32 +279,18 @@ mirror(case, "ChannelOtherEnd", [channel, mouth], "XZ_Plane")
 
 gw, gl, gr, gg = val["glassW"], val["glassL"], val["glassR"], val["glassGap"]
 
-# 7. Stand-ins: screen with board, the parts on the board's back, keys, strap.
-screen = doc.addObject("PartDesign::Body", "Screen")
-s = sketch(screen, "ScreenOutline", "XY_Plane", S + "height")
-rounded(s, gw, gl, gr, S + "glassW", S + "glassL", S + "glassR")
-feature(screen, "Pad", "ScreenAndBoard", s, S + "boardDepth", reversed_=True)
-
-
-def part(name, x, y, lx, ly, z, lz, color):
-    """x, y, z: expressions of the corner."""
-    o = doc.addObject("Part::Box", name)
-    o.Length, o.Width = lx, ly
-    o.setExpression("Height", lz)
-    for axis, e in (("x", x), ("y", y), ("z", z)):
-        o.setExpression("Placement.Base." + axis, e)
+# 7. Stand-ins: the watch (watch_model.py) and the strap.
+parts = []
+for name, shape in WATCH["watchParts"]():
+    o = doc.addObject("Part::Feature", name)
+    o.Shape = shape
+    o.setExpression("Placement.Base.z", S + "height")
     if App.GuiUp:
-        o.ViewObject.ShapeColor = color
-    return o
-
-
-end, card, red = S + "glassL/2", "-" + S + "glassW/2", (0.8, 0.2, 0.2)
-parts = [part("BatterySocket", card + " + 14", end + " - 12.5", 7, 8.5, S + "height - " + S + "socketDepth",
-              S + "socketDepth - " + S + "boardDepth", red),
-         part("MicrophoneAt12", card + " + 33", end + " - 8", 4, 4, S + "height - " + S + "micDepth",
-              S + "micDepth - " + S + "boardDepth", red),
-         part("MicrophoneAt6", card + " + 33", end + " - 42.5", 4, 3.5, S + "height - " + S + "micDepth",
-              S + "micDepth - " + S + "boardDepth", red)]
+        o.ViewObject.ShapeColor = (0.8, 0.2, 0.2)
+    parts.append(o)
+screen = parts.pop(0)
+doc.recompute()
+byName = dict((o.Name, o) for o in parts)
 strap = doc.addObject("PartDesign::Body", "Strap")
 p = feature(strap, "Pad", "StrapEnd", mouthSketch(strap, "StrapSides", 2.6, S + "mouth - 0.8", 22), S + "strapW", mid=True)
 if App.GuiUp:
@@ -350,10 +317,10 @@ SEAM, OVER, FLOOR = 5.0, 1.0, 1.2      # height of the joint, frame over the gla
 GASKET = 1.65                          # left for the gasket between the glass opening and a screw's hole
 SCREW_ANGLE = 28                       # where on the corner the screw sits; more brings its hole too near the strap channel (31: 0.3)
 SEAT = 1.6                             # under the screws' heads; higher leaves only 0.5 beside them
-TONGUE, KEY_Y, KEY_Z = 0.8, 10.5, val["height"] - 4.8   # thickness of the keys' tongues, middle of the keys
+TONGUE, KEY_Z = 0.8, val["height"] + WATCH["KEY_Z"]      # thickness of the keys' tongues, middle of the keys
 CELL = (25.42, 25.75, 4.85)            # x, y, z: HB532729ECW, from a shop's list: TO BE MEASURED
 SPEAKER = (15.0, 10.5, 4.0)            # the stock one; measured without its tape
-PARTS_DEPTH = 7.3                      # glass to the lowest part of the board above the cell
+PARTS_DEPTH = WATCH["BOARD"] + 0.85    # glass to the lowest part of the board above the cell
 
 
 def block(w, l, r, z0, z1):
@@ -441,22 +408,24 @@ def span(x0, x1, y0, y1, z0, z1):
 wallX = gw / 2 + gg
 inwards = solid.copy(); inwards.translate(V(-TONGUE, 0, 0))
 seals, tabs = [], []
-for m in (1, -1):
-    def keyBox(x0, x1, y0, y1, half_):
-        b = span(x0, x1, y0, y1, KEY_Z - half_, KEY_Z + half_)
+for m, keyY in zip((1, -1), WATCH["KEYS_Y"]):
+    keyY = abs(keyY)
+
+    def keyBox(x0, x1, y0, y1, half_):           # y0 from the key's middle, y1 from the case's: nearer the screw no wall is left
+        b = span(x0, x1, keyY + y0, y1, KEY_Z - half_, KEY_Z + half_)
         return b if m == 1 else b.mirror(V(), V(0, 1, 0))
-    shell = shell.cut(keyBox(wallX - 2, wallX + 0.8, 6.2, 17.8, 2.6))                        # seat of the sheet
-    shell = shell.cut(keyBox(wallX, 40, 7.1, 17.0, 2.6).common(inwards))                     # room behind the tongue
-    shell = shell.cut(keyBox(wallX, 40, 7.1, 17.0, 2.6).cut(keyBox(wallX, 40, 7.6, 17.0, 2.1)))  # slot round it
-    pip = Part.makeCylinder(1.5, 6, V(wallX + 1.0, m * KEY_Y, KEY_Z), V(1, 0, 0)).common(inwards)
+    shell = shell.cut(keyBox(wallX - 2, wallX + 0.8, -4.3, 17.8, 2.6))                        # seat of the sheet
+    shell = shell.cut(keyBox(wallX, 40, -3.4, 17.0, 2.6).common(inwards))                     # room behind the tongue
+    shell = shell.cut(keyBox(wallX, 40, -3.4, 17.0, 2.6).cut(keyBox(wallX, 40, -2.9, 17.0, 2.1)))  # slot round it
+    pip = Part.makeCylinder(1.5, 6, V(wallX + 1.0, m * keyY, KEY_Z), V(1, 0, 0)).common(inwards)
     pip.translate(V(0.1, 0, 0))
     shell = shell.fuse(pip)
     # cut away after printing: they carry the tongue's free edge, which would start in the air
-    for y in (8.0, 10.7, 13.4):
+    for y in (keyY - 2.5, keyY + 0.2, keyY + 2.9):
         tabs.append(span(wallX, 40, m * y, m * (y + 0.4), KEY_Z + 2.0, KEY_Z + 2.7).common(solid).cut(inwards))
-    seals.append(keyBox(wallX, wallX + 0.8, 6.3, 17.7, 2.5))
+    seals.append(keyBox(wallX, wallX + 0.8, -4.2, 17.7, 2.5))
 # USB-C: the socket's opening, and a seat for the cable's body, closed by a TPU plug
-usbY = gl / 2 - 23.5
+usbY = WATCH["USB_Y"]
 shell = shell.cut(span(wallX - 2, 40, usbY - 4.8, usbY + 4.8, val["height"] - 7.0, val["height"] - 3.4)).cut(span(wallX + 1.2, 40, usbY - 6.3, usbY + 6.3, SEAM - 1, val["height"] - 1.9))    # down to the cover: no thin edge left
 plug = span(wallX + 1.3, 40, usbY - 6.15, usbY + 6.15, 5.15, val["height"] - 2.05).common(solid).fuse(span(wallX - 4, wallX + 1.3, usbY - 4.2, usbY + 4.2, val["height"] - 6.5, val["height"] - 3.9))
 
@@ -511,8 +480,9 @@ print("screws at %.1f, %.1f" % (screwX, screwY), "hole to outside %.2f" % min(
     f.distToShape(Part.makeCylinder(0.65, 3, V(screwX, screwY, SEAM + 0.5)))[0] for f in solid.Faces))
 print("screen's way in from below is blocked by", round(swept.common(shell).Volume, 2), "mm3")
 print("cover hits parts", [(o.Name, round(o.Shape.common(cover).Volume, 2)) for o in parts + [screen, cellO, speakerO]])
+print("shell hits parts", [(o.Name, round(o.Shape.common(shell).Volume, 2)) for o in parts + [screen]])
 print("above the cell %.2f free" % (val["height"] - PARTS_DEPTH - cell.BoundBox.ZMax),
-      [(a_.Name, b_.Name, round(a_.Shape.distToShape(b_.Shape)[0], 2)) for a_, b_ in ((cellO, speakerO), (cellO, parts[0]), (speakerO, parts[0]), (speakerO, parts[1]))])
+      [(a_.Name, b_.Name, round(a_.Shape.distToShape(b_.Shape)[0], 2)) for a_, b_ in ((cellO, speakerO), (cellO, byName["BatterySocketEnds"]), (speakerO, byName["BatterySocket"]), (speakerO, byName["BatterySocketEnds"]), (speakerO, byName["MicrophoneAt12"]), (byName["KeyAt12"], sealO), (byName["KeyAt6"], sealO))])
 bb = case.Shape.BoundBox
 print("case valid", case.Shape.isValid(), len(case.Shape.Solids), "%.1f x %.1f, z %.1f..%.1f" % (bb.XLength, bb.YLength, bb.ZMin, bb.ZMax))
 tube = Part.makeCylinder(val["channel"] / 2, 28, V(-14, yc, zc), V(1, 0, 0))
@@ -533,8 +503,8 @@ if "CaseOpen" in App.listDocuments():
     App.closeDocument("CaseOpen")
 opened = App.newDocument("CaseOpen")
 for source, up, color in ((shellO, 26, (0.45, 0.50, 0.56)), (screen, 8, (0.03, 0.04, 0.08)),
-                          (parts[0], 8, (0.8, 0.2, 0.2)), (sealO, 26, (0.85, 0.35, 0.25)), (plugO, 26, (0.85, 0.35, 0.25)), (coverO, -8, (0.80, 0.72, 0.40)),
-                          (cellO, 0, (0.35, 0.60, 0.35)), (speakerO, 0, (0.80, 0.55, 0.15))):
+                          (sealO, 26, (0.85, 0.35, 0.25)), (plugO, 26, (0.85, 0.35, 0.25)), (coverO, -8, (0.80, 0.72, 0.40)),
+                          (cellO, 0, (0.35, 0.60, 0.35)), (speakerO, 0, (0.80, 0.55, 0.15))) + tuple((o, 8, (0.8, 0.2, 0.2)) for o in parts):
     o = opened.addObject("Part::Feature", source.Name)
     o.Shape = source.Shape
     o.Placement.Base.z += up
@@ -550,7 +520,7 @@ opened.saveAs(OUT.replace(".FCStd", "-open.FCStd"))
 
 
 # 11. Test piece: the 12 o'clock end with the whole strap channel, two screws and one key, and rods to fold the strap round.
-testZone = span(-40, 40, 6.2, 60, -30, 40)
+testZone = span(-40, 40, 5.85, 60, -30, 40)
 shellPrint = shell.multiFuse(tabs)
 testShell, testCover = shellPrint.common(testZone), cover.common(testZone)
 

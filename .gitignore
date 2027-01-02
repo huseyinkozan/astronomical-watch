@@ -81,3 +81,5 @@ case/*.FCStd
 case/*.FCBak
 case/*.stl
 case/share/
+# 3D scans of the watch, about 100 MB each
+case/tarama/

@@ -22,7 +22,12 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
 `case/case_sums.py` holds the calculations.
 
 - The stock screws and strap are not used; the channels take the screws' places. The speaker may move and a larger cell may
-  go in. Glass, keys and USB-C are measured when the owner next opens the watch.
+  go in.
+- **The watch itself is measured by a 3D scan** (2027-01-02, the owner's; 100 MB, kept outside the repository in `case/tarama/`).
+  `case/watch_model.py` is the scan made simple: glass, frame, board, keys, USB-C and the parts on the board as boxes; the case is drawn
+  round it. 1200 points each: the board's back with its parts lies within 0.02 of it (median; 0.14 for nine of ten), the sides 0.05.
+  The glass mirrors, so the scanner saw only its edge: board's back to glass face is 6.1, given by the owner, and the
+  outline 46.8 x 38.1 is Waveshare's drawing, which the scanned edge supports (about 46.9 x 38.0). Its corner radius (10.5) is not certain.
 - **One surface** runs from the glass over the strap holders to the strap; the holders are partly under the board's ends, which
   keeps the case short. The long sides bulge a little: room for screws, and softer to the eye.
 - **Screen from inside:** the shell has a frame 1.0 over the glass edge (0.8 plastic, 0.4 pressed gasket); the back is a cover with
@@ -56,7 +61,9 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
   The case is the same for both arms, so all corners are rounded alike.
 - **Keys:** the side wall itself bends. A tongue of 0.8, cut free on three sides, presses the key through a TPU sheet behind it,
   which keeps the water out: nothing slides and no part can be lost. The sheet is glued round its edge in a seat (B-7000). Estimated for PETG: 1.0 N more force at a travel of 0.25,
-  strain 0.7 % (guides for printed clips allow 1.5 to 2.5 %). Places of the keys are to be measured.
+  strain 0.7 % (guides for printed clips allow 1.5 to 2.5 %). Places from the scan: middle 4.2 below the glass face, 10.5 to both sides of the
+  USB-C socket. **Open: the keys lie 0.85 behind the glass's edge,** so 1.05 before the sheet; as drawn a tongue does not reach them,
+  and nothing rigid may stand there, as the glass passes on its way in. Proposed: a cap of about 0.8 glued on each key.
 - **USB-C:** a TPU plug in a seat that also takes the cable's body (12.35 x 6.5 at most). A cover sliding over the keys and the
   socket was considered: its gasket would rub at each use, and the keys, the only way to wake the watch, would need a
   lever through it anyway.
@@ -67,7 +74,8 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
   plug as of other watches would need wires soldered to the board. To change in the model once the tip is measured: the
   wall now stands 1.4 before the socket, so a tip or a cable would not go fully in; the seat must go through the wall.
 - **Cell: the Huawei one that is in the watch now** (HB532729ECW, 450 mAh on the label at 3.85 V; 25.75 x 25.42 x 4.85 by one shop's
-  list, to be measured). It lies at the 6 o'clock end, flat on the cover, with 0.55 free above it for swelling. It sets the
+  list, to be measured). It lies at the 6 o'clock end, flat on the cover, with 0.9 free above it for swelling (0.55 before
+  the scan: with that again the case would be 0.35 lower). It sets the
   height. Cells sold in Turkey (searched 2027-01-01) give nothing better: 502535 (400 mAh) is thicker for about the same charge at
   our 4.2 V; 303040 (300 mAh) is 40.5 long and meets the battery socket; 402530 (about 250 mAh) would make the case 0.85
   lower for a third less charge.

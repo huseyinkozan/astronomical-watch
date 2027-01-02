@@ -120,6 +120,19 @@ Heights by the owner's caliper, measured from the face of the cover glass to the
   | Microphones | 4–8 and 39–42.5 | 33–37 |
   | Screw holes | 1.4 and 45.4 | 18 |
 
+- 3D scan of the opened watch (2027-01-02), ±0.1 mm, from the middle of the glass; + is towards 12 o'clock and towards the keys. Heights
+  are over the bare board, whose back is 6.1 mm from the glass face (the owner's value). All parts: `case/watch_model.py`.
+
+  | Part | Across | Along | Height |
+  |---|---|---|---|
+  | Battery socket, body / its ends | −3.2–0.9 / −2.2–0.5 | 12.1–16.9 / 10.9–18.4 | 3.6 / 2.8 |
+  | Microphones | 14.1–17.0 | 14.0–17.6 and −18.4–−14.8 | 1.1 |
+  | Antenna | −12.9–−7.1 | 17.0–19.2 | 1.0 |
+  | Highest chips | | | 0.85 |
+  | USB-C socket | 12.6–19.0 | −4.9–4.0 | 0.65 |
+  | Keys (face at 18.2, glass edge at 19.05) | 18.2 | 10.05 and −10.95 | 4.2 from the glass face |
+  | Plastic frame | −18.4–18.85 | −23.3–22.65 | |
+
 - The battery plug enters its socket from the card slot side. Seen from the back with the 12 o'clock end to the left
   and the USB-C socket down, minus is the left pin and plus the right one (silkscreen).
 - The card slot's opening in the stock case is 18–32 mm along the 50.8 mm edge (Waveshare's drawing).
