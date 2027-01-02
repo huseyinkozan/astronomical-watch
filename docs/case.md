@@ -27,8 +27,8 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
   `case/watch_model.py` is the scan made simple: glass, frame, board, keys, USB-C and the parts on the board as boxes; the case is drawn
   round it. 1200 points each: the board's back with its parts lies within 0.02 of it (median; 0.14 for nine of ten), the sides 0.05.
   The glass mirrors, so the scanner saw only its edge: board's back to glass face is 6.1, given by the owner, and the
-  outline is not certain: length 46.8 from Waveshare's drawing (scanned edge about 46.9), corner radius 10.5. The width is taken as 37.8:
-  the caliper says 37.6 (38.2 on 2026-12-20), the scanned edge 38.0, the drawing 38.1. The opening of 38.2 lets all but the largest in.
+  outline is taken between the owner's caliper (46.45 x 37.6, screen taken out) and the scanned edge (about 46.9 x 38.0): 46.6 x 37.8, with an opening
+  of 47.0 x 38.2. Waveshare's drawing says 46.8 x 38.1. The corner radius (10.5) is not certain.
 - **One surface** runs from the glass over the strap holders to the strap; the holders are partly under the board's ends, which
   keeps the case short. The long sides bulge a little: room for screws, and softer to the eye.
 - **Screen from inside:** the shell has a frame 1.0 over the glass edge (0.8 plastic, 0.4 pressed gasket); the back is a cover with
@@ -115,6 +115,9 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
   face that lay on the bed has spread a little (sand it; next time the slicer's elephant foot compensation). Printed
   against the model: opening 38.4 / 38.5, from the cut to its end 17.2 / 17.4, outside 46.45 / 47.0 (the keys' tongue may give under the
   caliper). The screen goes in with about 1 of play in all, so the opening is now 38.2; no scaling is needed.
+- **Next print: the whole case as a prototype, in the material of the finished one** (2027-01-02): PETG, as its tongues bend, the thread is cut in
+  it and the sizes come from it; TPU 95A for the key sheets. ASA stands more heat and sun, but shrinks more and would need the trial
+  again. Not in it yet: gaskets, pads, the speaker's membrane, the USB-C seat for the magnetic tip.
 - Tool: FreeCAD, sizes in a spreadsheet of the model, so that measured values can replace the provisional ones.
 
 ## Decisions of the turned case

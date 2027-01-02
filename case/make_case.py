@@ -22,7 +22,7 @@ SIZES = [
     ("backR", 8.0, "Rounding of the long sides at the back"),
     ("sideR", 13.0, "Bulge of the long sides above that"),
     ("edge", 1.0, "Rounding of all outer edges"),
-    ("rim", 0.6, "Flat rim between glass and slope, at 12 and 6 o'clock"),
+    ("rim", 0.7, "Flat rim between glass and slope, at 12 and 6 o'clock"),
     ("shoulderR", 12.0, "Slope from the glass to the strap: larger = flatter and steeper"),
     ("blendR", 3.5, "Soft start of the slope beside the glass"),
     ("lugW", 28.0, "Width of the strap holder"),

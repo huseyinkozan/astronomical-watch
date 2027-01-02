@@ -133,7 +133,7 @@ Heights by the owner's caliper, measured from the face of the cover glass to the
   | Keys (face at 18.2, glass edge at about 18.9) | 18.2 | 10.05 and −10.95 | 4.2 from the glass face |
   | Plastic frame | −18.4–18.85 | −23.3–22.65 | |
 
-- Width of the glass by the caliper, screen taken out (2027-01-02): 37.6 mm; the scanned edge gives about 38.0.
+- Glass by the caliper, screen taken out (2027-01-02): 46.45 × 37.6 mm; the scanned edge gives about 46.9 × 38.0.
 - The battery plug enters its socket from the card slot side. Seen from the back with the 12 o'clock end to the left
   and the USB-C socket down, minus is the left pin and plus the right one (silkscreen).
 - The card slot's opening in the stock case is 18–32 mm along the 50.8 mm edge (Waveshare's drawing).

@@ -8,7 +8,7 @@ import FreeCAD as App
 import Part
 from FreeCAD import Vector as V
 
-GLASS_L, GLASS_W, GLASS_R = 46.8, 37.8, 10.5     # width: caliper 37.6, scanned edge 38.0
+GLASS_L, GLASS_W, GLASS_R = 46.6, 37.8, 10.5     # caliper 46.45 x 37.6, scanned edge about 46.9 x 38.0
 GLASS_T = 0.7                # where the scan shows its edge begin
 BOARD = 6.1                  # glass face to the back of the bare board
 KEYS_Y = (10.05, -10.95)     # the board sits 0.45 towards 6 o'clock under the glass
