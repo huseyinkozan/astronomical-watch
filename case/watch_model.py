@@ -8,12 +8,12 @@ import FreeCAD as App
 import Part
 from FreeCAD import Vector as V
 
-GLASS_L, GLASS_W, GLASS_R = 46.8, 38.1, 10.5
+GLASS_L, GLASS_W, GLASS_R = 46.8, 37.8, 10.5     # width: caliper 37.6, scanned edge 38.0
 GLASS_T = 0.7                # where the scan shows its edge begin
 BOARD = 6.1                  # glass face to the back of the bare board
 KEYS_Y = (10.05, -10.95)     # the board sits 0.45 towards 6 o'clock under the glass
 KEY_Z = -4.2                 # middle of the keys
-KEY_FACE = 18.2              # the glass reaches 19.05, so the keys lie 0.85 behind its edge
+KEY_FACE = 18.2              # the glass reaches 18.9, so the keys lie 0.7 behind its edge
 USB_Y, USB_Z = -0.45, -5.1   # middle of the socket
 
 # Parts on the board's back: x0, x1, y0, y1, height over the board

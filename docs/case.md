@@ -27,7 +27,8 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
   `case/watch_model.py` is the scan made simple: glass, frame, board, keys, USB-C and the parts on the board as boxes; the case is drawn
   round it. 1200 points each: the board's back with its parts lies within 0.02 of it (median; 0.14 for nine of ten), the sides 0.05.
   The glass mirrors, so the scanner saw only its edge: board's back to glass face is 6.1, given by the owner, and the
-  outline 46.8 x 38.1 is Waveshare's drawing, which the scanned edge supports (about 46.9 x 38.0). Its corner radius (10.5) is not certain.
+  outline is not certain: length 46.8 from Waveshare's drawing (scanned edge about 46.9), corner radius 10.5. The width is taken as 37.8:
+  the caliper says 37.6 (38.2 on 2026-12-20), the scanned edge 38.0, the drawing 38.1. The opening of 38.2 lets all but the largest in.
 - **One surface** runs from the glass over the strap holders to the strap; the holders are partly under the board's ends, which
   keeps the case short. The long sides bulge a little: room for screws, and softer to the eye.
 - **Screen from inside:** the shell has a frame 1.0 over the glass edge (0.8 plastic, 0.4 pressed gasket); the back is a cover with
@@ -65,11 +66,11 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
 - **Keys:** the side wall itself bends. A tongue of 0.8, cut free on three sides, presses the key through a TPU sheet behind it,
   which keeps the water out: nothing slides and no part can be lost. The sheet is glued round its edge in a seat (B-7000). Estimated for PETG: 1.0 N more force at a travel of 0.25,
   strain 0.7 % (guides for printed clips allow 1.5 to 2.5 %). Places from the scan: middle 4.2 below the glass face, 10.5 to both sides of the
-  USB-C socket. The keys lie 0.85 behind the glass's edge, 1.05 before a
-  flat sheet, so the sheet (0.4, glued on a rim of 1.0) has a hollow dome of 1.0 that reaches the key, and the tongue's pip stands in it (the owner's idea, 2027-01-02,
-  in place of a cap glued on the key). A flat sheet would have to stretch by the whole 1.05, far too stiff.
-  The glass passes the domes on its way in and pushes them and the tongues out by 0.6, once at each opening: strain 1.5 % at
-  the 12 o'clock key, 2.0 % at the other (estimated). To be tried: this, and how much harder the key gets by the dome.
+  USB-C socket. The keys lie 0.7 behind the glass's edge, 0.9 before a
+  flat sheet, so the sheet (0.4, glued on a rim of 1.0) has a hollow dome of 0.85 that reaches the key, and the tongue's pip stands in it (the owner's idea, 2027-01-02,
+  in place of a cap glued on the key). A flat sheet would have to stretch by the whole 0.9, far too stiff.
+  The glass passes the domes on its way in and pushes them and the tongues out by 0.45, once at each opening: strain 1.1 % at
+  the 12 o'clock key, 1.5 % at the other (estimated). To be tried: this, and how much harder the key gets by the dome.
 - **USB-C:** a TPU plug in a seat that also takes the cable's body (12.35 x 6.5 at most). A cover sliding over the keys and the
   socket was considered: its gasket would rub at each use, and the keys, the only way to wake the watch, would need a
   lever through it anyway.
@@ -111,8 +112,9 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
   without a step, do the screws (holes of 1.3) hold, how does the key feel, how clean is the slope above its supports.
 - **Results of the first print** (2027-01-02, halves held together by hand, no screws yet): the folded strap of stiff leather
   (1.3, pressed 1.2) goes in with its rod and does not move when pulled by hand; the thickest rod (one notch) holds best. The cover's
-  face that lay on the bed has spread a little (sand it; next time the slicer's elephant foot compensation). The width is about
-  46.5 in place of 47.0. If the opening for the glass (38.5) shrank alike, the glass does not go in: to be measured before the next print.
+  face that lay on the bed has spread a little (sand it; next time the slicer's elephant foot compensation). Printed
+  against the model: opening 38.4 / 38.5, from the cut to its end 17.2 / 17.4, outside 46.45 / 47.0 (the keys' tongue may give under the
+  caliper). The screen goes in with about 1 of play in all, so the opening is now 38.2; no scaling is needed.
 - Tool: FreeCAD, sizes in a spreadsheet of the model, so that measured values can replace the provisional ones.
 
 ## Decisions of the turned case
