@@ -110,7 +110,7 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
   channel, two screws and one key tongue, and hexagonal rods for leather of 1.2 (two of them), 1.3 and 1.5 (one, two, three
   notches). It answers: does the folded strap slide in and hold when pulled, does the cover close
   without a step, do the screws (holes of 1.3) hold, how does the key feel, how clean is the slope above its supports.
-- **Results of the first print** (2027-01-02, halves held together by hand, no screws yet): the folded strap of stiff leather
+- **Results of the first print** (2027-01-02, probably ABS with a 0.4 nozzle, layers plainly seen; the next is asked for in PETG, 0.2 nozzle, 0.10 layers; halves held together by hand, no screws yet): the folded strap of stiff leather
   (1.3, pressed 1.2) goes in with its rod and does not move when pulled by hand; the thickest rod (one notch) holds best. The cover's
   face that lay on the bed has spread a little (sand it; next time the slicer's elephant foot compensation). Printed
   against the model: opening 38.4 / 38.5, from the cut to its end 17.2 / 17.4, outside 46.45 / 47.0 (the keys' tongue may give under the
