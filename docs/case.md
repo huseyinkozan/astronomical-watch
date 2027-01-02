@@ -23,8 +23,8 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
 
 - The stock screws and strap are not used; the channels take the screws' places. The speaker may move and a larger cell may
   go in.
-- **The watch itself is measured by a 3D scan** (2027-01-02, the owner's; 100 MB, kept outside the repository in `case/tarama/`).
-  `case/watch_model.py` is the scan made simple: glass, frame, board, keys, USB-C and the parts on the board as boxes; the case is drawn
+- **The watch itself is measured by a 3D scan** (2027-01-02, the owner's; its file of 100 MB is not kept).
+  `case/watch_model.py` (and `case/watch-model.stl`, which it writes) is the scan made simple: glass, frame, board, keys, USB-C and the parts on the board as boxes; the case is drawn
   round it. 1200 points each: the board's back with its parts lies within 0.02 of it (median; 0.14 for nine of ten), the sides 0.05.
   The glass mirrors, so the scanner saw only its edge: board's back to glass face is 6.1, given by the owner, and the
   outline is taken between the owner's caliper (46.45 x 37.6, screen taken out) and the scanned edge (about 46.9 x 38.0): 46.6 x 37.8, with an opening

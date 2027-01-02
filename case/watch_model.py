@@ -1,5 +1,5 @@
 # The watch without its stock shell, as simple solids: what the case is drawn round.
-# Measured on the owner's 3D scan of 2027-01-02 (not in the repository), about +-0.1. The scanner could not see the glass,
+# Measured on the owner's 3D scan of 2027-01-02 (not kept), about +-0.1. The scanner could not see the glass,
 # which mirrors: its thickness in all (BOARD) and its outline come from the caliper and Waveshare's drawing.
 # Run inside FreeCAD it writes watch-model.FCStd and .stl; make_case.py takes its parts from here.
 # x = across (keys at +x), y = towards 12 o'clock, z = 0 at the glass face, the board below it. Middle = the glass's middle.
