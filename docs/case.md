@@ -17,7 +17,7 @@ nothing is printed or tried yet**. Sizes are in mm and come from the measurement
 
 The turned case below is put aside, not dropped. The owner now wants an upright one, his own design, whose printable model
 is published on the site for anyone; the strap is described there as a do-it-yourself. State on 2027-01-01: a model with
-provisional sizes (63.2 x 47.0, 15.2 high in the middle, the ends 5.0 lower); nothing is printed. `case/make_case.py` builds it:
+provisional sizes (63.2 x 47.0, 15.2 high in the middle, the ends 5.0 lower); only the test piece is printed (2027-01-02). `case/make_case.py` builds it:
 run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apart, `upright-case-open.FCStd` (both ignored).
 `case/case_sums.py` holds the calculations.
 
@@ -62,8 +62,11 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
 - **Keys:** the side wall itself bends. A tongue of 0.8, cut free on three sides, presses the key through a TPU sheet behind it,
   which keeps the water out: nothing slides and no part can be lost. The sheet is glued round its edge in a seat (B-7000). Estimated for PETG: 1.0 N more force at a travel of 0.25,
   strain 0.7 % (guides for printed clips allow 1.5 to 2.5 %). Places from the scan: middle 4.2 below the glass face, 10.5 to both sides of the
-  USB-C socket. **Open: the keys lie 0.85 behind the glass's edge,** so 1.05 before the sheet; as drawn a tongue does not reach them,
-  and nothing rigid may stand there, as the glass passes on its way in. Proposed: a cap of about 0.8 glued on each key.
+  USB-C socket. The keys lie 0.85 behind the glass's edge, 1.05 before a
+  flat sheet, so the sheet (0.4, glued on a rim of 1.0) has a hollow dome of 1.0 that reaches the key, and the tongue's pip stands in it (the owner's idea, 2027-01-02,
+  in place of a cap glued on the key). A flat sheet would have to stretch by the whole 1.05, far too stiff.
+  The glass passes the domes on its way in and pushes them and the tongues out by 0.6, once at each opening: strain 1.5 % at
+  the 12 o'clock key, 2.0 % at the other (estimated). To be tried: this, and how much harder the key gets by the dome.
 - **USB-C:** a TPU plug in a seat that also takes the cable's body (12.35 x 6.5 at most). A cover sliding over the keys and the
   socket was considered: its gasket would rub at each use, and the keys, the only way to wake the watch, would need a
   lever through it anyway.
@@ -96,13 +99,17 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
   For a wrist of 190: 155 to 170 from rod to rod and 26 for each fold, 21 to 22 cm in all (calculated).
 - **One channel, exchangeable rods,** as users find neither leather nor rods in fixed sizes: fold 6.0, channel 6.8, mouth 3.4,
   for leather of 1.2 to 1.5. The rod is 6.0 less twice the leather: 3.6 for 1.2, 3.4 for 1.3, 3.0 for 1.5. Users print
-  theirs; a thin metal pin can go inside as a core.
+  theirs; a thin metal pin can go inside as a core. 28 long, 2 more than the strap at each end, to push and to hold them (the owner, 2027-01-02).
 - **Rod shape, to be tried:** round against a hexagon with rounded corners. The hexagon prints lying on a flat without
   supports and should roll less in the fold, but the fold is thinner across its flats and sharp corners would wear the leather.
 - **First print, the test piece** (`upright-case-test.FCStd`, `print-test-*.stl`): the 12 o'clock end with the whole strap
   channel, two screws and one key tongue, and six rods, round and hexagonal for leather of 1.2, 1.3 and 1.5 (one, two, three
   notches). It answers: does the folded strap slide in and hold when pulled, which rod is better, does the cover close
   without a step, do the screws (holes of 1.3) hold, how does the key feel, how clean is the slope above its supports.
+- **Results of the first print** (2027-01-02, halves held together by hand, no screws yet): the folded strap of stiff leather
+  (1.3, pressed 1.2) goes in with its rod and does not move when pulled by hand; the rods of two and three notches both hold. The cover's
+  face that lay on the bed has spread a little (sand it; next time the slicer's elephant foot compensation). The width is about
+  46.5 in place of 47.0. If the opening for the glass (38.5) shrank alike, the glass does not go in: to be measured before the next print.
 - Tool: FreeCAD, sizes in a spreadsheet of the model, so that measured values can replace the provisional ones.
 
 ## Decisions of the turned case

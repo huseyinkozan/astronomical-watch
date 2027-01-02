@@ -405,7 +405,12 @@ def span(x0, x1, y0, y1, z0, z1):
 
 
 # Keys: a thin tongue of the side wall, held at its outer end, presses the key through a TPU sheet that keeps water out.
+# The keys lie behind the glass's edge, so the sheet has a hollow dome that reaches them and the tongue's pip stands in it.
+# On its way in the glass pushes dome, pip and tongue outwards by GLASS_PUSH (the screen moved to the other side in its gap).
 wallX = gw / 2 + gg
+SHEET = 0.4
+DOME = wallX - (WATCH["KEY_FACE"] + 0.05)           # its height over the sheet
+GLASS_PUSH = gw / 2 - gg - (wallX - DOME)
 inwards = solid.copy(); inwards.translate(V(-TONGUE, 0, 0))
 seals, tabs = [], []
 for m, keyY in zip((1, -1), WATCH["KEYS_Y"]):
@@ -414,16 +419,20 @@ for m, keyY in zip((1, -1), WATCH["KEYS_Y"]):
     def keyBox(x0, x1, y0, y1, half_):           # y0 from the key's middle, y1 from the case's: nearer the screw no wall is left
         b = span(x0, x1, keyY + y0, y1, KEY_Z - half_, KEY_Z + half_)
         return b if m == 1 else b.mirror(V(), V(0, 1, 0))
-    shell = shell.cut(keyBox(wallX - 2, wallX + 0.8, -4.3, 17.8, 2.6))                        # seat of the sheet
+    shell = shell.cut(keyBox(wallX - 2, wallX + SHEET, -4.3, 17.8, 3.6))                      # seat of the sheet, glued on its rim
     shell = shell.cut(keyBox(wallX, 40, -3.4, 17.0, 2.6).common(inwards))                     # room behind the tongue
     shell = shell.cut(keyBox(wallX, 40, -3.4, 17.0, 2.6).cut(keyBox(wallX, 40, -2.9, 17.0, 2.1)))  # slot round it
-    pip = Part.makeCylinder(1.5, 6, V(wallX + 1.0, m * keyY, KEY_Z), V(1, 0, 0)).common(inwards)
-    pip.translate(V(0.1, 0, 0))
+    at = V(wallX, m * keyY, KEY_Z)
+    pipEnd = wallX - DOME + SHEET + 0.05
+    pip = Part.makeCone(0.6, 1.5, wallX + 1.1 - pipEnd, V(pipEnd, at.y, at.z), V(1, 0, 0))
+    pip = pip.fuse(Part.makeCylinder(1.5, 6, V(wallX + 1.1, at.y, at.z), V(1, 0, 0)).common(inwards))
     shell = shell.fuse(pip)
     # cut away after printing: they carry the tongue's free edge, which would start in the air
     for y in (keyY - 2.5, keyY + 0.2, keyY + 2.9):
         tabs.append(span(wallX, 40, m * y, m * (y + 0.4), KEY_Z + 2.0, KEY_Z + 2.7).common(solid).cut(inwards))
-    seals.append(keyBox(wallX, wallX + 0.8, -4.2, 17.7, 2.5))
+    dome = Part.makeCone(2.1, 1.1, DOME, at, V(-1, 0, 0))
+    hollow = Part.makeCone(1.9, 0.9, DOME, at + V(SHEET, 0, 0), V(-1, 0, 0))
+    seals.append(keyBox(wallX, wallX + SHEET, -4.2, 17.7, 3.5).fuse(dome).cut(hollow))
 # USB-C: the socket's opening, and a seat for the cable's body, closed by a TPU plug
 usbY = WATCH["USB_Y"]
 shell = shell.cut(span(wallX - 2, 40, usbY - 4.8, usbY + 4.8, val["height"] - 7.0, val["height"] - 3.4)).cut(span(wallX + 1.2, 40, usbY - 6.3, usbY + 6.3, SEAM - 1, val["height"] - 1.9))    # down to the cover: no thin edge left
@@ -481,6 +490,8 @@ print("screws at %.1f, %.1f" % (screwX, screwY), "hole to outside %.2f" % min(
 print("screen's way in from below is blocked by", round(swept.common(shell).Volume, 2), "mm3")
 print("cover hits parts", [(o.Name, round(o.Shape.common(cover).Volume, 2)) for o in parts + [screen, cellO, speakerO]])
 print("shell hits parts", [(o.Name, round(o.Shape.common(shell).Volume, 2)) for o in parts + [screen]])
+print("keys: dome %.2f high, the glass pushes it out by %.2f" % (DOME, GLASS_PUSH),
+      "sheet in shell %.2f, in the watch %.2f mm3" % (sealO.Shape.common(shell).Volume, sum(sealO.Shape.common(o.Shape).Volume for o in parts + [screen])))
 print("above the cell %.2f free" % (val["height"] - PARTS_DEPTH - cell.BoundBox.ZMax),
       [(a_.Name, b_.Name, round(a_.Shape.distToShape(b_.Shape)[0], 2)) for a_, b_ in ((cellO, speakerO), (cellO, byName["BatterySocketEnds"]), (speakerO, byName["BatterySocket"]), (speakerO, byName["BatterySocketEnds"]), (speakerO, byName["MicrophoneAt12"]), (byName["KeyAt12"], sealO), (byName["KeyAt6"], sealO))])
 bb = case.Shape.BoundBox
@@ -519,6 +530,9 @@ if App.GuiUp:
 opened.saveAs(OUT.replace(".FCStd", "-open.FCStd"))
 
 
+ROD_L = 28.0                           # 2 more than the strap at each end, to push and to hold it
+
+
 # 11. Test piece: the 12 o'clock end with the whole strap channel, two screws and one key, and rods to fold the strap round.
 testZone = span(-40, 40, 5.85, 60, -30, 40)
 shellPrint = shell.multiFuse(tabs)
@@ -531,12 +545,12 @@ def rod(leather, hexagon):
     if hexagon:                                       # rounded corners, 0.3 thinner across the flats
         flats = size - 0.2
         points = [V(0, flats / sqrt(3) * cos(radians(a_ + 30)), flats / sqrt(3) * sin(radians(a_ + 30))) for a_ in range(0, 361, 60)]
-        body = Part.Face(Part.makePolygon(points)).extrude(V(val["strapW"], 0, 0))
+        body = Part.Face(Part.makePolygon(points)).extrude(V(ROD_L, 0, 0))
         body.rotate(V(), V(1, 0, 0), 30)
-        body = body.common(Part.makeCylinder(size / 2 + 0.05, val["strapW"], V(), V(1, 0, 0)))
+        body = body.common(Part.makeCylinder(size / 2 + 0.05, ROD_L, V(), V(1, 0, 0)))
         low = flats / 2
     else:
-        body = Part.makeCylinder(size / 2, val["strapW"], V(), V(1, 0, 0))
+        body = Part.makeCylinder(size / 2, ROD_L, V(), V(1, 0, 0))
         low = size / 2 - 0.25                         # a narrow flat to lie on
         body = body.cut(span(-1, 40, -5, 5, -5, -low))
     for k in range([1.2, 1.3, 1.5].index(leather) + 1):
@@ -549,14 +563,14 @@ rods = []
 for k, leather in enumerate((1.2, 1.3, 1.5)):
     for j, hexagon in enumerate((False, True)):
         r_ = rod(leather, hexagon)
-        r_.translate(V(j * (val["strapW"] + 6), k * 8, 0))
+        r_.translate(V(j * (ROD_L + 6), k * 8, 0))
         rods.append(r_)
 
 test = App.newDocument("CaseTest") if "CaseTest" not in App.listDocuments() else App.getDocument("CaseTest")
 for o in list(test.Objects):
     test.removeObject(o.Name)
 inChannel = rod(1.3, True)
-inChannel.translate(V(-val["strapW"] / 2, yc, zc - 1.6))
+inChannel.translate(V(-ROD_L / 2, yc, zc - 1.6))
 for name, shape, up, color in (("TestShell", testShell, 14, (0.45, 0.50, 0.56)), ("TestCover", testCover, 0, (0.80, 0.72, 0.40)),
                                ("Rod", inChannel, 0, (0.9, 0.9, 0.9)), ("Rods", Part.makeCompound(rods), -5, (0.9, 0.9, 0.9))):
     o = test.addObject("Part::Feature", name)
@@ -574,8 +588,11 @@ test.saveAs(OUT.replace(".FCStd", "-test.FCStd"))
 
 # 12. Files to print, lying as they are printed: the shell on its glass side, the cover on its joint.
 import MeshPart
+flatSeals = Part.makeCompound(seals)
+flatSeals.rotate(V(), V(0, 1, 0), 90)        # lying on their outer side, domes up
 for name, shape, turn in (("shell", shellPrint, True), ("cover", cover, True), ("test-shell", testShell, True),
-                          ("test-cover", testCover, True), ("test-rods", Part.makeCompound(rods), False)):
+                          ("test-cover", testCover, True), ("test-rods", Part.makeCompound(rods), False),
+                          ("seals", flatSeals, False), ("test-seal", flatSeals.Solids[0], False)):
     shape = shape.copy()
     if turn:
         shape.rotate(V(), V(1, 0, 0), 180)
