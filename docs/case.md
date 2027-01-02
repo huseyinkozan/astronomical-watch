@@ -40,6 +40,9 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
   about 2.5 wide and wants a hole of 2.2 with 1.3 of wall, so 2.4 round the hole's axis; the model has 2.1, and 1.2 on the keys' side. The screw cuts its
   thread in the plastic; the test piece shows how often it can be opened. Eight screws, four of
   them hidden in the strap channels, were tried in the model and are not needed by this estimate; the test print decides.
+- **Shell and cover go into each other** (the owner's wish, 2027-01-02): along the straight part of both long sides a rib of the shell, 0.8 thick
+  and 1.5 high, stands in a step of the cover with 0.15 beside it. It keeps the sides in line and the gasket from sliding inwards. No
+  whole frame: at the strap's ends the channel lies 1.35 under the joint, at the corners the screws' holes are in the way.
 - **Printing (filament):** the shell lies on its glass side, the cover on its joint, so both sealing faces are flat and clean;
   `print-shell.stl` and `print-cover.stl` lie so. Supports: below the first 2 of the slopes at the strap ends (sand them),
   inside the cover (not seen), and three tabs of 0.4 in each key's slot, part of the model, cut with a knife.
@@ -100,14 +103,14 @@ run inside FreeCAD it writes `upright-case.FCStd` and, with the parts pulled apa
 - **One channel, exchangeable rods,** as users find neither leather nor rods in fixed sizes: fold 6.0, channel 6.8, mouth 3.4,
   for leather of 1.2 to 1.5. The rod is 6.0 less twice the leather: 3.6 for 1.2, 3.4 for 1.3, 3.0 for 1.5. Users print
   theirs; a thin metal pin can go inside as a core. 28 long, 2 more than the strap at each end, to push and to hold them (the owner, 2027-01-02).
-- **Rod shape, to be tried:** round against a hexagon with rounded corners. The hexagon prints lying on a flat without
-  supports and should roll less in the fold, but the fold is thinner across its flats and sharp corners would wear the leather.
+- **Rod shape: a hexagon with rounded corners** (chosen on the first print, 2027-01-02). It lies on a flat without supports; the round
+  rods needed a flat to lie on and came out wider there. The thickest, for leather of 1.2 (3.6), fits the owner's stiff 1.3 leather best.
 - **First print, the test piece** (`upright-case-test.FCStd`, `print-test-*.stl`): the 12 o'clock end with the whole strap
-  channel, two screws and one key tongue, and six rods, round and hexagonal for leather of 1.2, 1.3 and 1.5 (one, two, three
-  notches). It answers: does the folded strap slide in and hold when pulled, which rod is better, does the cover close
+  channel, two screws and one key tongue, and hexagonal rods for leather of 1.2 (two of them), 1.3 and 1.5 (one, two, three
+  notches). It answers: does the folded strap slide in and hold when pulled, does the cover close
   without a step, do the screws (holes of 1.3) hold, how does the key feel, how clean is the slope above its supports.
 - **Results of the first print** (2027-01-02, halves held together by hand, no screws yet): the folded strap of stiff leather
-  (1.3, pressed 1.2) goes in with its rod and does not move when pulled by hand; the rods of two and three notches both hold. The cover's
+  (1.3, pressed 1.2) goes in with its rod and does not move when pulled by hand; the thickest rod (one notch) holds best. The cover's
   face that lay on the bed has spread a little (sand it; next time the slicer's elephant foot compensation). The width is about
   46.5 in place of 47.0. If the opening for the glass (38.5) shrank alike, the glass does not go in: to be measured before the next print.
 - Tool: FreeCAD, sizes in a spreadsheet of the model, so that measured values can replace the provisional ones.

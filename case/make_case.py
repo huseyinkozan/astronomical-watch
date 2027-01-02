@@ -439,6 +439,17 @@ shell = shell.cut(span(wallX - 2, 40, usbY - 4.8, usbY + 4.8, val["height"] - 7.
 plug = span(wallX + 1.3, 40, usbY - 6.15, usbY + 6.15, 5.15, val["height"] - 2.05).common(solid).fuse(span(wallX - 4, wallX + 1.3, usbY - 4.2, usbY + 4.2, val["height"] - 6.5, val["height"] - 3.9))
 
 
+# Shell and cover go into each other: a rib of the shell stands in a step of the cover, along the straight part of the long sides.
+# It is the shell's, as the cover is printed on its joint; at the strap's ends the channel leaves no room for it. It also holds the gasket.
+RIB_T, RIB_H, RIB_GAP = 0.8, 1.5, 0.15
+ribY = gl / 2 - gr - 0.4
+for sx in (-1, 1):
+    rib = span(wallX, wallX + RIB_T, -ribY, ribY, SEAM - RIB_H, SEAM + 0.5)
+    step = span(18.0, wallX + RIB_T + RIB_GAP, -ribY - RIB_GAP, ribY + RIB_GAP, SEAM - RIB_H - 0.2, SEAM + 1)
+    shell = shell.fuse(rib if sx == 1 else rib.mirror(V(), V(1, 0, 0)))
+    cover = cover.cut(step if sx == 1 else step.mirror(V(), V(1, 0, 0)))
+
+
 def show(name, shape, color, transparency=0):
     o = doc.addObject("Part::Feature", name)
     o.Shape = shape
@@ -492,6 +503,7 @@ print("cover hits parts", [(o.Name, round(o.Shape.common(cover).Volume, 2)) for 
 print("shell hits parts", [(o.Name, round(o.Shape.common(shell).Volume, 2)) for o in parts + [screen]])
 print("keys: dome %.2f high, the glass pushes it out by %.2f" % (DOME, GLASS_PUSH),
       "sheet in shell %.2f, in the watch %.2f mm3" % (sealO.Shape.common(shell).Volume, sum(sealO.Shape.common(o.Shape).Volume for o in parts + [screen])))
+print("shell and cover overlap %.3f mm3" % shell.common(cover).Volume)
 print("above the cell %.2f free" % (val["height"] - PARTS_DEPTH - cell.BoundBox.ZMax),
       [(a_.Name, b_.Name, round(a_.Shape.distToShape(b_.Shape)[0], 2)) for a_, b_ in ((cellO, speakerO), (cellO, byName["BatterySocketEnds"]), (speakerO, byName["BatterySocket"]), (speakerO, byName["BatterySocketEnds"]), (speakerO, byName["MicrophoneAt12"]), (byName["KeyAt12"], sealO), (byName["KeyAt6"], sealO))])
 bb = case.Shape.BoundBox
@@ -539,37 +551,30 @@ shellPrint = shell.multiFuse(tabs)
 testShell, testCover = shellPrint.common(testZone), cover.common(testZone)
 
 
-def rod(leather, hexagon):
-    """Lying on a flat; the notches at one end tell the leather: 1 = 1.2, 2 = 1.3, 3 = 1.5."""
+def rod(leather):
+    """A hexagon with rounded corners, lying on a flat; the notches at one end tell the leather: 1 = 1.2, 2 = 1.3, 3 = 1.5."""
     size = 6.0 - 2 * leather
-    if hexagon:                                       # rounded corners, 0.3 thinner across the flats
-        flats = size - 0.2
-        points = [V(0, flats / sqrt(3) * cos(radians(a_ + 30)), flats / sqrt(3) * sin(radians(a_ + 30))) for a_ in range(0, 361, 60)]
-        body = Part.Face(Part.makePolygon(points)).extrude(V(ROD_L, 0, 0))
-        body.rotate(V(), V(1, 0, 0), 30)
-        body = body.common(Part.makeCylinder(size / 2 + 0.05, ROD_L, V(), V(1, 0, 0)))
-        low = flats / 2
-    else:
-        body = Part.makeCylinder(size / 2, ROD_L, V(), V(1, 0, 0))
-        low = size / 2 - 0.25                         # a narrow flat to lie on
-        body = body.cut(span(-1, 40, -5, 5, -5, -low))
+    flats = size - 0.2
+    points = [V(0, flats / sqrt(3) * cos(radians(a_ + 30)), flats / sqrt(3) * sin(radians(a_ + 30))) for a_ in range(0, 361, 60)]
+    body = Part.Face(Part.makePolygon(points)).extrude(V(ROD_L, 0, 0))
+    body.rotate(V(), V(1, 0, 0), 30)
+    body = body.common(Part.makeCylinder(size / 2 + 0.05, ROD_L, V(), V(1, 0, 0)))
     for k in range([1.2, 1.3, 1.5].index(leather) + 1):
         body = body.cut(span(1.2 + 1.6 * k, 1.8 + 1.6 * k, -5, 5, size / 2 - 0.5, 5))
-    body.translate(V(0, 0, low))
+    body.translate(V(0, 0, flats / 2))
     return body
 
 
 rods = []
-for k, leather in enumerate((1.2, 1.3, 1.5)):
-    for j, hexagon in enumerate((False, True)):
-        r_ = rod(leather, hexagon)
-        r_.translate(V(j * (ROD_L + 6), k * 8, 0))
-        rods.append(r_)
+for k, leather in enumerate((1.2, 1.2, 1.3, 1.5)):        # the first is the one that fits best: one for each end
+    r_ = rod(leather)
+    r_.translate(V(0, k * 8, 0))
+    rods.append(r_)
 
 test = App.newDocument("CaseTest") if "CaseTest" not in App.listDocuments() else App.getDocument("CaseTest")
 for o in list(test.Objects):
     test.removeObject(o.Name)
-inChannel = rod(1.3, True)
+inChannel = rod(1.2)
 inChannel.translate(V(-ROD_L / 2, yc, zc - 1.6))
 for name, shape, up, color in (("TestShell", testShell, 14, (0.45, 0.50, 0.56)), ("TestCover", testCover, 0, (0.80, 0.72, 0.40)),
                                ("Rod", inChannel, 0, (0.9, 0.9, 0.9)), ("Rods", Part.makeCompound(rods), -5, (0.9, 0.9, 0.9))):
